@@ -8,7 +8,7 @@ from .harness import Target
 PIONEERS = ("birch", "willow", "aspen", "pine", "juniper", "rowan")
 MID = ("oak", "ash", "elm", "alder", "hazel")
 LATE = ("beech", "lime", "yew", "holly")
-CLOSED_BA = 22.0
+CLOSED_BA = 20.0
 
 
 def _row(sites, **want):
@@ -24,7 +24,7 @@ def gradient_targets(sites) -> list[Target]:
         if s.get("set") == "british" and s["soil_depth"] >= 1.0:
             out.append(Target(f"Britain {s['t_mean']:g} C {s['precip']} mm 1 m: closed forest", "ba_m2ha", CLOSED_BA, None,
                               where={"y": i}, src="lowland Britain at 550-700 mm on 1 m soil carries closed forest; "
-                              f"BA >= {CLOSED_BA}, the lowest old-growth bound in huber2019projections Table S7 (Sion)"))
+                              f"BA >= {CLOSED_BA:g}, the lowest shifting-mosaic bound in huber2019projections Table S7 (Sion)"))
     sites = [s for s in sites if s.get("set") != "british"]
     temps = sorted({s["t_mean"] for s in sites})
     precs = sorted({s["precip"] for s in sites})
@@ -35,9 +35,9 @@ def gradient_targets(sites) -> list[Target]:
     if warm_wet is not None:
         w = {"y": warm_wet}
         out += [
-            Target("temperate mesic basal area", "ba_m2ha", 33, 55, where=w,
-                   src="huber2019projections ch. 3 Table S7 p. 191, Basel (9.2 C, 784 mm, bucket 15 cm; old-growth "
-                       "range, Schaffhausen the same): the nearest of its sites to the mesic cell"),
+            Target("temperate mesic basal area", "ba_m2ha", 30, 50, where=w,
+                   src="huber2019projections ch. 3 Table S7 p. 191, Basel (9.2 C, 784 mm, bucket 15 cm), shifting-mosaic "
+                       "range, matching weald's 300-yr patch reset (Huber p. 145); Schaffhausen the same"),
             Target("temperate mesic stems", "stems_ha", 200, 3000, where=w, src="prior: stems over 1.3 m"),
             Target("temperate mesic top height", "h_max_m", 25, 45, where=w, src="prior"),
             Target("temperate mesic dominant", "dominant", allowed=MID + LATE, where=w,

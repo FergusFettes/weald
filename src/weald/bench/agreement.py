@@ -13,7 +13,7 @@ from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
 from ..processes import rates
-from .common import PROBES, Collector, Result, british_sites, gradient_sites, probe_ground, runner, timer
+from .common import PROBES, SEED_RAIN, Collector, Result, british_sites, gradient_sites, probe_ground, runner, timer
 from .harness import score
 from .patterns import CLOSED_BA, LATE, MID, PIONEERS, gradient_targets
 
@@ -80,8 +80,8 @@ def bins_vs_individuals(col: Collector, quick=False):
     g, names = probe_ground(patches)
     for suite, kw in (("bins_vs_individuals", {}), ("bins_vs_individuals, ramp stress", dict(mortality=V02["mortality"]))):
         with timer() as t:
-            A = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col), 100)
-            B = site_stats(batch_table(runner("individuals", g, seed_rain=1.0, observe="row", **kw), range(years), seeds,
+            A = site_stats(batch_table(runner("bins", g, seed_rain=SEED_RAIN, observe="row", **kw), range(years), seeds, col), 100)
+            B = site_stats(batch_table(runner("individuals", g, seed_rain=SEED_RAIN, observe="row", **kw), range(years), seeds,
                                        col), 100)
         compare(col, suite, names, A, B, "bins", "individuals", t["s"])
 
@@ -90,7 +90,7 @@ def one_axis(col: Collector, quick=False):
     patches, seeds, years = (4, [1, 2], 150) if quick else (8, [1, 2, 3], 400)
     g, names = probe_ground(patches)
     with timer() as t:
-        base = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+        base = site_stats(batch_table(runner("bins", g, seed_rain=SEED_RAIN, observe="row"), range(years), seeds, col), 100)
     variants = {
         "soil tracked": dict(rec_kw={"ground": {"soil": "tracked", "water": "supplied"}}),
         "water tracked": dict(rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}),
@@ -108,7 +108,7 @@ def one_axis(col: Collector, quick=False):
     for label, kw in variants.items():
         with timer() as t2:
             rk = kw.pop("rec_kw", None)
-            B = site_stats(batch_table(runner("bins", g, rec_kw=rk, seed_rain=1.0, observe="row", **kw),
+            B = site_stats(batch_table(runner("bins", g, rec_kw=rk, seed_rain=SEED_RAIN, observe="row", **kw),
                                        range(years), seeds, col), 100)
         compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
 
@@ -119,7 +119,7 @@ def gradient(col: Collector, quick=False, label=None, ground=None, **kw):
     g = SyntheticGround.sites(sites, patches=patches, **(ground or {}))
     suite = f"gradient {label}" if label else "gradient"
     with timer() as t:
-        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
+        df = batch_table(runner("bins", g, observe="row", **({"seed_rain": SEED_RAIN} | kw)), range(years), seeds, col)
     st = site_stats(df, 100)
     shares = taxon_shares(df, 100)
     tss = steady_times(df)
@@ -178,6 +178,15 @@ def water_balance(col: Collector, quick=False):
     kDDMin) is the main gradient, so the last step is kDDMin alone."""
     for label, (kw, ground) in WATER.items():
         gradient(col, quick, label=label, ground=ground, **kw)
+
+
+LOW_SEED = 0.02
+
+
+def gradient_low_seed(col: Collector, quick=False):
+    """The default gradient with external seed rain of 0.02 seeds/m2/yr per taxon: dominants are reported
+    at two seed levels, since the seed supply of British woods is not sourced."""
+    gradient(col, quick, label=f"rain {LOW_SEED:g}", seed_rain=LOW_SEED)
 
 
 RULES = ("cube_root", "multiplicative", "geometric_light_outside")
@@ -253,7 +262,7 @@ def succession(col: Collector, quick=False):
     patches, seeds, years = (8, [1, 2], 300) if quick else (16, [1, 2, 3, 4], 600)
     g, _ = probe_ground(patches, names=["mesic"])
     with timer() as t:
-        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+        df = batch_table(runner("bins", g, seed_rain=SEED_RAIN, observe="row"), range(years), seeds, col)
     per = obs.aggregate(df, by=("taxon", "year"))
     tot = per.groupby("year")["ba_m2ha"].transform("sum")
     per["share"] = per["ba_m2ha"] / tot.where(tot > 0, 1)
@@ -323,7 +332,7 @@ def draws(col: Collector, quick=False):
     g, names = probe_ground(patches)
     arms, secs = {}, {}
     for d in ("round", "binomial"):
-        run = runner("bins", g, seed_rain=1.0, observe="row", draws=d)
+        run = runner("bins", g, seed_rain=SEED_RAIN, observe="row", draws=d)
         run.run_batch(range(run.chunk), seeds=seeds)  # compile
         with timer() as t:
             _, raw, area = run.run_batch(range(years), seeds=seeds)
@@ -343,7 +352,7 @@ def draws(col: Collector, quick=False):
                            note=f"means {A[A['y'] == i][q].mean():.4g} | {B[B['y'] == i][q].mean():.4g}"))
 
 
-DEFAULT = ("drought_indices", "gradient")
+DEFAULT = ("drought_indices", "gradient", "gradient_low_seed")
 FULL = DEFAULT + ("seed_supply", "disturbance", "water_balance", "stress_sources", "bins_vs_individuals", "v03_effects", "kdrtol_choices",
                   "combine_rules", "succession", "one_axis", "rare_class", "draws", "prior_ranking")
 
@@ -411,7 +420,7 @@ def stress_sources(col: Collector, quick=False):
     (past 0.8 of h_max) are on the 0.03 cm floor; past X_MAX they are exempt by default."""
     patches, years = (4, 150) if quick else (16, 400)
     g, names = probe_ground(patches)
-    run = runner("individuals", g, seed_rain=1.0, observe="row")
+    run = runner("individuals", g, seed_rain=SEED_RAIN, observe="row")
     with timer() as t:
         st, _, _ = run.run(range(years), seed=1)
         f = {k: jnp.asarray(v[0]) for k, v in run.forcing(range(years - 1, years)).items()}
@@ -469,7 +478,7 @@ def prior_ranking(col: Collector, quick=False):
                       "britain 1 m": {"t_mean": 11.0, "precip": 550, "soil_depth": 1.0}}
     names = list(sites)
     g = SyntheticGround.sites([sites[n] for n in names], patches=patches)
-    base = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+    base = site_stats(batch_table(runner("bins", g, seed_rain=SEED_RAIN, observe="row"), range(years), seeds, col), 100)
     rec = P.records()["constants"]
     rows = []
     for name, r in rec.items():
@@ -478,7 +487,7 @@ def prior_ranking(col: Collector, quick=False):
         for end, value in zip(("low", "high"), r["range"]):
             with timer() as t, patched(name, value) as kw:
                 gg = SyntheticGround.sites([sites[n] for n in names], patches=patches)
-                B = site_stats(batch_table(runner("bins", gg, seed_rain=1.0, observe="row", **kw), range(years),
+                B = site_stats(batch_table(runner("bins", gg, seed_rain=SEED_RAIN, observe="row", **kw), range(years),
                                            seeds, col), 100)
             for i, site in enumerate(names):
                 a, b = base[base["y"] == i], B[B["y"] == i]
@@ -535,7 +544,7 @@ def per_site(df, site_of):
     return df.groupby(["member", "y", "year", "taxon"], observed=True)[["ba_m2ha", "stems_ha"]].mean().reset_index()
 
 
-SEED_LEVELS = {f"rain {r:g}": dict(seed_rain=r) for r in (1.0, 0.3, 0.1, 0.02, 0.005)}
+SEED_LEVELS = {f"rain {r:g}": dict(seed_rain=r) for r in (SEED_RAIN, 1.0, 0.3, 0.1, 0.02, 0.005)}
 
 
 def seed_supply(col: Collector, quick=False):
@@ -545,7 +554,7 @@ def seed_supply(col: Collector, quick=False):
     sites = SEED_SITES if not quick else SEED_SITES[-3:]
     runs = {label: (SyntheticGround.sites(sites, patches=4 if quick else 8), None, kw) for label, kw in SEED_LEVELS.items()}
     g, site_of = blocks(sites, side=4 if quick else 8)
-    runs["founding then local"] = (g, site_of, dict(seed_rain=1.0, seed_rain_years=50, dispersal="two_dt"))
+    runs["founding then local"] = (g, site_of, dict(seed_rain=SEED_RAIN, seed_rain_years=50, dispersal="two_dt"))
     for label, (ground, rows, kw) in runs.items():
         with timer() as t:
             df = batch_table(runner("bins", ground, observe="row", **kw), range(years), seeds, col)
@@ -578,7 +587,7 @@ def disturbance(col: Collector, quick=False):
     seeds, years = ([1, 2], 300) if quick else ([1, 2, 3, 4, 5], 800)
     sites = SEED_SITES if not quick else SEED_SITES[-3:]
     g = SyntheticGround.sites(sites, patches=4 if quick else 8)
-    for rain in (1.0, 0.02):
+    for rain in (SEED_RAIN, 0.02):
         for iv in INTERVALS:
             label = f"interval {iv or 'none'}, rain {rain:g}"
             with timer() as t:

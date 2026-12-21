@@ -45,7 +45,7 @@ class Config:
     gdd_scale: str = "forclim"  # forclim (kddmin on degree days above 5.5 C) | lpjguess (gdd5min_est, above 5 C)
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
-    disturbance_interval: float | None = 300.0
+    disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0

@@ -192,11 +192,15 @@ constants:
     status: as published
   rates.LAYER_M: {status: prior, why: "numerical resolution of the light profile", range: [0.5, 2.0]}
   rates.N_LAYERS: {status: prior, why: "numerical: layers cover 48 m"}
-  rates.LAI_CLOSED: {status: prior, why: "converts cast into an extinction; no per-taxon LAI source", range: [3.0, 7.0]}
-  rates.LAI_CROWN: {status: prior, why: "leaf area per m2 of crown; no source", range: [2.0, 5.0]}
+  rates.LAI_CLOSED: {status: prior, why: "converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one
+    extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)", range: [3.0, 7.0]}
+  rates.LAI_CROWN: {status: prior, why: "leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1
+    p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)", range: [2.0, 5.0]}
   rates.ALLOM_S:
     status: prior
-    why: "ForClim's slope gS varies with species and light (huber2019projections ch. 3 Appendix S1 Table S3: about 0.4-1.9)"
+    why: "ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin
+      1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015
+      (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained"
     range: [0.6, 1.8]
   rates.X_MAX: {status: prior, why: "dbh is frozen past this share of h_max to keep the inverted curve finite", range: [0.85, 0.95]}
   rates.STRESS_HAZARD: {cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368)", status: as published}
@@ -238,6 +242,7 @@ constants:
   synthetic.PET_PER_DEG: {status: prior, why: "synthetic ground only"}
   synthetic.BUCKET_RELEASE: {status: prior, why: "synthetic ground, v0 one-layer bucket only"}
   config.disturbance_interval:
-    status: prior
-    why: "landsim uses 0.002/yr canopy loss (500 yr), uncited; Huber's kDistP is site-specific"
+    cite: "huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after
+      Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)"
+    status: as published
     range: [150.0, 600.0]

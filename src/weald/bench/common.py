@@ -76,6 +76,10 @@ def runner(rep, ground, lib=None, rec_kw=None, **cfg):
     return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **cfg)
 
 
+# ForClim: "seeds of all species are always available" (huber2019projections ch. 3 p. 131, p. 177); weald's seed
+# term saturates at infinite rain, so establishment rests on est_max and the filters alone.
+SEED_RAIN = float("inf")
+
 # Designed sites. Five probe sites span the gradient for one-axis and representation comparisons.
 PROBES = {
     "cold": {"t_mean": 3.5, "precip": 900},
