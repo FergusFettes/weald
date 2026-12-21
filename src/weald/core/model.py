@@ -83,10 +83,14 @@ class Model:
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        # parameters that the config derives from another, every step, so the source is the one live knob
+        self.derived = {}
         if cfg.drought_scale == "forclim":
-            self.params0["alpha_min"] = 1.0 - self.params0["kdrtol"]
+            self.derived["alpha_min"] = ("kdrtol", lambda q: 1.0 - q["kdrtol"])
         if cfg.gdd_scale == "forclim":
-            self.params0["gdd_min"] = self.params0["kddmin"]
+            self.derived["gdd_min"] = ("kddmin", lambda q: q["kddmin"])
+        for k in self.derived:
+            del self.params0[k]
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
@@ -135,6 +139,13 @@ class Model:
         tx = state["tx"]
         pe = {k: v[tx] for k, v in p.items()}
         return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
+
+    def live(self, p):
+        """p with the derived parameters filled in; a derived one passed in would be ignored, so it is refused."""
+        clash = set(self.derived) & set(p)
+        if clash:
+            raise ValueError(f"{sorted(clash)} derived under this config; set {[self.derived[k][0] for k in sorted(clash)]}")
+        return p | {k: f(p) for k, (_, f) in self.derived.items()}
 
     def _cw(self, x, cls):
         """A per-class array (C,) for the stands' classes: (C,) dense, (S, 1) compact."""
@@ -329,6 +340,7 @@ class Model:
 
     def stress_terms(self, state, f, p):
         """Per element: stems, height share of h_max, slow by the 0.03 cm floor, slow by R < 0.1."""
+        p = self.live(p)
         _, h, n, pe, *_, g, R = self._rates(state, f, p)
         dd = rates.dbh(h + g, pe["h_max"]) - rates.dbh(h, pe["h_max"])
         x = (h - rates.H0) / (pe["h_max"] - rates.H0)
@@ -485,6 +497,7 @@ class Model:
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
     def step(self, state, f, year, p, seed, gcell):
+        p = self.live(p)
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
             moved = jnp.any(f["site_fraction"] != state["frac"])
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
@@ -505,6 +518,7 @@ class Model:
     def step_compact(self, state, f, year, p, seed, lay):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
         must not change; draws are keyed by each stand's cell and class, so results equal step()'s."""
+        p = self.live(p)
         cls = lay.cls
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))

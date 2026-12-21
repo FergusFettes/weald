@@ -1,0 +1,17 @@
+import numpy as np
+import pytest
+
+from weald.bench.common import runner
+from weald.ground.synthetic import SyntheticGround
+
+
+def test_derived_parameters_follow_their_source():
+    g = SyntheticGround.sites([{"t_mean": 9.5, "precip": 550}], patches=2)
+    run = runner("bins", g, seed_rain=1.0)
+    p = dict(run.params)
+    assert "gdd_min" not in p and "alpha_min" not in p
+    base = run.run(range(60))[1][-1, ..., 0].sum()
+    cold = run.run(range(60), params=p | {"kddmin": np.full_like(p["kddmin"], 5000.0)})[1][-1, ..., 0].sum()
+    assert base > 0 and cold == 0
+    with pytest.raises(ValueError, match="kddmin"):
+        run.run(range(10), params=p | {"gdd_min": p["kddmin"]})
