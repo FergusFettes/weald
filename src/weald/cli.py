@@ -12,7 +12,8 @@ def main(argv=None):
     b = sub.add_parser("bench", help="run the synthetic benchmark suites")
     b.add_argument("--quick", action="store_true")
     b.add_argument("--full", action="store_true", help="every variant, independent suites in parallel")
-    b.add_argument("--workers", type=int, default=6)
+    b.add_argument("--workers", type=int, default=3)
+    b.add_argument("--threads", type=int, default=4, help="XLA threads per worker")
     b.add_argument("--out")
     b.add_argument("--only", nargs="*", choices=["invariants", "convergence", "agreement"])
     a = sub.add_parser("audit", help="check a recipe against the taxon library; list priors")
@@ -24,7 +25,7 @@ def main(argv=None):
     if args.cmd == "bench":
         from .bench.run import run
 
-        run(args.out, quick=args.quick, only=args.only, full=args.full, workers=args.workers)
+        run(args.out, quick=args.quick, only=args.only, full=args.full, workers=args.workers, threads=args.threads)
     elif args.cmd == "audit":
         from .run import recipe as R
         from .taxa.library import load

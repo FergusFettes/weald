@@ -6,6 +6,7 @@ import datetime as dt
 import html
 import re
 import multiprocessing as mp
+import os
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -32,7 +33,7 @@ def _job(kind: str, name: str, quick: bool):
 
 
 def run(out: Path | None = None, quick: bool = False, only: list[str] | None = None, full: bool = False,
-        workers: int = 6) -> Path:
+        workers: int = 3, threads: int = 4) -> Path:
     """Default: invariants, convergence and the default gradient. full: every variant. Independent suites
     run in parallel processes."""
     out = Path(out or Path("out/bench") / dt.date.today().isoformat())
@@ -45,6 +46,7 @@ def run(out: Path | None = None, quick: bool = False, only: list[str] | None = N
     jobs = [j for j in jobs if not only or j[0] in only]
     wall = time.perf_counter()
     if workers > 1 and len(jobs) > 1:
+        os.environ["NPROC"] = str(threads)  # read by XLA when a spawned worker starts jax
         ctx = mp.get_context("spawn")
         with ProcessPoolExecutor(workers, mp_context=ctx) as ex:
             done = [ex.submit(_job, k, n, quick) for k, n in jobs]

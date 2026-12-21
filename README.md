@@ -9,8 +9,8 @@ runs with nothing else. Design: `docs/architecture/index.html`.
 ## Run
 
     uv run pytest                 # ~50 s
-    uv run weald bench            # invariants, convergence, the default gradient
-    uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 6)
+    uv run weald bench            # invariants, convergence, the default gradient; ~4 min
+    uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 3 --threads 4)
     uv run weald bench --quick    # smaller domains, with either mode
     uv run weald audit            # recipe check; which (taxon, trait) pairs rest on priors
     uv run weald provenance       # every rule, constant and trait with its source and status (out/provenance/)
