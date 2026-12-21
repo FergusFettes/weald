@@ -18,7 +18,6 @@ from .contract import CLASS_FIELDS, DEFAULT_CLASSES, Fields, Grid, SiteClass
 MONTH_DAYS = 365.25 / 12
 LAPSE = -0.0065  # degC per m
 PET_PER_DEG = 6.5  # mm per month per degC above 0; a prior, gives ~600 mm/yr for lowland Britain
-AWC_PER_M = 150.0  # mm of available water per m of soil; a prior (loam)
 BUCKET_RELEASE = 0.5  # share of the bucket that can be drawn in one month
 
 
@@ -99,7 +98,7 @@ class SyntheticGround:
         return {
             "elevation": self.elevation,
             "soil_depth": self.soil_depth,
-            "awc": AWC_PER_M * np.minimum(self.soil_depth, 1.5),
+            "awc": water.AWC_PER_M * np.minimum(self.soil_depth, 1.5),
             "base_status": np.full(self.grid.shape, 0.5),
         }
 
@@ -134,7 +133,7 @@ class SyntheticGround:
             d |= cf | {"swc_top": w1, "swc_sub": w2}
             prev = self._climate(y - 1)
             two = [np.stack([a, b], -2)[..., None, :, :] for a, b in zip(prev, (tas, pr, pet))]  # (..., 1, 2, 12)
-            d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], AWC_PER_M * cf["soil_depth"])
+            d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], water.AWC_PER_M * cf["soil_depth"])
             d |= {
                 "tas": tas,
                 "pr": np.array(pr),

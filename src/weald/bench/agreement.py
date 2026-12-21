@@ -419,7 +419,8 @@ def stress_sources(col: Collector, quick=False):
 
 
 def prior_ranking(col: Collector, quick=False):
-    """Each prior constant at the low and high end of its stated range, at the five probes, against the
+    """Each prior constant at the low and high end of its stated range, at the probes and two water-limited
+    British sites, against the
     seed spread of the default. Ranks which priors to source first; nothing is tuned."""
     from contextlib import contextmanager
 
@@ -446,8 +447,10 @@ def prior_ranking(col: Collector, quick=False):
             setattr(mods[mod], attr, old)
 
     patches, seeds, years = (4, [1, 2], 150) if quick else (8, [1, 2, 3], 400)
-    names = list(PROBES)
-    g = SyntheticGround.sites([PROBES[n] for n in names], patches=patches)
+    sites = PROBES | {"britain 0.5 m": {"t_mean": 9.5, "precip": 600, "soil_depth": 0.5},
+                      "britain 1 m": {"t_mean": 11.0, "precip": 550, "soil_depth": 1.0}}
+    names = list(sites)
+    g = SyntheticGround.sites([sites[n] for n in names], patches=patches)
     base = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
     rec = P.records()["constants"]
     rows = []
@@ -456,7 +459,7 @@ def prior_ranking(col: Collector, quick=False):
             continue
         for end, value in zip(("low", "high"), r["range"]):
             with timer() as t, patched(name, value) as kw:
-                gg = SyntheticGround.sites([PROBES[n] for n in names], patches=patches)
+                gg = SyntheticGround.sites([sites[n] for n in names], patches=patches)
                 B = site_stats(batch_table(runner("bins", gg, seed_rain=1.0, observe="row", **kw), range(years),
                                            seeds, col), 100)
             for i, site in enumerate(names):

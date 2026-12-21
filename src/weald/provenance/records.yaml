@@ -234,7 +234,6 @@ constants:
   synthetic.MONTH_DAYS: {status: prior, why: "calendar"}
   synthetic.LAPSE: {status: prior, why: "standard lapse rate; synthetic ground only"}
   synthetic.PET_PER_DEG: {status: prior, why: "synthetic ground only"}
-  synthetic.AWC_PER_M: {status: prior, why: "synthetic ground only (same value as water.AWC_PER_M)"}
   synthetic.BUCKET_RELEASE: {status: prior, why: "synthetic ground, v0 one-layer bucket only"}
   config.disturbance_interval:
     status: prior
