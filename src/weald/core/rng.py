@@ -7,6 +7,7 @@ element within a cell so that cell ids and element ids never share an integer ra
 
 from __future__ import annotations
 
+import jax
 import jax.numpy as jnp
 
 GOLD = 0x9E3779B1
@@ -48,3 +49,20 @@ def sround(x, h):
     """Stochastic rounding: an integer with mean x (landsim's whole-stem rounding)."""
     f = x - jnp.floor(x)
     return jnp.floor(x) + (uniform(h) < f)
+
+
+def _keys(h):
+    kd = jnp.stack([h.ravel(), _fmix(h.ravel() ^ jnp.uint32(0x5BD1E995))], -1)
+    return jax.random.wrap_key_data(kd, impl="threefry2x32")
+
+
+def binomial(n, p, h):
+    """Binomial(n, p) keyed by the element hashes h (same shape as n)."""
+    n, p = jnp.broadcast_arrays(n, p)
+    out = jax.vmap(lambda k, a, b: jax.random.binomial(k, a, b))(_keys(h), n.ravel(), jnp.clip(p, 0, 1).ravel())
+    return jnp.where(n > 0, out.reshape(n.shape), 0.0)
+
+
+def poisson(lam, h):
+    out = jax.vmap(lambda k, a: jax.random.poisson(k, a))(_keys(h), lam.ravel())
+    return out.reshape(lam.shape).astype(lam.dtype)

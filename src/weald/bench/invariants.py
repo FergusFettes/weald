@@ -102,13 +102,14 @@ def ledger(col: Collector, quick=False):
 def tiled(col: Collector, quick=False):
     n = 32 if quick else 64
     years = 30 if quick else 80
-    cases = [("bins", "closed"), ("bins", "wrapped"), ("individuals", "wrapped")]
+    cases = [("bins", "closed", "round"), ("bins", "wrapped", "round"), ("bins", "wrapped", "binomial"),
+             ("individuals", "wrapped", "round")]
     if quick:
         cases = cases[1:]
-    for rep, edges in cases:
-        nn = n if rep == "bins" else n // 2
+    for rep, edges, draws in cases:
+        nn = {"round": n if rep == "bins" else n // 2, "binomial": n // 4}[draws]
         g = SyntheticGround.landform("catena", n=nn)
-        kw = dict(dispersal="two_dt", edges=edges)
+        kw = dict(dispersal="two_dt", edges=edges, draws=draws)
         with timer() as t:
             a = runner(rep, g, **kw)
             st = _founders(a, a.init_state())
@@ -118,7 +119,7 @@ def tiled(col: Collector, quick=False):
             _, r2, _ = b.run(range(years), seed=4, state=st_t)
         col.watch(r1)
         diff = float(np.abs(r1 - r2).max())
-        col.add(Result("invariant", "tiled_equals_untiled", f"{rep} {edges} {nn}x{nn} 2x2 tiles", "max abs diff",
+        col.add(Result("invariant", "tiled_equals_untiled", f"{rep} {edges} {draws} {nn}x{nn} 2x2 tiles", "max abs diff",
                        diff, 0, 0, diff == 0, runtime_s=t["s"], note=f"{years} yr, 2Dt dispersal, stems {r1[-1, ..., S].sum():.0f}"))
 
 

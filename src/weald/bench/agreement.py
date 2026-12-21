@@ -185,8 +185,34 @@ def rare_class(col: Collector, quick=False):
                    note=f"seed rain of every taxon for 100 yr, then only local seed; persisting: mean stems over 0.5 /ha in the last 100 of {years} yr; classes come from the ground, not a fixed list"))
 
 
+def draws(col: Collector, quick=False):
+    """Whole stems by stochastic rounding against binomial and Poisson draws: runtime and spread."""
+    patches, seeds, years = (2, list(range(4)), 60) if quick else (4, list(range(6)), 150)
+    g, names = probe_ground(patches)
+    arms, secs = {}, {}
+    for d in ("round", "binomial"):
+        run = runner("bins", g, seed_rain=1.0, observe="row", draws=d)
+        run.run_batch(range(run.chunk), seeds=seeds)  # compile
+        with timer() as t:
+            _, raw, area = run.run_batch(range(years), seeds=seeds)
+        secs[d] = t["s"]
+        col.watch(raw)
+        df = pd.concat([run.table(raw[b], area[b], range(years), member=b) for b in range(len(seeds))])
+        arms[d] = site_stats(df, 100)
+    col.add(Result("agreement", "draws", f"{len(names)} sites x {patches} patches x {len(seeds)} seeds, {years} yr",
+                   "runtime s (binomial / round)", secs["binomial"] / secs["round"], a=secs["round"], b=secs["binomial"],
+                   note="compiled run, compile excluded"))
+    A, B = arms["round"], arms["binomial"]
+    for i, name in enumerate(names):
+        for q, unit in (("ba_m2ha", "basal area"), ("stems_ha", "stems")):
+            sa, sb = A[A["y"] == i][q].std(ddof=1), B[B["y"] == i][q].std(ddof=1)
+            col.add(Result("agreement", "draws", f"{name}", f"seed sd of {unit} (binomial / round)",
+                           float(sb / sa) if sa > 0 else None, a=float(sa), b=float(sb), n=len(seeds),
+                           note=f"means {A[A['y'] == i][q].mean():.4g} | {B[B['y'] == i][q].mean():.4g}"))
+
+
 def run_all(col: Collector, quick=False):
-    for f in (bins_vs_individuals, gradient, succession, one_axis, rare_class):
+    for f in (bins_vs_individuals, gradient, succession, one_axis, rare_class, draws):
         try:
             f(col, quick)
         except Exception as e:

@@ -18,6 +18,7 @@ UNITS = {
     "lc": "fraction of open light", "cast": "fraction transmitted", "max_age": "yr", "maturity_yr": "yr",
     "canopy_yr": "yr", "seed_m2": "seeds m-2 crown yr-1", "est_max": "saplings m-2 yr-1",
     "disp_m": "m", "a_adult": "m2", "soil_yr": "yr", "agent": "", "stratum": "", "h_max": "m",
+    "root_depth": "m", "ellenberg_r": "1..9",
 }
 RENAME = {"tol": "shade_tol"}
 ALIASES = {
@@ -56,6 +57,18 @@ def split_top(src: str):
         i += 1
     return out + [cur]
 
+# Rooting depth reached on deep, free-draining soil. Priors, ordered after the root-system types
+# (tap, heart, sinker) in Koestler, Brueckner and Bibelriether 1968; values not checked against it.
+ROOT_DEPTH = {"birch": 1.5, "pine": 2.0, "hazel": 1.2, "oak": 2.5, "elm": 2.0, "alder": 1.5, "lime": 2.0,
+              "ash": 1.8, "beech": 1.2, "willow": 1.0, "juniper": 1.5, "aspen": 1.5, "yew": 1.2, "holly": 1.0,
+              "rowan": 1.2}
+ROOT_SRC = "prior: after root-system types in Koestler et al. 1968, values not checked"
+# British Ellenberg R, copied from landsim trees/model.py ELLENBERG_R (PLANTATT, hill2004plantatt).
+ELLENBERG_R = {"birch": 4, "pine": 2, "hazel": 6, "oak": 4, "elm": 7, "alder": 6, "lime": 6, "ash": 7,
+               "beech": 5, "willow": 6, "juniper": 5, "aspen": 5, "yew": 7, "holly": 5, "rowan": 3}
+ELLENBERG_SRC = {"oak": "hill2004plantatt (robur 5, petraea 3; landsim used 4)",
+                 "willow": "hill2004plantatt (S. cinerea)"}
+
 
 def segments(src: str):
     for seg in split_top(src):
@@ -93,6 +106,9 @@ def convert(name: str, t: dict) -> dict:
             text = text or "prior"
         out[k] = {"value": v, "unit": UNITS[k], "src": text, "method": method}
     out["h_max"] = {"value": H_MAX[name], "unit": "m", "src": "prior", "method": "prior"}
+    out["root_depth"] = {"value": ROOT_DEPTH[name], "unit": "m", "src": ROOT_SRC, "method": "prior"}
+    out["ellenberg_r"] = {"value": ELLENBERG_R[name], "unit": "1..9",
+                          "src": ELLENBERG_SRC.get(name, "hill2004plantatt"), "method": "sourced"}
     return out
 
 

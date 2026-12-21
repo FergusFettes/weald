@@ -116,6 +116,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.5
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 4
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -230,6 +240,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 2.0
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 2
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -344,6 +364,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.2
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 6
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
       (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
@@ -459,6 +489,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 2.5
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 4
+        unit: 1..9
+        src: hill2004plantatt (robur 5, petraea 3; landsim used 4)
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -573,6 +613,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 2.0
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 7
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -687,6 +737,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.5
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 6
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
       (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
@@ -802,6 +862,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 2.0
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 6
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -916,6 +986,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.8
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 7
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
       gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
@@ -1031,6 +1111,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.2
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 5
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -1144,6 +1234,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.0
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 6
+        unit: 1..9
+        src: hill2004plantatt (S. cinerea)
+        method: sourced
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -1258,6 +1358,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.5
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 5
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
       lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
@@ -1372,6 +1482,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.5
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 5
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -1485,6 +1605,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.2
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 7
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -1598,6 +1728,16 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.0
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 5
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
       prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint; a_adult prior Hemery et al. 2005 Table 1 at assumed 20 cm dbh, half open area; disp_m prior ETH Zurich Sorbus aucuparia 30
@@ -1713,3 +1853,13 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_depth:
+        value: 1.2
+        unit: m
+        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
+        method: prior
+      ellenberg_r:
+        value: 3
+        unit: 1..9
+        src: hill2004plantatt
+        method: sourced

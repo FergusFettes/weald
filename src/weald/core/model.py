@@ -32,6 +32,7 @@ RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
 class Config:
     representation: str = "bins"  # bins | individuals
     number: str = "whole"  # whole | expected
+    draws: str = "round"  # whole stems by: round (stochastic rounding) | binomial (binomial and Poisson draws)
     n_bins: int = 40
     h_top: float = 46.0
     slots: int = 256
@@ -153,6 +154,12 @@ class Model:
             return light_mid[..., self.bin_layer_idx][..., None, :]
         return jnp.take_along_axis(light_mid, rates.layer_of(h), -1)
 
+    def _take(self, n, p, h):
+        """Whole stems taken from n at probability p: rounded mean or a binomial draw."""
+        if self.cfg.draws == "binomial":
+            return rng.binomial(n, p, h)
+        return jnp.minimum(rng.sround(n * p, h), n)
+
     # ---- class change ----------------------------------------------------------------------------
 
     def transfer(self, state, frac_new, gcell, seed, year):
@@ -166,9 +173,8 @@ class Model:
         gain = jnp.maximum(f_new - f_old, 0.0)
         share = jnp.where(f_old > 0, loss / jnp.where(f_old > 0, f_old, 1.0), 0.0)
         hsh = rng.element_hash(rng.cell_hash(gcell, seed, year, P_TRANSFER), n.shape[-3:])
-        x = n * share[..., None, None]
-        moved = rng.sround(x, hsh) if whole else x
-        moved = jnp.minimum(moved, n)
+        sh = jnp.broadcast_to(share[..., None, None], n.shape)
+        moved = self._take(n, sh, hsh) if whole else n * sh
         pool = moved.sum(-3)  # (..., T, K)
         n = n - moved
         remaining, rem_area = pool, gain.sum(-1)
@@ -177,8 +183,8 @@ class Model:
         for c in range(self.C):
             share_c = jnp.where(rem_area > 0, gain[..., c] / jnp.where(rem_area > 0, rem_area, 1.0), 0.0)
             share_c = jnp.clip(share_c, 0, 1)[..., None, None]
-            give = rng.sround(remaining * share_c, h2[..., c, :, :]) if whole else remaining * share_c
-            give = jnp.minimum(give, remaining)
+            sc = jnp.broadcast_to(share_c, remaining.shape)
+            give = self._take(remaining, sc, h2[..., c, :, :]) if whole else remaining * sc
             gives.append(give)
             remaining = remaining - give
             rem_area = rem_area - gain[..., c]
@@ -229,7 +235,7 @@ class Model:
         hm = rng.element_hash(ch, self._eshape(n))
         whole = cfg.number == "whole"
         if cfg.representation == "bins":
-            deaths = rng.sround(n * p_die, hm) if whole else n * p_die
+            deaths = self._take(n, p_die, hm) if whole else n * p_die
         else:
             deaths = n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
@@ -268,7 +274,7 @@ class Model:
         for s in range(ns):
             if whole:
                 hg = rng.element_hash(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-3:])
-                up = jnp.minimum(rng.sround(n * phi, hg), n)
+                up = self._take(n, jnp.broadcast_to(phi, n.shape), hg)
             else:
                 up = n * phi
             n = n - up + jnp.pad(up[..., :-1], [(0, 0)] * (n.ndim - 1) + [(1, 0)])
@@ -302,7 +308,12 @@ class Model:
         )
         exp_n = rate * area[..., None] * (1 - self.treeless)[:, None]
         hr = rng.element_hash(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-2:])
-        rec = rng.sround(exp_n, hr) if cfg.number == "whole" else exp_n
+        if cfg.number != "whole":
+            rec = exp_n
+        elif cfg.draws == "binomial":
+            rec = rng.poisson(exp_n, hr)
+        else:
+            rec = rng.sround(exp_n, hr)
         if cfg.representation == "bins":
             state = state | {"n": state["n"].at[..., 0].add(rec)}
         else:
