@@ -51,7 +51,11 @@ def kernels(kind: str, scales_m, cell_m: float, support_m: float, max_radius: in
 
 def _pad(P, R, edges):
     """Pad the y, x axes (-3, -2) of (..., ny, nx, T)."""
-    pw = [(0, 0)] * (P.ndim - 3) + [(R, R), (R, R), (0, 0)]
+    z = [(0, 0)] * (P.ndim - 3)
+    if edges == "wrapped_y":  # a strip: wrapped across, closed along
+        P = jnp.pad(P, z + [(0, 0), (R, R), (0, 0)])
+        return jnp.pad(P, z + [(R, R), (0, 0), (0, 0)], mode="wrap")
+    pw = z + [(R, R), (R, R), (0, 0)]
     return jnp.pad(P, pw, mode="wrap" if edges == "wrapped" else "constant")
 
 

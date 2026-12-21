@@ -1,7 +1,7 @@
 [project]
 name = "weald"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-taxon forest dynamics on a declared ground contract"
 readme = "README.md"
 authors = [
     { name = "Fergus Fettes", email = "" }
@@ -14,6 +14,9 @@ dependencies = [
     "pyarrow>=27.0.0",
     "pyyaml>=6.0.5",
 ]
+
+[project.scripts]
+weald = "weald.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.9.28,<0.10.0"]

@@ -1,0 +1,104 @@
+"""Shared pieces for the benchmark suites: result rows, timers, runner helpers and the designed
+synthetic sites."""
+
+from __future__ import annotations
+
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from ..ground.synthetic import SyntheticGround
+from ..run import recipe as R
+from ..run.runner import make
+from ..taxa.library import load as load_taxa
+
+KINDS = ("invariant", "convergence", "agreement")
+
+
+@dataclass
+class Result:
+    kind: str
+    suite: str
+    case: str
+    metric: str
+    value: float | str | None
+    target: float | str | None = None
+    tol: float | None = None
+    passed: bool | None = None  # None for measured agreement
+    spread: float | None = None  # seed-to-seed sd
+    n: int | None = None
+    runtime_s: float | None = None
+    a: float | None = None  # agreement: mean of the reference arm
+    b: float | None = None  # agreement: mean of the compared arm
+    status: str = "ran"  # ran | failed | not built
+    note: str = ""
+
+    def row(self):
+        d = self.__dict__.copy()
+        for k in ("value", "target"):
+            if d[k] is not None and not isinstance(d[k], str):
+                d[k] = float(d[k])
+        return d
+
+
+@dataclass
+class Collector:
+    results: list = field(default_factory=list)
+    min_stems: float = np.inf
+
+    def add(self, *rs):
+        self.results += list(rs)
+
+    def watch(self, raw):
+        self.min_stems = min(self.min_stems, float(np.min(raw[..., 0])))
+
+
+@contextmanager
+def timer():
+    t = {"s": 0.0}
+    t0 = time.perf_counter()
+    yield t
+    t["s"] = time.perf_counter() - t0
+
+
+def recipe(rep="bins", **kw):
+    rec = R.load("forclim-like")
+    rec["representation"] = rep
+    rec.update(kw)
+    return rec
+
+
+def runner(rep, ground, lib=None, rec_kw=None, **cfg):
+    return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **cfg)
+
+
+# Designed sites. Five probe sites span the gradient for one-axis and representation comparisons.
+PROBES = {
+    "cold": {"t_mean": 3.5, "precip": 900},
+    "dry": {"t_mean": 10.5, "precip": 380},
+    "mesic": {"t_mean": 9.0, "precip": 850},
+    "warm": {"t_mean": 12.0, "precip": 1100},
+    "wet": {"t_mean": 9.0, "precip": 900, "wetness": 0.9},
+}
+
+
+def gradient_sites(quick=False):
+    temps = [3.0, 5.5, 8.0, 10.5, 13.0] if not quick else [4.0, 10.0]
+    precs = [300, 450, 650, 900, 1300] if not quick else [400, 1000]
+    depths = [0.3, 1.2] if not quick else [1.2]
+    sites = [
+        {"t_mean": t, "precip": p, "soil_depth": d} for d in depths for t in temps for p in precs
+    ]
+    return sites, {"t_mean": temps, "precip": precs, "soil_depth": depths}
+
+
+def probe_ground(patches, names=None, **kw):
+    names = names or list(PROBES)
+    return SyntheticGround.sites([PROBES[n] for n in names], patches=patches, **kw), names
+
+
+def taxa(names=None):
+    lib = load_taxa("british15")
+    return lib.subset(names) if names else lib

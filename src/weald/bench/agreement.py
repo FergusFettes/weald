@@ -1,0 +1,186 @@
+"""Agreement and patterns: measured, with seed-to-seed spread, never asserted equal."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from ..ground.synthetic import SyntheticGround
+from ..observe import table as obs
+from .common import Collector, Result, gradient_sites, probe_ground, runner, timer
+from .harness import score
+from .patterns import LATE, MID, PIONEERS, gradient_targets
+
+STAGE = {**{t: 0 for t in PIONEERS}, **{t: 1 for t in MID}, **{t: 2 for t in LATE}}
+
+
+def batch_table(run, years, seeds, col: Collector | None = None, **kw):
+    _, raw, area = run.run_batch(years, seeds=seeds, **kw)
+    if col is not None:
+        col.watch(raw)
+    return pd.concat([run.table(raw[b], area[b], years, member=b) for b in range(len(seeds))])
+
+
+def site_stats(df: pd.DataFrame, last: int) -> pd.DataFrame:
+    """Per (member, site row): basal area, stems, dominant taxon, averaged over the last years."""
+    df = df[df["year"] > df["year"].max() - last]
+    per = df.groupby(["member", "y", "taxon"], observed=True)[["ba_m2ha", "stems_ha"]].mean().reset_index()
+    tot = per.groupby(["member", "y"])[["ba_m2ha", "stems_ha"]].sum()
+    idx = per.groupby(["member", "y"])["ba_m2ha"].idxmax()
+    dom = per.loc[idx].set_index(["member", "y"])
+    tot["dominant"] = np.where(dom["ba_m2ha"] > 0.5, dom["taxon"], "none")
+    tot["n_taxa"] = per[per["ba_m2ha"] > 0.5].groupby(["member", "y"]).size().reindex(tot.index, fill_value=0)
+    return tot.reset_index()
+
+
+def mode_share(x):
+    v = pd.Series(x).value_counts()
+    return v.index[0], float(v.iloc[0] / len(x))
+
+
+def compare(col, suite, names, A, B, label_a, label_b, rt):
+    """Rows comparing arm B against arm A per site, for basal area, stems and dominant."""
+    for i, name in enumerate(names):
+        a, b = A[A["y"] == i], B[B["y"] == i]
+        for q, unit in (("ba_m2ha", "basal area m2/ha"), ("stems_ha", "stems /ha"), ("n_taxa", "taxa > 0.5 m2/ha")):
+            sd = float(np.sqrt(0.5 * (a[q].var(ddof=1) + b[q].var(ddof=1)))) if len(a) > 1 else None
+            col.add(Result("agreement", suite, f"{name}: {label_b} vs {label_a}", f"{unit} (b - a)",
+                           float(b[q].mean() - a[q].mean()), spread=sd, n=len(a), a=float(a[q].mean()),
+                           b=float(b[q].mean()), runtime_s=rt))
+        da, sa = mode_share(a["dominant"])
+        db, sb = mode_share(b["dominant"])
+        col.add(Result("agreement", suite, f"{name}: {label_b} vs {label_a}", "dominant (a | b)",
+                       f"{da} ({sa:.0%}) | {db} ({sb:.0%})", n=len(a), note="same" if da == db else "differs"))
+
+
+def bins_vs_individuals(col: Collector, quick=False):
+    patches, seeds, years = (4, [1, 2], 150) if quick else (16, [1, 2, 3, 4], 400)
+    g, names = probe_ground(patches)
+    with timer() as t:
+        A = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+        B = site_stats(batch_table(runner("individuals", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+    compare(col, "bins_vs_individuals", names, A, B, "bins", "individuals", t["s"])
+
+
+def one_axis(col: Collector, quick=False):
+    patches, seeds, years = (4, [1, 2], 150) if quick else (8, [1, 2, 3], 400)
+    g, names = probe_ground(patches)
+    with timer() as t:
+        base = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+    variants = {
+        "soil tracked": dict(rec_kw={"ground": {"soil": "tracked", "water": "supplied"}}),
+        "water tracked": dict(rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}),
+        "expected densities": dict(number="expected"),
+        "drought off": dict(rec_kw={"off": ["drought"]}),
+    }
+    for label, kw in variants.items():
+        with timer() as t2:
+            rk = kw.pop("rec_kw", None)
+            B = site_stats(batch_table(runner("bins", g, rec_kw=rk, seed_rain=1.0, observe="row", **kw),
+                                       range(years), seeds, col), 100)
+        compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
+
+
+def gradient(col: Collector, quick=False):
+    patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 800)
+    sites, axes = gradient_sites(quick)
+    g = SyntheticGround.sites(sites, patches=patches)
+    with timer() as t:
+        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+    st = site_stats(df, 100)
+    tss = steady_times(df)
+    rows = []
+    for i, s in enumerate(sites):
+        a = st[st["y"] == i]
+        dom, share = mode_share(a["dominant"])
+        ts = tss[tss["y"] == i]["t_ss"]
+        rows.append({**s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "stems": a["stems_ha"].mean(),
+                     "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
+                     "t_ss": ts.mean() if ts.notna().all() else np.nan})
+    grid = pd.DataFrame(rows)
+    col.gradient = grid
+    res, summ = score(df, gradient_targets(sites))
+    col.add(Result("agreement", "gradient", f"{len(sites)} sites x {patches} patches x {len(seeds)} seeds, {years} yr",
+                   "pattern targets met", summ["score"], summ["n_targets"], runtime_s=t["s"],
+                   note=f"huber points {summ['huber']}; " + "; ".join(
+                       f"{r.target}: {r.value if isinstance(r.value, str) else round(r.value, 1)} {'ok' if r.in_range else 'miss'}"
+                       for r in res.itertuples())))
+    forest = grid[grid["ba"] > 1]
+    col.add(
+        Result("agreement", "gradient", "all sites", "sites with forest (BA > 1)", len(forest), len(grid)),
+        Result("agreement", "gradient", "forested sites", "median time to steady state, yr",
+               float(forest["t_ss"].median()) if len(forest) else None,
+               note=f"{int(forest['t_ss'].isna().sum())} forested sites not steady within the run"),
+        Result("agreement", "gradient", "all sites", "distinct dominants", grid["dominant"].nunique(),
+               note=", ".join(f"{k} {v}" for k, v in grid["dominant"].value_counts().items())),
+    )
+
+
+def steady_times(df: pd.DataFrame, window=50, final=200, tol=0.1) -> pd.DataFrame:
+    tot = df.groupby(["member", "y", "year"])["ba_m2ha"].sum().reset_index()
+    out = []
+    for (m, y), s in tot.groupby(["member", "y"]):
+        v = s.sort_values("year")["ba_m2ha"].rolling(window, min_periods=1).mean().to_numpy()
+        fin = v[-final:].mean()
+        if fin < 1:
+            out.append((m, y, np.nan))
+            continue
+        bad = np.abs(v - fin) > tol * fin
+        last_bad = np.nonzero(bad)[0]
+        t = 0 if len(last_bad) == 0 else int(last_bad[-1] + 1)
+        out.append((m, y, float(t) if t < len(v) - final else np.nan))
+    return pd.DataFrame(out, columns=["member", "y", "t_ss"])
+
+
+def kendall(x, y):
+    """Kendall tau-b."""
+    dx = np.sign(x[:, None] - x[None, :])
+    dy = np.sign(y[:, None] - y[None, :])
+    iu = np.triu_indices(len(x), 1)
+    dx, dy = dx[iu], dy[iu]
+    den = np.sqrt((dx != 0).sum() * (dy != 0).sum())
+    return float((dx * dy).sum() / den) if den else np.nan
+
+
+def succession(col: Collector, quick=False):
+    patches, seeds, years = (8, [1, 2], 300) if quick else (16, [1, 2, 3, 4], 600)
+    g, _ = probe_ground(patches, names=["mesic"])
+    with timer() as t:
+        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+    per = obs.aggregate(df, by=("taxon", "year"))
+    tot = per.groupby("year")["ba_m2ha"].transform("sum")
+    per["share"] = per["ba_m2ha"] / tot.where(tot > 0, 1)
+    peak = per.loc[per.groupby("taxon")["share"].idxmax()].set_index("taxon")
+    peak = peak[peak["share"] > 0.02].sort_values("year")
+    ranks = [STAGE.get(tx, 1) for tx in peak.index]
+    tau = kendall(peak["year"].to_numpy(), np.array(ranks)) if len(peak) > 2 else np.nan
+    col.add(Result("agreement", "succession", "mesic site from bare ground", "Kendall tau, peak year vs stage", tau,
+                   n=len(seeds), runtime_s=t["s"],
+                   note="peaks: " + ", ".join(f"{tx} {int(r.year)} ({r.share:.0%})" for tx, r in peak.iterrows())))
+
+
+def rare_class(col: Collector, quick=False):
+    """A riparian strip at 1-3 % of each cell: taxa persisting with and without it."""
+    patches, seeds, years = (4, [1, 2], 200) if quick else (8, [1, 2, 3], 400)
+    base = {"t_mean": 9.0, "precip": 700}
+    res = {}
+    with timer() as t:
+        for label, wet in (("without strip", 0.0), ("with 2% wet strip", 0.02)):
+            g = SyntheticGround.sites([{**base, "wetness": wet}], patches=patches)
+            df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+            last = df[df["year"] > years - 100]
+            per = last.groupby(["member", "taxon"])["stems_ha"].mean()
+            res[label] = per[per > 0.5].groupby("member").size().reindex(range(len(seeds)), fill_value=0)
+    a, b = res["without strip"], res["with 2% wet strip"]
+    col.add(Result("agreement", "rare_class", "riparian strip at 2% of the cell", "taxa persisting (b - a)",
+                   float(b.mean() - a.mean()), a=float(a.mean()), b=float(b.mean()), n=len(seeds), runtime_s=t["s"],
+                   spread=float(np.sqrt(0.5 * (a.var(ddof=1) + b.var(ddof=1)))),
+                   note="persisting: mean stems over 0.5 /ha in the last 100 yr; strip is the wet class"))
+
+
+def run_all(col: Collector, quick=False):
+    for f in (bins_vs_individuals, gradient, succession, one_axis, rare_class):
+        try:
+            f(col, quick)
+        except Exception as e:
+            col.add(Result("agreement", f.__name__, "-", "-", None, status="failed", note=repr(e)[:300]))
