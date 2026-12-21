@@ -69,3 +69,75 @@ def top_fraction(w1, depth, tas, xp=np):
     grow = tas > GROW_T
     ng = grow.sum(-1)
     return xp.where(ng > 0, (rel * grow).sum(-1) / xp.maximum(ng, 1), 1.0)
+
+
+# ---- ForClim's water balance (Huber 2019 ch. 2 eqs. 1-9; Bugmann 1996 p. 2061) -------------------------
+
+TM_CW = 120.0  # maximum evapotranspiration from a saturated soil, mm/month (kCw 12 cm)
+TM_ICPT = 0.3  # fraction of precipitation intercepted (kIcpt)
+TM_DTT = 5.5  # development threshold temperature: months counted in the drought index, C
+T_SNOW, T_RAIN = -1.0, 3.0  # all snow at or below, all rain at or above, C
+MELT_ALPHA = 0.5  # snowmelt coefficient, mm per degree-day
+MONTH_LEN = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], float)
+# Thornthwaite & Mather sunlight correction lp by month (days and day length), 45-50 N, from LINKAGES
+# SUBROUTINE MOIST (Pastor & Post 1985 ORNL/TM-9519 p. 77); ForClim holds lp constant poleward of 50 N
+# (Huber 2019 ch. 2 App. S2 p. 107).
+CLAT = np.array([
+    [.80, .81, 1.02, 1.13, 1.28, 1.29, 1.31, 1.21, 1.04, .94, .79, .75],
+    [.79, .81, 1.02, 1.13, 1.29, 1.31, 1.32, 1.22, 1.04, .94, .79, .74],
+    [.77, .80, 1.02, 1.14, 1.30, 1.32, 1.32, 1.22, 1.04, .93, .78, .73],
+    [.76, .80, 1.02, 1.14, 1.31, 1.33, 1.34, 1.23, 1.05, .93, .77, .72],
+    [.75, .79, 1.02, 1.14, 1.32, 1.34, 1.35, 1.24, 1.05, .93, .76, .71],
+    [.74, .78, 1.02, 1.15, 1.33, 1.36, 1.37, 1.25, 1.06, .92, .76, .70],
+])
+CLAT_LAT0 = 45
+
+
+def sunlight(lat, xp=np):
+    """lp (..., 12) at the nearest whole degree, 45-50 N."""
+    k = xp.clip(xp.round(lat) - CLAT_LAT0, 0, len(CLAT) - 1).astype(int)
+    return xp.asarray(CLAT)[k]
+
+
+def thornthwaite(tas, lat, xp=np):
+    """Monthly PET, mm: 16 lp (10 T / I)^a with I = sum (T/5)^1.514 and T clipped at 0 (Huber 2019 ch. 2 eq. 9;
+    constants as LINKAGES MOIST, Pastor & Post 1985 p. 78)."""
+    t = xp.maximum(tas, 0.0)
+    I = ((t / 5.0) ** 1.514).sum(-1, keepdims=True)
+    a = 6.75e-7 * I**3 - 7.71e-5 * I**2 + 1.792e-2 * I + 0.49239
+    return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
+
+
+def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np):
+    """ForClim's one-layer monthly bucket. pr, pet, tas: (..., years, 12) for the previous and this year;
+    kbs: (...) bucket size, mm. Starts full, carries the store and the snow pack across years (Bugmann 1996:
+    the previous December's moisture starts the year) and returns this year's 1 - uDrAn as an index:
+    sum E / sum D over months with T >= TM_DTT, 1 where there are none."""
+    w = kbs + 0 * pr[..., 0, 0]
+    snow = 0 * w
+    for y in range(years):
+        e_sum, d_sum = 0 * w, 0 * w
+        for m in range(12):
+            p, t, pt = pr[..., y, m], tas[..., y, m], pet[..., y, m]
+            pi = TM_ICPT * p
+            frac_snow = xp.clip((T_RAIN - t) / (T_RAIN - T_SNOW), 0.0, 1.0)
+            psnow = (p - pi) * frac_snow
+            melt = xp.where(t < TM_DTT, xp.minimum(xp.maximum(MELT_ALPHA * (t - T_SNOW) * 30.5, 0.0), snow), snow)
+            snow = snow + psnow - melt
+            d = xp.maximum(pt - pi, 0.0)
+            e = xp.minimum(TM_CW * w / xp.maximum(kbs, 1e-9), d)
+            w = xp.clip(w + p - pi - psnow + melt - e, 0.0, kbs)
+            on = t >= TM_DTT
+            e_sum, d_sum = e_sum + e * on, d_sum + d * on
+    return xp.where(d_sum > 0, e_sum / xp.maximum(d_sum, 1e-9), 1.0)
+
+
+def annual_supply_index(w1, w2, depth, root, tas, pet, pr, xp=np):
+    """sum min(PET, supply) / sum PET over months with T >= TM_DTT; supply as in soil_water_index."""
+    d1, _, _ = capacities(depth, xp)
+    reach = xp.clip((root - d1) / xp.maximum(depth - d1, 1e-6), 0.0, 1.0)[..., None]
+    supply = pr + TOP_DRAW * w1 + reach * SUB_DRAW * w2
+    on = tas >= TM_DTT
+    s = (xp.minimum(supply, pet) * on).sum(-1)
+    d = (pet * on).sum(-1)
+    return xp.where(d > 0, s / xp.maximum(d, 1e-9), 1.0)

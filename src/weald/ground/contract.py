@@ -112,6 +112,8 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "t_cold": ("degC", "climate", ""),
     "t_warm": ("degC", "climate", ""),
     "gdd5": ("degC d", "climate", ""),
+    "gdd55": ("degC d", "climate", ""),
+    "aet_pet_tm": ("0-1", "climate", "class"),
     "moisture": ("0-1", "climate", ""),
     "tas": ("degC", "climate", "month"),
     "pr": ("mm", "climate", "month"),

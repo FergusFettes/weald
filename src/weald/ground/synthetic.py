@@ -81,6 +81,8 @@ class SyntheticGround:
     fraction_schedule: Callable[[int], np.ndarray] | None = None
     classes: tuple[SiteClass, ...] = DEFAULT_CLASSES
     class_overrides: dict = field(default_factory=dict)  # field -> (ny, nx, classes)
+    lat: float = 52.0  # degrees north, for Thornthwaite day length
+    pet: str = "thornthwaite"  # thornthwaite | degree (PET_PER_DEG x T, the v0-v0.3 prior)
 
     def __post_init__(self):
         s = self.grid.shape
@@ -109,19 +111,30 @@ class SyntheticGround:
         pm = float(np.exp(rng.normal(-0.5 * self.p_cv**2, self.p_cv))) if self.p_cv else 1.0
         return dt, pm
 
+    def _climate(self, year: int):
+        dt, pm = self._year_noise(year)
+        tas = monthly_tas(self.t_mean + dt, self.t_amp)
+        pr = np.broadcast_to((self.precip * pm / 12.0)[..., None], tas.shape)
+        if self.pet == "thornthwaite":
+            pet = water.thornthwaite(tas, np.full(self.grid.shape, self.lat))
+        else:
+            pet = pet_from_tas(tas)
+        return tas, pr, pet
+
     def forcing(self, years: range) -> Fields:
         out: dict[str, list] = {}
         awc = self.static()["awc"]
         for y in years:
-            dt, pm = self._year_noise(y)
-            tas = monthly_tas(self.t_mean + dt, self.t_amp)
-            pr = np.broadcast_to((self.precip * pm / 12.0)[..., None], tas.shape)
-            pet = pet_from_tas(tas)
+            tas, pr, pet = self._climate(y)
             d = drivers_from_monthly(tas, pr, pet, awc)
+            d["gdd55"] = (np.maximum(tas - water.TM_DTT, 0.0) * MONTH_DAYS).sum(-1)
             frac = self.site_fraction if self.fraction_schedule is None else self.fraction_schedule(y)
             cf = self.class_fields()
             w1, w2 = water.two_layer(pr[..., None, :], pet[..., None, :], cf["soil_depth"])
             d |= cf | {"swc_top": w1, "swc_sub": w2}
+            prev = self._climate(y - 1)
+            two = [np.stack([a, b], -2)[..., None, :, :] for a, b in zip(prev, (tas, pr, pet))]  # (..., 1, 2, 12)
+            d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], AWC_PER_M * cf["soil_depth"])
             d |= {
                 "tas": tas,
                 "pr": np.array(pr),

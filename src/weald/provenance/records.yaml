@@ -7,6 +7,7 @@
 # ETH thesis (chapter, page of the thesis PDF); treemigdoc2025 = TreeMig core documentation, Dec 2025;
 # lpjguess30 = LPJ-GUESS 3.0 source and europe.ins (EC-Earth mirror); clark1999seed = Clark et al. 1999,
 # Ecology 80:1475; wehrli2007 = Wehrli et al. 2007, For. Ecol. Manage.; smith2001lpjguess = Smith et al. 2001.
+# pastor1985linkages = Pastor & Post 1985, ORNL/TM-9519 (LINKAGES), Appendix A.
 
 rules:
   drivers/degree_day_drought:
@@ -139,6 +140,24 @@ components:
     cite: "bugmann1996forclim eq. 6 (drought from 1 - AET/PET)"
     status: adapted
     how: "monthly supply/demand over the growing season with root access to the subsoil, in place of annual AET/PET"
+  water.thornthwaite:
+    equation: "PET_m = 16 lp (10 T_m / I)^a, I = sum (T/5)^1.514, a = 6.75e-7 I^3 - 7.71e-5 I^2 + 1.792e-2 I + 0.49239"
+    cite: "huber2019projections ch. 2 eq. 9 p. 90; constants and lp table: pastor1985linkages SUBROUTINE MOIST pp. 77-78"
+    status: adapted
+    how: "lp table taken from LINKAGES (ForClim's own table not read); no slope/aspect factor"
+  water.forclim_bucket:
+    equation: "E = min(kCw W / kBS, PET - Pi); W' = clip(W + P - Pi - Psnow + melt - E, 0, kBS); index = sum E / sum D
+      over months with T >= 5.5 C"
+    cite: "huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from
+      the previous December)"
+    status: adapted
+    how: "eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi =
+      kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year"
+  water.annual_supply_index:
+    equation: "sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C"
+    cite: "bugmann1996forclim eq. 6"
+    status: adapted
+    how: "weald's two-layer supply in ForClim's annual ratio"
   water.top_fraction:
     equation: "growing-season mean of w1 / capacity of the top layer"
     cite: "lpjguess30 soilwater.cpp (awcont: wcont averaged over days above 5 C), vegdynam.cpp establish()"
@@ -204,6 +223,13 @@ constants:
   water.TOP_M: {status: prior, why: "top layer depth; LPJ-GUESS uses 0.5 m", range: [0.2, 0.5]}
   water.TOP_DRAW: {status: prior, why: "monthly draw limit of the top layer", range: [0.5, 1.0]}
   water.SUB_DRAW: {status: prior, why: "monthly draw limit of the subsoil", range: [0.2, 0.6]}
+  water.TM_CW: {cite: "huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20)", status: as published, range: [50.0, 200.0]}
+  water.TM_ICPT: {cite: "huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4)", status: as published, range: [0.2, 0.4]}
+  water.TM_DTT: {cite: "huber2019projections ch. 2 p. 90 (k = 5.5 C)", status: as published}
+  water.T_SNOW: {cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: as published}
+  water.T_RAIN: {cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: as published}
+  water.MELT_ALPHA: {cite: "huber2019projections ch. 2 eq. 6 p. 90", status: adapted, how: "melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)"}
+  water.CLAT_LAT0: {cite: "pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried)", status: as published}
   water.GROW_T: {cite: "lpjguess30 soilwater.cpp (awcont over days above 5 C)", status: as published}
   synthetic.MONTH_DAYS: {status: prior, why: "calendar"}
   synthetic.LAPSE: {status: prior, why: "standard lapse rate; synthetic ground only"}

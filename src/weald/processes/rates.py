@@ -77,6 +77,7 @@ def bind(tr: dict) -> dict:
         "root_depth": tr["root_depth"],
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
+        "kddmin": tr["kddmin"],
     }
 
 
@@ -102,6 +103,7 @@ BOUND_TRAITS = (
     "root_depth",
     "ellenberg_r",
     "kdrtol",
+    "kddmin",
 )
 
 

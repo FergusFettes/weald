@@ -46,6 +46,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr"}
+        keep |= {"aet_pet_tm", "gdd55", "tas"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()

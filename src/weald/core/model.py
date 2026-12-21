@@ -40,7 +40,9 @@ class Config:
     combine: str = "square_root"
     drivers: str = "degree_day_soil_water"
     drought_scale: str = "forclim"  # drought threshold: forclim (alpha_min = 1 - kdrtol) | lpjguess (alpha_min trait)
-    drought_index: str = "supply_pet"  # establishment gate index: supply_pet | top_fraction (LPJ-GUESS awcont)
+    drought_index: str = "forclim"  # forclim (one-layer bucket, annual AET/PET) | annual_supply | supply_pet (v0.3)
+    est_gate: str = "index"  # establishment drought gate on: index | top_fraction (LPJ-GUESS awcont)
+    gdd_scale: str = "forclim"  # forclim (kddmin on degree days above 5.5 C) | lpjguess (gdd5min_est, above 5 C)
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
     disturbance_interval: float | None = 300.0
@@ -81,6 +83,8 @@ class Model:
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         if cfg.drought_scale == "forclim":
             self.params0["alpha_min"] = 1.0 - self.params0["kdrtol"]
+        if cfg.gdd_scale == "forclim":
+            self.params0["gdd_min"] = self.params0["kddmin"]
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
@@ -213,17 +217,30 @@ class Model:
                 w1, w2 = water.two_layer(f["pr"][..., None, :], f["pet"][..., None, :], depth, demand, xp=jnp)
             else:
                 w1, w2 = f["swc_top"], f["swc_sub"]
-            swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
-                                         f["tas"][..., None, None, :], f["pet"][..., None, None, :],
-                                         f["pr"][..., None, None, :], xp=jnp)
+            args = (w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
+                    f["tas"][..., None, None, :], f["pet"][..., None, None, :], f["pr"][..., None, None, :])
+            di = self.cfg.drought_index
+            if di == "supply_pet":
+                swi = water.soil_water_index(*args, xp=jnp)
+            elif di == "annual_supply":
+                swi = water.annual_supply_index(*args, xp=jnp)
+            elif di == "forclim":
+                if "aet_pet_tm" in f:
+                    tm = f["aet_pet_tm"]
+                else:  # tracked water: this year alone, from a full bucket
+                    two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]
+                    tm = water.forclim_bucket(*two, water.AWC_PER_M * depth, years=1, xp=jnp)
+                swi = jnp.broadcast_to(tm[..., None], depth.shape + (self.T,))
+            else:
+                raise ValueError(f"unknown drought_index {di!r}")
             out = {}
-            if self.cfg.drought_index == "top_fraction":
+            if self.cfg.est_gate == "top_fraction":
                 top = water.top_fraction(w1, depth[..., None], f["tas"][..., None, :], xp=jnp)
                 out["moisture_est"] = top[..., None]
             return out | {
                 "t_cold": cell(f["t_cold"]),
                 "t_warm": cell(f["t_warm"]),
-                "gdd5": cell(f["gdd5"]),
+                "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,
                 "wetness": self.wet[:, None],
                 "flood_days": f.get("flood_days", jnp.zeros_like(depth))[..., None],

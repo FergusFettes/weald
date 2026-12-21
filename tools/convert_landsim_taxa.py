@@ -18,7 +18,7 @@ UNITS = {
     "lc": "fraction of open light", "cast": "fraction transmitted", "max_age": "yr", "maturity_yr": "yr",
     "canopy_yr": "yr", "seed_m2": "seeds m-2 crown yr-1", "est_max": "saplings m-2 yr-1",
     "disp_m": "m", "a_adult": "m2", "soil_yr": "yr", "agent": "", "stratum": "", "h_max": "m",
-    "root_depth": "m", "ellenberg_r": "1..9", "kdrtol": "1 - AET/PET",
+    "root_depth": "m", "ellenberg_r": "1..9", "kdrtol": "1 - AET/PET", "kddmin": "degC d above 5.5 C",
 }
 RENAME = {"tol": "shade_tol"}
 ALIASES = {
@@ -90,6 +90,13 @@ KDRTOL = {
     "beech": (0.25, "Fagus sylvatica"), "aspen": (0.25, "Populus tremula"), "yew": (0.30, "Taxus baccata"),
     "rowan": (0.25, "Sorbus aucuparia"),
 }
+# ForClim minimum degree-day sum kDDMin (base 5.5 C), same table.
+KDDMIN = {
+    "birch": (425, "Betula pendula"), "pine": (500, "Pinus sylvestris"), "hazel": (850, "Corylus avellana"),
+    "oak": (1050, "Quercus robur; Q. petraea is 950"), "elm": (850, "Ulmus glabra"), "alder": (750, "Alnus glutinosa"),
+    "lime": (750, "Tilia cordata"), "ash": (850, "Fraxinus excelsior"), "beech": (850, "Fagus sylvatica"),
+    "aspen": (425, "Populus tremula"), "yew": (1050, "Taxus baccata"), "rowan": (500, "Sorbus aucuparia"),
+}
 KDRTOL_PRIOR = {
     "juniper": (0.37, "prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45"),
     "holly": (0.33, "prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37"),
@@ -147,6 +154,12 @@ def convert(name: str, t: dict) -> dict:
     out["root_depth"] = {"value": ROOT_DEPTH[name][0], "unit": "m", "src": root_src(name), "method": "sourced"}
     out["ellenberg_r"] = {"value": ELLENBERG_R[name], "unit": "1..9",
                           "src": ELLENBERG_SRC.get(name, "hill2004plantatt"), "method": "sourced"}
+    if name in KDDMIN:
+        v, sp = KDDMIN[name]
+        out["kddmin"] = {"value": v, "unit": UNITS["kddmin"], "src": f"{KDRTOL_SRC}: {sp}", "method": "sourced"}
+    else:
+        out["kddmin"] = {"value": t["gdd5min_est"], "unit": UNITS["kddmin"], "method": "prior",
+                         "src": "prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"}
     if name in KDRTOL:
         v, sp = KDRTOL[name]
         out["kdrtol"] = {"value": v, "unit": UNITS["kdrtol"], "src": f"{KDRTOL_SRC}: {sp}", "method": "sourced"}

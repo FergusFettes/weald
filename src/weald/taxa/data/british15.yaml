@@ -127,6 +127,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 425
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula'
+        method: sourced
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -257,6 +262,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 500
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris'
+        method: sourced
       kdrtol:
         value: 0.37
         unit: 1 - AET/PET
@@ -386,6 +396,11 @@ taxa:
         value: 6
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kddmin:
+        value: 850
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana'
         method: sourced
       kdrtol:
         value: 0.33
@@ -518,6 +533,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt (robur 5, petraea 3; landsim used 4)
         method: sourced
+      kddmin:
+        value: 1050
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 950'
+        method: sourced
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -648,6 +668,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 850
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra'
+        method: sourced
       kdrtol:
         value: 0.16
         unit: 1 - AET/PET
@@ -777,6 +802,11 @@ taxa:
         value: 6
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kddmin:
+        value: 750
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa'
         method: sourced
       kdrtol:
         value: 0.08
@@ -909,6 +939,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 750
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata'
+        method: sourced
       kdrtol:
         value: 0.33
         unit: 1 - AET/PET
@@ -1038,6 +1073,11 @@ taxa:
         value: 7
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kddmin:
+        value: 850
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior'
         method: sourced
       kdrtol:
         value: 0.25
@@ -1170,6 +1210,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 850
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica'
+        method: sourced
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -1299,6 +1344,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt (S. cinerea)
         method: sourced
+      kddmin:
+        value: 400
+        unit: degC d above 5.5 C
+        method: prior
+        src: 'prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)'
       kdrtol:
         value: 0.16
         unit: 1 - AET/PET
@@ -1429,6 +1479,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 250
+        unit: degC d above 5.5 C
+        method: prior
+        src: 'prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)'
       kdrtol:
         value: 0.37
         unit: 1 - AET/PET
@@ -1559,6 +1614,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 425
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula'
+        method: sourced
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -1687,6 +1747,11 @@ taxa:
         value: 7
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kddmin:
+        value: 1050
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata'
         method: sourced
       kdrtol:
         value: 0.3
@@ -1817,6 +1882,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kddmin:
+        value: 900
+        unit: degC d above 5.5 C
+        method: prior
+        src: 'prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)'
       kdrtol:
         value: 0.33
         unit: 1 - AET/PET
@@ -1947,6 +2017,11 @@ taxa:
         value: 3
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kddmin:
+        value: 500
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia'
         method: sourced
       kdrtol:
         value: 0.25
