@@ -1,0 +1,1715 @@
+library: british15
+from: landsim priors/taxa.yaml (21 Dec 2026)
+taxa:
+  birch:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
+      (Bet_pub gdd, Bet_pen rest); tol/wl niinemets2006tolerance (pendula, pubescens mean); cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration;
+      disp liu2021birch
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
+        method: sourced
+      tcmin_surv:
+        value: -30
+        unit: degC
+        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
+        method: sourced
+      gdd5min_est:
+        value: 350
+        unit: degC d
+        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
+        method: sourced
+      alpha_min:
+        value: 0.42
+        unit: AET/PET
+        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
+        method: sourced
+      wet:
+        value: 0
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 35
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.6
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 30
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.24
+        unit: 0..1
+        src: niinemets2006tolerance (pendula, pubescens mean)
+        method: sourced
+      lc:
+        value: 0.4
+        unit: fraction of open light
+        src: kaber2024regeneration, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.33
+        unit: 0..1
+        src: niinemets2006tolerance (pendula, pubescens mean)
+        method: sourced
+      max_age:
+        value: 220
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 30
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 392500
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.2
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 30
+        unit: m
+        src: liu2021birch
+        method: sourced
+      h_max:
+        value: 25
+        unit: m
+        src: prior
+        method: prior
+  pine:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
+      tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      tcmin_surv:
+        value: -30
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      gdd5min_est:
+        value: 500
+        unit: degC d
+        src: lpjguess2026europeins
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      alpha_min:
+        value: 0.25
+        unit: AET/PET
+        src: lpjguess2026europeins
+        method: sourced
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 40
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.4
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 80
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.17
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.35
+        unit: fraction of open light
+        src: kaber2024regeneration, huber2019projections, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.41
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 760
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: prior
+        method: prior
+      canopy_yr:
+        value: 45
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 550
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 64
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 30
+        unit: m
+        src: prior
+        method: prior
+  hazel:
+    landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
+      disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
+    traits:
+      tcmin_est:
+        value: -11
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      tcmin_surv:
+        value: -11
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      gdd5min_est:
+        value: 800
+        unit: degC d
+        src: lpjguess2026europeins
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      alpha_min:
+        value: 0.3
+        unit: AET/PET
+        src: lpjguess2026europeins
+        method: sourced
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 15
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.25
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 150
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: nut
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.63
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.2
+        unit: fraction of open light
+        src: treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.17
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 600
+        unit: yr
+        src: '600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
+        method: prior
+      maturity_yr:
+        value: 10
+        unit: yr
+        src: prior
+        method: prior
+      canopy_yr:
+        value: 10
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 400
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 16
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 8
+        unit: m
+        src: prior
+        method: prior
+  oak:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
+      (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
+      evans1988regeneration; disp pons2007jays
+    traits:
+      tcmin_est:
+        value: -9
+        unit: degC
+        src: lpjguess2026europeins (Que_rob)
+        method: sourced
+      tcmin_surv:
+        value: -10
+        unit: degC
+        src: lpjguess2026europeins (Que_rob)
+        method: sourced
+      gdd5min_est:
+        value: 1100
+        unit: degC d
+        src: lpjguess2026europeins (Que_rob)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins (Que_rob)
+        method: sourced
+      alpha_min:
+        value: 0.25
+        unit: AET/PET
+        src: lpjguess2026europeins (Que_rob)
+        method: sourced
+      wet:
+        value: 0
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 90
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.3
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 300
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: nut
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.4
+        unit: 0..1
+        src: niinemets2006tolerance (robur, petraea mean)
+        method: sourced
+      lc:
+        value: 0.2
+        unit: fraction of open light
+        src: kaber2024regeneration, huber2019projections, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.13
+        unit: 0..1
+        src: niinemets2006tolerance (robur, petraea mean)
+        method: sourced
+      max_age:
+        value: 1060
+        unit: yr
+        src: treemig2022template (robur)
+        method: sourced
+      maturity_yr:
+        value: 40
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 40
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 275
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template (robur)
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 44
+        unit: m
+        src: pons2007jays
+        method: sourced
+      h_max:
+        value: 35
+        unit: m
+        src: prior
+        method: prior
+  elm:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
+      (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
+    traits:
+      tcmin_est:
+        value: -9.5
+        unit: degC
+        src: lpjguess2026europeins (Ulm_gla)
+        method: sourced
+      tcmin_surv:
+        value: -10.5
+        unit: degC
+        src: lpjguess2026europeins (Ulm_gla)
+        method: sourced
+      gdd5min_est:
+        value: 850
+        unit: degC d
+        src: lpjguess2026europeins (Ulm_gla)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins (Ulm_gla)
+        method: sourced
+      alpha_min:
+        value: 0.4
+        unit: AET/PET
+        src: lpjguess2026europeins (Ulm_gla)
+        method: sourced
+      wet:
+        value: 0
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 60
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.2
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 300
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.63
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.26
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 480
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 13
+        unit: yr
+        src: thomas2018ulmus
+        method: sourced
+      canopy_yr:
+        value: 40
+        unit: yr
+        src: fcbk034 beech tables, which FC applies to elm
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 4650
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 64
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 35
+        unit: m
+        src: prior
+        method: prior
+  alder:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
+      lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
+    traits:
+      tcmin_est:
+        value: -25
+        unit: degC
+        src: prior (not in lpjguess2026europeins)
+        method: prior
+      tcmin_surv:
+        value: -30
+        unit: degC
+        src: prior (not in lpjguess2026europeins)
+        method: prior
+      gdd5min_est:
+        value: 700
+        unit: degC d
+        src: prior (not in lpjguess2026europeins)
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: prior (not in lpjguess2026europeins)
+        method: prior
+      alpha_min:
+        value: 0.5
+        unit: AET/PET
+        src: prior (not in lpjguess2026europeins)
+        method: prior
+      wet:
+        value: 1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 35
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.25
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 150
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.43
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.15
+        unit: fraction of open light
+        src: kaber2024regeneration, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.73
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 240
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 30
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 7283
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 16
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 25
+        unit: m
+        src: prior
+        method: prior
+  lime:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
+      (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
+      huber2019projections, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
+    traits:
+      tcmin_est:
+        value: -11
+        unit: degC
+        src: lpjguess2026europeins (Til_cor)
+        method: sourced
+      tcmin_surv:
+        value: -12
+        unit: degC
+        src: lpjguess2026europeins (Til_cor)
+        method: sourced
+      gdd5min_est:
+        value: 1100
+        unit: degC d
+        src: lpjguess2026europeins (Til_cor)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins (Til_cor)
+        method: sourced
+      alpha_min:
+        value: 0.33
+        unit: AET/PET
+        src: lpjguess2026europeins (Til_cor)
+        method: sourced
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 70
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.1
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 500
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.8
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: kaber2024regeneration, huber2019projections, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.21
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 940
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 30
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 35
+        unit: yr
+        src: dejaegere2016tilia Fig 1 (seed origin; stool 25)
+        method: sourced
+      tw_seed:
+        value: 16.5
+        unit: degC
+        src: from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp)
+        method: sourced
+      seed_m2:
+        value: 9000
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 64
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 35
+        unit: m
+        src: prior
+        method: prior
+  ash:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
+      tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
+    traits:
+      tcmin_est:
+        value: -16
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      tcmin_surv:
+        value: -16
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      gdd5min_est:
+        value: 1100
+        unit: degC d
+        src: lpjguess2026europeins
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins
+        method: sourced
+      alpha_min:
+        value: 0.4
+        unit: AET/PET
+        src: lpjguess2026europeins
+        method: sourced
+      wet:
+        value: 0
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 45
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.4
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 300
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.42
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: kaber2024regeneration, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.43
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 350
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 25
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 28
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 700
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 25
+        unit: m
+        src: semizer2017ash
+        method: sourced
+      h_max:
+        value: 35
+        unit: m
+        src: prior
+        method: prior
+  beech:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
+      gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
+      maturity evans1988regeneration
+    traits:
+      tcmin_est:
+        value: -3.5
+        unit: degC
+        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
+        method: sourced
+      tcmin_surv:
+        value: -3.5
+        unit: degC
+        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
+        method: sourced
+      gdd5min_est:
+        value: 720
+        unit: degC d
+        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
+        method: sourced
+      alpha_min:
+        value: 0.3
+        unit: AET/PET
+        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
+        method: sourced
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 55
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.05
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 500
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: nut
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.89
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.04
+        unit: fraction of open light
+        src: kaber2024regeneration, huber2019projections, treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.01
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 430
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 50
+        unit: yr
+        src: evans1988regeneration
+        method: sourced
+      canopy_yr:
+        value: 40
+        unit: yr
+        src: fcbk034 (years to 15 m top height, mid site class)
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 290
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.05
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 16
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 40
+        unit: m
+        src: prior
+        method: prior
+  willow:
+    landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: prior
+        method: prior
+      tcmin_surv:
+        value: -30
+        unit: degC
+        src: prior
+        method: prior
+      gdd5min_est:
+        value: 400
+        unit: degC d
+        src: prior
+        method: prior
+      twmin_est:
+        value: 7
+        unit: degC
+        src: prior
+        method: prior
+      alpha_min:
+        value: 0.5
+        unit: AET/PET
+        src: prior
+        method: prior
+      wet:
+        value: 1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 15
+        unit: m2
+        src: prior
+        method: prior
+      cast:
+        value: 0.6
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 20
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.29
+        unit: 0..1
+        src: niinemets2006tolerance (S. caprea)
+        method: sourced
+      lc:
+        value: 0.3
+        unit: fraction of open light
+        src: prior (S. alba comparison only, treemig2022template)
+        method: prior
+      wl_tol:
+        value: 0.46
+        unit: 0..1
+        src: niinemets2006tolerance (S. caprea)
+        method: sourced
+      max_age:
+        value: 170
+        unit: yr
+        src: treemig2022template (S. alba)
+        method: sourced
+      maturity_yr:
+        value: 5
+        unit: yr
+        src: prior
+        method: prior
+      canopy_yr:
+        value: 8
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 100800
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template (S. alba)
+        method: sourced
+      est_max:
+        value: 0.2
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 127
+        unit: m
+        src: treemig2022template (S. alba)
+        method: sourced
+      h_max:
+        value: 12
+        unit: m
+        src: prior
+        method: prior
+  juniper:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
+      prior; maturity Defra seed strategy (6+ yr)
+    traits:
+      tcmin_est:
+        value: -40
+        unit: degC
+        src: prior
+        method: prior
+      tcmin_surv:
+        value: -41
+        unit: degC
+        src: prior
+        method: prior
+      gdd5min_est:
+        value: 250
+        unit: degC d
+        src: prior
+        method: prior
+      twmin_est:
+        value: 7
+        unit: degC
+        src: prior
+        method: prior
+      alpha_min:
+        value: 0.2
+        unit: AET/PET
+        src: prior
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 5
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.7
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 20
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.18
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.4
+        unit: fraction of open light
+        src: prior
+        method: prior
+      wl_tol:
+        value: 0.27
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 300
+        unit: yr
+        src: prior
+        method: prior
+      maturity_yr:
+        value: 6
+        unit: yr
+        src: Defra seed strategy (6+ yr)
+        method: sourced
+      canopy_yr:
+        value: 15
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 500
+        unit: seeds m-2 crown yr-1
+        src: prior
+        method: prior
+      est_max:
+        value: 0.2
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 30
+        unit: m
+        src: prior
+        method: prior
+      h_max:
+        value: 6
+        unit: m
+        src: prior
+        method: prior
+  aspen:
+    landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
+      lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: lpjguess2026europeins (Pop_tre)
+        method: sourced
+      tcmin_surv:
+        value: -31
+        unit: degC
+        src: lpjguess2026europeins (Pop_tre)
+        method: sourced
+      gdd5min_est:
+        value: 500
+        unit: degC d
+        src: lpjguess2026europeins (Pop_tre)
+        method: sourced
+      twmin_est:
+        value: 10
+        unit: degC
+        src: lpjguess2026europeins (Pop_tre)
+        method: sourced
+      alpha_min:
+        value: 0.4
+        unit: AET/PET
+        src: lpjguess2026europeins (Pop_tre)
+        method: sourced
+      wet:
+        value: 0
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 25
+        unit: m2
+        src: tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
+        method: sourced
+      cast:
+        value: 0.5
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 50
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.3
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.2
+        unit: fraction of open light
+        src: treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.27
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 140
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 10
+        unit: yr
+        src: Defra seed strategy (10+ yr)
+        method: sourced
+      canopy_yr:
+        value: 20
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 56000
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.2
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 127
+        unit: m
+        src: treemig2022template
+        method: sourced
+      h_max:
+        value: 25
+        unit: m
+        src: prior
+        method: prior
+  yew:
+    landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
+    traits:
+      tcmin_est:
+        value: -6
+        unit: degC
+        src: prior
+        method: prior
+      tcmin_surv:
+        value: -7
+        unit: degC
+        src: prior
+        method: prior
+      gdd5min_est:
+        value: 900
+        unit: degC d
+        src: prior
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: prior
+        method: prior
+      alpha_min:
+        value: 0.3
+        unit: AET/PET
+        src: prior
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 20
+        unit: m2
+        src: prior
+        method: prior
+      cast:
+        value: 0.05
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 500
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.86
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: treemig2022template
+        method: sourced
+      wl_tol:
+        value: 0.08
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 2110
+        unit: yr
+        src: treemig2022template
+        method: sourced
+      maturity_yr:
+        value: 20
+        unit: yr
+        src: Defra seed strategy (20+ yr)
+        method: sourced
+      canopy_yr:
+        value: 40
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 1150
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template
+        method: sourced
+      est_max:
+        value: 0.05
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 24
+        unit: m
+        src: chybicki2018yew
+        method: sourced
+      h_max:
+        value: 18
+        unit: m
+        src: prior
+        method: prior
+  holly:
+    landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
+    traits:
+      tcmin_est:
+        value: -0.5
+        unit: degC
+        src: prior (Iversen's coldest month > -0.5 C)
+        method: prior
+      tcmin_surv:
+        value: -1.5
+        unit: degC
+        src: prior (Iversen's coldest month > -0.5 C)
+        method: prior
+      gdd5min_est:
+        value: 900
+        unit: degC d
+        src: prior (Iversen's coldest month > -0.5 C)
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: prior (Iversen's coldest month > -0.5 C)
+        method: prior
+      alpha_min:
+        value: 0.35
+        unit: AET/PET
+        src: prior (Iversen's coldest month > -0.5 C)
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 10
+        unit: m2
+        src: prior
+        method: prior
+      cast:
+        value: 0.15
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 500
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.72
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: prior
+        method: prior
+      wl_tol:
+        value: 0.1
+        unit: 0..1
+        src: niinemets2006tolerance
+        method: sourced
+      max_age:
+        value: 300
+        unit: yr
+        src: prior
+        method: prior
+      maturity_yr:
+        value: 5
+        unit: yr
+        src: Defra seed strategy (5+ yr)
+        method: sourced
+      canopy_yr:
+        value: 20
+        unit: yr
+        src: prior
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 300
+        unit: seeds m-2 crown yr-1
+        src: prior
+        method: prior
+      est_max:
+        value: 0.05
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
+        method: derived
+      disp_m:
+        value: 30
+        unit: m
+        src: prior
+        method: prior
+      h_max:
+        value: 12
+        unit: m
+        src: prior
+        method: prior
+  rowan:
+    landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
+      prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint; a_adult prior Hemery et al. 2005 Table 1 at assumed 20 cm dbh, half open area; disp_m prior ETH Zurich Sorbus aucuparia 30
+      m as mean; bird tail prior PMID 41290158; tcmin_est/surv, gdd5min_est, twmin_est, alpha_min, wet, cast, soil_yr, stratum, tol, lc, wl_tol, tw_seed, seed_m2, est_max prior
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: prior
+        method: prior
+      tcmin_surv:
+        value: -31
+        unit: degC
+        src: prior
+        method: prior
+      gdd5min_est:
+        value: 500
+        unit: degC d
+        src: prior
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: prior
+        method: prior
+      alpha_min:
+        value: 0.4
+        unit: AET/PET
+        src: prior
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: prior
+        method: prior
+      a_adult:
+        value: 9
+        unit: m2
+        src: prior Hemery et al
+        method: prior
+      cast:
+        value: 0.5
+        unit: fraction transmitted
+        src: prior
+        method: prior
+      soil_yr:
+        value: 50
+        unit: yr
+        src: prior
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: European Atlas of Forest Tree Species Sorbus aucuparia
+        method: sourced
+      stratum:
+        value: shrub
+        unit: ''
+        src: prior
+        method: prior
+      shade_tol:
+        value: 0.5
+        unit: 0..1
+        src: prior
+        method: prior
+      lc:
+        value: 0.15
+        unit: fraction of open light
+        src: prior
+        method: prior
+      wl_tol:
+        value: 0.1
+        unit: 0..1
+        src: prior
+        method: prior
+      max_age:
+        value: 150
+        unit: yr
+        src: 10.1007/s00442-012-2502-x upper limit
+        method: sourced
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: European Atlas of Forest Tree Species Sorbus aucuparia
+        method: sourced
+      canopy_yr:
+        value: 35
+        unit: yr
+        src: prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: prior
+        method: prior
+      seed_m2:
+        value: 300
+        unit: seeds m-2 crown yr-1
+        src: prior
+        method: prior
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: prior
+        method: prior
+      disp_m:
+        value: 19.1
+        unit: m
+        src: prior ETH Zurich Sorbus aucuparia 30 m as mean
+        method: prior
+      h_max:
+        value: 15
+        unit: m
+        src: prior
+        method: prior

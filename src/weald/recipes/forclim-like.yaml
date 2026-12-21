@@ -1,0 +1,16 @@
+recipe: forclim-like
+representation: bins
+number: whole
+ground: {soil: supplied, water: supplied}
+slots:
+  drivers: degree_day_drought
+  light: layered_beer_lambert
+  growth: {use: optimum_times_reduction, combine: geometric}
+  mortality: [background_max_age, slow_growth_stress, cold_dieback]
+  seed: per_crown_area
+  dispersal: {local: none}
+  establishment: shared_cap_then_filters
+  disturbance: [{use: patch_reset, interval_yr: 300}]
+  pests: []
+taxa: british15
+off: []

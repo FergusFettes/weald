@@ -1,0 +1,390 @@
+"""One model year over a lattice of stands, for the `bins` and `individuals` representations.
+
+Leading axes are (..., ny, nx): a plain grid, or (tiles, th, tw) for a tiled run. Every operation
+except dispersal is per stand, so the same code serves both. A stand is (cell, site class).
+
+State
+  bins:        n (..., C, T, K) stems per height bin, sizes fixed at the bin mids
+  individuals: h, n, tx (..., C, M) height, alive (0/1), taxon of each tree slot
+  both:        soil (..., C) soil maturity in years, frac (..., C) site fractions last applied
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+
+from ..ground.contract import CLASS_WETNESS, SITE_CLASSES, TREELESS
+from ..processes import rates
+from ..processes.registry import get
+from . import rng
+from .spatial import disperse, disperse_tiled, kernels
+
+# process ids for keyed draws
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER = 1, 2, 3, 4, 5
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
+
+
+@dataclass(frozen=True)
+class Config:
+    representation: str = "bins"  # bins | individuals
+    number: str = "whole"  # whole | expected
+    n_bins: int = 40
+    h_top: float = 46.0
+    slots: int = 256
+    substeps: int = 1  # Euler substeps for individuals' growth
+    combine: str = "geometric"
+    mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback")
+    disturbance_interval: float | None = 300.0
+    dispersal: str = "none"  # none | two_dt | exponential | gaussian
+    edges: str = "closed"  # closed | wrapped
+    support_m: float = 150.0
+    seed_rain: float = 0.0  # seeds per m2 per year for every taxon
+    est_cap: float = rates.EST_CAP
+    soil: str = "supplied"
+    water: str = "supplied"
+    soil_start: float = 0.0  # tracked soil maturity at the start, yr
+    off: frozenset = field(default_factory=frozenset)
+    observe: str = "stand"  # stand | row | domain
+    tiles: tuple[int, int] | None = None
+
+
+class Model:
+    def __init__(self, cfg: Config, traits: dict[str, np.ndarray], cell_m: float, taxa: list[str]):
+        if cfg.representation not in ("bins", "individuals"):
+            raise ValueError(f"representation {cfg.representation!r} is not built in v0")
+        if cfg.number == "expected" and cfg.representation == "individuals":
+            raise ValueError("individuals run whole stems only in v0")
+        self.cfg = cfg
+        self.taxa = list(taxa)
+        self.T = len(taxa)
+        self.C = len(SITE_CLASSES)
+        self.cell_m = cell_m
+        self.cell_area = cell_m * cell_m
+        self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        self.wet = jnp.asarray(CLASS_WETNESS)
+        self.treeless = jnp.asarray(TREELESS)
+        self.mort = [get("mortality", m).fn for m in cfg.mortality]
+        if cfg.representation == "bins":
+            edges = np.linspace(rates.H0, cfg.h_top, cfg.n_bins + 1)
+            self.dh = float(edges[1] - edges[0])
+            self.h_bins = jnp.asarray(0.5 * (edges[1:] + edges[:-1]))
+            g_max = float(np.max(self.params0["r"] * self.params0["h_max"] / 4))
+            self.bin_substeps = max(1, int(np.ceil(g_max / self.dh)))
+            lay = np.asarray(rates.layer_of(np.asarray(self.h_bins)))
+            self.bin_layer = jnp.asarray(np.eye(rates.N_LAYERS)[lay])  # (K, L)
+            self.bin_layer_idx = jnp.asarray(lay)
+        if cfg.dispersal != "none":
+            K, self.radius = kernels(cfg.dispersal, np.asarray(self.params0["disp_m"]), cell_m, cfg.support_m)
+            self.K = K
+        else:
+            self.K, self.radius = None, 0
+
+    # ---- state -----------------------------------------------------------------------------------
+
+    def init_state(self, lead: tuple[int, ...], frac, soil0=None):
+        C, T = self.C, self.T
+        frac = jnp.asarray(frac, float)
+        soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
+        if self.cfg.representation == "bins":
+            return {"n": jnp.zeros(lead + (C, T, self.cfg.n_bins)), "soil": soil, "frac": frac}
+        M = self.cfg.slots
+        return {
+            "h": jnp.zeros(lead + (C, M)),
+            "n": jnp.zeros(lead + (C, M)),
+            "tx": jnp.zeros(lead + (C, M), jnp.int32),
+            "soil": soil,
+            "frac": frac,
+        }
+
+    # ---- helpers ---------------------------------------------------------------------------------
+
+    def _elements(self, state, p):
+        """(h, n, per-taxon params broadcast to elements, taxon-gather function)."""
+        if self.cfg.representation == "bins":
+            pe = {k: v[:, None] for k, v in p.items()}
+            h = jnp.broadcast_to(self.h_bins, state["n"].shape)
+            return h, state["n"], pe, lambda d: d[..., None]
+        tx = state["tx"]
+        pe = {k: v[tx] for k, v in p.items()}
+        return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
+
+    def _eshape(self, n):
+        """Shape of the elements within one cell."""
+        return n.shape[-3:] if self.cfg.representation == "bins" else n.shape[-2:]
+
+    def _per_taxon(self, state, x):
+        """Sum an element quantity to (..., C, T)."""
+        if self.cfg.representation == "bins":
+            return x.sum(-1)
+        oh = jax.nn.one_hot(state["tx"], self.T, dtype=x.dtype)
+        return jnp.einsum("...m,...mt->...t", x, oh)
+
+    def _max_per_taxon(self, state, x):
+        if self.cfg.representation == "bins":
+            return x.max(-1)
+        oh = jax.nn.one_hot(state["tx"], self.T, dtype=x.dtype)
+        return (x[..., None] * oh).max(-2)
+
+    def _tau(self, state, h, n, pe, area):
+        la = n * rates.crown_area(h, pe) * rates.LAI_CROWN * pe["k_ext"]
+        if self.cfg.representation == "bins":
+            per_bin = la.sum(-2)  # (..., C, K)
+            tau = jnp.einsum("...k,kl->...l", per_bin, self.bin_layer)
+        else:
+            oh = jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS, dtype=la.dtype)
+            tau = jnp.einsum("...m,...ml->...l", la, oh)
+        return tau / jnp.maximum(area, 1e-9)[..., None]
+
+    def _light_at(self, light_mid, h):
+        if self.cfg.representation == "bins":
+            return light_mid[..., self.bin_layer_idx][..., None, :]
+        return jnp.take_along_axis(light_mid, rates.layer_of(h), -1)
+
+    # ---- class change ----------------------------------------------------------------------------
+
+    def transfer(self, state, frac_new, gcell, seed, year):
+        """Stems move with the ground that changes class; densities hold. Bins only."""
+        f_old, f_new = state["frac"], frac_new
+        if self.cfg.representation != "bins":
+            return state | {"frac": f_new}
+        n = state["n"]
+        whole = self.cfg.number == "whole"
+        loss = jnp.maximum(f_old - f_new, 0.0)
+        gain = jnp.maximum(f_new - f_old, 0.0)
+        share = jnp.where(f_old > 0, loss / jnp.where(f_old > 0, f_old, 1.0), 0.0)
+        hsh = rng.element_hash(rng.cell_hash(gcell, seed, year, P_TRANSFER), n.shape[-3:])
+        x = n * share[..., None, None]
+        moved = rng.sround(x, hsh) if whole else x
+        moved = jnp.minimum(moved, n)
+        pool = moved.sum(-3)  # (..., T, K)
+        n = n - moved
+        remaining, rem_area = pool, gain.sum(-1)
+        gives = []
+        h2 = rng.element_hash(rng.cell_hash(gcell, seed, year, P_TRANSFER + 100), n.shape[-3:])
+        for c in range(self.C):
+            share_c = jnp.where(rem_area > 0, gain[..., c] / jnp.where(rem_area > 0, rem_area, 1.0), 0.0)
+            share_c = jnp.clip(share_c, 0, 1)[..., None, None]
+            give = rng.sround(remaining * share_c, h2[..., c, :, :]) if whole else remaining * share_c
+            give = jnp.minimum(give, remaining)
+            gives.append(give)
+            remaining = remaining - give
+            rem_area = rem_area - gain[..., c]
+        give = jnp.stack(gives, -3)
+        top = jax.nn.one_hot(jnp.argmax(gain, -1), self.C, dtype=n.dtype)[..., :, None, None]
+        n = n + give + top * remaining[..., None, :, :]
+        return state | {"n": n, "frac": f_new}
+
+    # ---- one year --------------------------------------------------------------------------------
+
+    def _env(self, f, state, tau_total):
+        """Driver inputs broadcast to (..., C, T)."""
+        cell = lambda x: x[..., None, None]  # noqa: E731
+        if self.cfg.water == "tracked":
+            lai = tau_total  # optical depth as a canopy proxy for demand
+            demand = 0.4 + 0.6 * (1 - jnp.exp(-lai))
+            moisture = bucket_moisture(f["pr"], f["pet"], f["awc"], demand)[..., None]
+        else:
+            moisture = cell(f["moisture"])
+        return {
+            "t_cold": cell(f["t_cold"]),
+            "t_warm": cell(f["t_warm"]),
+            "gdd5": cell(f["gdd5"]),
+            "moisture": moisture,
+            "wetness": self.wet[:, None],
+        }
+
+    def phase_a(self, state, f, p, year, seed, gcell):
+        """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
+        (..., C, T), the stand floor light and drivers, and raw observations so far."""
+        cfg = self.cfg
+        area = state["frac"] * self.cell_area
+        h, n, pe, gather = self._elements(state, p)
+        tau = self._tau(state, h, n, pe, area)
+        light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
+        env = self._env(f, state, tau.sum(-1))
+        drv = get("drivers", "degree_day_drought").fn(env, p, cfg.off)
+        full = state["frac"].shape + (self.T,)
+        drv = {k: jnp.broadcast_to(v, full).astype(float) for k, v in drv.items()}
+        drv_e = {k: gather(v) for k, v in drv.items()}
+        L = self._light_at(light_mid, h)
+        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
+        seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
+        hz = sum(m(R, drv_e, pe) for m in self.mort)
+        p_die = 1 - jnp.exp(-hz)
+
+        ch = rng.cell_hash(gcell, seed, year, P_MORT)
+        hm = rng.element_hash(ch, self._eshape(n))
+        whole = cfg.number == "whole"
+        if cfg.representation == "bins":
+            deaths = rng.sround(n * p_die, hm) if whole else n * p_die
+        else:
+            deaths = n * (rng.uniform(hm) < p_die)
+        deaths = jnp.minimum(deaths, n)
+        n = n - deaths
+        if cfg.disturbance_interval:
+            pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval)
+            hd = rng.element_hash(rng.cell_hash(gcell, seed, year, P_DIST), (self.C,))
+            if whole:
+                hit = (rng.uniform(hd) < pd)[..., None, None] if cfg.representation == "bins" else (
+                    rng.uniform(hd) < pd
+                )[..., None]
+                killed = n * hit
+            else:
+                killed = n * pd
+            deaths = deaths + killed
+            n = n - killed
+
+        if cfg.representation == "bins":
+            n = self._advect(n, g, gcell, seed, year)
+            state = state | {"n": n}
+        else:
+            hh = h
+            for _ in range(cfg.substeps):
+                gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
+                hh = hh + gi / cfg.substeps
+            state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0)}
+        seeds_t = self._per_taxon(state, seeds) * (1 - self.treeless)[:, None]
+        deaths_t = self._per_taxon(state, deaths)
+        return state, seeds_t, floor, drv, deaths_t, area
+
+    def _advect(self, n, g, gcell, seed, year):
+        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1."""
+        ns = self.bin_substeps
+        phi = jnp.clip(g / ns / self.dh, 0, 1).at[..., -1].set(0.0)
+        whole = self.cfg.number == "whole"
+        for s in range(ns):
+            if whole:
+                hg = rng.element_hash(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-3:])
+                up = jnp.minimum(rng.sround(n * phi, hg), n)
+            else:
+                up = n * phi
+            n = n - up + jnp.pad(up[..., :-1], [(0, 0)] * (n.ndim - 1) + [(1, 0)])
+        return n
+
+    def seed_density(self, seeds_t, area, tiled=None):
+        """Seeds per m2 arriving at each stand, (..., C, T)."""
+        cfg = self.cfg
+        if cfg.dispersal == "none":
+            dens = seeds_t / jnp.maximum(area, 1e-9)[..., None]
+        else:
+            P = seeds_t.sum(-2)  # (..., ny, nx, T) seeds leaving each cell
+            K = self.K
+            if tiled is None:
+                landed = disperse(P, K, cfg.edges)
+            else:
+                landed = disperse_tiled(P, K, cfg.edges, *tiled)
+            dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
+        return dens + cfg.seed_rain
+
+    def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area):
+        """Establishment and soil. Returns state and recruits per (..., C, T)."""
+        cfg = self.cfg
+        if cfg.soil == "tracked":
+            soil = state["soil"]
+        else:
+            soil = jnp.broadcast_to(f["soil_maturity"][..., None], state["soil"].shape)
+        rate = get("establishment", "shared_cap_then_filters").fn(
+            dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
+        )
+        exp_n = rate * area[..., None] * (1 - self.treeless)[:, None]
+        hr = rng.element_hash(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-2:])
+        rec = rng.sround(exp_n, hr) if cfg.number == "whole" else exp_n
+        if cfg.representation == "bins":
+            state = state | {"n": state["n"].at[..., 0].add(rec)}
+        else:
+            state, rec = self._place(state, rec)
+        if cfg.soil == "tracked":
+            cover = 1 - floor
+            state = state | {"soil": state["soil"] + 0.3 + 0.7 * cover}
+        else:
+            state = state | {"soil": soil}
+        return state, rec
+
+    def _place(self, state, rec):
+        """Put whole recruits into free tree slots; recruits beyond the free slots are lost."""
+        free = state["n"] <= 0
+        rank = jnp.cumsum(free, -1) - 1
+        cum = jnp.cumsum(rec, -1)  # (..., C, T)
+        total = cum[..., -1:]
+        t_of = (cum[..., None, :] <= rank[..., :, None]).sum(-1)
+        new = free & (rank < total)
+        tx = jnp.where(new, jnp.minimum(t_of, self.T - 1), state["tx"])
+        n_free = free.sum(-1, keepdims=True)
+        placed = jnp.diff(jnp.minimum(cum, n_free), axis=-1, prepend=0.0)
+        return (
+            state
+            | {
+                "tx": tx.astype(jnp.int32),
+                "h": jnp.where(new, rates.H0, state["h"]),
+                "n": jnp.where(new, 1.0, state["n"]),
+            },
+            placed,
+        )
+
+    def observe(self, state, p, rec, deaths, area):
+        """Raw sums per (..., C, T, len(RAW)) and stand area (..., C)."""
+        h, n, pe, _ = self._elements(state, p)
+        cols = [
+            self._per_taxon(state, n),
+            self._per_taxon(state, n * rates.basal_area(h, pe)),
+            self._per_taxon(state, n * h),
+            self._max_per_taxon(state, jnp.where(n > 0, h, 0.0)),
+            self._per_taxon(state, n * rates.crown_area(h, pe)),
+            rec,
+            deaths,
+        ]
+        raw = jnp.stack(cols, -1)
+        return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
+
+    def step(self, state, f, year, p, seed, gcell):
+        if "site_fraction" in f:
+            state = self.transfer(state, f["site_fraction"], gcell, seed, year)
+        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
+        dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
+        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area)
+        return state, self.observe(state, p, rec, deaths, area)
+
+
+def reduce_obs(raw, area, level, tiled=None):
+    """Aggregate raw sums. stand: as is; row: over x and classes per grid row; domain: all."""
+    if tiled is not None and level != "stand":
+        from .spatial import untile
+
+        raw = untile(raw, *tiled, axis=raw.ndim - 5)
+        area = untile(area, *tiled, axis=area.ndim - 3)
+    if level == "stand":
+        return raw, area
+    hmax_i = RAW.index("hmax")
+
+    def red(x, axes, how):
+        return x.max(axes) if how == "max" else x.sum(axes)
+
+    axes_raw = (-4, -3) if level == "row" else (-5, -4, -3)
+    axes_area = (-2, -1) if level == "row" else (-3, -2, -1)
+    summed = raw.sum(axes_raw)
+    mx = raw[..., hmax_i].max(tuple(a + 1 for a in axes_raw))
+    summed = summed.at[..., hmax_i].set(mx)
+    return summed, area.sum(axes_area)
+
+
+def bucket_moisture(pr, pet, awc, demand):
+    """The ground's monthly bucket with a canopy demand per stand. pr, pet: (..., 12) per cell;
+    awc: (...) per cell; demand: (..., C). Returns AET/PET per stand (..., C)."""
+    from ..ground.synthetic import BUCKET_RELEASE
+
+    w = jnp.broadcast_to(awc[..., None], demand.shape)
+    cap = w
+    aet_s = jnp.zeros_like(w)
+    pet_s = jnp.zeros_like(w)
+    for m in range(12):
+        w = jnp.minimum(w + pr[..., m, None], cap)
+        d = demand * pet[..., m, None]
+        aet = jnp.minimum(BUCKET_RELEASE * w, d)
+        w = w - aet
+        aet_s = aet_s + aet
+        pet_s = pet_s + d
+    return jnp.where(pet_s > 0, aet_s / jnp.maximum(pet_s, 1e-9), 1.0)

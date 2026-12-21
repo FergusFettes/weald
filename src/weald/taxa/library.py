@@ -1,0 +1,47 @@
+"""Taxon library: traits with value, unit, src and method. Parameters are derived by bindings."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+
+@dataclass
+class Library:
+    name: str
+    taxa: dict  # taxon -> {trait: {value, unit, src, method}}
+
+    @property
+    def names(self) -> list[str]:
+        return list(self.taxa)
+
+    def subset(self, names: list[str]) -> Library:
+        return Library(self.name, {n: self.taxa[n] for n in names})
+
+    def has(self, trait: str) -> list[str]:
+        return [n for n, t in self.taxa.items() if trait in t]
+
+    def value(self, trait: str) -> np.ndarray:
+        missing = [n for n, t in self.taxa.items() if trait not in t]
+        if missing:
+            raise KeyError(f"trait {trait!r} missing for {missing}")
+        v = [t[trait]["value"] for t in self.taxa.values()]
+        return np.array(v) if isinstance(v[0], str) else np.array(v, float)
+
+    def method(self, trait: str) -> dict[str, str]:
+        return {n: t[trait]["method"] for n, t in self.taxa.items() if trait in t}
+
+    def arrays(self, traits) -> dict[str, np.ndarray]:
+        return {k: self.value(k) for k in traits}
+
+
+def load(name_or_path: str = "british15") -> Library:
+    p = Path(name_or_path)
+    if not p.exists():
+        p = Path(str(resources.files("weald.taxa") / "data" / f"{name_or_path}.yaml"))
+    d = yaml.safe_load(p.read_text())
+    return Library(d.get("library", p.stem), {n: t["traits"] for n, t in d["taxa"].items()})

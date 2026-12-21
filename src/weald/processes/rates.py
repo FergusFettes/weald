@@ -1,0 +1,273 @@
+"""Pure rate functions shared by every representation.
+
+Arguments are arrays already broadcast against each other: tree height `h`, per-taxon parameters
+`p[...]` (gathered or broadcast by the representation), and driver factors. Nothing here knows
+whether a tree is a bin or an individual.
+"""
+
+from __future__ import annotations
+
+import jax.numpy as jnp
+import numpy as np
+
+from .registry import register
+
+H0 = 1.3  # recruit height, m (ForClim's 1.27 cm dbh at breast height)
+LAYER_M = 1.0  # light layer thickness, m
+N_LAYERS = 48
+LAI_CLOSED = 5.0  # leaf area index of a closed canopy, used to turn `cast` into an extinction; prior
+LAI_CROWN = 3.0  # leaf area per m2 of crown; prior
+ALLOM_S = 1.2  # initial slope of height on dbh, m per cm (ForClim form); prior
+X_MAX = 0.9  # height share of h_max at which dbh stops growing; prior
+STRESS_HAZARD = 0.368  # ForClim slow-growth stress mortality
+STRESS_R = 0.1  # growth factor below which stress applies; prior
+LIGHT_K = 4.64  # ForClim light response steepness
+COLD_HAZARD = 1.0  # extra hazard when the coldest month is below tcmin_surv; prior
+EST_CAP = 0.01  # recruits per m2 per year, shared across taxa; prior (about 8 on a 1/12 ha patch)
+SEED_HALF = 1.0  # seeds per m2 at which establishment is 63 % seed-saturated; prior
+GDD_K = 0.0013  # ForClim degree-day response
+
+
+# ---- bindings: traits -> parameters --------------------------------------------------------------
+
+
+def logistic_rate(h_max, canopy_yr):
+    """Logistic height rate so a tree in full light reaches min(15 m, 0.8 h_max) from H0 in
+    canopy_yr years: canopy_yr is 'years to a 15 m top height' (landsim taxa)."""
+    ht = np.minimum(15.0, 0.8 * h_max)
+    return np.log((h_max / H0 - 1) / (h_max / ht - 1)) / canopy_yr
+
+
+def logistic_height(t, h_max, r, h0=H0):
+    """Closed form of dh/dt = r h (1 - h / h_max) from h0."""
+    return h_max / (1 + (h_max / h0 - 1) * np.exp(-r * t))
+
+
+def bind(tr: dict) -> dict:
+    """Derived parameters, (T,) float arrays, from trait arrays."""
+    h_max = tr["h_max"]
+    r = logistic_rate(h_max, tr["canopy_yr"])
+    h_mat = np.minimum(logistic_height(tr["maturity_yr"], h_max, r), 0.9 * h_max)
+    d_ref = _dbh_np(0.9 * h_max, h_max)
+    return {
+        "h_max": h_max,
+        "r": r,
+        "h_mat": h_mat,
+        "ca_coef": tr["a_adult"] / d_ref**1.5,
+        "k_ext": -np.log(tr["cast"]) / LAI_CLOSED,
+        "lc": tr["lc"],
+        "mort_bg": np.log(100.0) / tr["max_age"],
+        "gdd_min": tr["gdd5min_est"],
+        "alpha_min": tr["alpha_min"],
+        "tcmin_est": tr["tcmin_est"],
+        "tcmin_surv": tr["tcmin_surv"],
+        "twmin_est": tr["twmin_est"],
+        "tw_seed": tr["tw_seed"],
+        "wl_tol": tr["wl_tol"],
+        "seed_m2": tr["seed_m2"],
+        "est_max": tr["est_max"],
+        "soil_yr": tr["soil_yr"],
+        "disp_m": tr["disp_m"],
+    }
+
+
+BOUND_TRAITS = (
+    "h_max",
+    "canopy_yr",
+    "maturity_yr",
+    "a_adult",
+    "cast",
+    "lc",
+    "max_age",
+    "gdd5min_est",
+    "alpha_min",
+    "tcmin_est",
+    "tcmin_surv",
+    "twmin_est",
+    "tw_seed",
+    "wl_tol",
+    "seed_m2",
+    "est_max",
+    "soil_yr",
+    "disp_m",
+)
+
+
+# ---- allometry -----------------------------------------------------------------------------------
+
+
+def _dbh_np(h, h_max):
+    x = np.clip((h - H0) / (h_max - H0), 0.0, X_MAX)
+    return -(h_max - H0) / ALLOM_S * np.log1p(-x)
+
+
+def dbh(h, h_max):
+    """cm, from the ForClim height-diameter curve inverted, capped at X_MAX of h_max."""
+    x = jnp.clip((h - H0) / (h_max - H0), 0.0, X_MAX)
+    return -(h_max - H0) / ALLOM_S * jnp.log1p(-x) + 0.5 * (h > 0)
+
+
+def crown_area(h, p):
+    return p["ca_coef"] * dbh(h, p["h_max"]) ** 1.5
+
+
+def basal_area(h, p):
+    return jnp.pi * (dbh(h, p["h_max"]) / 200.0) ** 2
+
+
+def light_response(L, lc):
+    """0 at the compensation point lc, 1 in full light (ForClim form, landsim light_response)."""
+    return jnp.clip((1 - jnp.exp(-LIGHT_K * (L - lc))) / (1 - jnp.exp(-LIGHT_K * (1 - lc))), 0.0, 1.0)
+
+
+# ---- drivers -------------------------------------------------------------------------------------
+
+
+@register(
+    "drivers",
+    "degree_day_drought",
+    traits=("gdd5min_est", "alpha_min", "tcmin_est", "tcmin_surv", "twmin_est", "tw_seed", "wl_tol"),
+    fields=("t_cold", "t_warm", "gdd5", "moisture", "site_fraction"),
+    src="ForClim (bugmann1996forclim): degree-day and drought response; LPJ-GUESS bioclimatic limits",
+)
+def degree_day_drought(env, p, off=frozenset()):
+    """env: t_cold, t_warm, gdd5, moisture, wetness, broadcast to (..., T). Returns factors."""
+    one = jnp.ones_like(env["gdd5"] * p["gdd_min"])
+    f_gdd = one if "gdd" in off else jnp.clip(1 - jnp.exp((p["gdd_min"] - env["gdd5"]) * GDD_K), 0, 1)
+    dr = (1 - env["moisture"]) / (1 - p["alpha_min"])
+    f_drought = one if "drought" in off else jnp.sqrt(jnp.clip(1 - dr, 0, 1))
+    f_wet = one if "wet" in off else jnp.clip(1 - env["wetness"] * (1 - p["wl_tol"]), 0, 1)
+    if "cold" in off:
+        est_cold, cold_hz = one, 0 * one
+    else:
+        est_cold = (env["t_cold"] >= p["tcmin_est"]) * (env["t_warm"] >= p["twmin_est"])
+        cold_hz = COLD_HAZARD * (env["t_cold"] < p["tcmin_surv"])
+    est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env["moisture"] >= p["alpha_min"])
+    seed_ok = env["t_warm"] >= p["tw_seed"]
+    return {
+        "f_gdd": f_gdd,
+        "f_drought": f_drought,
+        "f_wet": f_wet,
+        "est_ok": est_ok * one,
+        "cold_hazard": cold_hz,
+        "seed_ok": seed_ok * one,
+    }
+
+
+# ---- light ---------------------------------------------------------------------------------------
+
+
+@register(
+    "light",
+    "layered_beer_lambert",
+    traits=("cast",),
+    state=("height",),
+    src="ForClim light (bugmann1996forclim, Huber L0): flat 1 m layers, Beer-Lambert per taxon extinction",
+)
+def layered_beer_lambert(tau):
+    """tau: (..., L) optical depth per layer. Returns (light at the middle of each layer, floor)."""
+    above = jnp.cumsum(tau[..., ::-1], -1)[..., ::-1] - tau
+    return jnp.exp(-(above + 0.5 * tau)), jnp.exp(-tau.sum(-1))
+
+
+def layer_of(h):
+    return jnp.clip(jnp.floor(h / LAYER_M).astype(jnp.int32), 0, N_LAYERS - 1)
+
+
+# ---- growth --------------------------------------------------------------------------------------
+
+
+def combine(fs, how: str):
+    if how == "multiplicative":
+        out = fs[0]
+        for f in fs[1:]:
+            out = out * f
+        return out
+    if how == "minimum":
+        out = fs[0]
+        for f in fs[1:]:
+            out = jnp.minimum(out, f)
+        return out
+    if how == "geometric":
+        out = fs[0]
+        for f in fs[1:]:
+            out = out * f
+        return out ** (1.0 / len(fs))
+    raise ValueError(f"unknown combine rule {how!r}")
+
+
+@register(
+    "growth",
+    "optimum_times_reduction",
+    traits=("h_max", "canopy_yr", "lc"),
+    state=("height",),
+    src="ForClim / Huber R0-R1: optimum growth times a reduction; logistic height curve bound to canopy_yr",
+    options={"combine": ("geometric", "multiplicative", "minimum")},
+)
+def optimum_times_reduction(h, L, drv, p, how="geometric"):
+    """Returns (dh/dt, growth factor R in 0..1)."""
+    f_env = combine([drv["f_gdd"], drv["f_drought"], drv["f_wet"]], how)
+    R = light_response(L, p["lc"]) * f_env
+    g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
+    return g, R
+
+
+# ---- mortality -----------------------------------------------------------------------------------
+
+
+@register("mortality", "background_max_age", traits=("max_age",), src="ForClim, TreeMig: ln(100)/max_age")
+def background_max_age(R, drv, p):
+    return p["mort_bg"] + 0 * R
+
+
+@register("mortality", "slow_growth_stress", src="ForClim: 0.368 per year when growth is suppressed")
+def slow_growth_stress(R, drv, p):
+    return STRESS_HAZARD * jnp.clip(1 - R / STRESS_R, 0, 1)
+
+
+@register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")
+def cold_dieback(R, drv, p):
+    return drv["cold_hazard"] + 0 * R
+
+
+# ---- seed ----------------------------------------------------------------------------------------
+
+
+@register(
+    "seed",
+    "per_crown_area",
+    traits=("seed_m2", "maturity_yr", "tw_seed", "a_adult"),
+    state=("height",),
+    src="landsim: seeds per m2 of mature crown; maturity height from maturity_yr on the growth curve",
+)
+def per_crown_area(h, drv, p):
+    """Seeds per stem per year."""
+    return p["seed_m2"] * crown_area(h, p) * (h >= p["h_mat"]) * drv["seed_ok"]
+
+
+# ---- establishment -------------------------------------------------------------------------------
+
+
+@register(
+    "establishment",
+    "shared_cap_then_filters",
+    traits=("est_max", "lc", "soil_yr"),
+    fields=("soil_maturity",),
+    src="Huber E1-E6 (shared cap, then filters); landsim seed x light x climate x free space",
+)
+def shared_cap_then_filters(seed, floor_L, drv, soil_mat, p, cap=EST_CAP, off=frozenset()):
+    """seed: seeds per m2, (..., T). Returns recruits per m2 per year, (..., T)."""
+    s = p["est_max"] * (1 - jnp.exp(-seed / SEED_HALF))
+    tot = s.sum(-1, keepdims=True)
+    s = s * jnp.minimum(1.0, cap / jnp.maximum(tot, 1e-30))
+    f_light = light_response(floor_L, p["lc"])
+    f_soil = 1.0 if "soil" in off else jnp.clip(soil_mat / p["soil_yr"], 0, 1)
+    return s * f_light * drv["est_ok"] * drv["f_wet"] * f_soil
+
+
+# ---- disturbance ---------------------------------------------------------------------------------
+
+
+@register("disturbance", "patch_reset", src="ForClim / Huber: whole-patch disturbance at a return interval")
+def patch_reset(interval_yr):
+    return 1.0 / interval_yr

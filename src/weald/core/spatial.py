@@ -1,0 +1,113 @@
+"""Seed dispersal kernels and the shift-and-add operator, untiled and tiled.
+
+Each receiving cell sums its sources in one fixed offset order, whatever the tiling, so a tiled run
+with an exact halo exchange equals the untiled run bit for bit.
+"""
+
+from __future__ import annotations
+
+import jax.numpy as jnp
+import numpy as np
+
+
+def tent_kernel(density, r_lo: float, r_hi: float, res_m: float, radius: int) -> np.ndarray:
+    """(2R+1)^2 share of seed from parents spread over one cell that lands in each cell, for a
+    radial density (per m2) on r_lo < r <= r_hi; integrated against the cell-overlap tent
+    (landsim trees/model.py, after TreeMig)."""
+    r = np.geomspace(r_lo, r_hi, 1500)
+    th = (np.arange(512) + 0.5) * 2 * np.pi / 512
+    w = (density(r) * r * np.gradient(r))[:, None] * (2 * np.pi / th.size)
+    zx = r[:, None] * np.cos(th)[None] / res_m
+    zy = r[:, None] * np.sin(th)[None] / res_m
+    out = np.zeros((2 * radius + 1,) * 2)
+    for i in range(radius + 1):
+        for j in range(i + 1):
+            lam = np.clip(1 - np.abs(zx - i), 0, None) * np.clip(1 - np.abs(zy - j), 0, None)
+            v = (w * lam).sum()
+            for a, b in {(i, j), (j, i), (-i, j), (i, -j), (-i, -j), (-j, i), (j, -i), (-j, -i)}:
+                out[radius + a, radius + b] = v
+    return out
+
+
+DENSITIES = {
+    # 2Dt with p = 1 (clark1999seed): mean distance (pi/2) u
+    "two_dt": lambda u: lambda r: 1 / (np.pi * u * u) * (1 + r * r / (u * u)) ** -2,
+    # exponential: mean distance 2a
+    "exponential": lambda a: lambda r: np.exp(-r / a) / (2 * np.pi * a * a),
+    # Gaussian with per-axis variance a^2 / 2
+    "gaussian": lambda a: lambda r: np.exp(-(r * r) / (a * a)) / (np.pi * a * a),
+}
+
+
+def kernels(kind: str, scales_m, cell_m: float, support_m: float, max_radius: int = 12):
+    """(T, 2R+1, 2R+1) kernels truncated at support_m and renormalised."""
+    radius = min(int(np.ceil(support_m / cell_m)) + 1, max_radius)
+    ks = []
+    for u in np.atleast_1d(scales_m):
+        k = tent_kernel(DENSITIES[kind](float(u)), float(u) * 1e-3, support_m, cell_m, radius)
+        ks.append(k / k.sum())
+    return np.stack(ks), radius
+
+
+def _pad(P, R, edges):
+    """Pad the y, x axes (-3, -2) of (..., ny, nx, T)."""
+    pw = [(0, 0)] * (P.ndim - 3) + [(R, R), (R, R), (0, 0)]
+    return jnp.pad(P, pw, mode="wrap" if edges == "wrapped" else "constant")
+
+
+def shift_add(Pp, K, ny, nx):
+    """Pp: (..., ny + 2R, nx + 2R, T) padded sources; K: (T, 2R+1, 2R+1). Fixed offset order."""
+    R = (K.shape[-1] - 1) // 2
+    out = None
+    for a in range(2 * R + 1):
+        for b in range(2 * R + 1):
+            if not np.any(K[:, a, b]):
+                continue
+            src = Pp[..., 2 * R - a : 2 * R - a + ny, 2 * R - b : 2 * R - b + nx, :]
+            term = src * jnp.asarray(K[:, a, b])
+            out = term if out is None else out + term
+    return out
+
+
+def disperse(P, K, edges: str):
+    """P: (..., ny, nx, T) seeds per cell -> seeds landing per cell."""
+    R = (K.shape[-1] - 1) // 2
+    ny, nx = P.shape[-3], P.shape[-2]
+    return shift_add(_pad(P, R, edges), K, ny, nx)
+
+
+# ---- tiling --------------------------------------------------------------------------------------
+
+
+def tile(a, nty: int, ntx: int, axis: int = 0):
+    """Split spatial axes (axis, axis+1) of a into (nty*ntx, th, tw) at position axis."""
+    a = np.asarray(a) if not isinstance(a, jnp.ndarray) else a
+    s = a.shape
+    ny, nx = s[axis], s[axis + 1]
+    th, tw = ny // nty, nx // ntx
+    a = a.reshape(s[:axis] + (nty, th, ntx, tw) + s[axis + 2 :])
+    a = jnp.moveaxis(a, axis + 2, axis + 1) if isinstance(a, jnp.ndarray) else np.moveaxis(a, axis + 2, axis + 1)
+    return a.reshape(s[:axis] + (nty * ntx, th, tw) + s[axis + 2 :])
+
+
+def untile(a, nty: int, ntx: int, axis: int = 0):
+    s = a.shape
+    th, tw = s[axis + 1], s[axis + 2]
+    a = a.reshape(s[:axis] + (nty, ntx, th, tw) + s[axis + 3 :])
+    mv = jnp.moveaxis if isinstance(a, jnp.ndarray) else np.moveaxis
+    a = mv(a, axis + 1, axis + 2)
+    return a.reshape(s[:axis] + (nty * th, ntx * tw) + s[axis + 3 :])
+
+
+def disperse_tiled(P, K, edges: str, nty: int, ntx: int):
+    """P: (ntile, th, tw, T). Each tile receives a halo of width R from its neighbours (or the
+    domain edge rule), then applies the same shift-and-add as the untiled operator."""
+    R = (K.shape[-1] - 1) // 2
+    _, th, tw, _ = P.shape
+    Pg = _pad(untile(P, nty, ntx), R, edges)
+    wins = [
+        Pg[ty * th : ty * th + th + 2 * R, tx * tw : tx * tw + tw + 2 * R]
+        for ty in range(nty)
+        for tx in range(ntx)
+    ]
+    return shift_add(jnp.stack(wins), K, th, tw)
