@@ -30,6 +30,8 @@ class SiteClass:
 
 
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
+# optional per cell and class; the class value when the ground does not supply it
+OPTIONAL_CLASS_FIELDS = ("wetness",)
 
 
 DEFAULT_CLASSES = (
@@ -107,6 +109,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "base_status[class]": ("0-1", "slow", "class"),
     "flood_days[class]": ("d/yr", "slow", "class"),
     "scour[class]": ("1/yr", "slow", "class"),
+    "wetness[class]": ("0-1", "slow", "class"),
     "swc_top": ("mm", "climate", "class, month"),
     "swc_sub": ("mm", "climate", "class, month"),
     "t_cold": ("degC", "climate", ""),

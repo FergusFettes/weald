@@ -18,6 +18,12 @@ dependencies = [
 [project.scripts]
 weald = "weald.cli:main"
 
+[project.optional-dependencies]
+tiles = [
+    "imagecodecs>=2026.11.11",
+    "tifffile>=2026.12.12",
+]
+
 [build-system]
 requires = ["uv_build>=0.9.28,<0.10.0"]
 build-backend = "uv_build"

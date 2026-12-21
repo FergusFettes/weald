@@ -159,6 +159,8 @@ class SyntheticGround:
             cols = [cell[k] if getattr(c, k) is None else np.full(self.grid.shape, float(getattr(c, k)))
                     for c in self.classes]
             out[k] = np.stack(cols, -1)
+        if "wetness" in self.class_overrides:
+            out["wetness"] = np.broadcast_to(self.class_overrides["wetness"], self.grid.shape + (len(self.classes),)).astype(float)
         return out
 
     def accept(self, year: int, fields: Fields) -> None:

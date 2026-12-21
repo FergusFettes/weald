@@ -19,7 +19,7 @@ from ..processes import rates
 from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness")
 
 
 def _u32(x):

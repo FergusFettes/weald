@@ -305,7 +305,7 @@ class Model:
                 "t_warm": cell(f["t_warm"]),
                 "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,
-                "wetness": self._cw(self.wet, cls)[..., None],
+                "wetness": self._wetness(f, cls),
                 "flood_days": f.get("flood_days", jnp.zeros_like(depth))[..., None],
                 "base_status": f.get("base_status", jnp.full_like(depth, 0.5))[..., None],
             }
@@ -320,8 +320,12 @@ class Model:
             "t_warm": cell(f["t_warm"]),
             "gdd5": cell(f["gdd5"]),
             "moisture": moisture,
-            "wetness": self._cw(self.wet, cls)[..., None],
+            "wetness": self._wetness(f, cls),
         }
+
+    def _wetness(self, f, cls):
+        """Per cell and class if the ground supplies it, else the class value."""
+        return (f["wetness"] if "wetness" in f else self._cw(self.wet, cls))[..., None]
 
     def _rates(self, state, f, p, cls=None):
         cfg = self.cfg
