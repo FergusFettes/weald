@@ -79,6 +79,7 @@ def one_axis(col: Collector, quick=False):
         "drought off": dict(rec_kw={"off": ["drought"]}),
         "v0 drought (AET/PET, one bucket)": dict(drivers="degree_day_drought"),
         "base status off": dict(rec_kw={"off": ["base"]}),
+        "multiplicative combine": dict(combine="multiplicative"),
     }
     for label, kw in variants.items():
         with timer() as t2:
