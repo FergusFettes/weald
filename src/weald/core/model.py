@@ -484,8 +484,10 @@ class Model:
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
     def step(self, state, f, year, p, seed, gcell):
-        if "site_fraction" in f:
-            state = self.transfer(state, f["site_fraction"], gcell, seed, year)
+        if "site_fraction" in f:  # a transfer with no change in fractions is the identity
+            moved = jnp.any(f["site_fraction"] != state["frac"])
+            state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
+                                 lambda s: s | {"frac": f["site_fraction"]}, state)
             # no trees on treeless ground or on a class with no area left
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
