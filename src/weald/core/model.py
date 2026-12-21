@@ -18,7 +18,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
-from ..processes import rates
+from ..processes import rates, water
 from ..processes.registry import get
 from . import rng
 from .spatial import disperse, disperse_tiled, kernels
@@ -38,7 +38,8 @@ class Config:
     slots: int = 256
     substeps: int = 1  # Euler substeps for individuals' growth
     combine: str = "geometric"
-    mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback")
+    drivers: str = "degree_day_soil_water"
+    mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback", "flood_stress")
     disturbance_interval: float | None = 300.0
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
@@ -195,9 +196,28 @@ class Model:
 
     # ---- one year --------------------------------------------------------------------------------
 
-    def _env(self, f, state, tau_total):
+    def _env(self, f, state, tau_total, p):
         """Driver inputs broadcast to (..., C, T)."""
         cell = lambda x: x[..., None, None]  # noqa: E731
+        if self.cfg.drivers == "degree_day_soil_water":
+            depth = f["soil_depth"]
+            if self.cfg.water == "tracked":
+                demand = 0.4 + 0.6 * (1 - jnp.exp(-tau_total))
+                w1, w2 = water.two_layer(f["pr"][..., None, :], f["pet"][..., None, :], depth, demand, xp=jnp)
+            else:
+                w1, w2 = f["swc_top"], f["swc_sub"]
+            swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
+                                         f["tas"][..., None, None, :], f["pet"][..., None, None, :],
+                                         f["pr"][..., None, None, :], xp=jnp)
+            return {
+                "t_cold": cell(f["t_cold"]),
+                "t_warm": cell(f["t_warm"]),
+                "gdd5": cell(f["gdd5"]),
+                "moisture": swi,
+                "wetness": self.wet[:, None],
+                "flood_days": f.get("flood_days", jnp.zeros_like(depth))[..., None],
+                "base_status": f.get("base_status", jnp.full_like(depth, 0.5))[..., None],
+            }
         if self.cfg.water == "tracked":
             lai = tau_total  # optical depth as a canopy proxy for demand
             demand = 0.4 + 0.6 * (1 - jnp.exp(-lai))
@@ -220,8 +240,8 @@ class Model:
         h, n, pe, gather = self._elements(state, p)
         tau = self._tau(state, h, n, pe, area)
         light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
-        env = self._env(f, state, tau.sum(-1))
-        drv = get("drivers", "degree_day_drought").fn(env, p, cfg.off)
+        env = self._env(f, state, tau.sum(-1), p)
+        drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(float) for k, v in drv.items()}
         drv_e = {k: gather(v) for k, v in drv.items()}
@@ -240,16 +260,18 @@ class Model:
             deaths = n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
         n = n - deaths
-        if cfg.disturbance_interval:
-            pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval)
+        pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval) if cfg.disturbance_interval else 0.0
+        if "scour" in f:
+            pd = pd + f["scour"]
+        if cfg.disturbance_interval or "scour" in f:
+            pd = jnp.broadcast_to(pd, state["frac"].shape)
             hd = rng.element_hash(rng.cell_hash(gcell, seed, year, P_DIST), (self.C,))
+            tail = (None, None) if cfg.representation == "bins" else (None,)
+            ix = (Ellipsis,) + tail
             if whole:
-                hit = (rng.uniform(hd) < pd)[..., None, None] if cfg.representation == "bins" else (
-                    rng.uniform(hd) < pd
-                )[..., None]
-                killed = n * hit
+                killed = n * (rng.uniform(hd) < pd)[ix]
             else:
-                killed = n * pd
+                killed = n * pd[ix]
             deaths = deaths + killed
             n = n - killed
 

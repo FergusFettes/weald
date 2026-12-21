@@ -26,6 +26,10 @@ COLD_HAZARD = 1.0  # extra hazard when the coldest month is below tcmin_surv; pr
 EST_CAP = 0.01  # recruits per m2 per year, shared across taxa; prior (about 8 on a 1/12 ha patch)
 SEED_HALF = 1.0  # seeds per m2 at which establishment is 63 % seed-saturated; prior
 GDD_K = 0.0013  # ForClim degree-day response
+FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
+FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
+BASE_WEIGHT = 0.5  # how far a base-status mismatch cuts establishment (landsim soil_r_weight); prior
+BASE_SD = 2.0  # Ellenberg R units (landsim soil_r_sd)
 
 
 # ---- bindings: traits -> parameters --------------------------------------------------------------
@@ -68,6 +72,8 @@ def bind(tr: dict) -> dict:
         "est_max": tr["est_max"],
         "soil_yr": tr["soil_yr"],
         "disp_m": tr["disp_m"],
+        "root_depth": tr["root_depth"],
+        "ellenberg_r": tr["ellenberg_r"],
     }
 
 
@@ -90,6 +96,8 @@ BOUND_TRAITS = (
     "est_max",
     "soil_yr",
     "disp_m",
+    "root_depth",
+    "ellenberg_r",
 )
 
 
@@ -151,6 +159,34 @@ def degree_day_drought(env, p, off=frozenset()):
         "est_ok": est_ok * one,
         "cold_hazard": cold_hz,
         "seed_ok": seed_ok * one,
+    }
+
+
+@register(
+    "drivers",
+    "degree_day_soil_water",
+    traits=("gdd5min_est", "alpha_min", "tcmin_est", "tcmin_surv", "twmin_est", "tw_seed", "wl_tol",
+            "root_depth", "ellenberg_r"),
+    fields=("t_cold", "t_warm", "gdd5", "tas", "swc_top", "swc_sub", "soil_depth", "flood_days",
+            "base_status", "site_fraction"),
+    src="ForClim two-layer bucket (bugmann1996forclim); drought index = growing-season soil-water "
+        "fraction within the taxon's rooting depth, compared with alpha_min as LPJ-GUESS compares "
+        "drought_tolerance with its soil-water fraction; flood and base status per site class",
+)
+def degree_day_soil_water(env, p, off=frozenset()):
+    """As degree_day_drought, with env["moisture"] the per-taxon soil-water index (..., C, T),
+    plus flood stress and a base-status filter on establishment."""
+    out = degree_day_drought(env, p, off)
+    one = jnp.ones_like(out["f_gdd"])
+    stress = jnp.clip(env["flood_days"] / FLOOD_FULL, 0, 1) * (1 - p["wl_tol"])
+    if "flood" in off:
+        stress = 0 * stress
+    r_site = 2.0 + 6.0 * env["base_status"]
+    f_base = 1 - BASE_WEIGHT * (1 - jnp.exp(-0.5 * ((r_site - p["ellenberg_r"]) / BASE_SD) ** 2))
+    return out | {
+        "flood_hazard": FLOOD_HAZARD * stress * one,
+        "f_flood": (1 - stress) * one,
+        "f_base": one if "base" in off else f_base * one,
     }
 
 
@@ -225,6 +261,12 @@ def slow_growth_stress(R, drv, p):
     return STRESS_HAZARD * jnp.clip(1 - R / STRESS_R, 0, 1)
 
 
+@register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),
+          src="prior: hazard rises with flood days, less for waterlogging-tolerant taxa")
+def flood_stress(R, drv, p):
+    return drv.get("flood_hazard", 0.0) + 0 * R
+
+
 @register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")
 def cold_dieback(R, drv, p):
     return drv["cold_hazard"] + 0 * R
@@ -262,7 +304,8 @@ def shared_cap_then_filters(seed, floor_L, drv, soil_mat, p, cap=EST_CAP, off=fr
     s = s * jnp.minimum(1.0, cap / jnp.maximum(tot, 1e-30))
     f_light = light_response(floor_L, p["lc"])
     f_soil = 1.0 if "soil" in off else jnp.clip(soil_mat / p["soil_yr"], 0, 1)
-    return s * f_light * drv["est_ok"] * drv["f_wet"] * f_soil
+    extra = drv.get("f_flood", 1.0) * drv.get("f_base", 1.0)
+    return s * f_light * drv["est_ok"] * drv["f_wet"] * f_soil * extra
 
 
 # ---- disturbance ---------------------------------------------------------------------------------

@@ -11,14 +11,25 @@ import numpy as np
 
 @dataclass(frozen=True)
 class SiteClass:
-    """A named bundle of ground values shared by every stand of the class. A tile names its own
-    classes, so rare ones (a riparian strip at 1 % of a cell) need no change to weald.
+    """A named bundle of ground values: the defaults for every stand of the class. The tile can
+    override any of them per cell and class (slow/{field}[class]). A tile names its own classes,
+    so rare ones (a riparian strip at 1 % of a cell) need no change to weald.
 
-    wetness: waterlogging, 0 free draining to 1 saturated. treeless: holds no trees (open water)."""
+    wetness: waterlogging, 0 free draining to 1 saturated. treeless: holds no trees (open water).
+    flood_days: days a year under flood water. base_status: 0 acid to 1 base rich. soil_depth: m.
+    scour: probability a year that a flood or bank collapse clears the stand. None: the cell's value.
+    """
 
     name: str
     wetness: float = 0.0
     treeless: bool = False
+    flood_days: float = 0.0
+    base_status: float | None = None
+    soil_depth: float | None = None
+    scour: float = 0.0
+
+
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
 
 
 DEFAULT_CLASSES = (
@@ -92,6 +103,12 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "awc": ("mm", "static", ""),
     "base_status": ("0-1", "static", ""),
     "site_fraction": ("0-1", "slow", "class"),
+    "soil_depth[class]": ("m", "slow", "class"),
+    "base_status[class]": ("0-1", "slow", "class"),
+    "flood_days[class]": ("d/yr", "slow", "class"),
+    "scour[class]": ("1/yr", "slow", "class"),
+    "swc_top": ("mm", "climate", "class, month"),
+    "swc_sub": ("mm", "climate", "class, month"),
     "t_cold": ("degC", "climate", ""),
     "t_warm": ("degC", "climate", ""),
     "gdd5": ("degC d", "climate", ""),
@@ -104,8 +121,9 @@ FIELDS: dict[str, tuple[str, str, str]] = {
 }
 
 # Fields each ownership choice needs from the ground when the variable is supplied.
-SUPPLIED_FIELDS = {"water": ("moisture",), "soil": ("soil_maturity",)}
-TRACKED_FIELDS = {"water": ("tas", "pr", "pet", "awc"), "soil": ()}
+# In forcing, the class-resolved habitat fields keep their names and gain a class axis.
+SUPPLIED_FIELDS = {"water": ("swc_top", "swc_sub", "moisture"), "soil": ("soil_maturity",)}
+TRACKED_FIELDS = {"water": ("pr", "pet"), "soil": ()}
 
 
 @dataclass
@@ -119,7 +137,7 @@ class Ownership:
                 raise ValueError(f"ground.{k} must be tracked or supplied, not {getattr(self, k)!r}")
 
     def required_fields(self) -> set[str]:
-        need = {"site_fraction", "t_cold", "t_warm", "gdd5"}
+        need = {"site_fraction", "t_cold", "t_warm", "gdd5", "tas", "pet", "pr", "soil_depth"}
         for k in ("soil", "water"):
             table = SUPPLIED_FIELDS if getattr(self, k) == "supplied" else TRACKED_FIELDS
             need |= set(table[k])

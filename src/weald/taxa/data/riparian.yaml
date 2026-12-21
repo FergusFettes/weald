@@ -1,0 +1,30 @@
+library: riparian
+from: weald v0.1. A riverbank specialist for the per-class habitat test. Where a value is shared with
+  british15 willow and that one is from treemig2022template (S. alba), the source is kept.
+taxa:
+  white_willow:
+    traits:
+      tcmin_est: {value: -30, unit: degC, src: prior, method: prior}
+      tcmin_surv: {value: -30, unit: degC, src: prior, method: prior}
+      gdd5min_est: {value: 400, unit: degC d, src: prior, method: prior}
+      twmin_est: {value: 10, unit: degC, src: prior, method: prior}
+      tw_seed: {value: 0, unit: degC, src: prior, method: prior}
+      alpha_min: {value: 0.5, unit: AET/PET, src: prior, method: prior}
+      wet: {value: 1, unit: -1..1, src: prior, method: prior}
+      wl_tol: {value: 0.85, unit: 0..1, src: "prior: flood-tolerant floodplain willow", method: prior}
+      shade_tol: {value: 0.15, unit: 0..1, src: prior, method: prior}
+      lc: {value: 0.45, unit: fraction of open light, src: "prior: light-demanding pioneer of bare bars", method: prior}
+      cast: {value: 0.5, unit: fraction transmitted, src: prior, method: prior}
+      max_age: {value: 170, unit: yr, src: treemig2022template (S. alba), method: sourced}
+      maturity_yr: {value: 8, unit: yr, src: prior, method: prior}
+      canopy_yr: {value: 15, unit: yr, src: prior, method: prior}
+      seed_m2: {value: 100800, unit: seeds m-2 crown yr-1, src: treemig2022template (S. alba), method: sourced}
+      est_max: {value: 0.2, unit: saplings m-2 yr-1, src: lpjguess2026europeins shade class (intolerant), method: derived}
+      disp_m: {value: 127, unit: m, src: treemig2022template (S. alba), method: sourced}
+      a_adult: {value: 30, unit: m2, src: prior, method: prior}
+      soil_yr: {value: 20, unit: yr, src: prior, method: prior}
+      agent: {value: wind, unit: '', src: prior, method: prior}
+      stratum: {value: canopy, unit: '', src: prior, method: prior}
+      h_max: {value: 25, unit: m, src: prior, method: prior}
+      root_depth: {value: 1.2, unit: m, src: prior, method: prior}
+      ellenberg_r: {value: 8, unit: 1..9, src: prior, method: prior}

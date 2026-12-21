@@ -5,7 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import jax
+import jax.numpy as jnp
+
 from ..ground.contract import Grid, SiteClass
+from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
 from .common import Collector, Result, gradient_sites, probe_ground, runner, timer
@@ -73,6 +77,8 @@ def one_axis(col: Collector, quick=False):
         "water tracked": dict(rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}),
         "expected densities": dict(number="expected"),
         "drought off": dict(rec_kw={"off": ["drought"]}),
+        "v0 drought (AET/PET, one bucket)": dict(drivers="degree_day_drought"),
+        "base status off": dict(rec_kw={"off": ["base"]}),
     }
     for label, kw in variants.items():
         with timer() as t2:
@@ -164,25 +170,55 @@ def succession(col: Collector, quick=False):
                    note="peaks: " + ", ".join(f"{tx} {int(r.year)} ({r.share:.0%})" for tx, r in peak.iterrows())))
 
 
+UPLAND = SiteClass("upland", wetness=0.1, base_status=0.4, soil_depth=0.8)
+RIPARIAN = SiteClass("riparian", wetness=0.5, flood_days=40.0, base_status=0.8, soil_depth=1.5, scour=0.03)
+
+
+def founders(run, st, per_m2=0.01, bin_=10):
+    """Whole-stem founders of every taxon in every stand with area, about per_m2 stems per m2."""
+    area = np.asarray(st["frac"]) * run.model.cell_area
+    k = np.maximum(np.round(area * per_m2), 1.0) * (area > 0)
+    n = np.zeros(st["n"].shape)
+    n[..., bin_] = k[..., None]
+    return st | {"n": jnp.asarray(n)}
+
+
 def rare_class(col: Collector, quick=False):
-    """A riparian strip at 1-3 % of each cell: taxa persisting with and without it."""
-    patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 600)
-    classes = (SiteClass("upland", 0.1), SiteClass("riparian", 0.6))
+    """A riparian strip at 1 % of every 1 ha cell, with its own flood days, base status, soil depth and
+    scour, on a landscape with 2Dt seed dispersal. No seed rain: every taxon starts as founders.
+    Does the riverbank specialist persist, and how many taxa does a cell keep?"""
+    n, seeds, years = (8, [1, 2, 3], 300) if quick else (16, list(range(8)), 600)
+    lib = load_taxa("british15+riparian")
+    spec = lib.names.index("white_willow")
     res = {}
     with timer() as t:
-        for label, strip in (("without strip", 0.0), ("with 1% riparian strip", 0.01)):
-            g = SyntheticGround(Grid(1, patches, 30.0), t_mean=9.0, precip=700.0, classes=classes,
+        for label, strip in (("upland only", 0.0), ("with 1% riparian strip", 0.01)):
+            g = SyntheticGround(Grid(n, n, 100.0), t_mean=9.0, precip=750.0, classes=(UPLAND, RIPARIAN),
                                 site_fraction=np.array([1 - strip, strip]))
-            run = runner("bins", g, seed_rain=1.0, seed_rain_years=100, observe="row")
-            df = batch_table(run, range(years), seeds, col)
-            last = df[df["year"] > years - 100]
-            per = last.groupby(["member", "taxon"])["stems_ha"].mean()
-            res[label] = per[per > 0.5].groupby("member").size().reindex(range(len(seeds)), fill_value=0)
-    a, b = res["without strip"], res["with 1% riparian strip"]
-    col.add(Result("agreement", "rare_class", "riparian strip at 1% of the cell, two named classes", "taxa persisting (b - a)",
-                   float(b.mean() - a.mean()), a=float(a.mean()), b=float(b.mean()), n=len(seeds), runtime_s=t["s"],
-                   spread=float(np.sqrt(0.5 * (a.var(ddof=1) + b.var(ddof=1)))),
-                   note=f"seed rain of every taxon for 100 yr, then only local seed; persisting: mean stems over 0.5 /ha in the last 100 of {years} yr; classes come from the ground, not a fixed list"))
+            run = runner("bins", g, lib=lib, dispersal="two_dt", edges="wrapped", support_m=300.0)
+            st0 = founders(run, run.init_state())
+            fn = jax.jit(jax.vmap(run._scan_impl, in_axes=(0, None, None, None, 0)))
+            state = jax.tree.map(lambda x: jnp.broadcast_to(x, (len(seeds),) + x.shape), st0)
+            for start in range(0, years, run.chunk):
+                yrs = range(start, min(start + run.chunk, years))
+                state, (raw, _) = fn(state, run.forcing(yrs), jnp.arange(yrs.start, yrs.stop), run.params,
+                                     jnp.asarray(seeds, jnp.uint32))
+                col.watch(np.asarray(raw))
+            stems = np.asarray(state["n"]).sum(-1)  # (seed, y, x, class, taxon)
+            alive = stems.sum(-2) > 0  # (seed, y, x, taxon)
+            res[label] = {"spec": alive[..., spec].mean((1, 2)), "taxa": alive.sum(-1).mean((1, 2))}
+    a, b = res["upland only"], res["with 1% riparian strip"]
+    sd = lambda x, y: float(np.sqrt(0.5 * (x.var(ddof=1) + y.var(ddof=1))))  # noqa: E731
+    case = f"{n}x{n} cells of 1 ha, 2Dt dispersal, strip 1% (100 m2), {len(seeds)} seeds, {years} yr, founders only"
+    col.add(
+        Result("agreement", "rare_class", case, "white willow: share of cells where it persists (b - a)",
+               float(b["spec"].mean() - a["spec"].mean()), a=float(a["spec"].mean()), b=float(b["spec"].mean()),
+               spread=sd(a["spec"], b["spec"]), n=len(seeds), runtime_s=t["s"],
+               note="riparian class: wetness 0.5, 40 flood days, base 0.8, 1.5 m soil, scour 0.03/yr"),
+        Result("agreement", "rare_class", case, "taxa persisting per cell (b - a)",
+               float(b["taxa"].mean() - a["taxa"].mean()), a=float(a["taxa"].mean()), b=float(b["taxa"].mean()),
+               spread=sd(a["taxa"], b["taxa"]), n=len(seeds), note=f"of {len(lib.names)} taxa founded"),
+    )
 
 
 def draws(col: Collector, quick=False):

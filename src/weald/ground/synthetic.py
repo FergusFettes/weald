@@ -8,11 +8,12 @@ bare-ground monthly bucket refilled each winter.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
-from .contract import DEFAULT_CLASSES, Fields, Grid, SiteClass
+from ..processes import water
+from .contract import CLASS_FIELDS, DEFAULT_CLASSES, Fields, Grid, SiteClass
 
 MONTH_DAYS = 365.25 / 12
 LAPSE = -0.0065  # degC per m
@@ -79,6 +80,7 @@ class SyntheticGround:
     p_cv: float = 0.0
     fraction_schedule: Callable[[int], np.ndarray] | None = None
     classes: tuple[SiteClass, ...] = DEFAULT_CLASSES
+    class_overrides: dict = field(default_factory=dict)  # field -> (ny, nx, classes)
 
     def __post_init__(self):
         s = self.grid.shape
@@ -117,6 +119,9 @@ class SyntheticGround:
             pet = pet_from_tas(tas)
             d = drivers_from_monthly(tas, pr, pet, awc)
             frac = self.site_fraction if self.fraction_schedule is None else self.fraction_schedule(y)
+            cf = self.class_fields()
+            w1, w2 = water.two_layer(pr[..., None, :], pet[..., None, :], cf["soil_depth"])
+            d |= cf | {"swc_top": w1, "swc_sub": w2}
             d |= {
                 "tas": tas,
                 "pr": np.array(pr),
@@ -128,6 +133,21 @@ class SyntheticGround:
             for k, v in d.items():
                 out.setdefault(k, []).append(np.asarray(v, float))
         return {k: np.stack(v) for k, v in out.items()}
+
+    def class_fields(self) -> Fields:
+        """Habitat fields per cell and class: the override if given, else the class bundle's value,
+        else the cell's value."""
+        cell = {"soil_depth": self.soil_depth, "base_status": np.full(self.grid.shape, 0.5),
+                "flood_days": np.zeros(self.grid.shape), "scour": np.zeros(self.grid.shape)}
+        out = {}
+        for k in CLASS_FIELDS:
+            if k in self.class_overrides:
+                out[k] = np.broadcast_to(self.class_overrides[k], self.grid.shape + (len(self.classes),)).astype(float)
+                continue
+            cols = [cell[k] if getattr(c, k) is None else np.full(self.grid.shape, float(getattr(c, k)))
+                    for c in self.classes]
+            out[k] = np.stack(cols, -1)
+        return out
 
     def accept(self, year: int, fields: Fields) -> None:
         self.received.append(year)

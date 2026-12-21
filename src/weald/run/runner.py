@@ -17,7 +17,8 @@ from ..observe import table as obs
 from ..processes import rates
 from ..taxa.library import Library
 
-CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity")
+CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
 
 
 class Runner:
@@ -40,9 +41,11 @@ class Runner:
 
     def forcing(self, years: range) -> dict:
         f = self.ground.forcing(years)
-        keep = set(CELL_FIELDS) | {"site_fraction"}
+        keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":
             keep |= {"pr", "pet"}
+        elif self.cfg.drivers == "degree_day_soil_water":
+            keep |= {"swc_top", "swc_sub", "pet", "pr"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()

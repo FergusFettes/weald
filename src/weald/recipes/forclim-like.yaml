@@ -3,10 +3,10 @@ representation: bins
 number: whole
 ground: {soil: supplied, water: supplied}
 slots:
-  drivers: degree_day_drought
+  drivers: degree_day_soil_water
   light: layered_beer_lambert
   growth: {use: optimum_times_reduction, combine: geometric}
-  mortality: [background_max_age, slow_growth_stress, cold_dieback]
+  mortality: [background_max_age, slow_growth_stress, cold_dieback, flood_stress]
   seed: per_crown_area
   dispersal: {local: none}
   establishment: shared_cap_then_filters

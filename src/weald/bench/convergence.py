@@ -11,7 +11,7 @@ from ..ground.synthetic import SyntheticGround
 from ..processes import rates
 from .common import Collector, Result, runner, taxa, timer
 
-NEUTRAL = ["gdd", "drought", "wet", "cold", "soil"]
+NEUTRAL = ["gdd", "drought", "wet", "cold", "soil", "flood", "base"]
 H = RAW.index("nh")
 S = RAW.index("stems")
 

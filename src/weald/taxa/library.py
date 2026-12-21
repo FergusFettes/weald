@@ -40,6 +40,13 @@ class Library:
 
 
 def load(name_or_path: str = "british15") -> Library:
+    """A library by name or path; "a+b" merges libraries in order."""
+    if "+" in name_or_path:
+        libs = [load(n) for n in name_or_path.split("+")]
+        taxa = {}
+        for lib in libs:
+            taxa |= lib.taxa
+        return Library(name_or_path, taxa)
     p = Path(name_or_path)
     if not p.exists():
         p = Path(str(resources.files("weald.taxa") / "data" / f"{name_or_path}.yaml"))
