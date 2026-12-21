@@ -1,4 +1,4 @@
-"""Two-layer monthly soil-water bucket (ForClim style), shared by the ground's supplied run and
+"""Two-layer monthly soil-water bucket (weald's own; ForClim's is one layer), shared by the ground's supplied run and
 weald's tracked run, and the per-taxon soil-water index the drought response reads.
 
 Layers: a top layer of TOP_M metres and a subsoil down to the soil depth, each holding AWC_PER_M mm

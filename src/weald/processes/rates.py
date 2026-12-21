@@ -169,9 +169,11 @@ def degree_day_drought(env, p, off=frozenset()):
             "root_depth", "ellenberg_r"),
     fields=("t_cold", "t_warm", "gdd5", "tas", "swc_top", "swc_sub", "soil_depth", "flood_days",
             "base_status", "site_fraction"),
-    src="ForClim two-layer bucket (bugmann1996forclim); drought index = growing-season soil-water "
-        "fraction within the taxon's rooting depth, compared with alpha_min as LPJ-GUESS compares "
-        "drought_tolerance with its soil-water fraction; flood and base status per site class",
+    src="prior: weald two-layer monthly bucket (two layers as in LPJ-GUESS; ForClim's is one layer, "
+        "bugmann1996forclim); drought index = growing-season mean of min(1, supply/PET), supply reaching "
+        "the subsoil by root_depth; growth response in ForClim's square-root form (Bassett 1964); "
+        "alpha_min as an establishment gate as in LPJ-GUESS, on a different index; flood and base status "
+        "per site class",
 )
 def degree_day_soil_water(env, p, off=frozenset()):
     """As degree_day_drought, with env["moisture"] the per-taxon soil-water index (..., C, T),
