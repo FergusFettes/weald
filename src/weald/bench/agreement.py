@@ -15,7 +15,7 @@ from ..observe import table as obs
 from ..processes import rates
 from .common import PROBES, Collector, Result, gradient_sites, probe_ground, runner, timer
 from .harness import score
-from .patterns import LATE, MID, PIONEERS, gradient_targets
+from .patterns import CLOSED_BA, LATE, MID, PIONEERS, gradient_targets
 
 STAGE = {**{t: 0 for t in PIONEERS}, **{t: 1 for t in MID}, **{t: 2 for t in LATE}}
 
@@ -97,10 +97,10 @@ def one_axis(col: Collector, quick=False):
         compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
 
 
-def gradient(col: Collector, quick=False, label=None, **kw):
+def gradient(col: Collector, quick=False, label=None, ground=None, **kw):
     patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 800)
     sites, axes = gradient_sites(quick)
-    g = SyntheticGround.sites(sites, patches=patches)
+    g = SyntheticGround.sites(sites, patches=patches, **(ground or {}))
     suite = f"gradient {label}" if label else "gradient"
     with timer() as t:
         df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
@@ -111,7 +111,7 @@ def gradient(col: Collector, quick=False, label=None, **kw):
         a = st[st["y"] == i]
         dom, share = mode_share(a["dominant"])
         ts = tss[tss["y"] == i]["t_ss"].iloc[0]
-        rows.append({**s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "stems": a["stems_ha"].mean(),
+        rows.append({"set": "grid", **s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "stems": a["stems_ha"].mean(),
                      "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
                      "t_ss": ts})
     grid = pd.DataFrame(rows)
@@ -122,6 +122,14 @@ def gradient(col: Collector, quick=False, label=None, **kw):
                    note=f"huber points {summ['huber']}; " + "; ".join(
                        f"{r.target}: {r.value if isinstance(r.value, str) else round(r.value, 1)} {'ok' if r.in_range else 'miss'}"
                        for r in res.itertuples())))
+    brit = grid[grid["set"] == "british"]
+    for d, gb in brit.groupby("soil_depth"):
+        closed = gb[gb["ba"] >= CLOSED_BA]
+        col.add(Result("agreement", suite, f"Britain 550-700 mm, 8-11 C, {d:g} m soil",
+                       f"sites with closed forest (BA >= {CLOSED_BA:g})", len(closed), len(gb),
+                       note=f"BA {gb['ba'].min():.0f}-{gb['ba'].max():.0f}; "
+                            + ", ".join(f"{k} {v}" for k, v in gb["dominant"].value_counts().items())))
+    grid = grid[grid["set"] != "british"]
     forest = grid[grid["ba"] > 1]
     dry = grid[(grid["precip"] == grid["precip"].min()) & (grid["t_mean"] > grid["t_mean"].min())]
     col.add(
@@ -136,6 +144,22 @@ def gradient(col: Collector, quick=False, label=None, **kw):
                float(dry["ba"].mean()), n=len(dry),
                note=", ".join(f"{k} {v}" for k, v in dry["dominant"].value_counts().items())),
     )
+
+
+V03_WATER = dict(drought_index="supply_pet", gdd_scale="lpjguess")
+WATER = {
+    "v0.3": (V03_WATER, {"pet": "degree"}),
+    "v0.3 + Thornthwaite PET": (V03_WATER, {}),
+    "ForClim balance": (dict(gdd_scale="lpjguess"), {}),
+    "two-layer + Thornthwaite, annual AET/PET": (dict(drought_index="annual_supply", gdd_scale="lpjguess"), {}),
+}
+
+
+def water_balance(col: Collector, quick=False):
+    """The four water balances, each with the LPJ-GUESS degree-day minima; the default (ForClim balance with
+    kDDMin) is the main gradient, so the last step is kDDMin alone."""
+    for label, (kw, ground) in WATER.items():
+        gradient(col, quick, label=label, ground=ground, **kw)
 
 
 RULES = ("cube_root", "multiplicative", "geometric_light_outside")
@@ -156,9 +180,9 @@ EFFECTS = {
 
 
 def v03_effects(col: Collector, quick=False):
-    """The gradient with v0.3's two changes separated; the default (both) is the main gradient."""
+    """v0.3's two changes separated, on v0.3's water; "v0.3" in water_balance is both."""
     for label, kw in EFFECTS.items():
-        gradient(col, quick, label=label, **kw)
+        gradient(col, quick, label=label, ground={"pet": "degree"}, **V03_WATER, **kw)
 
 
 def with_trait(lib, taxon, trait, value):
@@ -301,12 +325,21 @@ def draws(col: Collector, quick=False):
                            note=f"means {A[A['y'] == i][q].mean():.4g} | {B[B['y'] == i][q].mean():.4g}"))
 
 
-def run_all(col: Collector, quick=False):
-    for f in (drought_indices, stress_sources, bins_vs_individuals, gradient, v03_effects, kdrtol_choices, combine_rules, succession, one_axis, rare_class, draws, prior_ranking):
-        try:
-            f(col, quick)
-        except Exception as e:
-            col.add(Result("agreement", f.__name__, "-", "-", None, status="failed", note=repr(e)[:300]))
+DEFAULT = ("drought_indices", "gradient")
+FULL = DEFAULT + ("water_balance", "stress_sources", "bins_vs_individuals", "v03_effects", "kdrtol_choices",
+                  "combine_rules", "succession", "one_axis", "rare_class", "draws", "prior_ranking")
+
+
+def run_one(col: Collector, name: str, quick=False):
+    try:
+        globals()[name](col, quick)
+    except Exception as e:
+        col.add(Result("agreement", name, "-", "-", None, status="failed", note=repr(e)[:300]))
+
+
+def run_all(col: Collector, quick=False, full=False):
+    for name in FULL if full else DEFAULT:
+        run_one(col, name, quick)
 
 
 def drought_indices(col: Collector, quick=False):
@@ -315,7 +348,10 @@ def drought_indices(col: Collector, quick=False):
     from ..processes import water
 
     sites = [{"t_mean": t, "precip": 250, "soil_depth": d} for t in (8.0, 13.0) for d in (0.3, 1.2)]
+    sites += [{"t_mean": t, "precip": p, "soil_depth": d} for t, p in ((10.0, 550), (9.5, 600), (9.0, 700))
+              for d in (0.3, 0.5, 1.0)]
     sites += [{**PROBES[k], "soil_depth": 1.2} for k in ("dry", "mesic", "warm")]
+    sites += [{"t_mean": t, "precip": p, "soil_depth": 1.0} for t, p in ((9.2, 784), (9.7, 597))]  # Basel, Sion
     g = SyntheticGround.sites(sites)
     f = {k: v[0] for k, v in g.forcing(range(1)).items()}
     lib = load_taxa("british15")
@@ -327,6 +363,19 @@ def drought_indices(col: Collector, quick=False):
     swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], root,
                                  f["tas"][..., None, :], f["pet"][..., None, :], f["pr"][..., None, :])
     top = water.top_fraction(w1, depth[..., None], f["tas"])
+    tm = f["aet_pet_tm"][..., c]
+    g0 = SyntheticGround.sites(sites, pet="degree")
+    f0 = {k: v[0] for k, v in g0.forcing(range(1)).items()}
+    swi0 = water.soil_water_index(f0["swc_top"][..., c, :][..., None, :], f0["swc_sub"][..., c, :][..., None, :],
+                                  depth[..., None], root, f0["tas"][..., None, :], f0["pet"][..., None, :],
+                                  f0["pr"][..., None, :])
+    for i, s in enumerate(sites):
+        name = f"{s['t_mean']} C, {s['precip']} mm, {s['soil_depth']} m"
+        y = (i, 0)
+        col.add(Result("agreement", "drought_indices", name, "ForClim annual AET/PET (Thornthwaite PET)", float(tm[y]),
+                       note=f"PET {f['pet'][y].sum():.0f} mm (v0.3 degree PET {f0['pet'][y].sum():.0f}); "
+                            f"v0.3 index {swi0[y].min():.2f}-{swi0[y].max():.2f}; gate (1 - kDrTol) passed by: "
+                            + ", ".join(t for t, a in zip(lib.names, amin) if tm[y] >= a)))
     for i, s in enumerate(sites):
         name = f"{s['t_mean']} C, {s['precip']} mm, {s['soil_depth']} m"
         y = (i, 0)

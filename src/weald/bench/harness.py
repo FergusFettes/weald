@@ -54,8 +54,8 @@ def score_target(value, t: Target) -> dict:
         return {"value": value, "in_range": ok, "huber": 1 if ok else 0, "closeness": float(ok)}
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return {"value": value, "in_range": False, "huber": -10, "closeness": 0.0}
-    lo, hi = t.lo, t.hi
-    width = hi - lo
+    lo, hi = t.lo, (np.inf if t.hi is None else t.hi)
+    width = lo if t.hi is None else hi - lo
     ok = lo <= value <= hi
     dist = max(lo - value, value - hi, 0.0)
     far = dist > width

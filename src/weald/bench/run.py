@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import re
+import multiprocessing as mp
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -15,18 +18,43 @@ from .common import Collector
 SUITES = {"invariants": invariants, "convergence": convergence, "agreement": agreement}
 
 
-def run(out: Path | None = None, quick: bool = False, only: list[str] | None = None) -> Path:
+def _job(kind: str, name: str | None, quick: bool):
+    col = Collector()
+    t = time.perf_counter()
+    if name is None:
+        SUITES[kind].run_all(col, quick)
+    else:
+        agreement.run_one(col, name, quick)
+    return kind, name, col, time.perf_counter() - t
+
+
+def run(out: Path | None = None, quick: bool = False, only: list[str] | None = None, full: bool = False,
+        workers: int = 6) -> Path:
+    """Default: invariants, convergence and the default gradient, in sequence. full: every variant, the
+    independent suites in parallel processes."""
     out = Path(out or Path("out/bench") / dt.date.today().isoformat())
     out.mkdir(parents=True, exist_ok=True)
     col = Collector()
     times = {}
-    for name in ["invariants", "convergence", "agreement"]:
-        if only and name not in only:
-            continue
-        t = time.perf_counter()
-        SUITES[name].run_all(col, quick)
-        times[name] = time.perf_counter() - t
-        print(f"{name}: {times[name]:.0f} s", flush=True)
+    jobs = [(k, None) for k in ("invariants", "convergence")]
+    jobs += [("agreement", n) for n in (agreement.FULL if full else agreement.DEFAULT)]
+    jobs = [j for j in jobs if not only or j[0] in only]
+    wall = time.perf_counter()
+    if full and workers > 1:
+        ctx = mp.get_context("spawn")
+        with ProcessPoolExecutor(workers, mp_context=ctx) as ex:
+            done = [ex.submit(_job, k, n, quick) for k, n in jobs]
+            parts = [f.result() for f in done]
+    else:
+        parts = [_job(k, n, quick) for k, n in jobs]
+    for kind, name, c, s in parts:
+        col.results += c.results
+        col.gradients |= c.gradients
+        if c.prior_ranking is not None:
+            col.prior_ranking = c.prior_ranking
+        times[kind] = times.get(kind, 0.0) + s
+        print(f"{name or kind}: {s:.0f} s", flush=True)
+    times["wall"] = time.perf_counter() - wall
     if not only or "invariants" in only:
         invariants.no_negative(col)
     df = pd.DataFrame([r.row() for r in col.results])
@@ -35,7 +63,7 @@ def run(out: Path | None = None, quick: bool = False, only: list[str] | None = N
     df.to_parquet(out / "results.parquet", index=False)
     df.to_csv(out / "results.csv", index=False)
     for rule, g in col.gradients.items():
-        g.to_csv(out / ("gradient.csv" if rule == "default" else f"gradient_{rule}.csv"), index=False)
+        g.to_csv(out / ("gradient.csv" if rule == "default" else "gradient_" + re.sub(r"[^A-Za-z0-9.]+", "_", rule).strip("_") + ".csv"), index=False)
     if col.prior_ranking is not None:
         col.prior_ranking.to_csv(out / "prior_ranking.csv", index=False)
     grid = col.gradients.get("default")
@@ -56,7 +84,10 @@ def _fmt(v):
 
 def summary(df, times, grid, quick) -> str:
     L = [f"# weald bench {dt.date.today().isoformat()}{' (quick)' if quick else ''}", ""]
-    L.append("Runtime: " + ", ".join(f"{k} {v:.0f} s" for k, v in times.items()) + f"; total {sum(times.values()):.0f} s.")
+    if grid is not None:
+        grid = grid[grid["set"] != "british"]
+    L.append("Runtime (process seconds): " + ", ".join(f"{k} {v:.0f} s" for k, v in times.items() if k != "wall")
+             + f"; wall clock {times.get('wall', 0):.0f} s.")
     L.append("")
     for kind, title in (("invariant", "Invariants (must hold exactly)"), ("convergence", "Convergence (numerical, against a limit)"),
                         ("agreement", "Agreement and patterns (measured, with seed-to-seed spread)")):

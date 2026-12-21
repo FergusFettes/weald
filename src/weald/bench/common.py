@@ -93,7 +93,16 @@ def gradient_sites(quick=False):
     sites = [
         {"t_mean": t, "precip": p, "soil_depth": d} for d in depths for t in temps for p in precs
     ]
+    sites += british_sites(quick)
     return sites, {"t_mean": temps, "precip": precs, "soil_depth": depths}
+
+
+def british_sites(quick=False):
+    """Lowland Britain: 550-700 mm, 8-11 C, thin to 1 m soil."""
+    temps = [8.0, 9.5, 11.0] if not quick else [9.5]
+    precs = [550, 600, 700] if not quick else [600]
+    depths = [0.3, 0.5, 1.0] if not quick else [0.3, 1.0]
+    return [{"t_mean": t, "precip": p, "soil_depth": d, "set": "british"} for d in depths for t in temps for p in precs]
 
 
 def probe_ground(patches, names=None, **kw):
