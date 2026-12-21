@@ -29,8 +29,9 @@ taxa:
       alpha_min:
         value: 0.42
         unit: AET/PET
-        src: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)'
+        method: prior
       wet:
         value: 0
         unit: -1..1
@@ -117,10 +118,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.5
+        value: 1.15
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, B. pendula, pubescens, verrucosa, odorata, n = 11 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 4
         unit: 1..9
@@ -153,8 +154,9 @@ taxa:
       alpha_min:
         value: 0.25
         unit: AET/PET
-        src: lpjguess2026europeins
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins'
+        method: prior
       wet:
         value: -1
         unit: -1..1
@@ -241,10 +243,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 2.0
+        value: 1.96
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, P. sylvestris, n = 18 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 2
         unit: 1..9
@@ -277,8 +279,9 @@ taxa:
       alpha_min:
         value: 0.3
         unit: AET/PET
-        src: lpjguess2026europeins
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins'
+        method: prior
       wet:
         value: -1
         unit: -1..1
@@ -365,10 +368,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.2
+        value: 3.35
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, C. avellana, n = 2 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 6
         unit: 1..9
@@ -402,8 +405,9 @@ taxa:
       alpha_min:
         value: 0.25
         unit: AET/PET
-        src: lpjguess2026europeins (Que_rob)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins (Que_rob)'
+        method: prior
       wet:
         value: 0
         unit: -1..1
@@ -490,10 +494,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 2.5
+        value: 1.86
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, Q. robur, petraea, n = 26 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 4
         unit: 1..9
@@ -526,8 +530,9 @@ taxa:
       alpha_min:
         value: 0.4
         unit: AET/PET
-        src: lpjguess2026europeins (Ulm_gla)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins (Ulm_gla)'
+        method: prior
       wet:
         value: 0
         unit: -1..1
@@ -614,10 +619,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 2.0
+        value: 1.6
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, U. glabra, n = 2 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 7
         unit: 1..9
@@ -650,7 +655,8 @@ taxa:
       alpha_min:
         value: 0.5
         unit: AET/PET
-        src: prior (not in lpjguess2026europeins)
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: 1
@@ -738,10 +744,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.5
+        value: 2.09
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, A. glutinosa, n = 6 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 6
         unit: 1..9
@@ -775,8 +781,9 @@ taxa:
       alpha_min:
         value: 0.33
         unit: AET/PET
-        src: lpjguess2026europeins (Til_cor)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins (Til_cor)'
+        method: prior
       wet:
         value: -1
         unit: -1..1
@@ -863,10 +870,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 2.0
+        value: 2.86
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, T. cordata, n = 2 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 6
         unit: 1..9
@@ -899,8 +906,9 @@ taxa:
       alpha_min:
         value: 0.4
         unit: AET/PET
-        src: lpjguess2026europeins
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins'
+        method: prior
       wet:
         value: 0
         unit: -1..1
@@ -987,10 +995,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.8
+        value: 1.12
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, F. excelsior, n = 3 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 7
         unit: 1..9
@@ -1024,8 +1032,9 @@ taxa:
       alpha_min:
         value: 0.3
         unit: AET/PET
-        src: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)'
+        method: prior
       wet:
         value: -1
         unit: -1..1
@@ -1112,10 +1121,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.2
+        value: 1.05
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, F. sylvatica, n = 11 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 5
         unit: 1..9
@@ -1147,7 +1156,8 @@ taxa:
       alpha_min:
         value: 0.5
         unit: AET/PET
-        src: prior
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: 1
@@ -1235,10 +1245,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.0
+        value: 2.49
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, S. caprea, n = 1 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 6
         unit: 1..9
@@ -1271,7 +1281,8 @@ taxa:
       alpha_min:
         value: 0.2
         unit: AET/PET
-        src: prior
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: -1
@@ -1359,10 +1370,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.5
+        value: 1.76
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, J. communis, n = 6 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 5
         unit: 1..9
@@ -1395,8 +1406,9 @@ taxa:
       alpha_min:
         value: 0.4
         unit: AET/PET
-        src: lpjguess2026europeins (Pop_tre)
-        method: sourced
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET); value: lpjguess2026europeins (Pop_tre)'
+        method: prior
       wet:
         value: 0
         unit: -1..1
@@ -1483,10 +1495,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.5
+        value: 1.82
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, P. tremula, n = 4 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 5
         unit: 1..9
@@ -1518,7 +1530,8 @@ taxa:
       alpha_min:
         value: 0.3
         unit: AET/PET
-        src: prior
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: -1
@@ -1606,10 +1619,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.2
+        value: 1.52
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, T. baccata, n = 4 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 7
         unit: 1..9
@@ -1641,7 +1654,8 @@ taxa:
       alpha_min:
         value: 0.35
         unit: AET/PET
-        src: prior (Iversen's coldest month > -0.5 C)
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: -1
@@ -1729,10 +1743,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.0
+        value: 0.91
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, I. aquifolium, n = 1 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 5
         unit: 1..9
@@ -1766,7 +1780,8 @@ taxa:
       alpha_min:
         value: 0.4
         unit: AET/PET
-        src: prior
+        src: 'prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, vegdynam.cpp
+          establish); weald applies it to growing-season min(1, supply/PET)'
         method: prior
       wet:
         value: -1
@@ -1854,10 +1869,10 @@ taxa:
         src: prior
         method: prior
       root_depth:
-        value: 1.2
+        value: 1.58
         unit: m
-        src: 'prior: after root-system types in Koestler et al. 1968, values not checked'
-        method: prior
+        src: 'tumberdavila2022rsip (HF426): median max rooting depth, S. aucuparia, n = 2 plants >= 2 m'
+        method: sourced
       ellenberg_r:
         value: 3
         unit: 1..9

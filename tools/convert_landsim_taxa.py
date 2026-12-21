@@ -35,7 +35,9 @@ ALIASES = {
 # File-header sources that apply to every taxon (landsim priors/taxa.yaml comments).
 HEADER = {
     "est_max": ("lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)", "derived"),
-    "alpha_min": ("prior: LPJ-GUESS drought_tolerance reinterpreted as AET/PET", "prior"),
+    "alpha_min": ("prior: LPJ-GUESS drought_tolerance, an establishment gate on the growing-season (T > 5 C) "
+                  "mean of upper-layer (0-0.5 m) soil water as a fraction of AWC (soilwater.cpp awcont, "
+                  "vegdynam.cpp establish); weald applies it to growing-season min(1, supply/PET)", "prior"),
 }
 # Maximum height: not in landsim. Values are priors from general silvicultural knowledge.
 H_MAX = {"birch": 25, "pine": 30, "hazel": 8, "oak": 35, "elm": 35, "alder": 25, "lime": 35,
@@ -59,10 +61,23 @@ def split_top(src: str):
 
 # Rooting depth reached on deep, free-draining soil. Priors, ordered after the root-system types
 # (tap, heart, sinker) in Koestler, Brueckner and Bibelriether 1968; values not checked against it.
-ROOT_DEPTH = {"birch": 1.5, "pine": 2.0, "hazel": 1.2, "oak": 2.5, "elm": 2.0, "alder": 1.5, "lime": 2.0,
-              "ash": 1.8, "beech": 1.2, "willow": 1.0, "juniper": 1.5, "aspen": 1.5, "yew": 1.2, "holly": 1.0,
-              "rowan": 1.2}
-ROOT_SRC = "prior: after root-system types in Koestler et al. 1968, values not checked"
+# Rooting depth: median of the maximum rooting depth (Dr) of individuals >= 2 m tall or of unrecorded
+# height in RSIP (Tumber-Davila et al. 2022, Harvard Forest HF426, hf426-01-rsip.csv). (value, n, note)
+ROOT_DEPTH = {
+    "birch": (1.15, 11, "B. pendula, pubescens, verrucosa, odorata"), "pine": (1.96, 18, "P. sylvestris"),
+    "hazel": (3.35, 2, "C. avellana"), "oak": (1.86, 26, "Q. robur, petraea"), "elm": (1.60, 2, "U. glabra"),
+    "alder": (2.09, 6, "A. glutinosa"), "lime": (2.86, 2, "T. cordata"), "ash": (1.12, 3, "F. excelsior"),
+    "beech": (1.05, 11, "F. sylvatica"), "willow": (2.49, 1, "S. caprea"), "juniper": (1.76, 6, "J. communis"),
+    "aspen": (1.82, 4, "P. tremula"), "yew": (1.52, 4, "T. baccata"), "holly": (0.91, 1, "I. aquifolium"),
+    "rowan": (1.58, 2, "S. aucuparia"),
+}
+
+
+def root_src(name):
+    v, n, sp = ROOT_DEPTH[name]
+    return f"tumberdavila2022rsip (HF426): median max rooting depth, {sp}, n = {n} plants >= 2 m"
+
+
 # British Ellenberg R, copied from landsim trees/model.py ELLENBERG_R (PLANTATT, hill2004plantatt).
 ELLENBERG_R = {"birch": 4, "pine": 2, "hazel": 6, "oak": 4, "elm": 7, "alder": 6, "lime": 6, "ash": 7,
                "beech": 5, "willow": 6, "juniper": 5, "aspen": 5, "yew": 7, "holly": 5, "rowan": 3}
@@ -104,9 +119,12 @@ def convert(name: str, t: dict) -> dict:
         else:
             method = "prior" if re.search(r"\bprior\b", text) or text == "" else "sourced"
             text = text or "prior"
+        if k == "alpha_min":  # the value comes from europe.ins, its meaning does not carry over
+            where = f"; value: {text}" if method == "sourced" else ""
+            text, method = HEADER[k][0] + where, "prior"
         out[k] = {"value": v, "unit": UNITS[k], "src": text, "method": method}
     out["h_max"] = {"value": H_MAX[name], "unit": "m", "src": "prior", "method": "prior"}
-    out["root_depth"] = {"value": ROOT_DEPTH[name], "unit": "m", "src": ROOT_SRC, "method": "prior"}
+    out["root_depth"] = {"value": ROOT_DEPTH[name][0], "unit": "m", "src": root_src(name), "method": "sourced"}
     out["ellenberg_r"] = {"value": ELLENBERG_R[name], "unit": "1..9",
                           "src": ELLENBERG_SRC.get(name, "hill2004plantatt"), "method": "sourced"}
     return out
