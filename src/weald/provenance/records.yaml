@@ -152,7 +152,9 @@ components:
       the previous December)"
     status: adapted
     how: "eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi =
-      kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year"
+      kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year.
+      Known fault: supply scales with the bucket's fill, so a deep bucket that never refills reads drier than a
+      thin one (250 mm: 0.30 at 0.5 m against 0.37 at 0.3 m; at 550-600 mm 0.5 m is at most 0.011 below 0.3 m)"
   water.annual_supply_index:
     equation: "sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C"
     cite: "bugmann1996forclim eq. 6"

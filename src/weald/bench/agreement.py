@@ -13,7 +13,7 @@ from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
 from ..processes import rates
-from .common import PROBES, Collector, Result, gradient_sites, probe_ground, runner, timer
+from .common import PROBES, Collector, Result, british_sites, gradient_sites, probe_ground, runner, timer
 from .harness import score
 from .patterns import CLOSED_BA, LATE, MID, PIONEERS, gradient_targets
 
@@ -344,7 +344,7 @@ def draws(col: Collector, quick=False):
 
 
 DEFAULT = ("drought_indices", "gradient")
-FULL = DEFAULT + ("water_balance", "stress_sources", "bins_vs_individuals", "v03_effects", "kdrtol_choices",
+FULL = DEFAULT + ("seed_supply", "disturbance", "water_balance", "stress_sources", "bins_vs_individuals", "v03_effects", "kdrtol_choices",
                   "combine_rules", "succession", "one_axis", "rare_class", "draws", "prior_ranking")
 
 
@@ -500,3 +500,101 @@ def prior_ranking(col: Collector, quick=False):
                        float(r["max_z"]), n=len(seeds),
                        note=f"max |dBA| {r['max_abs_d_ba']:.1f} m2/ha ({worst['site']}, {worst['end']} {worst['value']}); "
                             f"dominant changes {int(r['dominant_changes'])} of {2 * len(names)}"))
+
+
+SEED_SITES = british_sites() + [{"t_mean": 10.5, "precip": 850, "soil_depth": 1.2, "set": "mesic"},
+                                 {"t_mean": 9.0, "precip": 850, "soil_depth": 1.0, "set": "mesic"}]
+
+
+def blocks(sites, side=8, gap=5, cell_m=30.0):
+    """Each site as a side x side block of cells, blocks separated by `gap` rows of open water so that
+    local seed stays in its site. Returns the ground and each grid row's site (-1 on water)."""
+    from ..ground.contract import DEFAULT_CLASSES
+
+    rows = len(sites) * (side + gap)
+    site_of = np.full(rows, -1)
+    t, p, d = (np.zeros((rows, side)) for _ in range(3))
+    frac = np.zeros((rows, side, len(DEFAULT_CLASSES)))
+    water = [c.treeless for c in DEFAULT_CLASSES].index(True)
+    frac[..., water] = 1.0
+    for i, s in enumerate(sites):
+        r = slice(i * (side + gap), i * (side + gap) + side)
+        site_of[r] = i
+        t[r], p[r], d[r] = s["t_mean"], s["precip"], s["soil_depth"]
+        frac[r] = 0.0
+        frac[r, :, 1] = 1.0
+    t[site_of < 0], p[site_of < 0], d[site_of < 0] = 9.0, 800.0, 1.0
+    g = SyntheticGround(Grid(rows, side, cell_m), t_mean=t, precip=p, soil_depth=d, site_fraction=frac)
+    return g, site_of
+
+
+def per_site(df, site_of):
+    """Row table to a site table: the mean over a site's rows, per member, year and taxon."""
+    df = df.assign(y=site_of[df["y"].to_numpy()])
+    df = df[df["y"] >= 0]
+    return df.groupby(["member", "y", "year", "taxon"], observed=True)[["ba_m2ha", "stems_ha"]].mean().reset_index()
+
+
+SEED_LEVELS = {f"rain {r:g}": dict(seed_rain=r) for r in (1.0, 0.3, 0.1, 0.02, 0.005)}
+
+
+def seed_supply(col: Collector, quick=False):
+    """British and mesic sites under external seed rain of 1 to 0.005 seeds/m2/yr per taxon, and with
+    rain 1 for the first 50 years then local 2Dt dispersal only (each site an 8 x 8 block in water)."""
+    seeds, years = ([1, 2], 300) if quick else ([1, 2, 3, 4, 5], 800)
+    sites = SEED_SITES if not quick else SEED_SITES[-3:]
+    runs = {label: (SyntheticGround.sites(sites, patches=4 if quick else 8), None, kw) for label, kw in SEED_LEVELS.items()}
+    g, site_of = blocks(sites, side=4 if quick else 8)
+    runs["founding then local"] = (g, site_of, dict(seed_rain=1.0, seed_rain_years=50, dispersal="two_dt"))
+    for label, (ground, rows, kw) in runs.items():
+        with timer() as t:
+            df = batch_table(runner("bins", ground, observe="row", **kw), range(years), seeds, col)
+        if rows is not None:
+            df = per_site(df, rows)
+        st, sh, tss = site_stats(df, 100), taxon_shares(df, 100), steady_times(df)
+        out = []
+        for i, s in enumerate(sites):
+            a = st[st["y"] == i]
+            dom, freq = mode_share(a["dominant"])
+            out.append({**s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "dominant": dom,
+                        "dom_freq": freq, "n_eff": sh.loc[i, "n_eff"], "top": top_shares(sh.loc[i]),
+                        "t_ss": tss[tss["y"] == i]["t_ss"].iloc[0], **sh.loc[i].filter(like="share_").to_dict()})
+        grid = pd.DataFrame(out)
+        col.gradients[f"seed {label}"] = grid
+        for name, gs in grid.groupby("set"):
+            col.add(Result("agreement", "seed_supply", f"{label}: {name} sites", "effective number of taxa, mean",
+                           float(gs["n_eff"].mean()), n=len(gs), runtime_s=t["s"],
+                           note=f"BA {gs['ba'].mean():.1f} m2/ha; dominants "
+                                + ", ".join(f"{k} {v}" for k, v in gs["dominant"].value_counts().items())
+                                + f"; not steady {int(gs['t_ss'].isna().sum())}"))
+
+
+INTERVALS = (100.0, 200.0, 300.0, 500.0, 1000.0, None)
+
+
+def disturbance(col: Collector, quick=False):
+    """Basal area, mixture and dominant against the patch-reset interval at the British and mesic sites,
+    at two seed-rain levels."""
+    seeds, years = ([1, 2], 300) if quick else ([1, 2, 3, 4, 5], 800)
+    sites = SEED_SITES if not quick else SEED_SITES[-3:]
+    g = SyntheticGround.sites(sites, patches=4 if quick else 8)
+    for rain in (1.0, 0.02):
+        for iv in INTERVALS:
+            label = f"interval {iv or 'none'}, rain {rain:g}"
+            with timer() as t:
+                df = batch_table(runner("bins", g, observe="row", seed_rain=rain, disturbance_interval=iv),
+                                 range(years), seeds, col)
+            st, sh = site_stats(df, 100), taxon_shares(df, 100)
+            out = []
+            for i, s in enumerate(sites):
+                a = st[st["y"] == i]
+                dom, freq = mode_share(a["dominant"])
+                out.append({**s, "interval": iv, "rain": rain, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1),
+                            "dominant": dom, "dom_freq": freq, "n_eff": sh.loc[i, "n_eff"], "top": top_shares(sh.loc[i])})
+            grid = pd.DataFrame(out)
+            col.gradients[f"disturbance {label}"] = grid
+            for name, gs in grid.groupby("set"):
+                col.add(Result("agreement", "disturbance", f"{label}: {name} sites", "mean basal area m2/ha",
+                               float(gs["ba"].mean()), spread=float(gs["ba_sd"].mean()), n=len(gs), runtime_s=t["s"],
+                               note=f"n_eff {gs['n_eff'].mean():.1f}; dominants "
+                                    + ", ".join(f"{k} {v}" for k, v in gs["dominant"].value_counts().items())))
