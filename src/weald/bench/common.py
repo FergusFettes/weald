@@ -48,6 +48,7 @@ class Collector:
     results: list = field(default_factory=list)
     min_stems: float = np.inf
     gradients: dict = field(default_factory=dict)
+    prior_ranking: object = None
 
     def add(self, *rs):
         self.results += list(rs)

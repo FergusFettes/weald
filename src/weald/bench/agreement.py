@@ -302,7 +302,7 @@ def draws(col: Collector, quick=False):
 
 
 def run_all(col: Collector, quick=False):
-    for f in (drought_indices, stress_sources, bins_vs_individuals, gradient, v03_effects, kdrtol_choices, combine_rules, succession, one_axis, rare_class, draws):
+    for f in (drought_indices, stress_sources, bins_vs_individuals, gradient, v03_effects, kdrtol_choices, combine_rules, succession, one_axis, rare_class, draws, prior_ranking):
         try:
             f(col, quick)
         except Exception as e:
@@ -367,3 +367,66 @@ def stress_sources(col: Collector, quick=False):
                    float(rates.STRESS_HAZARD * (big & slow3[i]).sum() / ha),
                    note=f"all stems: {rates.STRESS_HAZARD * (a & slow3[i]).sum() / ha:.1f} /ha/yr"),
         )
+
+
+def prior_ranking(col: Collector, quick=False):
+    """Each prior constant at the low and high end of its stated range, at the five probes, against the
+    seed spread of the default. Ranks which priors to source first; nothing is tuned."""
+    from contextlib import contextmanager
+
+    from .. import provenance as P
+    from ..ground import synthetic
+    from ..processes import water
+
+    mods = {"rates": rates, "water": water, "synthetic": synthetic}
+
+    @contextmanager
+    def patched(name, value):
+        mod, attr = name.split(".")
+        if mod == "config":
+            yield {attr: value}
+            return
+        if name == "rates.EST_CAP":
+            yield {"est_cap": value}
+            return
+        old = getattr(mods[mod], attr)
+        setattr(mods[mod], attr, type(old)(value))
+        try:
+            yield {}
+        finally:
+            setattr(mods[mod], attr, old)
+
+    patches, seeds, years = (4, [1, 2], 150) if quick else (8, [1, 2, 3], 400)
+    names = list(PROBES)
+    g = SyntheticGround.sites([PROBES[n] for n in names], patches=patches)
+    base = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
+    rec = P.records()["constants"]
+    rows = []
+    for name, r in rec.items():
+        if r.get("status") != "prior" or "range" not in r:
+            continue
+        for end, value in zip(("low", "high"), r["range"]):
+            with timer() as t, patched(name, value) as kw:
+                gg = SyntheticGround.sites([PROBES[n] for n in names], patches=patches)
+                B = site_stats(batch_table(runner("bins", gg, seed_rain=1.0, observe="row", **kw), range(years),
+                                           seeds, col), 100)
+            for i, site in enumerate(names):
+                a, b = base[base["y"] == i], B[B["y"] == i]
+                sd = float(np.sqrt(0.5 * (a["ba_m2ha"].var(ddof=1) + b["ba_m2ha"].var(ddof=1))))
+                d = float(b["ba_m2ha"].mean() - a["ba_m2ha"].mean())
+                rows.append({"name": name, "end": end, "value": value, "site": site, "d_ba": d, "sd": sd,
+                             "z": abs(d) / sd if sd > 0 else (np.inf if d else 0.0),
+                             "dom_a": mode_share(a["dominant"])[0], "dom_b": mode_share(b["dominant"])[0],
+                             "runtime_s": t["s"]})
+    df = pd.DataFrame(rows)
+    col.prior_ranking = df
+    rank = (df.assign(dom_changed=df["dom_a"] != df["dom_b"])
+              .groupby("name").agg(max_z=("z", "max"), max_abs_d_ba=("d_ba", lambda x: float(np.abs(x).max())),
+                                   dominant_changes=("dom_changed", "sum"))
+              .sort_values(["dominant_changes", "max_z"], ascending=False))
+    for i, (name, r) in enumerate(rank.iterrows(), 1):
+        worst = df[df["name"] == name].sort_values("z", ascending=False).iloc[0]
+        col.add(Result("agreement", "prior_ranking", f"{i}. {name}", "max |dBA| / seed sd over probes and ends",
+                       float(r["max_z"]), n=len(seeds),
+                       note=f"max |dBA| {r['max_abs_d_ba']:.1f} m2/ha ({worst['site']}, {worst['end']} {worst['value']}); "
+                            f"dominant changes {int(r['dominant_changes'])} of {2 * len(names)}"))
