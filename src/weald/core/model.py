@@ -58,6 +58,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
+    compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
 class Model:
@@ -133,6 +134,16 @@ class Model:
         tx = state["tx"]
         pe = {k: v[tx] for k, v in p.items()}
         return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
+
+    def _cw(self, x, cls):
+        """A per-class array (C,) for the stands' classes: (C,) dense, (S, 1) compact."""
+        return x if cls is None else x[cls]
+
+    def _eh(self, ch, inner, cls):
+        """Element draws over (class,) + inner, keyed by the stand's original class."""
+        if cls is None:
+            return rng.element_hash(ch, (self.C,) + tuple(inner))
+        return rng.element_hash_cls(ch, cls, tuple(inner))
 
     def _eshape(self, n):
         """Shape of the elements within one cell."""
@@ -247,7 +258,7 @@ class Model:
 
     # ---- one year --------------------------------------------------------------------------------
 
-    def _env(self, f, state, tau_total, p):
+    def _env(self, f, state, tau_total, p, cls=None):
         """Driver inputs broadcast to (..., C, T)."""
         cell = lambda x: x[..., None, None]  # noqa: E731
         if self.cfg.drivers == "degree_day_soil_water":
@@ -282,7 +293,7 @@ class Model:
                 "t_warm": cell(f["t_warm"]),
                 "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,
-                "wetness": self.wet[:, None],
+                "wetness": self._cw(self.wet, cls)[..., None],
                 "flood_days": f.get("flood_days", jnp.zeros_like(depth))[..., None],
                 "base_status": f.get("base_status", jnp.full_like(depth, 0.5))[..., None],
             }
@@ -297,16 +308,16 @@ class Model:
             "t_warm": cell(f["t_warm"]),
             "gdd5": cell(f["gdd5"]),
             "moisture": moisture,
-            "wetness": self.wet[:, None],
+            "wetness": self._cw(self.wet, cls)[..., None],
         }
 
-    def _rates(self, state, f, p):
+    def _rates(self, state, f, p, cls=None):
         cfg = self.cfg
         area = state["frac"] * self.cell_area
         h, n, pe, gather = self._elements(state, p)
         tau = self._tau(state, h, n, pe, area)
         light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
-        env = self._env(f, state, tau.sum(-1), p)
+        env = self._env(f, state, tau.sum(-1), p, cls)
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(float) for k, v in drv.items()}
@@ -322,18 +333,21 @@ class Model:
         x = (h - rates.H0) / (pe["h_max"] - rates.H0)
         return n, x, dd < rates.SLOW_DD, R < rates.STRESS_R
 
-    def phase_a(self, state, f, p, year, seed, gcell):
+    def phase_a(self, state, f, p, year, seed, gcell, cls=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and raw observations so far."""
         cfg = self.cfg
-        area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p)
+        area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         slow = jnp.where(rates.slow_growth(h, g, R, pe, cfg.stress_capped), state["slow"] + 1, 0.0)
+        if cls is None:  # no count on stands that cannot hold trees
+            on = (state["frac"] > 0) * (1 - self.treeless)
+            slow = slow * on[(Ellipsis,) + (None,) * (slow.ndim - on.ndim)]
         hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
         p_die = 1 - jnp.exp(-hz)
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
-        hm = rng.element_hash(ch, self._eshape(n))
+        hm = self._eh(ch, self._eshape(n)[1:], cls)
         whole = cfg.number == "whole"
         if cfg.representation == "bins":
             deaths = self._take(n, p_die, hm) if whole else n * p_die
@@ -346,7 +360,7 @@ class Model:
             pd = 1 - (1 - pd) * (1 - f["scour"])
         if cfg.disturbance_interval or "scour" in f:
             pd = jnp.broadcast_to(pd, state["frac"].shape)
-            hd = rng.element_hash(rng.cell_hash(gcell, seed, year, P_DIST), (self.C,))
+            hd = self._eh(rng.cell_hash(gcell, seed, year, P_DIST), (), cls)
             tail = (None, None) if cfg.representation == "bins" else (None,)
             ix = (Ellipsis,) + tail
             if whole:
@@ -357,7 +371,7 @@ class Model:
             n = n - killed
 
         if cfg.representation == "bins":
-            n = self._advect(n, g, gcell, seed, year)
+            n = self._advect(n, g, gcell, seed, year, cls)
             state = state | {"n": n, "slow": slow}
         else:
             hh = h
@@ -365,18 +379,18 @@ class Model:
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
                 hh = hh + gi / cfg.substeps
             state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0), "slow": jnp.where(n > 0, slow, 0.0)}
-        seeds_t = self._per_taxon(state, seeds) * (1 - self.treeless)[:, None]
+        seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths)
         return state, seeds_t, floor, drv, deaths_t, area
 
-    def _advect(self, n, g, gcell, seed, year):
+    def _advect(self, n, g, gcell, seed, year, cls=None):
         """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1."""
         ns = self.bin_substeps
         phi = jnp.clip(g / ns / self.dh, 0, 1).at[..., -1].set(0.0)
         whole = self.cfg.number == "whole"
         for s in range(ns):
             if whole:
-                hg = rng.element_hash(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-3:])
+                hg = self._eh(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-2:], cls)
                 up = self._take(n, jnp.broadcast_to(phi, n.shape), hg)
             else:
                 up = n * phi
@@ -399,7 +413,7 @@ class Model:
             dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
         return dens
 
-    def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area):
+    def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
         cfg = self.cfg
         if cfg.soil == "tracked":
@@ -409,8 +423,8 @@ class Model:
         rate = get("establishment", "shared_cap_then_filters").fn(
             dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
         )
-        exp_n = rate * area[..., None] * (1 - self.treeless)[:, None]
-        hr = rng.element_hash(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-2:])
+        exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
+        hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
         if cfg.number != "whole":
             rec = exp_n
         elif cfg.draws == "binomial":
@@ -450,7 +464,7 @@ class Model:
             placed,
         )
 
-    def observe(self, state, p, rec, deaths, area):
+    def observe(self, state, p, rec, deaths, area, dense=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C)."""
         h, n, pe, _ = self._elements(state, p)
         cols = [
@@ -463,6 +477,10 @@ class Model:
             deaths,
         ]
         raw = jnp.stack(cols, -1)
+        if dense is not None:
+            raw, area = dense(raw), dense.area
+        if self.cfg.observe != "stand":  # reduce a materialised array, so the compact step sums alike
+            raw = jax.lax.optimization_barrier(raw)
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
     def step(self, state, f, year, p, seed, gcell):
@@ -480,6 +498,52 @@ class Model:
         dens = dens + rain
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area)
         return state, self.observe(state, p, rec, deaths, area)
+
+    def step_compact(self, state, f, year, p, seed, lay):
+        """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
+        must not change; draws are keyed by each stand's cell and class, so results equal step()'s."""
+        cls = lay.cls
+        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
+        dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
+        rain = self.cfg.seed_rain
+        if self.cfg.seed_rain_years is not None:
+            rain = rain * (year < self.cfg.seed_rain_years)
+        dens = dens + rain
+        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls)
+        return state, self.observe(state, p, rec, deaths, area, dense=lay)
+
+
+class Layout:
+    """The stands with area that are not treeless, as flat indices into lead + (C,)."""
+
+    def __init__(self, frac, treeless, gcell):
+        frac = np.asarray(frac)
+        self.lead, self.C = frac.shape[:-1], frac.shape[-1]
+        on = (frac > 0) & (np.asarray(treeless) == 0)
+        self.flat = np.flatnonzero(on.ravel())
+        self.S = len(self.flat)
+        cell, c = np.divmod(self.flat, self.C)
+        self.cell = jnp.asarray(cell)
+        self.cls = jnp.asarray(c[:, None], jnp.int32)
+        self.idx = jnp.asarray(self.flat)
+        self.gcell = jnp.asarray(np.asarray(gcell).reshape(-1)[cell])
+        self.area = None  # set by the runner: dense stand area lead + (C,)
+
+    def __call__(self, x):
+        """Compact (S, 1, ...) -> dense lead + (C, ...), zero elsewhere."""
+        tail = x.shape[2:]
+        out = jnp.zeros((int(np.prod(self.lead)) * self.C,) + tail, x.dtype).at[self.idx].set(x[:, 0])
+        return out.reshape(self.lead + (self.C,) + tail)
+
+    def gather(self, x):
+        """Dense lead + (C, ...) -> compact (S, 1, ...)."""
+        tail = x.shape[len(self.lead) + 1 :]
+        return x.reshape((-1,) + tail)[self.idx][:, None]
+
+    def gather_cell(self, x):
+        """Per-cell lead + (...) -> (S, ...)."""
+        tail = x.shape[len(self.lead) :]
+        return x.reshape((-1,) + tail)[self.cell]
 
 
 def reduce_obs(raw, area, level, tiled=None):

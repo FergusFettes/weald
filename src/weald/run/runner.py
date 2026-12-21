@@ -10,7 +10,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from ..core.model import RAW, Config, Model
+from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
 from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
 from ..observe import table as obs
@@ -36,6 +36,8 @@ class Runner:
         self.gcell = jnp.asarray(tile(gcell, *cfg.tiles) if cfg.tiles else gcell)
         self._scan = jax.jit(self._scan_impl)
         self._scan_batch = {}
+        self._scan_c = {}
+        self._layouts = {}
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -96,6 +98,101 @@ class Runner:
 
         return jax.lax.scan(body, state, (f, years))
 
+    # ---- compact stepping -------------------------------------------------------------------------
+
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm"} | set(CLASS_FIELDS)
+    STAND = ("n", "slow", "h", "tx")
+
+    def _layout(self, frac, f):
+        """A Layout when this chunk's fractions equal the state's, else None (step densely)."""
+        if not self.cfg.compact or self.cfg.number != "whole" or "site_fraction" not in f:
+            return None
+        frac = np.asarray(frac)
+        if not np.array_equal(np.asarray(f["site_fraction"]), np.broadcast_to(frac, f["site_fraction"].shape)):
+            return None
+        key = frac.tobytes()
+        if key not in self._layouts:
+            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell))
+            lay.area = jnp.asarray(frac * self.model.cell_area)
+            self._layouts = {key: lay}
+        return self._layouts[key]
+
+    def _compact_forcing(self, f, lay):
+        out = {}
+        for k, v in f.items():
+            Y = v.shape[0]
+            if k in self.CLASSED:
+                tail = v.shape[1 + len(lay.lead) + 1 :]
+                out[k] = v.reshape((Y, -1) + tail)[:, lay.idx][:, :, None]
+            else:
+                tail = v.shape[1 + len(lay.lead) :]
+                out[k] = v.reshape((Y, -1) + tail)[:, lay.cell]
+        return out
+
+    def _compact_state(self, st, lay):
+        out = {k: lay.gather(st[k]) for k in self.STAND if k in st}
+        return out | {"frac": lay.gather(st["frac"]), "soil": lay.gather(st["soil"])}
+
+    def _expand_state(self, dense, st, lay, f):
+        out = dict(dense)
+        for k in list(self.STAND) + ["soil"]:
+            if k not in st:
+                continue
+            d = dense[k]
+            tail = d.shape[len(lay.lead) + 1 :]
+            out[k] = d.reshape((-1,) + tail).at[lay.idx].set(st[k][:, 0]).reshape(d.shape)
+        # soil of stands that were not stepped, as step() would have left it
+        idle = np.ones(int(np.prod(lay.lead)) * lay.C, bool)
+        idle[lay.flat] = False
+        idle = jnp.asarray(idle.reshape(lay.lead + (lay.C,)))
+        soil = dense["soil"]
+        for y in range(f["site_fraction"].shape[0]):
+            if self.cfg.soil == "tracked":
+                soil = jnp.where(idle, soil + 0.3 + 0.7 * 0.0, soil)
+            else:
+                soil = jnp.where(idle, jnp.broadcast_to(f["soil_maturity"][y][..., None], soil.shape), soil)
+        out["soil"] = jnp.where(idle, soil, out["soil"])
+        return out
+
+    def _scan_compact_impl(self, state, f, years, p, seed, lay):
+        def body(st, xs):
+            fy, y = xs
+            return self.model.step_compact(st, fy, y, p, seed, lay)
+
+        return jax.lax.scan(body, state, (f, years))
+
+    def _chunk(self, state, f, yrs, p, seed, batch=False):
+        """One chunk, compact when the fractions hold. state is dense; batch: leading member axis."""
+        frac0 = state["frac"][0] if batch else state["frac"]
+        lay = self._layout(frac0, f)
+        years = jnp.arange(yrs.start, yrs.stop)
+        if lay is None:
+            if batch:
+                return self._batch_fn(p)(state, f, years, p, seed)
+            return self._scan(state, f, years, p, seed)
+        fc = self._compact_forcing(f, lay)
+        key = (id(lay), batch, p is self.params)
+        if key not in self._scan_c:
+            fn = lambda st, ff, ys, pp, sd: self._scan_compact_impl(st, ff, ys, pp, sd, lay)  # noqa: E731
+            if batch:
+                fn = jax.vmap(fn, in_axes=(0, None, None, None if p is self.params else 0, 0))
+            self._scan_c = {k: v for k, v in self._scan_c.items() if k[0] == id(lay)} | {key: jax.jit(fn)}
+        if batch:
+            sc = jax.vmap(lambda s: self._compact_state(s, lay))(state)
+            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
+            state = jax.vmap(lambda d, s: self._expand_state(d, s, lay, f))(state, sc)
+        else:
+            sc = self._compact_state(state, lay)
+            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
+            state = self._expand_state(state, sc, lay, f)
+        return state, obs_
+
+    def _batch_fn(self, p):
+        key = None if p is self.params else 0
+        if key not in self._scan_batch:
+            self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0)))
+        return self._scan_batch[key]
+
     def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None):
         """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...))."""
         state = self.init_state(years.start) if state is None else state
@@ -104,7 +201,7 @@ class Runner:
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
             f = self.forcing(yrs)
-            state, (raw, area) = self._scan(state, f, jnp.arange(yrs.start, yrs.stop), p, jnp.uint32(seed))
+            state, (raw, area) = self._chunk(state, f, yrs, p, jnp.uint32(seed))
             raws.append(raw)
             areas.append(area)
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]))
@@ -121,18 +218,13 @@ class Runner:
         """vmap over seeds (list) and/or params (dict of (B, T) arrays). Returns raw (B, year, ...)."""
         B = len(seeds) if seeds is not None else next(iter(params.values())).shape[0]
         seeds = jnp.asarray(seeds if seeds is not None else [0] * B, jnp.uint32)
-        p_axes = None if params is None else 0
         p = self.params if params is None else params
-        key = p_axes
-        if key not in self._scan_batch:
-            self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, p_axes, 0)))
-        fn = self._scan_batch[key]
         st0 = self.init_state(years.start)
         state = jax.tree.map(lambda x: jnp.broadcast_to(x, (B,) + x.shape), st0)
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
-            state, (raw, area) = fn(state, self.forcing(yrs), jnp.arange(yrs.start, yrs.stop), p, seeds)
+            state, (raw, area) = self._chunk(state, self.forcing(yrs), yrs, p, seeds, batch=True)
             raws.append(raw)
             areas.append(area)
         raw, area = jnp.concatenate(raws, 1), jnp.concatenate(areas, 1)

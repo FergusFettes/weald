@@ -40,6 +40,18 @@ def element_hash(ch, n_elem_shape: tuple[int, ...]):
     return _fmix(c ^ _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1)))
 
 
+def element_hash_cls(ch, cls, inner: tuple[int, ...]):
+    """element_hash(ch, (C,) + inner) restricted to the classes in cls: ch (S,), cls (S, 1) ->
+    (S, 1) + inner, equal to the dense draws at those (cell, class) stands."""
+    n = 1
+    for s in inner:
+        n *= s
+    e = cls.astype(jnp.uint32).reshape(cls.shape + (1,) * len(inner)) * jnp.uint32(n)
+    e = e + jnp.arange(n, dtype=jnp.uint32).reshape(inner)
+    c = ch.reshape(ch.shape + (1,) * (len(inner) + 1))
+    return _fmix(c ^ _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1)))
+
+
 def uniform(h):
     """uint32 -> float64 in (0, 1)."""
     return ((h >> 8).astype(jnp.float64) + 0.5) * (1.0 / (1 << 24))
