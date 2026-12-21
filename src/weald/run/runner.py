@@ -109,7 +109,11 @@ class Runner:
             state, (raw, area) = fn(state, self.forcing(yrs), jnp.arange(yrs.start, yrs.stop), p, seeds)
             raws.append(raw)
             areas.append(area)
-        return state, np.asarray(jnp.concatenate(raws, 1)), np.asarray(jnp.concatenate(areas, 1))
+        raw, area = jnp.concatenate(raws, 1), jnp.concatenate(areas, 1)
+        if self.cfg.tiles and self.cfg.observe == "stand":
+            raw = untile(raw, *self.cfg.tiles, axis=2)
+            area = untile(area, *self.cfg.tiles, axis=2)
+        return state, np.asarray(raw), np.asarray(area)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (or aggregate) this year."""
@@ -173,10 +177,13 @@ def load_state(path: Path):
 
 def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, **overrides) -> Runner:
     from ..taxa.library import load as load_taxa
-    from .recipe import to_config
+    from .recipe import check, to_config
 
     cfg = to_config(recipe, **overrides)
     lib = lib or load_taxa(recipe.get("taxa", "british15"))
+    errors = check(recipe, lib)["errors"]
+    if errors:
+        raise ValueError("recipe does not resolve: " + "; ".join(errors))
     check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water), range(0, 1))
     return Runner(cfg, lib, ground, chunk)
 

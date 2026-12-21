@@ -285,8 +285,8 @@ class Model:
         deaths = jnp.minimum(deaths, n)
         n = n - deaths
         pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval) if cfg.disturbance_interval else 0.0
-        if "scour" in f:
-            pd = pd + f["scour"]
+        if "scour" in f:  # independent events
+            pd = 1 - (1 - pd) * (1 - f["scour"])
         if cfg.disturbance_interval or "scour" in f:
             pd = jnp.broadcast_to(pd, state["frac"].shape)
             hd = rng.element_hash(rng.cell_hash(gcell, seed, year, P_DIST), (self.C,))
@@ -411,6 +411,10 @@ class Model:
     def step(self, state, f, year, p, seed, gcell):
         if "site_fraction" in f:
             state = self.transfer(state, f["site_fraction"], gcell, seed, year)
+            # no trees on treeless ground or on a class with no area left
+            keep = (1 - self.treeless) * (state["frac"] > 0)
+            tail = (None, None) if self.cfg.representation == "bins" else (None,)
+            state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
         rain = self.cfg.seed_rain
@@ -426,8 +430,8 @@ def reduce_obs(raw, area, level, tiled=None):
     if tiled is not None and level != "stand":
         from .spatial import untile
 
-        raw = untile(raw, *tiled, axis=raw.ndim - 5)
-        area = untile(area, *tiled, axis=area.ndim - 3)
+        raw = untile(raw, *tiled, axis=raw.ndim - 6)  # (..., tiles, th, tw, C, T, R)
+        area = untile(area, *tiled, axis=area.ndim - 4)  # (..., tiles, th, tw, C)
     if level == "stand":
         return raw, area
     hmax_i = RAW.index("hmax")

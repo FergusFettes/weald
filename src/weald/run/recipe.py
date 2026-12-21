@@ -3,6 +3,7 @@ library and the ground before it runs."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from importlib import resources
 from pathlib import Path
@@ -18,11 +19,23 @@ from ..taxa.library import Library
 BUILT = {"pests": [], "disturbance": ["patch_reset"]}
 
 
+class _Loader(yaml.SafeLoader):
+    """YAML 1.1 reads on/off/yes/no as booleans, which would turn the `off:` key into False."""
+
+
+_Loader.yaml_implicit_resolvers = {
+    k: [(tag, rx) for tag, rx in v if tag != "tag:yaml.org,2002:bool"]
+    for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+_Loader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+                              list("tTfF"))
+
+
 def load(name_or_path: str) -> dict:
     p = Path(name_or_path)
     if not p.exists():
         p = Path(str(resources.files("weald") / "recipes" / f"{name_or_path}.yaml"))
-    return yaml.safe_load(p.read_text())
+    return yaml.load(p.read_text(), Loader=_Loader)
 
 
 def _names(slot_value) -> list[tuple[str, dict]]:
