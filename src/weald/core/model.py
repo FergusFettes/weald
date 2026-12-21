@@ -24,7 +24,7 @@ from . import rng
 from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
-P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER = 1, 2, 3, 4, 5
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT = 1, 2, 3, 4, 5, 6
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
 
 
@@ -171,6 +171,46 @@ class Model:
         if self.cfg.draws == "binomial":
             return rng.binomial(n, p, h)
         return jnp.minimum(rng.sround(n * p, h), n)
+
+    # ---- edits from outside the step -------------------------------------------------------------
+
+    def clear(self, state, share, tmask, gcell, seed, year):
+        """Remove a share (..., C) of stems of the taxa in tmask (T,). Whole stems are taken by the
+        configured draws; trees are whole slots. Returns (state, removed (..., C, T))."""
+        n = state["n"]
+        before = self._per_taxon(state, n)
+        h = rng.element_hash(rng.cell_hash(gcell, seed, year, P_EDIT), n.shape[gcell.ndim:])
+        if self.cfg.representation == "bins":
+            sh = jnp.broadcast_to(share[..., None, None] * tmask[:, None], n.shape)
+            n = n - (self._take(n, sh, h) if self.cfg.number == "whole" else n * sh)
+            slow = jnp.where(n > 0, state["slow"], 0.0)
+            new = state | {"n": n, "slow": slow}
+        else:
+            sh = share[..., None] * tmask[state["tx"]]
+            gone = rng.uniform(h) < sh
+            new = state | {"n": jnp.where(gone, 0.0, n), "h": jnp.where(gone, 0.0, state["h"]),
+                           "slow": jnp.where(gone, 0.0, state["slow"])}
+        return new, before - self._per_taxon(new, new["n"])
+
+    def plant(self, state, taxon: int, stems, height: float):
+        """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
+        area. Bins: into the height's bin, whose slow-growth count is kept if occupied, else 0. Individuals:
+        whole stems into free slots, slow 0; stems beyond the free slots are not planted.
+        Returns (state, added (..., C, T))."""
+        ok = (1 - self.treeless) * (state["frac"] > 0)
+        stems = stems * ok
+        before = self._per_taxon(state, state["n"])
+        if self.cfg.representation == "bins":
+            k = int(np.clip(np.searchsorted(np.asarray(self.h_bins) + self.dh / 2, height), 0, self.cfg.n_bins - 1))
+            add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
+            if self.cfg.number == "whole":
+                add = jnp.floor(add)
+            new = state | {"n": state["n"] + add}
+        else:
+            rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
+            new, _ = self._place(state, rec)
+            new = new | {"h": jnp.where((new["n"] > 0) & (state["n"] <= 0), height, new["h"])}
+        return new, self._per_taxon(new, new["n"]) - before
 
     # ---- class change ----------------------------------------------------------------------------
 

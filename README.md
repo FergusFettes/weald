@@ -32,6 +32,13 @@ whole stems binomially (and recruits as Poisson): 47-107x slower, with a seed-to
 wider for basal area and 1.0-3.5x for stems; means do not move. Use `binomial` for questions about
 rarity or extinction, where rounding understates the spread.
 
+## Editing a stand between runs
+
+`Runner.clear(state, area, taxa=None)` removes stems over a mask or area fraction per cell (or per
+cell and class); `Runner.plant(state, taxon, stems, height)` adds stems per cell (or cell and class),
+none on treeless classes. Both return the new state and the stems moved per (cell, class, taxon), so
+the ledger stays exact.
+
 ## Layout
 
     core/       model step (bins, individuals), keyed draws, dispersal and tiling

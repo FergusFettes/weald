@@ -62,6 +62,31 @@ class Runner:
         lead = frac.shape[:-1]
         return self.model.init_state(lead, frac)
 
+    # ---- edits ----------------------------------------------------------------------------------
+
+    def _cells(self, x, C):
+        """A grid-shaped (ny, nx) or (ny, nx, C) array to the state's lead + (C,)."""
+        x = np.asarray(x, float)
+        x = np.broadcast_to(x[..., None] if x.ndim == 2 else x, self.grid.shape + (C,))
+        return jnp.asarray(tile(x, *self.cfg.tiles) if self.cfg.tiles else x)
+
+    def _out(self, x):
+        return np.asarray(untile(x, *self.cfg.tiles) if self.cfg.tiles else x)
+
+    def clear(self, state, area, taxa=None, seed=0, year=0):
+        """Remove stems over a mask or area fraction per cell (ny, nx), or per cell and class (ny, nx, C),
+        of all taxa or the named ones. Returns (state, stems removed (ny, nx, C, T))."""
+        tm = np.ones(self.model.T) if taxa is None else np.isin(self.lib.names, list(taxa)).astype(float)
+        share = jnp.clip(self._cells(area, self.model.C), 0.0, 1.0)
+        st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, seed, year)
+        return st, self._out(removed)
+
+    def plant(self, state, taxon: str, stems, height: float = 1.3):
+        """Add stems per cell (ny, nx) or per cell and class (ny, nx, C) of one taxon at one height (m).
+        Returns (state, stems added (ny, nx, C, T))."""
+        st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height)
+        return st, self._out(added)
+
     # ---- stepping --------------------------------------------------------------------------------
 
     def _scan_impl(self, state, f, years, p, seed):
