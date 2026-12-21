@@ -12,7 +12,7 @@ from ..ground.contract import Grid, SiteClass
 from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
-from .common import Collector, Result, gradient_sites, probe_ground, runner, timer
+from .common import PROBES, Collector, Result, gradient_sites, probe_ground, runner, timer
 from .harness import score
 from .patterns import LATE, MID, PIONEERS, gradient_targets
 
@@ -79,6 +79,8 @@ def one_axis(col: Collector, quick=False):
         "drought off": dict(rec_kw={"off": ["drought"]}),
         "v0 drought (AET/PET, one bucket)": dict(drivers="degree_day_drought"),
         "base status off": dict(rec_kw={"off": ["base"]}),
+        "drought gate on top-layer fraction (LPJ-GUESS)": dict(drought_index="top_fraction"),
+        "alpha_min = 1 - ForClim kDrTol (pine, beech, oak, lime)": dict(lib=load_taxa("british15+forclim_drtol")),
         "cube_root combine (ForClim)": dict(combine="cube_root"),
         "multiplicative combine (JABOWA)": dict(combine="multiplicative"),
     }
@@ -90,12 +92,15 @@ def one_axis(col: Collector, quick=False):
         compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
 
 
-def gradient(col: Collector, quick=False, combine=None):
+def gradient(col: Collector, quick=False, combine=None, lib=None, label=None):
     patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 800)
     sites, axes = gradient_sites(quick)
     g = SyntheticGround.sites(sites, patches=patches)
     kw = {"combine": combine} if combine else {}
-    suite = f"gradient {combine}" if combine else "gradient"
+    if lib:
+        kw["lib"] = load_taxa(lib)
+    label = label or combine
+    suite = f"gradient {label}" if label else "gradient"
     with timer() as t:
         df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
     st = site_stats(df, 100)
@@ -109,7 +114,7 @@ def gradient(col: Collector, quick=False, combine=None):
                      "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
                      "t_ss": ts})
     grid = pd.DataFrame(rows)
-    col.gradients[combine or "default"] = grid
+    col.gradients[label or "default"] = grid
     res, summ = score(df, gradient_targets(sites))
     col.add(Result("agreement", suite, f"{len(sites)} sites x {patches} patches x {len(seeds)} seeds, {years} yr",
                    "pattern targets met", summ["score"], summ["n_targets"], runtime_s=t["s"],
@@ -139,6 +144,7 @@ def combine_rules(col: Collector, quick=False):
     """The gradient under the other growth-limit rules; the default rule is the main gradient."""
     for rule in RULES:
         gradient(col, quick, combine=rule)
+    gradient(col, quick, lib="british15+forclim_drtol", label="forclim_drtol")
 
 
 def steady_times(df: pd.DataFrame, window=50, final=200, tol=0.1) -> pd.DataFrame:
@@ -266,8 +272,36 @@ def draws(col: Collector, quick=False):
 
 
 def run_all(col: Collector, quick=False):
-    for f in (bins_vs_individuals, gradient, combine_rules, succession, one_axis, rare_class, draws):
+    for f in (drought_indices, bins_vs_individuals, gradient, combine_rules, succession, one_axis, rare_class, draws):
         try:
             f(col, quick)
         except Exception as e:
             col.add(Result("agreement", f.__name__, "-", "-", None, status="failed", note=repr(e)[:300]))
+
+
+def drought_indices(col: Collector, quick=False):
+    """The two drought indices against alpha_min, on the moist class of the driest gradient sites
+    (bare-ground demand, the supplied water run): what each taxon's gate sees."""
+    from ..processes import water
+
+    sites = [{"t_mean": t, "precip": 250, "soil_depth": d} for t in (8.0, 13.0) for d in (0.3, 1.2)]
+    sites += [{**PROBES[k], "soil_depth": 1.2} for k in ("dry", "mesic", "warm")]
+    g = SyntheticGround.sites(sites)
+    f = {k: v[0] for k, v in g.forcing(range(1)).items()}
+    lib = load_taxa("british15")
+    root = lib.value("root_depth")
+    amin = lib.value("alpha_min")
+    c = 1  # moist class
+    w1, w2, depth = f["swc_top"][..., c, :], f["swc_sub"][..., c, :], f["soil_depth"][..., c]
+    swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], root,
+                                 f["tas"][..., None, :], f["pet"][..., None, :], f["pr"][..., None, :])
+    top = water.top_fraction(w1, depth[..., None], f["tas"])
+    for i, s in enumerate(sites):
+        name = f"{s['t_mean']} C, {s['precip']} mm, {s['soil_depth']} m"
+        y = (i, 0)
+        passes = [t for t, v, a in zip(lib.names, swi[y], amin) if v >= a]
+        col.add(Result("agreement", "drought_indices", name, "supply/PET index, range over taxa",
+                       f"{swi[y].min():.2f}-{swi[y].max():.2f}", note="gate passed by: " + ", ".join(passes)),
+                Result("agreement", "drought_indices", name, "top-layer fraction (LPJ-GUESS awcont)",
+                       float(top[y]), note="gate passed by: " + ", ".join(
+                           t for t, a in zip(lib.names, amin) if top[y] >= a)))

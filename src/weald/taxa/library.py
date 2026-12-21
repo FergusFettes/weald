@@ -40,12 +40,14 @@ class Library:
 
 
 def load(name_or_path: str = "british15") -> Library:
-    """A library by name or path; "a+b" merges libraries in order."""
+    """A library by name or path; "a+b" merges libraries in order, trait by trait, so a later
+    library can add taxa or override some traits of earlier ones."""
     if "+" in name_or_path:
         libs = [load(n) for n in name_or_path.split("+")]
         taxa = {}
         for lib in libs:
-            taxa |= lib.taxa
+            for n, t in lib.taxa.items():
+                taxa[n] = taxa.get(n, {}) | t
         return Library(name_or_path, taxa)
     p = Path(name_or_path)
     if not p.exists():

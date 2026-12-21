@@ -39,6 +39,7 @@ class Config:
     substeps: int = 1  # Euler substeps for individuals' growth
     combine: str = "square_root"
     drivers: str = "degree_day_soil_water"
+    drought_index: str = "supply_pet"  # establishment gate index: supply_pet | top_fraction (LPJ-GUESS awcont)
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback", "flood_stress")
     disturbance_interval: float | None = 300.0
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -209,7 +210,11 @@ class Model:
             swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
                                          f["tas"][..., None, None, :], f["pet"][..., None, None, :],
                                          f["pr"][..., None, None, :], xp=jnp)
-            return {
+            out = {}
+            if self.cfg.drought_index == "top_fraction":
+                top = water.top_fraction(w1, depth[..., None], f["tas"][..., None, :], xp=jnp)
+                out["moisture_est"] = top[..., None]
+            return out | {
                 "t_cold": cell(f["t_cold"]),
                 "t_warm": cell(f["t_warm"]),
                 "gdd5": cell(f["gdd5"]),

@@ -58,3 +58,14 @@ def soil_water_index(w1, w2, depth, root, tas, pet, pr, xp=np):
     grow = tas > GROW_T
     ng = grow.sum(-1)
     return xp.where(ng > 0, (rel * grow).sum(-1) / xp.maximum(ng, 1), 1.0)
+
+
+def top_fraction(w1, depth, tas, xp=np):
+    """Growing-season mean of the top layer's store as a fraction of its capacity: the quantity
+    LPJ-GUESS compares drought_tolerance with (awcont of its 0-0.5 m layer; here the TOP_M layer).
+    w1: (..., C, 12); depth: (..., C, 1); tas: (..., 1, 12). Returns (..., C); 1 with no season."""
+    _, c1, _ = capacities(depth, xp)
+    rel = w1 / xp.maximum(c1, 1e-9)
+    grow = tas > GROW_T
+    ng = grow.sum(-1)
+    return xp.where(ng > 0, (rel * grow).sum(-1) / xp.maximum(ng, 1), 1.0)

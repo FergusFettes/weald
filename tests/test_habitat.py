@@ -46,3 +46,17 @@ def test_keyed_binomial_matches_moments():
     x = np.asarray(rng.binomial(jnp.full(h.shape, 40.0), jnp.full(h.shape, 0.1), h))
     assert abs(x.mean() - 4) < 0.1 and abs(x.var() - 3.6) < 0.3
     assert x.min() >= 0 and x.max() <= 40
+
+
+def test_top_fraction_and_overlay():
+    import numpy as np
+    from weald.processes import water
+    from weald.taxa.library import load
+
+    pr, pet = np.full(12, 100.0), np.full(12, 50.0)
+    tas = np.full(12, 10.0)
+    w1, _ = water.two_layer(pr, pet, np.array(1.0))
+    assert 0 < float(water.top_fraction(w1, np.array([1.0]), tas)) <= 1
+    lib = load("british15+forclim_drtol")
+    a = dict(zip(lib.names, lib.value("alpha_min")))
+    assert a["lime"] == 0.67 and a["birch"] == 0.42 and len(lib.names) == 15

@@ -150,7 +150,7 @@ def degree_day_drought(env, p, off=frozenset()):
     else:
         est_cold = (env["t_cold"] >= p["tcmin_est"]) * (env["t_warm"] >= p["twmin_est"])
         cold_hz = COLD_HAZARD * (env["t_cold"] < p["tcmin_surv"])
-    est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env["moisture"] >= p["alpha_min"])
+    est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env.get("moisture_est", env["moisture"]) >= p["alpha_min"])
     seed_ok = env["t_warm"] >= p["tw_seed"]
     return {
         "f_gdd": f_gdd,
