@@ -56,3 +56,15 @@ def test_edits_on_tiled_state():
     st2, removed = run.clear(st1, 1.0, taxa=["lime"])
     assert added.shape == removed.shape == run.grid.shape + (run.model.C, run.model.T)
     assert stems(st2) == pytest.approx(stems(st) + added.sum() - removed.sum(), abs=1e-9)
+
+
+@pytest.mark.parametrize("dtype", ["float64", "float32"])
+def test_edit_seed_above_2_31(dtype):
+    g = SyntheticGround.sites([{}], patches=2)
+    run = runner("bins", g, seed_rain=1.0, dtype=dtype)
+    st, _, _ = run.run(range(20), seed=2**31 + 5)
+    st2, removed = run.clear(st, 0.5, seed=2**31 + 7, year=3)
+    assert stems(st2) == pytest.approx(stems(st) - removed.sum(), abs=1e-6)
+    if dtype == "float64":  # wraps to the same draws as the uint32 value
+        st3, r3 = run.clear(st, 0.5, seed=7 + 2**31, year=3)
+        assert np.array_equal(removed, r3)

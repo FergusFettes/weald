@@ -22,6 +22,11 @@ CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
 
 
+def _u32(x):
+    """A seed or year as uint32 (wrapping), so large Python ints work with 64-bit off."""
+    return jnp.asarray(np.uint32(int(x) % 2**32))
+
+
 def _prec(method):
     """Run the method with 64-bit off when the config asks for float32."""
 
@@ -98,7 +103,7 @@ class Runner:
         of all taxa or the named ones. Returns (state, stems removed (ny, nx, C, T))."""
         tm = np.ones(self.model.T) if taxa is None else np.isin(self.lib.names, list(taxa)).astype(float)
         share = jnp.clip(self._cells(area, self.model.C), 0.0, 1.0)
-        st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, seed, year)
+        st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year))
         return st, self._out(removed)
 
     @_prec
@@ -221,7 +226,7 @@ class Runner:
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
             f = self.forcing(yrs)
-            state, (raw, area) = self._chunk(state, f, yrs, p, jnp.uint32(seed))
+            state, (raw, area) = self._chunk(state, f, yrs, p, _u32(seed))
             raws.append(raw)
             areas.append(area)
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]))
@@ -238,7 +243,7 @@ class Runner:
     def run_batch(self, years: range, seeds=None, params=None):
         """vmap over seeds (list) and/or params (dict of (B, T) arrays). Returns raw (B, year, ...)."""
         B = len(seeds) if seeds is not None else next(iter(params.values())).shape[0]
-        seeds = jnp.asarray(seeds if seeds is not None else [0] * B, jnp.uint32)
+        seeds = jnp.asarray(np.asarray([int(x) % 2**32 for x in (seeds if seeds is not None else [0] * B)], np.uint32))
         p = self.params if params is None else params
         st0 = self.init_state(years.start)
         state = jax.tree.map(lambda x: jnp.broadcast_to(x, (B,) + x.shape), st0)
