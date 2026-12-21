@@ -39,6 +39,22 @@ def site_stats(df: pd.DataFrame, last: int) -> pd.DataFrame:
     return tot.reset_index()
 
 
+def taxon_shares(df: pd.DataFrame, last: int) -> pd.DataFrame:
+    """Per site row: each taxon's share of basal area (mean over members and the last years) and the
+    effective number of taxa, exp of the Shannon index of those shares."""
+    df = df[df["year"] > df["year"].max() - last]
+    ba = df.groupby(["y", "taxon"], observed=True)["ba_m2ha"].sum().unstack(fill_value=0.0)
+    share = ba.div(ba.sum(1).where(ba.sum(1) > 0), axis=0).fillna(0.0)
+    p = share.where(share > 0)
+    n_eff = np.exp(-(p * np.log(p)).sum(1)).where(ba.sum(1) > 0, 0.0)
+    return share.add_prefix("share_").assign(n_eff=n_eff)
+
+
+def top_shares(row, k=4):
+    s = row.filter(like="share_").sort_values(ascending=False)
+    return ", ".join(f"{n[6:]} {v:.0%}" for n, v in s.head(k).items() if v >= 0.005) or "none"
+
+
 def mode_share(x):
     v = pd.Series(x).value_counts()
     return v.index[0], float(v.iloc[0] / len(x))
@@ -105,6 +121,7 @@ def gradient(col: Collector, quick=False, label=None, ground=None, **kw):
     with timer() as t:
         df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
     st = site_stats(df, 100)
+    shares = taxon_shares(df, 100)
     tss = steady_times(df)
     rows = []
     for i, s in enumerate(sites):
@@ -112,8 +129,9 @@ def gradient(col: Collector, quick=False, label=None, ground=None, **kw):
         dom, share = mode_share(a["dominant"])
         ts = tss[tss["y"] == i]["t_ss"].iloc[0]
         rows.append({"set": "grid", **s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "stems": a["stems_ha"].mean(),
-                     "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
-                     "t_ss": ts})
+                     "dominant": dom, "dom_freq": share, "n_taxa": a["n_taxa"].mean(),
+                     "n_eff": shares.loc[i, "n_eff"], "top": top_shares(shares.loc[i]),
+                     "t_ss": ts, **shares.loc[i].filter(like="share_").to_dict()})
     grid = pd.DataFrame(rows)
     col.gradients[label or "default"] = grid
     res, summ = score(df, gradient_targets(sites))
