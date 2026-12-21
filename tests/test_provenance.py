@@ -1,0 +1,22 @@
+from weald import provenance as P
+from weald.processes import rates  # noqa: F401  registers the rules
+from weald.run import recipe as R
+from weald.taxa.library import load
+
+
+def test_everything_that_runs_has_a_record():
+    assert P.missing() == {"rules": [], "components": [], "constants": []}
+
+
+def test_every_trait_has_a_source_and_status():
+    lib = load("british15+riparian")
+    bad = [(t, k) for t, d in lib.taxa.items() for k, v in d.items()
+           if v.get("method") not in ("sourced", "derived", "prior") or not v.get("src")]
+    assert bad == []
+
+
+def test_tables_cover_the_recipe():
+    rec = R.load("forclim-like")
+    tabs = P.tables(rec, load("british15"))
+    assert "mortality/slow_growth_forclim" in set(tabs["rules"]["name"])
+    assert tabs["count"].values.sum() == sum(len(tabs[k]) for k in ("rules", "constants", "traits"))

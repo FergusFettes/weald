@@ -1,4 +1,4 @@
-"""weald command line: bench, audit."""
+"""weald command line: bench, audit, provenance."""
 
 from __future__ import annotations
 
@@ -15,6 +15,9 @@ def main(argv=None):
     b.add_argument("--only", nargs="*", choices=["invariants", "convergence", "agreement"])
     a = sub.add_parser("audit", help="check a recipe against the taxon library; list priors")
     a.add_argument("recipe", nargs="?", default="forclim-like")
+    v = sub.add_parser("provenance", help="write rule, constant and trait provenance tables for a recipe")
+    v.add_argument("--recipe", default="forclim-like")
+    v.add_argument("--out", default="out/provenance")
     args = ap.parse_args(argv)
     if args.cmd == "bench":
         from .bench.run import run
@@ -29,6 +32,25 @@ def main(argv=None):
         print(json.dumps(rep, indent=1))
         n = sum(len(v) for v in rep["priors"].values())
         print(f"{len(rep['errors'])} errors; {n} (taxon, trait) pairs rest on a prior")
+    elif args.cmd == "provenance":
+        from pathlib import Path
+
+        from . import provenance as P
+        from .run import recipe as R
+        from .taxa.library import load
+
+        gaps = {k: v for k, v in P.missing().items() if v}
+        if gaps:
+            raise SystemExit(f"no provenance record for: {gaps}")
+        rec = R.load(args.recipe)
+        tabs = P.tables(rec, load(rec.get("taxa", "british15")))
+        out = Path(args.out) / args.recipe
+        out.mkdir(parents=True, exist_ok=True)
+        for k, df in tabs.items():
+            df.to_csv(out / f"{k}.csv", index=k == "count")
+        (out / "provenance.md").write_text(P.markdown(tabs, args.recipe))
+        print(tabs["count"].to_string())
+        print(f"wrote {out}/provenance.md")
 
 
 if __name__ == "__main__":

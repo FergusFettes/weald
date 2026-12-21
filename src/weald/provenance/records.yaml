@@ -1,0 +1,216 @@
+# Provenance of every rule and constant weald runs. `weald provenance` joins this file to the live code
+# (registry, module constants, taxon library); a test fails if anything that runs has no record here.
+#
+# status: as published | adapted (how: what weald changed) | prior (why: why a value was needed without one)
+# cite: primary source with equation, table or page; only sources whose text was read.
+# Short keys: bugmann1996forclim = Bugmann 1996, Ecology 77:2055; huber2019projections = Huber 2019,
+# ETH thesis (chapter, page of the thesis PDF); treemigdoc2025 = TreeMig core documentation, Dec 2025;
+# lpjguess30 = LPJ-GUESS 3.0 source and europe.ins (EC-Earth mirror); clark1999seed = Clark et al. 1999,
+# Ecology 80:1475; wehrli2007 = Wehrli et al. 2007, For. Ecol. Manage.; smith2001lpjguess = Smith et al. 2001.
+
+rules:
+  drivers/degree_day_drought:
+    equation: "factors f_gdd, f_drought, f_wet and establishment gates from site climate, with a one-bucket AET/PET index"
+    cite: "components below; index: bugmann1996forclim eq. 6 (uDrStr = 1 - AET/PET)"
+    status: adapted
+    how: "kept for comparison with v0; the default driver is degree_day_soil_water"
+  drivers/degree_day_soil_water:
+    equation: "as degree_day_drought, with the per-taxon soil-water index, flood stress and base status"
+    cite: "components below"
+    status: adapted
+    how: "two-layer bucket and rooting depth are weald's; see components water.two_layer, water.soil_water_index"
+  light/layered_beer_lambert:
+    equation: "L(z) = exp(-sum_{layers above z} k_t LAI_t), 1 m layers; k_t = -ln(cast_t) / LAI_CLOSED"
+    cite: "huber2019projections ch. 3 p. 145: Lambert-Beer law of cumulative LAI per canopy layer (ForClim)"
+    status: adapted
+    how: "per-taxon extinction from the cast prior instead of ForClim's common extinction; flat crowns in 1 m layers"
+  growth/optimum_times_reduction:
+    equation: "dh/dt = r h (1 - h/h_max) R; R = (f_light f_gdd f_drought f_wet)^e"
+    cite: "R: huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0 cube root, R1 square root); bugmann1996forclim eq. 2"
+    status: adapted
+    how: "ForClim grows diameter by a carbon-balance equation (bugmann1996forclim Table 1, Moore 1989); weald grows
+      height logistically, with r bound so a tree in full light reaches min(15 m, 0.8 h_max) in canopy_yr years"
+  mortality/background_max_age:
+    equation: "hazard = ln(100) / max_age"
+    cite: "huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059"
+    status: as published
+  mortality/slow_growth_forclim:
+    equation: "hazard 0.368 /yr once growth has been slow for 3 consecutive years; slow: dbh increment < 0.03 cm/yr or R < 0.1"
+    cite: "huber2019projections ch. 3 p. 141 and ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 gives >= 2 yr"
+    status: adapted
+    how: "bins keep the slow-year count per height bin, so stems take on the count of the bin they grow into; trees
+      past X_MAX of h_max, where weald's dbh stops growing, are judged on R alone (option stress_capped)"
+  mortality/slow_growth_stress:
+    equation: "hazard = 0.368 max(0, 1 - R / 0.1)"
+    cite: "huber2019projections ch. 3 p. 141"
+    status: adapted
+    how: "v0.2 rule, kept as an option: a ramp on R alone, no increment floor and no 3-year memory"
+  mortality/cold_dieback:
+    equation: "hazard += COLD_HAZARD when coldest-month mean < tcmin_surv"
+    cite: "threshold: lpjguess30 europe.ins tcmin_surv (survival limit)"
+    status: prior
+    why: "LPJ-GUESS kills a PFT outright below tcmin_surv; weald needs a rate for cohorts, and none was found"
+  mortality/flood_stress:
+    equation: "hazard += FLOOD_HAZARD min(1, flood_days / FLOOD_FULL) (1 - wl_tol)"
+    cite: ""
+    status: prior
+    why: "no flood-duration mortality rule was found for these taxa; needed for riverbank classes"
+  seed/per_crown_area:
+    equation: "seeds per stem = seed_m2 x crown area, once h >= height at maturity_yr"
+    cite: "lischke2006treemig p. 411: seed production per tree depends on height and species"
+    status: prior
+    why: "the per-m2-of-crown scaling is landsim's modelling assumption (priors/taxa.yaml header); TreeMig gives
+      seeds per tree"
+  establishment/shared_cap_then_filters:
+    equation: "rate_t = est_max_t (1 - exp(-seed_t / SEED_HALF)) scaled so sum_t <= EST_CAP, times light, climate,
+      drought, wetness, soil maturity, flood and base-status filters"
+    cite: "bugmann1996forclim p. 2058 (kEstNr 0.006 saplings m-2 yr-1, not species specific; filters of winter
+      temperature, light, degree days); huber2019projections ch. 3 Appendix S1 Fig. S4 p. 183 (SMEF: drought flag uDr <= kDrTol)"
+    status: adapted
+    how: "seed-limited per-taxon supply from est_max (LPJ-GUESS shade classes), capped jointly; seed saturation and
+      soil maturity are weald priors"
+  disturbance/patch_reset:
+    equation: "probability 1 / interval per year of clearing the stand; with scour, p = 1 - (1 - p_reset)(1 - scour)"
+    cite: "huber2019projections ch. 3 p. 141 (kDistP: probability of a disturbance killing all trees)"
+    status: as published
+
+components:
+  rates.f_gdd:
+    equation: "f_gdd = max(0, 1 - exp((gdd5min_est - GDD5) GDD_K))"
+    cite: "treemigdoc2025 eq. 44 p. 17: fDD = max(0, 1 - exp((1.385/Delta75)(kDDmin - DD)))"
+    status: adapted
+    how: "one Delta75 for all taxa (GDD_K = 1.385/1065); degree days above 5 C, not 5.5 C. ForClim 1996 used a
+      parabola (bugmann1996forclim p. 2057)"
+  rates.f_drought:
+    equation: "f_drought = sqrt(max(0, 1 - (1 - index) / kdrtol))"
+    cite: "bugmann1996forclim p. 2057 (square-root response, Bassett 1964) and eq. 6 (uDrStr = 1 - AET/PET)"
+    status: adapted
+    how: "index is weald's growing-season supply/PET with rooting depth, not ForClim's annual AET/PET"
+  rates.establishment_gates:
+    equation: "establish only if t_cold >= tcmin_est, t_warm >= twmin_est, GDD5 >= gdd5min_est, index >= 1 - kdrtol"
+    cite: "sykes1996bioclimatic Table 1 (bioclimatic limits); lpjguess30 vegdynam.cpp establish(); drought flag
+      huber2019projections ch. 3 Fig. S4 p. 183"
+    status: as published
+  rates.f_wet:
+    equation: "f_wet = max(0, 1 - wetness (1 - wl_tol))"
+    cite: ""
+    status: prior
+    why: "landsim's mapping (trees/model.py), uncited there; wl_tol scores from niinemets2006tolerance"
+  rates.f_base:
+    equation: "f_base = 1 - BASE_WEIGHT (1 - exp(-((2 + 6 B - R_t) / BASE_SD)^2 / 2))"
+    cite: ""
+    status: prior
+    why: "landsim wiki/design/soil/README.md:264 calls weight and sd priors; R_t from hill2004plantatt (not read)"
+  rates.light_response:
+    equation: "f = (1 - exp(-LIGHT_K (L - lc))) / (1 - exp(-LIGHT_K (1 - lc))), clipped to 0..1"
+    cite: "treemigdoc2025 eq. 43 p. 17: gl1 = 1 - exp(-4.64 (l - 0.05)) (shade-tolerant curve, after Botkin 1972)"
+    status: adapted
+    how: "one curve for all taxa with the per-taxon compensation point lc (ForClim kLy), normalised to 1 in full
+      light; ForClim and TreeMig interpolate between a tolerant and an intolerant curve"
+  rates.combine:
+    equation: "R = (prod f)^e: square_root e = 1/2 (default), cube_root 1/3, multiplicative 1; minimum: min f"
+    cite: "huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0, R1); bugmann1996forclim eq. 2; JABOWA (multiplicative)
+      and Liebig (minimum) as named in bugmann1996forclim p. 2057"
+    status: as published
+  rates.allometry:
+    equation: "h = H0 + (h_max - H0)(1 - exp(-ALLOM_S dbh / (h_max - H0))), inverted for dbh, capped at X_MAX"
+    cite: "huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (dH = fh dDBH, fh = gS (1 - (H - 1.3)/(kHMax - 1.3)))"
+    status: adapted
+    how: "a constant slope gS = ALLOM_S integrates Huber's eq. 1-3; ForClim's gS depends on species and light"
+  rates.crown_area:
+    equation: "crown area = a_adult (dbh / dbh_ref)^1.5, dbh_ref at 0.9 h_max"
+    cite: "wehrli2007 eq. 1, Table 2 p. 135 (foliage weight kA1 DBH^kA2, kA2 1.4-1.7); smith2001lpjguess eq. 16
+      (crown area kallom1 D^krp, krp 1.6)"
+    status: adapted
+    how: "exponent 1.5 for crown area, between ForClim's foliage exponents and LPJ-GUESS's 1.6; scaled to a_adult"
+  rates.logistic_height:
+    equation: "h(t) = h_max / (1 + (h_max/H0 - 1) exp(-r t)), r from canopy_yr"
+    cite: ""
+    status: prior
+    why: "weald grows height, not diameter; the logistic curve and its binding to canopy_yr are weald's"
+  water.two_layer:
+    equation: "monthly: rain fills a TOP_M layer, spills to a subsoil to soil depth; demand met from top (<= TOP_DRAW
+      of store), then subsoil (<= SUB_DRAW)"
+    cite: "two layers as lpjguess30 guess.h (SOILDEPTH_UPPER 500 mm, SOILDEPTH_LOWER 1000 mm)"
+    status: prior
+    why: "ForClim's bucket is one layer (huber2019projections ch. 1 p. 57); the layer split and draw rules are weald's"
+  water.soil_water_index:
+    equation: "growing-season mean of min(1, (pr + TOP_DRAW w1 + reach SUB_DRAW w2) / PET), reach from root_depth"
+    cite: "bugmann1996forclim eq. 6 (drought from 1 - AET/PET)"
+    status: adapted
+    how: "monthly supply/demand over the growing season with root access to the subsoil, in place of annual AET/PET"
+  water.top_fraction:
+    equation: "growing-season mean of w1 / capacity of the top layer"
+    cite: "lpjguess30 soilwater.cpp (awcont: wcont averaged over days above 5 C), vegdynam.cpp establish()"
+    status: adapted
+    how: "option only; weald's 0.3 m monthly top layer, not LPJ-GUESS's daily 0.5 m layer"
+  spatial.two_dt:
+    equation: "f(r) = 1 / (pi u^2 (1 + r^2/u^2)^2), mean distance (pi/2) u"
+    cite: "clark1999seed eq. 8 p. 1478 (p = 1), mean from eq. A.5 p. 1493"
+    status: as published
+    how: "u here is a length, the square root of Clark's u"
+  spatial.exponential:
+    equation: "f(r) = exp(-r/a) / (2 pi a^2)"
+    cite: ""
+    status: prior
+    why: "standard kernel offered for comparison; no source read"
+  spatial.gaussian:
+    equation: "f(r) = exp(-r^2/a^2) / (pi a^2)"
+    cite: ""
+    status: prior
+    why: "standard kernel offered for comparison; no source read"
+  ground.pet:
+    equation: "PET = PET_PER_DEG max(T, 0) per month"
+    cite: ""
+    status: prior
+    why: "synthetic ground only; real tiles supply PET"
+
+constants:
+  rates.H0:
+    cite: "huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35)"
+    status: as published
+  rates.LAYER_M: {status: prior, why: "numerical resolution of the light profile", range: [0.5, 2.0]}
+  rates.N_LAYERS: {status: prior, why: "numerical: layers cover 48 m"}
+  rates.LAI_CLOSED: {status: prior, why: "converts cast into an extinction; no per-taxon LAI source", range: [3.0, 7.0]}
+  rates.LAI_CROWN: {status: prior, why: "leaf area per m2 of crown; no source", range: [2.0, 5.0]}
+  rates.ALLOM_S:
+    status: prior
+    why: "ForClim's slope gS varies with species and light (huber2019projections ch. 3 Appendix S1 Table S3: about 0.4-1.9)"
+    range: [0.6, 1.8]
+  rates.X_MAX: {status: prior, why: "dbh is frozen past this share of h_max to keep the inverted curve finite", range: [0.85, 0.95]}
+  rates.STRESS_HAZARD: {cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368)", status: as published}
+  rates.STRESS_R: {cite: "huber2019projections ch. 3 p. 141 (GRF < 0.1)", status: as published}
+  rates.SLOW_DD: {cite: "huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm)", status: as published}
+  rates.SLOW_YEARS:
+    cite: "huber2019projections ch. 3 p. 141 (at least three consecutive years)"
+    status: as published
+    how: "bugmann1996forclim p. 2059 says >= 2 yr"
+  rates.LIGHT_K: {cite: "treemigdoc2025 eq. 43 p. 17 (4.64 in gl1)", status: as published}
+  rates.COLD_HAZARD: {status: prior, why: "rate of dieback below tcmin_surv; landsim uses 0.1, uncited", range: [0.1, 1.0]}
+  rates.EST_CAP:
+    status: prior
+    why: "shared recruit cap; ForClim's kEstNr is 0.006 m-2 yr-1 (bugmann1996forclim p. 2058)"
+    range: [0.006, 0.02]
+  rates.SEED_HALF: {status: prior, why: "seed density at which establishment saturates; no source", range: [0.3, 3.0]}
+  rates.GDD_K:
+    status: prior
+    why: "TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here"
+    range: [0.0008, 0.003]
+  rates.FLOOD_FULL: {status: prior, why: "no flood-duration source", range: [30.0, 120.0]}
+  rates.FLOOD_HAZARD: {status: prior, why: "no flood-duration source", range: [0.1, 0.6]}
+  rates.BASE_WEIGHT: {status: prior, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [0.25, 0.75]}
+  rates.BASE_SD: {status: prior, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [1.0, 3.0]}
+  water.AWC_PER_M: {status: prior, why: "loam available water per m; no source read", range: [100.0, 200.0]}
+  water.TOP_M: {status: prior, why: "top layer depth; LPJ-GUESS uses 0.5 m", range: [0.2, 0.5]}
+  water.TOP_DRAW: {status: prior, why: "monthly draw limit of the top layer", range: [0.5, 1.0]}
+  water.SUB_DRAW: {status: prior, why: "monthly draw limit of the subsoil", range: [0.2, 0.6]}
+  water.GROW_T: {cite: "lpjguess30 soilwater.cpp (awcont over days above 5 C)", status: as published}
+  synthetic.MONTH_DAYS: {status: prior, why: "calendar"}
+  synthetic.LAPSE: {status: prior, why: "standard lapse rate; synthetic ground only"}
+  synthetic.PET_PER_DEG: {status: prior, why: "synthetic ground only"}
+  synthetic.AWC_PER_M: {status: prior, why: "synthetic ground only (same value as water.AWC_PER_M)"}
+  synthetic.BUCKET_RELEASE: {status: prior, why: "synthetic ground, v0 one-layer bucket only"}
+  config.disturbance_interval:
+    status: prior
+    why: "landsim uses 0.002/yr canopy loss (500 yr), uncited; Huber's kDistP is site-specific"
+    range: [150.0, 600.0]

@@ -12,6 +12,7 @@ runs with nothing else. Design: `docs/architecture/index.html`.
     uv run weald bench            # all suites, ~6 min on a 14-core CPU
     uv run weald bench --quick    # smaller domains, ~40 s
     uv run weald audit            # recipe check; which (taxon, trait) pairs rest on priors
+    uv run weald provenance       # every rule, constant and trait with its source and status (out/provenance/)
 
 `weald bench` writes `out/bench/<date>/`: `results.parquet` (and `.csv`), `gradient.csv`,
 `gradient_<rule>.csv` per alternative growth-limit rule, `summary.md` and `summary.html`. Suites are kept in three kinds:
