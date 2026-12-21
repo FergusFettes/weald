@@ -147,8 +147,11 @@ def spread(col: Collector, quick=False):
                        note="2Dt has no analytic speed without truncation (fat tail); truncated kernel travels at a constant speed"))
 
 
+SUITE = (bins_limit, individual_growth, self_thinning, spread)
+
+
 def run_all(col: Collector, quick=False):
-    for f in (bins_limit, individual_growth, self_thinning, spread):
+    for f in SUITE:
         try:
             f(col, quick)
         except Exception as e:

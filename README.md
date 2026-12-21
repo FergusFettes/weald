@@ -9,13 +9,14 @@ runs with nothing else. Design: `docs/architecture/index.html`.
 ## Run
 
     uv run pytest                 # ~50 s
-    uv run weald bench            # all suites, ~6 min on a 14-core CPU
-    uv run weald bench --quick    # smaller domains, ~40 s
+    uv run weald bench            # invariants, convergence, the default gradient
+    uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 6)
+    uv run weald bench --quick    # smaller domains, with either mode
     uv run weald audit            # recipe check; which (taxon, trait) pairs rest on priors
     uv run weald provenance       # every rule, constant and trait with its source and status (out/provenance/)
 
 `weald bench` writes `out/bench/<date>/`: `results.parquet` (and `.csv`), `gradient.csv`,
-`gradient_<rule>.csv` per alternative growth-limit rule, `summary.md` and `summary.html`. Suites are kept in three kinds:
+`gradient_<variant>.csv` per compared variant, `summary.md` and `summary.html`. Suites are kept in three kinds:
 
 - **invariants** (`weald.bench.invariants`): must hold exactly.
 - **convergence** (`weald.bench.convergence`): numerical results against a limit or analytic answer.

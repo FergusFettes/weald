@@ -13,34 +13,38 @@ from pathlib import Path
 import pandas as pd
 
 from . import agreement, convergence, invariants
-from .common import Collector
+from .common import Collector, Result
 
 SUITES = {"invariants": invariants, "convergence": convergence, "agreement": agreement}
 
 
-def _job(kind: str, name: str | None, quick: bool):
+KIND = {"invariants": "invariant", "convergence": "convergence", "agreement": "agreement"}
+
+
+def _job(kind: str, name: str, quick: bool):
     col = Collector()
     t = time.perf_counter()
-    if name is None:
-        SUITES[kind].run_all(col, quick)
-    else:
-        agreement.run_one(col, name, quick)
+    try:
+        getattr(SUITES[kind], name)(col, quick)
+    except Exception as e:  # report, never hide
+        col.add(Result(KIND[kind], name, "-", "-", None, status="failed", note=repr(e)[:300]))
     return kind, name, col, time.perf_counter() - t
 
 
 def run(out: Path | None = None, quick: bool = False, only: list[str] | None = None, full: bool = False,
         workers: int = 6) -> Path:
-    """Default: invariants, convergence and the default gradient, in sequence. full: every variant, the
-    independent suites in parallel processes."""
+    """Default: invariants, convergence and the default gradient. full: every variant. Independent suites
+    run in parallel processes."""
     out = Path(out or Path("out/bench") / dt.date.today().isoformat())
     out.mkdir(parents=True, exist_ok=True)
     col = Collector()
     times = {}
-    jobs = [(k, None) for k in ("invariants", "convergence")]
+    jobs = [("invariants", f.__name__) for f in invariants.SUITE]
+    jobs += [("convergence", f.__name__) for f in convergence.SUITE]
     jobs += [("agreement", n) for n in (agreement.FULL if full else agreement.DEFAULT)]
     jobs = [j for j in jobs if not only or j[0] in only]
     wall = time.perf_counter()
-    if full and workers > 1:
+    if workers > 1 and len(jobs) > 1:
         ctx = mp.get_context("spawn")
         with ProcessPoolExecutor(workers, mp_context=ctx) as ex:
             done = [ex.submit(_job, k, n, quick) for k, n in jobs]
@@ -50,10 +54,11 @@ def run(out: Path | None = None, quick: bool = False, only: list[str] | None = N
     for kind, name, c, s in parts:
         col.results += c.results
         col.gradients |= c.gradients
+        col.min_stems = min(col.min_stems, c.min_stems)
         if c.prior_ranking is not None:
             col.prior_ranking = c.prior_ranking
         times[kind] = times.get(kind, 0.0) + s
-        print(f"{name or kind}: {s:.0f} s", flush=True)
+        print(f"{kind}.{name}: {s:.0f} s", flush=True)
     times["wall"] = time.perf_counter() - wall
     if not only or "invariants" in only:
         invariants.no_negative(col)

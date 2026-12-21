@@ -168,8 +168,11 @@ def no_negative(col: Collector):
                    "min stems", col.min_stems, 0, 0, col.min_stems >= 0))
 
 
+SUITE = (do_nothing, ledger, tiled, restart, batching)
+
+
 def run_all(col: Collector, quick=False):
-    for f in (do_nothing, ledger, tiled, restart, batching):
+    for f in SUITE:
         try:
             f(col, quick)
         except Exception as e:  # report, never hide
