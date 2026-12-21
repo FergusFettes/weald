@@ -12,7 +12,7 @@ import numpy as np
 
 from ..core.model import RAW, Config, Model
 from ..core.spatial import tile, untile
-from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground
+from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
 from ..observe import table as obs
 from ..processes import rates
 from ..taxa.library import Library
@@ -27,7 +27,8 @@ class Runner:
         self.ground = ground
         self.chunk = chunk
         self.grid = ground.grid
-        self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS), ground.grid.cell_m, lib.names)
+        self.classes = classes_of(ground)
+        self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS), ground.grid.cell_m, lib.names, self.classes)
         self.params = self.model.params0
         self._static = ground.static()
         gcell = self.grid.global_cells()
@@ -115,7 +116,8 @@ class Runner:
     # ---- output ----------------------------------------------------------------------------------
 
     def table(self, raw, area, years, member: int = 0):
-        return to_table(raw, area, np.asarray(list(years)), self.lib.names, self.cfg.observe, member)
+        return to_table(raw, area, np.asarray(list(years)), self.lib.names, self.cfg.observe, member,
+                        [c.name for c in self.classes])
 
 
 def per_ha(raw, area):
@@ -137,10 +139,10 @@ def per_ha(raw, area):
     return q
 
 
-def to_table(raw, area, years, taxa, level, member=0):
+def to_table(raw, area, years, taxa, level, member=0, classes=None):
     q = per_ha(raw, area)
     if level == "stand":
-        return obs.from_arrays(q, area, years, taxa, list(SITE_CLASSES), member)
+        return obs.from_arrays(q, area, years, taxa, list(classes or SITE_CLASSES), member)
     if level == "row":
         q = q[:, :, None, None]
         area = area[:, :, None, None]

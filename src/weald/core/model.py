@@ -17,7 +17,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from ..ground.contract import CLASS_WETNESS, SITE_CLASSES, TREELESS
+from ..ground.contract import DEFAULT_CLASSES, SiteClass
 from ..processes import rates
 from ..processes.registry import get
 from . import rng
@@ -43,6 +43,7 @@ class Config:
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
+    seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP
     soil: str = "supplied"
     water: str = "supplied"
@@ -53,7 +54,14 @@ class Config:
 
 
 class Model:
-    def __init__(self, cfg: Config, traits: dict[str, np.ndarray], cell_m: float, taxa: list[str]):
+    def __init__(
+        self,
+        cfg: Config,
+        traits: dict[str, np.ndarray],
+        cell_m: float,
+        taxa: list[str],
+        classes: tuple[SiteClass, ...] = DEFAULT_CLASSES,
+    ):
         if cfg.representation not in ("bins", "individuals"):
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
         if cfg.number == "expected" and cfg.representation == "individuals":
@@ -61,12 +69,13 @@ class Model:
         self.cfg = cfg
         self.taxa = list(taxa)
         self.T = len(taxa)
-        self.C = len(SITE_CLASSES)
+        self.classes = tuple(classes)
+        self.C = len(self.classes)
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
-        self.wet = jnp.asarray(CLASS_WETNESS)
-        self.treeless = jnp.asarray(TREELESS)
+        self.wet = jnp.asarray([c.wetness for c in self.classes], float)
+        self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
         if cfg.representation == "bins":
             edges = np.linspace(rates.H0, cfg.h_top, cfg.n_bins + 1)
@@ -268,8 +277,9 @@ class Model:
     def seed_density(self, seeds_t, area, tiled=None):
         """Seeds per m2 arriving at each stand, (..., C, T)."""
         cfg = self.cfg
-        if cfg.dispersal == "none":
-            dens = seeds_t / jnp.maximum(area, 1e-9)[..., None]
+        if cfg.dispersal == "none":  # seed stays in its cell, shared by the cell's stands
+            cell = seeds_t.sum(-2, keepdims=True) / jnp.maximum(area.sum(-1), 1e-9)[..., None, None]
+            dens = jnp.broadcast_to(cell, seeds_t.shape)
         else:
             P = seeds_t.sum(-2)  # (..., ny, nx, T) seeds leaving each cell
             K = self.K
@@ -278,7 +288,7 @@ class Model:
             else:
                 landed = disperse_tiled(P, K, cfg.edges, *tiled)
             dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
-        return dens + cfg.seed_rain
+        return dens
 
     def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
@@ -345,6 +355,10 @@ class Model:
             state = self.transfer(state, f["site_fraction"], gcell, seed, year)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
+        rain = self.cfg.seed_rain
+        if self.cfg.seed_rain_years is not None:
+            rain = rain * (year < self.cfg.seed_rain_years)
+        dens = dens + rain
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area)
         return state, self.observe(state, p, rec, deaths, area)
 
@@ -381,10 +395,9 @@ def bucket_moisture(pr, pet, awc, demand):
     aet_s = jnp.zeros_like(w)
     pet_s = jnp.zeros_like(w)
     for m in range(12):
-        w = jnp.minimum(w + pr[..., m, None], cap)
         d = demand * pet[..., m, None]
-        aet = jnp.minimum(BUCKET_RELEASE * w, d)
-        w = w - aet
+        aet = jnp.minimum(pr[..., m, None] + BUCKET_RELEASE * w, d)
+        w = jnp.minimum(w + pr[..., m, None] - aet, cap)
         aet_s = aet_s + aet
         pet_s = pet_s + d
     return jnp.where(pet_s > 0, aet_s / jnp.maximum(pet_s, 1e-9), 1.0)

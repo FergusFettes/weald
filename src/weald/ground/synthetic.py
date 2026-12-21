@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .contract import SITE_CLASSES, Fields, Grid
+from .contract import DEFAULT_CLASSES, Fields, Grid, SiteClass
 
 MONTH_DAYS = 365.25 / 12
 LAPSE = -0.0065  # degC per m
@@ -31,16 +31,15 @@ def pet_from_tas(tas):
 
 
 def bucket(pr, pet, awc, demand=1.0):
-    """Monthly bucket from a full winter store. Returns (aet, pet) summed over the year.
+    """Monthly bucket from a full winter store; the month's rain is available before the store. Returns (aet, pet) summed over the year.
 
     pr, pet: (..., 12) mm; awc: (...) mm; demand: (...) multiplier on pet (canopy).
     """
     w = np.array(awc, dtype=float, copy=True)
     aet_sum = np.zeros_like(w)
     for m in range(12):
-        w = np.minimum(w + pr[..., m], awc)
-        aet = np.minimum(BUCKET_RELEASE * w, demand * pet[..., m])
-        w = w - aet
+        aet = np.minimum(pr[..., m] + BUCKET_RELEASE * w, demand * pet[..., m])
+        w = np.minimum(w + pr[..., m] - aet, awc)
         aet_sum = aet_sum + aet
     return aet_sum, (demand * pet).sum(-1)
 
@@ -51,7 +50,7 @@ def drivers_from_monthly(tas, pr, pet, awc):
         "t_cold": tas.min(-1),
         "t_warm": tas.max(-1),
         "gdd5": (np.maximum(tas - 5.0, 0.0) * MONTH_DAYS).sum(-1),
-        "moisture": np.where(pet_y > 0, aet / np.maximum(pet_y, 1e-9), 1.0),
+        "moisture": np.clip(np.where(pet_y > 0, aet / np.maximum(pet_y, 1e-9), 1.0), 0.0, 1.0),
     }
 
 
@@ -79,16 +78,17 @@ class SyntheticGround:
     t_sd: float = 0.0
     p_cv: float = 0.0
     fraction_schedule: Callable[[int], np.ndarray] | None = None
+    classes: tuple[SiteClass, ...] = DEFAULT_CLASSES
 
     def __post_init__(self):
         s = self.grid.shape
         for k in ("t_mean", "t_amp", "precip", "soil_depth", "elevation", "soil_maturity"):
             setattr(self, k, _bc(getattr(self, k), s))
         if self.site_fraction is None:
-            f = np.zeros(s + (len(SITE_CLASSES),))
-            f[..., SITE_CLASSES.index("moist")] = 1.0
+            f = np.zeros(s + (len(self.classes),))
+            f[..., [c.name for c in self.classes].index("moist")] = 1.0
             self.site_fraction = f
-        self.site_fraction = _bc(self.site_fraction, s + (len(SITE_CLASSES),))
+        self.site_fraction = _bc(self.site_fraction, s + (len(self.classes),))
         self.received: list = []
 
     def static(self) -> Fields:
@@ -144,7 +144,7 @@ class SyntheticGround:
         def col(key, default):
             return np.array([s.get(key, default) for s in sites], float)[:, None] * np.ones((1, patches))
 
-        frac = np.zeros((n, patches, len(SITE_CLASSES)))
+        frac = np.zeros((n, patches, len(DEFAULT_CLASSES)))
         wet = col("wetness", 0.0)
         frac[..., 1] = 1 - wet
         frac[..., 2] = wet
@@ -195,7 +195,7 @@ class SyntheticGround:
             wet = np.where(land, np.clip(1 - (0.4 - r) / 0.05, 0, 1), 0.0)
         else:
             raise ValueError(f"unknown landform {kind!r}")
-        frac = np.zeros((n, n, len(SITE_CLASSES)))
+        frac = np.zeros((n, n, len(DEFAULT_CLASSES)))
         frac[..., 0] = np.clip(elev / max(relief_m, 1) - 0.2, 0, 1) * (1 - wet)
         frac[..., 2] = wet * 0.8
         frac[..., 3] = wet * 0.2

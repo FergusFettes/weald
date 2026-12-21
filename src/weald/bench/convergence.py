@@ -87,11 +87,11 @@ def self_thinning(col: Collector, quick=False):
                     st = st | {"n": st["n"].at[..., 1, 0, 0].set(float(n0))}
                 else:
                     st = st | {"n": st["n"].at[..., 1, :n0].set(1.0), "h": st["h"].at[..., 1, :n0].set(rates.H0)}
-                _, raw, area = run.run(range(300))
-                N = raw[:, 0, S] / area[:, None][:, 0] * 1e4
+                _, raw, area = run.run(range(300), state=st)
+                N = raw[:, 0, S] / area * 1e4
                 ba = raw[:, 0, RAW.index("ba")] / area * 1e4
                 dq = 200 * np.sqrt(ba / np.pi / np.maximum(N, 1e-9))
-                dN = -np.diff(np.log(np.maximum(N, 1e-9)), prepend=np.log(N[0]))
+                dN = -np.diff(np.log(np.maximum(N, 1e-9)), prepend=np.log(max(N[0], 1e-9)))
                 thin = (dN > 0.005) & (N > 50) & (N < 0.9 * N[0])
                 if thin.sum() < 5:
                     out[(rep, taxon)] = (np.nan, int(thin.sum()))

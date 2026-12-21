@@ -77,7 +77,7 @@ def runner(rep, ground, lib=None, rec_kw=None, **cfg):
 # Designed sites. Five probe sites span the gradient for one-axis and representation comparisons.
 PROBES = {
     "cold": {"t_mean": 3.5, "precip": 900},
-    "dry": {"t_mean": 10.5, "precip": 380},
+    "dry": {"t_mean": 11.0, "precip": 300},
     "mesic": {"t_mean": 9.0, "precip": 850},
     "warm": {"t_mean": 12.0, "precip": 1100},
     "wet": {"t_mean": 9.0, "precip": 900, "wetness": 0.9},
@@ -86,7 +86,7 @@ PROBES = {
 
 def gradient_sites(quick=False):
     temps = [3.0, 5.5, 8.0, 10.5, 13.0] if not quick else [4.0, 10.0]
-    precs = [300, 450, 650, 900, 1300] if not quick else [400, 1000]
+    precs = [250, 400, 600, 850, 1200] if not quick else [400, 1000]
     depths = [0.3, 1.2] if not quick else [1.2]
     sites = [
         {"t_mean": t, "precip": p, "soil_depth": d} for d in depths for t in temps for p in precs

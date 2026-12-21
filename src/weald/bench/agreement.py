@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ..ground.contract import Grid, SiteClass
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
 from .common import Collector, Result, gradient_sites, probe_ground, runner, timer
@@ -161,21 +162,23 @@ def succession(col: Collector, quick=False):
 
 def rare_class(col: Collector, quick=False):
     """A riparian strip at 1-3 % of each cell: taxa persisting with and without it."""
-    patches, seeds, years = (4, [1, 2], 200) if quick else (8, [1, 2, 3], 400)
-    base = {"t_mean": 9.0, "precip": 700}
+    patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 600)
+    classes = (SiteClass("upland", 0.1), SiteClass("riparian", 0.6))
     res = {}
     with timer() as t:
-        for label, wet in (("without strip", 0.0), ("with 2% wet strip", 0.02)):
-            g = SyntheticGround.sites([{**base, "wetness": wet}], patches=patches)
-            df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+        for label, strip in (("without strip", 0.0), ("with 1% riparian strip", 0.01)):
+            g = SyntheticGround(Grid(1, patches, 30.0), t_mean=9.0, precip=700.0, classes=classes,
+                                site_fraction=np.array([1 - strip, strip]))
+            run = runner("bins", g, seed_rain=1.0, seed_rain_years=100, observe="row")
+            df = batch_table(run, range(years), seeds, col)
             last = df[df["year"] > years - 100]
             per = last.groupby(["member", "taxon"])["stems_ha"].mean()
             res[label] = per[per > 0.5].groupby("member").size().reindex(range(len(seeds)), fill_value=0)
-    a, b = res["without strip"], res["with 2% wet strip"]
-    col.add(Result("agreement", "rare_class", "riparian strip at 2% of the cell", "taxa persisting (b - a)",
+    a, b = res["without strip"], res["with 1% riparian strip"]
+    col.add(Result("agreement", "rare_class", "riparian strip at 1% of the cell, two named classes", "taxa persisting (b - a)",
                    float(b.mean() - a.mean()), a=float(a.mean()), b=float(b.mean()), n=len(seeds), runtime_s=t["s"],
                    spread=float(np.sqrt(0.5 * (a.var(ddof=1) + b.var(ddof=1)))),
-                   note="persisting: mean stems over 0.5 /ha in the last 100 yr; strip is the wet class"))
+                   note=f"seed rain of every taxon for 100 yr, then only local seed; persisting: mean stems over 0.5 /ha in the last 100 of {years} yr; classes come from the ground, not a fixed list"))
 
 
 def run_all(col: Collector, quick=False):

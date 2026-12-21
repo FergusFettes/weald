@@ -7,10 +7,33 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-SITE_CLASSES = ("dry", "moist", "wet", "peat", "water")
-# Waterlogging of each site class, 0 (free draining) to 1 (saturated). Open water holds no trees.
-CLASS_WETNESS = np.array([0.0, 0.2, 0.7, 1.0, 1.0])
-TREELESS = np.array([False, False, False, False, True])
+
+
+@dataclass(frozen=True)
+class SiteClass:
+    """A named bundle of ground values shared by every stand of the class. A tile names its own
+    classes, so rare ones (a riparian strip at 1 % of a cell) need no change to weald.
+
+    wetness: waterlogging, 0 free draining to 1 saturated. treeless: holds no trees (open water)."""
+
+    name: str
+    wetness: float = 0.0
+    treeless: bool = False
+
+
+DEFAULT_CLASSES = (
+    SiteClass("dry", 0.0),
+    SiteClass("moist", 0.2),
+    SiteClass("wet", 0.7),
+    SiteClass("peat", 1.0),
+    SiteClass("water", 1.0, treeless=True),
+)
+SITE_CLASSES = tuple(c.name for c in DEFAULT_CLASSES)
+
+
+def classes_of(ground) -> tuple[SiteClass, ...]:
+    """The ground's site classes, in the order of site_fraction's last axis."""
+    return tuple(getattr(ground, "classes", None) or DEFAULT_CLASSES)
 
 Fields = dict[str, np.ndarray]
 
@@ -52,6 +75,8 @@ class Grid:
 @runtime_checkable
 class Ground(Protocol):
     grid: Grid
+
+    # optional: classes: tuple[SiteClass, ...] (DEFAULT_CLASSES when absent)
 
     def static(self) -> Fields: ...
 
