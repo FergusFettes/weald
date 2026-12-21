@@ -54,7 +54,7 @@ def element_hash_cls(ch, cls, inner: tuple[int, ...]):
 
 def uniform(h):
     """uint32 -> float64 in (0, 1)."""
-    return ((h >> 8).astype(jnp.float64) + 0.5) * (1.0 / (1 << 24))
+    return ((h >> 8).astype(jax.dtypes.canonicalize_dtype(jnp.float64)) + 0.5) * (1.0 / (1 << 24))  # exact in float32 too
 
 
 def sround(x, h):

@@ -3,6 +3,7 @@ ground is handed what the trees export. Runs batch over seeds or parameters with
 
 from __future__ import annotations
 
+import functools
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,7 +22,22 @@ CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour")
 
 
+def _prec(method):
+    """Run the method with 64-bit off when the config asks for float32."""
+
+    @functools.wraps(method)
+    def wrapped(self, *a, **k):
+        cfg = getattr(self, "cfg", None) or (a[0] if a else k.get("cfg"))
+        if cfg.dtype == "float32":
+            with jax.enable_x64(False):
+                return method(self, *a, **k)
+        return method(self, *a, **k)
+
+    return wrapped
+
+
 class Runner:
+    @_prec
     def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10):
         self.cfg = cfg
         self.lib = lib
@@ -56,6 +72,7 @@ class Runner:
             out = {k: tile(v, *self.cfg.tiles, axis=1) for k, v in out.items()}
         return {k: jnp.asarray(v) for k, v in out.items()}
 
+    @_prec
     def init_state(self, year0: int = 0):
         f = self.ground.forcing(range(year0, year0 + 1))
         frac = f["site_fraction"][0]
@@ -75,6 +92,7 @@ class Runner:
     def _out(self, x):
         return np.asarray(untile(x, *self.cfg.tiles) if self.cfg.tiles else x)
 
+    @_prec
     def clear(self, state, area, taxa=None, seed=0, year=0):
         """Remove stems over a mask or area fraction per cell (ny, nx), or per cell and class (ny, nx, C),
         of all taxa or the named ones. Returns (state, stems removed (ny, nx, C, T))."""
@@ -83,6 +101,7 @@ class Runner:
         st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, seed, year)
         return st, self._out(removed)
 
+    @_prec
     def plant(self, state, taxon: str, stems, height: float = 1.3):
         """Add stems per cell (ny, nx) or per cell and class (ny, nx, C) of one taxon at one height (m).
         Returns (state, stems added (ny, nx, C, T))."""
@@ -193,6 +212,7 @@ class Runner:
             self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0)))
         return self._scan_batch[key]
 
+    @_prec
     def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None):
         """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...))."""
         state = self.init_state(years.start) if state is None else state
@@ -214,6 +234,7 @@ class Runner:
             area = untile(area, *self.cfg.tiles, axis=1)
         return state, np.asarray(raw), np.asarray(area)
 
+    @_prec
     def run_batch(self, years: range, seeds=None, params=None):
         """vmap over seeds (list) and/or params (dict of (B, T) arrays). Returns raw (B, year, ...)."""
         B = len(seeds) if seeds is not None else next(iter(params.values())).shape[0]

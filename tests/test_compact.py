@@ -43,3 +43,11 @@ def test_compact_batch_equals_dense():
     assert np.array_equal(r[0][1], r[1][1])
     for k in r[0][0]:
         assert np.array_equal(np.asarray(r[0][0][k]), np.asarray(r[1][0][k])), k
+
+
+def test_float32_option():
+    g = SyntheticGround.sites([{}], patches=2)
+    r64, r32 = (runner("bins", g, seed_rain=1.0, dtype=d).run(range(60)) for d in ("float64", "float32"))
+    assert r32[1].dtype == np.float32 and r64[1].dtype == np.float64
+    ba = 1  # RAW index of basal area
+    assert np.allclose(r32[1][..., ba].sum(), r64[1][..., ba].sum(), rtol=1e-4)

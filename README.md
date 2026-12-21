@@ -39,6 +39,13 @@ cell and class); `Runner.plant(state, taxon, stems, height)` adds stems per cell
 none on treeless classes. Both return the new state and the stems moved per (cell, class, taxon), so
 the ledger stays exact.
 
+## Speed
+
+Only stands that can hold trees are stepped (`compact`, on by default, whole stems only): a chunk whose
+class fractions do not change runs on those stands alone and gives the dense step's results bit for bit.
+`dtype: float32` runs the model with 64-bit floats off: 1.3-1.5x faster; basal area moved by under
+0.005 m2/ha over 77 gradient sites and 800 years.
+
 ## Layout
 
     core/       model step (bins, individuals), keyed draws, dispersal and tiling

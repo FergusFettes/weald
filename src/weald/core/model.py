@@ -58,6 +58,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
+    dtype: str = "float64"  # float64 | float32 (the runner builds and steps the model with 64-bit off)
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
@@ -320,7 +321,7 @@ class Model:
         env = self._env(f, state, tau.sum(-1), p, cls)
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
-        drv = {k: jnp.broadcast_to(v, full).astype(float) for k, v in drv.items()}
+        drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         drv_e = {k: gather(v) for k, v in drv.items()}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
