@@ -57,6 +57,6 @@ def test_top_fraction_and_overlay():
     tas = np.full(12, 10.0)
     w1, _ = water.two_layer(pr, pet, np.array(1.0))
     assert 0 < float(water.top_fraction(w1, np.array([1.0]), tas)) <= 1
-    lib = load("british15+forclim_drtol")
-    a = dict(zip(lib.names, lib.value("alpha_min")))
-    assert a["lime"] == 0.67 and a["birch"] == 0.42 and len(lib.names) == 15
+    lib = load("british15+riparian")
+    k = dict(zip(lib.names, lib.value("kdrtol")))
+    assert k["lime"] == 0.33 and k["white_willow"] == 0.08 and len(lib.names) == 16

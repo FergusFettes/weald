@@ -94,3 +94,17 @@ def test_combine_rules_light_inside():
     _, r_out = optimum_times_reduction(jnp.array(5.0), jnp.array(1.0), drv, p, "geometric_light_outside")
     assert float(r_sq) == pytest.approx(0.5 ** 0.5)
     assert float(r_out) == pytest.approx(0.5 ** (1 / 3))
+
+
+def test_slow_growth_rule():
+    import jax.numpy as jnp
+    from weald.processes import rates
+
+    p = {"h_max": jnp.array(30.0)}
+    h = jnp.array([5.0, 5.0, 5.0, 29.5])
+    g = jnp.array([0.5, 0.5, 0.001, 0.0])
+    R = jnp.array([0.5, 0.05, 0.5, 0.5])
+    assert list(map(bool, rates.slow_growth(h, g, R, p))) == [False, True, True, False]
+    assert bool(rates.slow_growth(h, g, R, p, capped="apply")[3])
+    drv = {"slow_years": jnp.array([2.0, 3.0])}
+    assert list(map(float, rates.slow_growth_forclim(None, drv, p))) == [0.0, rates.STRESS_HAZARD]

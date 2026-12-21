@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import jax.numpy as jnp
+from itertools import product
+
 import numpy as np
 
 from ..core.model import RAW
@@ -73,34 +75,34 @@ def self_thinning(col: Collector, quick=False):
     """Even-aged stand planted dense; slope of log N on log Dq while stress mortality thins it."""
     out = {}
     with timer() as t:
-        for rep in (("bins",) if quick else ("bins", "individuals")):
-            for taxon in ("beech", "birch"):
-                g = SyntheticGround.sites([{}], patches=1 if rep == "bins" else 16, cell_m=30.0)
-                lib = taxa([taxon])
-                kw = dict(n_bins=120) if rep == "bins" else dict(slots=600)
-                run = runner(rep, g, lib=lib, rec_kw={"off": NEUTRAL}, disturbance_interval=None,
-                             est_cap=0.0, number="expected" if rep == "bins" else "whole", observe="domain",
-                             mortality=("slow_growth_stress",), **kw)
-                st = run.init_state()
-                n0 = 500  # stems on 900 m2, about 5500 /ha
-                if rep == "bins":
-                    st = st | {"n": st["n"].at[..., 1, 0, 0].set(float(n0))}
-                else:
-                    st = st | {"n": st["n"].at[..., 1, :n0].set(1.0), "h": st["h"].at[..., 1, :n0].set(rates.H0)}
-                _, raw, area = run.run(range(300), state=st)
-                N = raw[:, 0, S] / area * 1e4
-                ba = raw[:, 0, RAW.index("ba")] / area * 1e4
-                dq = 200 * np.sqrt(ba / np.pi / np.maximum(N, 1e-9))
-                dN = -np.diff(np.log(np.maximum(N, 1e-9)), prepend=np.log(max(N[0], 1e-9)))
-                thin = (dN > 0.005) & (N > 50) & (N < 0.9 * N[0])
-                if thin.sum() < 5:
-                    out[(rep, taxon)] = (np.nan, int(thin.sum()))
-                    continue
-                slope = np.polyfit(np.log(dq[thin]), np.log(N[thin]), 1)[0]
-                out[(rep, taxon)] = (float(slope), int(thin.sum()))
-    for (rep, taxon), (slope, npts) in out.items():
+        reps = ("bins",) if quick else ("bins", "individuals")
+        for rep, rule, taxon in product(reps, ("slow_growth_forclim", "slow_growth_stress"), ("beech", "birch")):
+            g = SyntheticGround.sites([{}], patches=1 if rep == "bins" else 16, cell_m=30.0)
+            lib = taxa([taxon])
+            kw = dict(n_bins=120) if rep == "bins" else dict(slots=600)
+            run = runner(rep, g, lib=lib, rec_kw={"off": NEUTRAL}, disturbance_interval=None,
+                         est_cap=0.0, number="expected" if rep == "bins" else "whole", observe="domain",
+                         mortality=(rule,), **kw)
+            st = run.init_state()
+            n0 = 500  # stems on 900 m2, about 5500 /ha
+            if rep == "bins":
+                st = st | {"n": st["n"].at[..., 1, 0, 0].set(float(n0))}
+            else:
+                st = st | {"n": st["n"].at[..., 1, :n0].set(1.0), "h": st["h"].at[..., 1, :n0].set(rates.H0)}
+            _, raw, area = run.run(range(300), state=st)
+            N = raw[:, 0, S] / area * 1e4
+            ba = raw[:, 0, RAW.index("ba")] / area * 1e4
+            dq = 200 * np.sqrt(ba / np.pi / np.maximum(N, 1e-9))
+            dN = -np.diff(np.log(np.maximum(N, 1e-9)), prepend=np.log(max(N[0], 1e-9)))
+            thin = (dN > 0.005) & (N > 50) & (N < 0.9 * N[0])
+            if thin.sum() < 5:
+                out[(rep, rule, taxon)] = (np.nan, int(thin.sum()))
+                continue
+            slope = np.polyfit(np.log(dq[thin]), np.log(N[thin]), 1)[0]
+            out[(rep, rule, taxon)] = (float(slope), int(thin.sum()))
+    for (rep, rule, taxon), (slope, npts) in out.items():
         ok = bool(np.isfinite(slope) and abs(slope - (-1.605)) <= 0.5)
-        col.add(Result("convergence", "self_thinning_slope", f"{rep} {taxon}", "d log N / d log Dq", slope, -1.605, 0.5,
+        col.add(Result("convergence", "self_thinning_slope", f"{rep} {rule} {taxon}", "d log N / d log Dq", slope, -1.605, 0.5,
                        ok, n=npts, runtime_s=t["s"] / len(out),
                        note="Reineke 1933 reference; crown area ~ dbh^1.5 sets the model's own limit near -1.5"))
 

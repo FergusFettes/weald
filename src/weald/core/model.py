@@ -39,8 +39,10 @@ class Config:
     substeps: int = 1  # Euler substeps for individuals' growth
     combine: str = "square_root"
     drivers: str = "degree_day_soil_water"
+    drought_scale: str = "forclim"  # drought threshold: forclim (alpha_min = 1 - kdrtol) | lpjguess (alpha_min trait)
     drought_index: str = "supply_pet"  # establishment gate index: supply_pet | top_fraction (LPJ-GUESS awcont)
-    mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback", "flood_stress")
+    mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
+    stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
     disturbance_interval: float | None = 300.0
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
@@ -77,6 +79,8 @@ class Model:
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        if cfg.drought_scale == "forclim":
+            self.params0["alpha_min"] = 1.0 - self.params0["kdrtol"]
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
@@ -102,12 +106,14 @@ class Model:
         frac = jnp.asarray(frac, float)
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
         if self.cfg.representation == "bins":
-            return {"n": jnp.zeros(lead + (C, T, self.cfg.n_bins)), "soil": soil, "frac": frac}
+            z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
+            return {"n": z, "slow": z, "soil": soil, "frac": frac}
         M = self.cfg.slots
         return {
             "h": jnp.zeros(lead + (C, M)),
             "n": jnp.zeros(lead + (C, M)),
             "tx": jnp.zeros(lead + (C, M), jnp.int32),
+            "slow": jnp.zeros(lead + (C, M)),
             "soil": soil,
             "frac": frac,
         }
@@ -237,9 +243,7 @@ class Model:
             "wetness": self.wet[:, None],
         }
 
-    def phase_a(self, state, f, p, year, seed, gcell):
-        """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
-        (..., C, T), the stand floor light and drivers, and raw observations so far."""
+    def _rates(self, state, f, p):
         cfg = self.cfg
         area = state["frac"] * self.cell_area
         h, n, pe, gather = self._elements(state, p)
@@ -252,8 +256,23 @@ class Model:
         drv_e = {k: gather(v) for k, v in drv.items()}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
+        return area, h, n, pe, floor, drv, drv_e, L, g, R
+
+    def stress_terms(self, state, f, p):
+        """Per element: stems, height share of h_max, slow by the 0.03 cm floor, slow by R < 0.1."""
+        _, h, n, pe, *_, g, R = self._rates(state, f, p)
+        dd = rates.dbh(h + g, pe["h_max"]) - rates.dbh(h, pe["h_max"])
+        x = (h - rates.H0) / (pe["h_max"] - rates.H0)
+        return n, x, dd < rates.SLOW_DD, R < rates.STRESS_R
+
+    def phase_a(self, state, f, p, year, seed, gcell):
+        """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
+        (..., C, T), the stand floor light and drivers, and raw observations so far."""
+        cfg = self.cfg
+        area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
-        hz = sum(m(R, drv_e, pe) for m in self.mort)
+        slow = jnp.where(rates.slow_growth(h, g, R, pe, cfg.stress_capped), state["slow"] + 1, 0.0)
+        hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
         p_die = 1 - jnp.exp(-hz)
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
@@ -282,13 +301,13 @@ class Model:
 
         if cfg.representation == "bins":
             n = self._advect(n, g, gcell, seed, year)
-            state = state | {"n": n}
+            state = state | {"n": n, "slow": slow}
         else:
             hh = h
             for _ in range(cfg.substeps):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
                 hh = hh + gi / cfg.substeps
-            state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0)}
+            state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0), "slow": jnp.where(n > 0, slow, 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self.treeless)[:, None]
         deaths_t = self._per_taxon(state, deaths)
         return state, seeds_t, floor, drv, deaths_t, area
@@ -369,6 +388,7 @@ class Model:
                 "tx": tx.astype(jnp.int32),
                 "h": jnp.where(new, rates.H0, state["h"]),
                 "n": jnp.where(new, 1.0, state["n"]),
+                "slow": jnp.where(new, 0.0, state["slow"]),
             },
             placed,
         )

@@ -12,6 +12,7 @@ from ..ground.contract import Grid, SiteClass
 from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
+from ..processes import rates
 from .common import PROBES, Collector, Result, gradient_sites, probe_ground, runner, timer
 from .harness import score
 from .patterns import LATE, MID, PIONEERS, gradient_targets
@@ -61,10 +62,12 @@ def compare(col, suite, names, A, B, label_a, label_b, rt):
 def bins_vs_individuals(col: Collector, quick=False):
     patches, seeds, years = (4, [1, 2], 150) if quick else (16, [1, 2, 3, 4], 400)
     g, names = probe_ground(patches)
-    with timer() as t:
-        A = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
-        B = site_stats(batch_table(runner("individuals", g, seed_rain=1.0, observe="row"), range(years), seeds, col), 100)
-    compare(col, "bins_vs_individuals", names, A, B, "bins", "individuals", t["s"])
+    for suite, kw in (("bins_vs_individuals", {}), ("bins_vs_individuals, ramp stress", dict(mortality=V02["mortality"]))):
+        with timer() as t:
+            A = site_stats(batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col), 100)
+            B = site_stats(batch_table(runner("individuals", g, seed_rain=1.0, observe="row", **kw), range(years), seeds,
+                                       col), 100)
+        compare(col, suite, names, A, B, "bins", "individuals", t["s"])
 
 
 def one_axis(col: Collector, quick=False):
@@ -80,7 +83,9 @@ def one_axis(col: Collector, quick=False):
         "v0 drought (AET/PET, one bucket)": dict(drivers="degree_day_drought"),
         "base status off": dict(rec_kw={"off": ["base"]}),
         "drought gate on top-layer fraction (LPJ-GUESS)": dict(drought_index="top_fraction"),
-        "alpha_min = 1 - ForClim kDrTol (pine, beech, oak, lime)": dict(lib=load_taxa("british15+forclim_drtol")),
+        "LPJ-GUESS drought scale (v0.2)": dict(drought_scale="lpjguess"),
+        "ramp stress mortality (v0.2)": dict(mortality=V02["mortality"]),
+        "stress floor applied past the dbh cap": dict(stress_capped="apply"),
         "cube_root combine (ForClim)": dict(combine="cube_root"),
         "multiplicative combine (JABOWA)": dict(combine="multiplicative"),
     }
@@ -92,14 +97,10 @@ def one_axis(col: Collector, quick=False):
         compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
 
 
-def gradient(col: Collector, quick=False, combine=None, lib=None, label=None):
+def gradient(col: Collector, quick=False, label=None, **kw):
     patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 800)
     sites, axes = gradient_sites(quick)
     g = SyntheticGround.sites(sites, patches=patches)
-    kw = {"combine": combine} if combine else {}
-    if lib:
-        kw["lib"] = load_taxa(lib)
-    label = label or combine
     suite = f"gradient {label}" if label else "gradient"
     with timer() as t:
         df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
@@ -143,8 +144,37 @@ RULES = ("cube_root", "multiplicative", "geometric_light_outside")
 def combine_rules(col: Collector, quick=False):
     """The gradient under the other growth-limit rules; the default rule is the main gradient."""
     for rule in RULES:
-        gradient(col, quick, combine=rule)
-    gradient(col, quick, lib="british15+forclim_drtol", label="forclim_drtol")
+        gradient(col, quick, label=rule, combine=rule)
+
+
+V02 = dict(drought_scale="lpjguess", mortality=("background_max_age", "slow_growth_stress", "cold_dieback", "flood_stress"))
+EFFECTS = {
+    "v0.2": V02,
+    "+kDrTol only": dict(mortality=V02["mortality"]),
+    "+ForClim stress only": dict(drought_scale="lpjguess"),
+}
+
+
+def v03_effects(col: Collector, quick=False):
+    """The gradient with v0.3's two changes separated; the default (both) is the main gradient."""
+    for label, kw in EFFECTS.items():
+        gradient(col, quick, label=label, **kw)
+
+
+def with_trait(lib, taxon, trait, value):
+    taxa = {n: dict(t) for n, t in lib.taxa.items()}
+    taxa[taxon][trait] = taxa[taxon][trait] | {"value": value}
+    return type(lib)(lib.name, taxa)
+
+
+def kdrtol_choices(col: Collector, quick=False):
+    """Oak as Q. petraea, and the low and high ends of the three prior kDrTol values, on the gradient."""
+    lib = load_taxa("british15")
+    cases = {"oak = Q. petraea (0.33)": ("oak", 0.33), "juniper 0.33": ("juniper", 0.33),
+             "juniper 0.45": ("juniper", 0.45), "holly 0.25": ("holly", 0.25), "holly 0.37": ("holly", 0.37),
+             "goat willow 0.08": ("willow", 0.08), "goat willow 0.25": ("willow", 0.25)}
+    for label, (t, v) in cases.items():
+        gradient(col, quick, label=f"kdrtol {label}", lib=with_trait(lib, t, "kdrtol", v))
 
 
 def steady_times(df: pd.DataFrame, window=50, final=200, tol=0.1) -> pd.DataFrame:
@@ -272,7 +302,7 @@ def draws(col: Collector, quick=False):
 
 
 def run_all(col: Collector, quick=False):
-    for f in (drought_indices, bins_vs_individuals, gradient, combine_rules, succession, one_axis, rare_class, draws):
+    for f in (drought_indices, stress_sources, bins_vs_individuals, gradient, v03_effects, kdrtol_choices, combine_rules, succession, one_axis, rare_class, draws):
         try:
             f(col, quick)
         except Exception as e:
@@ -290,7 +320,8 @@ def drought_indices(col: Collector, quick=False):
     f = {k: v[0] for k, v in g.forcing(range(1)).items()}
     lib = load_taxa("british15")
     root = lib.value("root_depth")
-    amin = lib.value("alpha_min")
+    amin = 1 - lib.value("kdrtol")
+    lpj = lib.value("alpha_min")
     c = 1  # moist class
     w1, w2, depth = f["swc_top"][..., c, :], f["swc_sub"][..., c, :], f["soil_depth"][..., c]
     swi = water.soil_water_index(w1[..., None, :], w2[..., None, :], depth[..., None], root,
@@ -300,8 +331,39 @@ def drought_indices(col: Collector, quick=False):
         name = f"{s['t_mean']} C, {s['precip']} mm, {s['soil_depth']} m"
         y = (i, 0)
         passes = [t for t, v, a in zip(lib.names, swi[y], amin) if v >= a]
+        passes_lpj = [t for t, v, a in zip(lib.names, swi[y], lpj) if v >= a]
         col.add(Result("agreement", "drought_indices", name, "supply/PET index, range over taxa",
-                       f"{swi[y].min():.2f}-{swi[y].max():.2f}", note="gate passed by: " + ", ".join(passes)),
+                       f"{swi[y].min():.2f}-{swi[y].max():.2f}", note="gate (1 - kDrTol) passed by: " + ", ".join(passes) + "; LPJ-GUESS scale: " + ", ".join(passes_lpj)),
                 Result("agreement", "drought_indices", name, "top-layer fraction (LPJ-GUESS awcont)",
-                       float(top[y]), note="gate passed by: " + ", ".join(
-                           t for t, a in zip(lib.names, amin) if top[y] >= a)))
+                       float(top[y]), note="LPJ-GUESS drought_tolerance passed by: " + ", ".join(
+                           t for t, a in zip(lib.names, lpj) if top[y] >= a)))
+
+
+def stress_sources(col: Collector, quick=False):
+    """Individuals at the probes after a run: which test makes trees slow, and how many large trees
+    (past 0.8 of h_max) are on the 0.03 cm floor; past X_MAX they are exempt by default."""
+    patches, years = (4, 150) if quick else (16, 400)
+    g, names = probe_ground(patches)
+    run = runner("individuals", g, seed_rain=1.0, observe="row")
+    with timer() as t:
+        st, _, _ = run.run(range(years), seed=1)
+        f = {k: jnp.asarray(v[0]) for k, v in run.forcing(range(years - 1, years)).items()}
+        n, x, floor, low_r = (np.asarray(a) for a in run.model.stress_terms(st, f, run.params))
+    slow3 = np.asarray(st["slow"]) >= rates.SLOW_YEARS
+    ha = patches * g.grid.cell_m ** 2 / 1e4
+    for i, name in enumerate(names):
+        a = n[i] > 0
+        big = a & (x[i] >= 0.8)
+        capped = a & (x[i] >= rates.X_MAX)
+        col.add(
+            Result("agreement", "stress_sources", name, "live stems: slow by floor only | by R only | both",
+                   f"{(a & floor[i] & ~low_r[i]).sum()} | {(a & low_r[i] & ~floor[i]).sum()} | {(a & floor[i] & low_r[i]).sum()}",
+                   n=int(a.sum()), runtime_s=t["s"]),
+            Result("agreement", "stress_sources", name, "stems past 0.8 h_max: on the floor, below X_MAX (judged)",
+                   int((big & floor[i] & (x[i] < rates.X_MAX)).sum()), n=int(big.sum())),
+            Result("agreement", "stress_sources", name, "stems past X_MAX: on the floor (exempt)",
+                   int((capped & floor[i]).sum()), n=int(capped.sum())),
+            Result("agreement", "stress_sources", name, "stress deaths expected /ha/yr, large trees (>= 3 slow years)",
+                   float(rates.STRESS_HAZARD * (big & slow3[i]).sum() / ha),
+                   note=f"all stems: {rates.STRESS_HAZARD * (a & slow3[i]).sum() / ha:.1f} /ha/yr"),
+        )

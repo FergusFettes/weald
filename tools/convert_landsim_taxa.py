@@ -18,7 +18,7 @@ UNITS = {
     "lc": "fraction of open light", "cast": "fraction transmitted", "max_age": "yr", "maturity_yr": "yr",
     "canopy_yr": "yr", "seed_m2": "seeds m-2 crown yr-1", "est_max": "saplings m-2 yr-1",
     "disp_m": "m", "a_adult": "m2", "soil_yr": "yr", "agent": "", "stratum": "", "h_max": "m",
-    "root_depth": "m", "ellenberg_r": "1..9",
+    "root_depth": "m", "ellenberg_r": "1..9", "kdrtol": "1 - AET/PET",
 }
 RENAME = {"tol": "shade_tol"}
 ALIASES = {
@@ -78,6 +78,26 @@ def root_src(name):
     return f"tumberdavila2022rsip (HF426): median max rooting depth, {sp}, n = {n} plants >= 2 m"
 
 
+# ForClim drought tolerance kDrTol, the largest drought index 1 - AET/PET a taxon tolerates: revised values
+# from expert judgement (A. Rudow) in huber2019projections ch. 4 Table S1.1. Taxa not in the table are
+# priors placed by their Niinemets & Valladares drought score (as transcribed in landsim
+# wiki/tree-theory/03-parameter-table.md) next to the nearest tabled species.
+KDRTOL_SRC = "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow)"
+KDRTOL = {
+    "birch": (0.25, "Betula pendula"), "pine": (0.37, "Pinus sylvestris"), "hazel": (0.33, "Corylus avellana"),
+    "oak": (0.25, "Quercus robur; Q. petraea is 0.33"), "elm": (0.16, "Ulmus glabra"),
+    "alder": (0.08, "Alnus glutinosa"), "lime": (0.33, "Tilia cordata"), "ash": (0.25, "Fraxinus excelsior"),
+    "beech": (0.25, "Fagus sylvatica"), "aspen": (0.25, "Populus tremula"), "yew": (0.30, "Taxus baccata"),
+    "rowan": (0.25, "Sorbus aucuparia"),
+}
+KDRTOL_PRIOR = {
+    "juniper": (0.37, "prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45"),
+    "holly": (0.33, "prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37"),
+    "willow": (0.16, "prior (Salix caprea): drought score 2.24, between Alnus glutinosa (2.22, 0.08) and "
+                     "Ulmus glabra (2.41, 0.16); range 0.08-0.25"),
+}
+
+
 # British Ellenberg R, copied from landsim trees/model.py ELLENBERG_R (PLANTATT, hill2004plantatt).
 ELLENBERG_R = {"birch": 4, "pine": 2, "hazel": 6, "oak": 4, "elm": 7, "alder": 6, "lime": 6, "ash": 7,
                "beech": 5, "willow": 6, "juniper": 5, "aspen": 5, "yew": 7, "holly": 5, "rowan": 3}
@@ -127,6 +147,12 @@ def convert(name: str, t: dict) -> dict:
     out["root_depth"] = {"value": ROOT_DEPTH[name][0], "unit": "m", "src": root_src(name), "method": "sourced"}
     out["ellenberg_r"] = {"value": ELLENBERG_R[name], "unit": "1..9",
                           "src": ELLENBERG_SRC.get(name, "hill2004plantatt"), "method": "sourced"}
+    if name in KDRTOL:
+        v, sp = KDRTOL[name]
+        out["kdrtol"] = {"value": v, "unit": UNITS["kdrtol"], "src": f"{KDRTOL_SRC}: {sp}", "method": "sourced"}
+    else:
+        v, why = KDRTOL_PRIOR[name]
+        out["kdrtol"] = {"value": v, "unit": UNITS["kdrtol"], "src": why, "method": "prior"}
     return out
 
 

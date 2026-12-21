@@ -127,6 +127,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula'
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -252,6 +257,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.37
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris'
+        method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -376,6 +386,11 @@ taxa:
         value: 6
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kdrtol:
+        value: 0.33
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana'
         method: sourced
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
@@ -503,6 +518,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt (robur 5, petraea 3; landsim used 4)
         method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 0.33'
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -628,6 +648,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.16
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra'
+        method: sourced
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -752,6 +777,11 @@ taxa:
         value: 6
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kdrtol:
+        value: 0.08
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa'
         method: sourced
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
@@ -879,6 +909,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.33
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata'
+        method: sourced
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1003,6 +1038,11 @@ taxa:
         value: 7
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior'
         method: sourced
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
@@ -1130,6 +1170,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica'
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -1254,6 +1299,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt (S. cinerea)
         method: sourced
+      kdrtol:
+        value: 0.16
+        unit: 1 - AET/PET
+        src: 'prior (Salix caprea): drought score 2.24, between Alnus glutinosa (2.22, 0.08) and Ulmus glabra (2.41, 0.16); range 0.08-0.25'
+        method: prior
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -1379,6 +1429,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.37
+        unit: 1 - AET/PET
+        src: 'prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45'
+        method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
       lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
@@ -1504,6 +1559,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula'
+        method: sourced
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -1627,6 +1687,11 @@ taxa:
         value: 7
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kdrtol:
+        value: 0.3
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata'
         method: sourced
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
@@ -1752,6 +1817,11 @@ taxa:
         unit: 1..9
         src: hill2004plantatt
         method: sourced
+      kdrtol:
+        value: 0.33
+        unit: 1 - AET/PET
+        src: 'prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37'
+        method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
       prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint; a_adult prior Hemery et al. 2005 Table 1 at assumed 20 cm dbh, half open area; disp_m prior ETH Zurich Sorbus aucuparia 30
@@ -1877,4 +1947,9 @@ taxa:
         value: 3
         unit: 1..9
         src: hill2004plantatt
+        method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia'
         method: sourced

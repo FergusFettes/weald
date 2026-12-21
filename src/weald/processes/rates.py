@@ -20,7 +20,9 @@ LAI_CROWN = 3.0  # leaf area per m2 of crown; prior
 ALLOM_S = 1.2  # initial slope of height on dbh, m per cm (ForClim form); prior
 X_MAX = 0.9  # height share of h_max at which dbh stops growing; prior
 STRESS_HAZARD = 0.368  # ForClim slow-growth stress mortality
-STRESS_R = 0.1  # growth factor below which stress applies; prior
+STRESS_R = 0.1  # growth reduction factor below which growth counts as slow
+SLOW_DD = 0.03  # diameter increment below which growth counts as slow, cm/yr
+SLOW_YEARS = 3  # consecutive slow years before the stress hazard applies
 LIGHT_K = 4.64  # ForClim light response steepness
 COLD_HAZARD = 1.0  # extra hazard when the coldest month is below tcmin_surv; prior
 EST_CAP = 0.01  # recruits per m2 per year, shared across taxa; prior (about 8 on a 1/12 ha patch)
@@ -74,6 +76,7 @@ def bind(tr: dict) -> dict:
         "disp_m": tr["disp_m"],
         "root_depth": tr["root_depth"],
         "ellenberg_r": tr["ellenberg_r"],
+        "kdrtol": tr["kdrtol"],
     }
 
 
@@ -98,6 +101,7 @@ BOUND_TRAITS = (
     "disp_m",
     "root_depth",
     "ellenberg_r",
+    "kdrtol",
 )
 
 
@@ -271,6 +275,23 @@ def background_max_age(R, drv, p):
 @register("mortality", "slow_growth_stress", src="ForClim: 0.368 per year when growth is suppressed")
 def slow_growth_stress(R, drv, p):
     return STRESS_HAZARD * jnp.clip(1 - R / STRESS_R, 0, 1)
+
+
+def slow_growth(h, g, R, p, capped="exempt"):
+    """This year's growth counts as slow: diameter increment below SLOW_DD or R below STRESS_R.
+    Past X_MAX of h_max weald's dbh no longer grows; with capped="exempt" those trees are judged
+    on R alone."""
+    dd = dbh(h + g, p["h_max"]) - dbh(h, p["h_max"])
+    x = (h - H0) / (p["h_max"] - H0)
+    abs_slow = dd < SLOW_DD
+    if capped == "exempt":
+        abs_slow = abs_slow & (x < X_MAX)
+    return abs_slow | (R < STRESS_R)
+
+
+@register("mortality", "slow_growth_forclim", state=("slow_years",))
+def slow_growth_forclim(R, drv, p):
+    return STRESS_HAZARD * (drv["slow_years"] >= SLOW_YEARS)
 
 
 @register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),
