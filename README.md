@@ -8,13 +8,13 @@ runs with nothing else. Design: `docs/architecture/index.html`.
 
 ## Run
 
-    uv run pytest                 # ~30 s
-    uv run weald bench            # all suites, ~2 min on a 14-core CPU
+    uv run pytest                 # ~50 s
+    uv run weald bench            # all suites, ~6 min on a 14-core CPU
     uv run weald bench --quick    # smaller domains, ~40 s
     uv run weald audit            # recipe check; which (taxon, trait) pairs rest on priors
 
 `weald bench` writes `out/bench/<date>/`: `results.parquet` (and `.csv`), `gradient.csv`,
-`summary.md` and `summary.html`. Suites are kept in three kinds:
+`gradient_<rule>.csv` per alternative growth-limit rule, `summary.md` and `summary.html`. Suites are kept in three kinds:
 
 - **invariants** (`weald.bench.invariants`): must hold exactly.
 - **convergence** (`weald.bench.convergence`): numerical results against a limit or analytic answer.
@@ -22,6 +22,13 @@ runs with nothing else. Design: `docs/architecture/index.html`.
 
 The harness (`weald.bench.harness`) scores the standard observation table
 (`weald.observe.table`), never a model object.
+
+## Stem draws
+
+Stem counts move by keyed stochastic rounding (`draws: round`, the default). `draws: binomial` draws
+whole stems binomially (and recruits as Poisson): 47-107x slower, with a seed-to-seed spread 1.0-1.9x
+wider for basal area and 1.0-3.5x for stems; means do not move. Use `binomial` for questions about
+rarity or extinction, where rounding understates the spread.
 
 ## Layout
 
