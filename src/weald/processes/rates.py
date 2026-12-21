@@ -213,22 +213,27 @@ def layer_of(h):
 # ---- growth --------------------------------------------------------------------------------------
 
 
+EXPONENT = {"cube_root": 1 / 3, "square_root": 1 / 2, "multiplicative": 1.0}
+COMBINE_SRC = {
+    "square_root": "Huber 2018 R1: (prod GF)^(1/2), light inside; no theoretical or empirical basis",
+    "cube_root": "ForClim (Bugmann 1996 eq. 2), Huber R0: (prod GF)^(1/3), light inside",
+    "multiplicative": "JABOWA (Botkin et al. 1972): prod GF",
+    "minimum": "Liebig's law of the minimum (Kienast 1987)",
+    "geometric_light_outside": "weald v0.1: light x (prod of other GF)^(1/n); kept for comparison",
+}
+
+
 def combine(fs, how: str):
-    if how == "multiplicative":
-        out = fs[0]
-        for f in fs[1:]:
-            out = out * f
-        return out
     if how == "minimum":
         out = fs[0]
         for f in fs[1:]:
             out = jnp.minimum(out, f)
         return out
-    if how == "geometric":
-        out = fs[0]
-        for f in fs[1:]:
-            out = out * f
-        return out ** (1.0 / len(fs))
+    out = fs[0]
+    for f in fs[1:]:
+        out = out * f
+    if how in EXPONENT:
+        return out if how == "multiplicative" else out ** EXPONENT[how]
     raise ValueError(f"unknown combine rule {how!r}")
 
 
@@ -237,13 +242,18 @@ def combine(fs, how: str):
     "optimum_times_reduction",
     traits=("h_max", "canopy_yr", "lc"),
     state=("height",),
-    src="ForClim / Huber R0-R1: optimum growth times a reduction; logistic height curve bound to canopy_yr",
-    options={"combine": ("geometric", "multiplicative", "minimum")},
+    src="ForClim / Huber R0-R1: optimum growth times a reduction factor of light, degree days, drought and "
+    "waterlogging; logistic height curve bound to canopy_yr",
+    options={"combine": tuple(COMBINE_SRC)},
 )
-def optimum_times_reduction(h, L, drv, p, how="geometric"):
-    """Returns (dh/dt, growth factor R in 0..1)."""
-    f_env = combine([drv["f_gdd"], drv["f_drought"], drv["f_wet"]], how)
-    R = light_response(L, p["lc"]) * f_env
+def optimum_times_reduction(h, L, drv, p, how="square_root"):
+    """Returns (dh/dt, growth reduction factor R in 0..1)."""
+    f_light = light_response(L, p["lc"])
+    other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]]
+    if how == "geometric_light_outside":
+        R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))
+    else:
+        R = combine([f_light] + other, how)
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
 

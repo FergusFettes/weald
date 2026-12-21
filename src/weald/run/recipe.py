@@ -49,7 +49,7 @@ def to_config(rec: dict, **overrides) -> Config:
         representation=rec.get("representation", "bins"),
         number=rec.get("number", "whole"),
         drivers=_names(s.get("drivers"))[0][0] if s.get("drivers") else "degree_day_soil_water",
-        combine=growth[0][1].get("combine", "geometric") if growth else "geometric",
+        combine=growth[0][1].get("combine", "square_root") if growth else "square_root",
         mortality=tuple(n for n, _ in _names(s.get("mortality"))),
         disturbance_interval=dist[0][1].get("interval_yr") if dist else None,
         dispersal=local,

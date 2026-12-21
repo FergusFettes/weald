@@ -37,7 +37,7 @@ class Config:
     h_top: float = 46.0
     slots: int = 256
     substeps: int = 1  # Euler substeps for individuals' growth
-    combine: str = "geometric"
+    combine: str = "square_root"
     drivers: str = "degree_day_soil_water"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_stress", "cold_dieback", "flood_stress")
     disturbance_interval: float | None = 300.0

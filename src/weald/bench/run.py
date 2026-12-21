@@ -34,9 +34,9 @@ def run(out: Path | None = None, quick: bool = False, only: list[str] | None = N
         df[c] = df[c].astype(str)
     df.to_parquet(out / "results.parquet", index=False)
     df.to_csv(out / "results.csv", index=False)
-    grid = getattr(col, "gradient", None)
-    if grid is not None:
-        grid.to_csv(out / "gradient.csv", index=False)
+    for rule, g in col.gradients.items():
+        g.to_csv(out / ("gradient.csv" if rule == "default" else f"gradient_{rule}.csv"), index=False)
+    grid = col.gradients.get("default")
     md = summary(pd.DataFrame([r.row() for r in col.results]), times, grid, quick)
     (out / "summary.md").write_text(md)
     (out / "summary.html").write_text(to_html(md))

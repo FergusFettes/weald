@@ -77,3 +77,20 @@ def test_convergence_quick():
     for f in (convergence.bins_limit, convergence.individual_growth, convergence.spread):
         f(col, quick=True)
     _passed(col)
+
+
+def test_combine_rules_light_inside():
+    import jax.numpy as jnp
+    from weald.processes.rates import combine, optimum_times_reduction
+
+    fs = [jnp.array(0.25), jnp.array(1.0), jnp.array(0.5), jnp.array(1.0)]
+    assert float(combine(fs, "square_root")) == pytest.approx(0.125 ** 0.5)
+    assert float(combine(fs, "cube_root")) == pytest.approx(0.5)
+    assert float(combine(fs, "multiplicative")) == pytest.approx(0.125)
+    assert float(combine(fs, "minimum")) == pytest.approx(0.25)
+    drv = {"f_gdd": 1.0, "f_drought": 0.5, "f_wet": 1.0}
+    p = {"lc": 0.0, "r": 0.1, "h_max": 30.0}
+    _, r_sq = optimum_times_reduction(jnp.array(5.0), jnp.array(1.0), drv, p, "square_root")
+    _, r_out = optimum_times_reduction(jnp.array(5.0), jnp.array(1.0), drv, p, "geometric_light_outside")
+    assert float(r_sq) == pytest.approx(0.5 ** 0.5)
+    assert float(r_out) == pytest.approx(0.5 ** (1 / 3))

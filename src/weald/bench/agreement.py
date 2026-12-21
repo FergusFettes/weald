@@ -79,7 +79,8 @@ def one_axis(col: Collector, quick=False):
         "drought off": dict(rec_kw={"off": ["drought"]}),
         "v0 drought (AET/PET, one bucket)": dict(drivers="degree_day_drought"),
         "base status off": dict(rec_kw={"off": ["base"]}),
-        "multiplicative combine": dict(combine="multiplicative"),
+        "cube_root combine (ForClim)": dict(combine="cube_root"),
+        "multiplicative combine (JABOWA)": dict(combine="multiplicative"),
     }
     for label, kw in variants.items():
         with timer() as t2:
@@ -89,12 +90,14 @@ def one_axis(col: Collector, quick=False):
         compare(col, "one_axis", names, base, B, "baseline", label, t["s"] + t2["s"])
 
 
-def gradient(col: Collector, quick=False):
+def gradient(col: Collector, quick=False, combine=None):
     patches, seeds, years = (4, [1, 2], 300) if quick else (8, [1, 2, 3], 800)
     sites, axes = gradient_sites(quick)
     g = SyntheticGround.sites(sites, patches=patches)
+    kw = {"combine": combine} if combine else {}
+    suite = f"gradient {combine}" if combine else "gradient"
     with timer() as t:
-        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row"), range(years), seeds, col)
+        df = batch_table(runner("bins", g, seed_rain=1.0, observe="row", **kw), range(years), seeds, col)
     st = site_stats(df, 100)
     tss = steady_times(df)
     rows = []
@@ -106,22 +109,36 @@ def gradient(col: Collector, quick=False):
                      "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
                      "t_ss": ts})
     grid = pd.DataFrame(rows)
-    col.gradient = grid
+    col.gradients[combine or "default"] = grid
     res, summ = score(df, gradient_targets(sites))
-    col.add(Result("agreement", "gradient", f"{len(sites)} sites x {patches} patches x {len(seeds)} seeds, {years} yr",
+    col.add(Result("agreement", suite, f"{len(sites)} sites x {patches} patches x {len(seeds)} seeds, {years} yr",
                    "pattern targets met", summ["score"], summ["n_targets"], runtime_s=t["s"],
                    note=f"huber points {summ['huber']}; " + "; ".join(
                        f"{r.target}: {r.value if isinstance(r.value, str) else round(r.value, 1)} {'ok' if r.in_range else 'miss'}"
                        for r in res.itertuples())))
     forest = grid[grid["ba"] > 1]
+    dry = grid[(grid["precip"] == grid["precip"].min()) & (grid["t_mean"] > grid["t_mean"].min())]
     col.add(
-        Result("agreement", "gradient", "all sites", "sites with forest (BA > 1)", len(forest), len(grid)),
-        Result("agreement", "gradient", "forested sites", "median time to steady state, yr",
+        Result("agreement", suite, "all sites", "sites with forest (BA > 1)", len(forest), len(grid)),
+        Result("agreement", suite, "forested sites", "median time to steady state, yr",
                float(forest["t_ss"].median()) if len(forest) else None,
                note=f"{int(forest['t_ss'].isna().sum())} forested sites not steady within the run"),
-        Result("agreement", "gradient", "all sites", "distinct dominants", grid["dominant"].nunique(),
+        Result("agreement", suite, "all sites", "distinct dominants", grid["dominant"].nunique(),
                note=", ".join(f"{k} {v}" for k, v in grid["dominant"].value_counts().items())),
+        Result("agreement", suite, "all sites", "mean basal area m2/ha", float(grid["ba"].mean())),
+        Result("agreement", suite, "driest precip, above the coldest temp", "mean basal area m2/ha",
+               float(dry["ba"].mean()), n=len(dry),
+               note=", ".join(f"{k} {v}" for k, v in dry["dominant"].value_counts().items())),
     )
+
+
+RULES = ("cube_root", "multiplicative", "geometric_light_outside")
+
+
+def combine_rules(col: Collector, quick=False):
+    """The gradient under the other growth-limit rules; the default rule is the main gradient."""
+    for rule in RULES:
+        gradient(col, quick, combine=rule)
 
 
 def steady_times(df: pd.DataFrame, window=50, final=200, tol=0.1) -> pd.DataFrame:
@@ -249,7 +266,7 @@ def draws(col: Collector, quick=False):
 
 
 def run_all(col: Collector, quick=False):
-    for f in (bins_vs_individuals, gradient, succession, one_axis, rare_class, draws):
+    for f in (bins_vs_individuals, gradient, combine_rules, succession, one_axis, rare_class, draws):
         try:
             f(col, quick)
         except Exception as e:
