@@ -94,10 +94,10 @@ def gradient(col: Collector, quick=False):
     for i, s in enumerate(sites):
         a = st[st["y"] == i]
         dom, share = mode_share(a["dominant"])
-        ts = tss[tss["y"] == i]["t_ss"]
+        ts = tss[tss["y"] == i]["t_ss"].iloc[0]
         rows.append({**s, "ba": a["ba_m2ha"].mean(), "ba_sd": a["ba_m2ha"].std(ddof=1), "stems": a["stems_ha"].mean(),
                      "dominant": dom, "dom_share": share, "n_taxa": a["n_taxa"].mean(),
-                     "t_ss": ts.mean() if ts.notna().all() else np.nan})
+                     "t_ss": ts})
     grid = pd.DataFrame(rows)
     col.gradient = grid
     res, summ = score(df, gradient_targets(sites))
@@ -118,7 +118,11 @@ def gradient(col: Collector, quick=False):
 
 
 def steady_times(df: pd.DataFrame, window=50, final=200, tol=0.1) -> pd.DataFrame:
-    tot = df.groupby(["member", "y", "year"])["ba_m2ha"].sum().reset_index()
+    """Per site, on the mean over seeds: the first year after which the 50-yr running mean of basal
+    area stays within tol of its mean over the last `final` years."""
+    tot = df.groupby(["y", "year"])["ba_m2ha"].sum().reset_index()
+    tot["ba_m2ha"] /= df["member"].nunique()
+    tot["member"] = -1
     out = []
     for (m, y), s in tot.groupby(["member", "y"]):
         v = s.sort_values("year")["ba_m2ha"].rolling(window, min_periods=1).mean().to_numpy()
