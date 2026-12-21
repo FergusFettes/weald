@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree library architecture</title>
+<meta name="claude:search" content="Architecture sketch for a Python forest dynamics library. It shows how the tree library, the ground package and later an animal package exchange fields, what a ground tile contains, how one model year runs, and the build order. A technical design page with three diagrams and reference tables, also describable as a package design or system spec.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+/* layout: one reading column, 1000px; tables and figures may scroll sideways inside their own box.
+   colour encodes one thing only: which package owns a part. */
+:root {
+  --bg: #f5f7f4;
+  --surface: #ffffff;
+  --ink: #1b2420;
+  --muted: #5a6761;
+  --line: #d3d9d3;
+  --trees: #1d6b51;
+  --ground: #96571a;
+  --animals: #5a4a99;
+  --app: #44525e;
+  --tint: #e9efe9;
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111613; --surface: #19201c; --ink: #e3eae5; --muted: #97a49d; --line: #2c3731;
+    --trees: #62c9a1; --ground: #e0a35d; --animals: #ab9dea; --app: #a1b3c2; --tint: #1f2823;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111613; --surface: #19201c; --ink: #e3eae5; --muted: #97a49d; --line: #2c3731;
+  --trees: #62c9a1; --ground: #e0a35d; --animals: #ab9dea; --app: #a1b3c2; --tint: #1f2823;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); }
+main { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; display: flex; flex-direction: column; gap: 44px; }
+header p.lede { max-width: 66ch; font-size: 18px; margin: 10px 0 0; }
+h1 { font: 600 38px/1.1 var(--display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font: 600 25px/1.2 var(--display); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--body); margin: 22px 0 6px; }
+p { margin: 0 0 10px; max-width: 70ch; }
+.meta { font: 400 13px/1.4 var(--mono); color: var(--muted); margin-top: 12px; }
+section { display: flex; flex-direction: column; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+pre { font: 400 13px/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 8px 0 12px; overflow-x: auto; }
+ul { margin: 0 0 10px; padding-left: 20px; max-width: 72ch; }
+li { margin-bottom: 5px; }
+.scroll { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font: 500 12px/1.3 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; background: var(--tint); }
+tr:last-child td { border-bottom: 0; }
+td.k { font-weight: 600; white-space: nowrap; }
+td.today { color: var(--muted); }
+.own { display: inline-block; font: 500 11px/1 var(--mono); padding: 3px 6px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.own.trees { color: var(--trees); } .own.ground { color: var(--ground); } .own.animals { color: var(--animals); } .own.app { color: var(--app); }
+ol.decide { margin: 0; padding: 0; list-style: none; counter-reset: d; display: grid; gap: 10px; }
+ol.decide li { counter-increment: d; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--trees); border-radius: 6px; padding: 12px 16px 12px 52px; position: relative; margin: 0; max-width: none; }
+ol.decide li::before { content: counter(d); position: absolute; left: 16px; top: 11px; font: 600 20px/1 var(--display); color: var(--trees); }
+ol.decide b { font-weight: 600; }
+ol.decide span { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.card h4 { font: 500 14px/1.3 var(--mono); margin: 0 0 6px; }
+.card p { font-size: 14px; margin: 0; }
+figure { margin: 8px 0 12px; }
+figure .draw { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+figure svg { display: block; width: 100%; min-width: 720px; height: auto; color: var(--ink); font-family: var(--body); }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 76ch; }
+.s-trees { stroke: var(--trees); } .s-ground { stroke: var(--ground); } .s-animals { stroke: var(--animals); } .s-app { stroke: var(--app); }
+.f-trees { fill: var(--trees); } .f-ground { fill: var(--ground); } .f-animals { fill: var(--animals); } .f-app { fill: var(--app); }
+.f-surface { fill: var(--surface); } .f-muted { fill: var(--muted); } .s-line { stroke: var(--line); }
+a { color: var(--trees); }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 520px) { h1 { font-size: 30px; } main { padding-top: 28px; gap: 36px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Tree library architecture</h1>
+  <p class="lede">A Python library for multi-taxon forest dynamics. One code path runs a single stand, a small synthetic terrain and a national grid. Ground comes from a separate package through a declared list of fields. Every model structure is scored against many independent patterns.</p>
+  <div class="meta">sketch v0.3 · 21 Dec 2026 · name <b>weald</b></div>
+</header>
+
+<section id="decisions">
+  <h2>Decisions this sketch makes</h2>
+  <ol class="decide">
+    <li><b>weald runs on its own.</b> <span>It needs a tile (static ground plus climate) and nothing else. No geo package exists yet and none is needed for sandbox runs. Ground is a declared list of fields, so a geo model can supply them later without sharing code.</span></li>
+    <li><b>A cell is a mosaic.</b> <span>Ground reports what fraction of each cell is dry, moist, wet, peat or open water, and the trees keep a stand per class. This generalises today's wet/dry split. Fractions preserve area and lose geometry, so the gap between 10 m and 1 km runs is measured.</span></li>
+    <li><b>Processes return rates; the representation integrates them.</b> <span>Whole trees in patches, moving cohorts and fixed height classes become three representations over the same process functions. Build whole trees and height bins together on one taxon and one patch. Under nonlinear competition they need not agree, and how far they differ is the first thing measured.</span></li>
+    <li><b>Sizes of data model are presets over independent axes.</b> <span>Representation (does a tree have height), environment (does it sense pH), physiology and stochasticity vary separately. Four presets are named. Comparisons move one axis at a time, and the benchmark then says how much complexity each question needs.</span></li>
+    <li><b>Three kinds of test are kept apart.</b> <span>Exact invariants that must hold. Numerical convergence toward a limit. Measured agreement between representations, within tolerances. A difference between whole trees and height bins is a result to report.</span></li>
+    <li><b>Coupling is one chunked loop.</b> <span>Trees and ground trade fields every N years (default 10). Reading a recorded ground run and stepping a live one are the same loop. Build the recorded case first.</span></li>
+    <li><b>Each ground variable has one owner per run, chosen in config.</b> <span>Soil and soil water can be tracked by weald's own small models or supplied by the ground. The field names are the same either way, and weald always writes litter and water demand. Stems, seed, pests and fire always belong to weald.</span></li>
+    <li><b>Traits are stored; parameters are derived.</b> <span>The taxon library holds measurable traits with sources. Each process formulation states how it turns traits into its own parameters.</span></li>
+    <li><b>The benchmark scores a table, not a model.</b> <span>Any model that writes the standard output table can be scored, including LPJ-GUESS or iLand runs.</span></li>
+  </ol>
+</section>
+
+<section id="today">
+  <h2>Today next to target</h2>
+  <p>Read from <code>src/landsim/trees</code> on 21 Dec 2026.</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Today in landsim</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td class="k">State</td><td class="today">Stems per taxon in three juvenile stages plus adults. No diameter or height.</td><td>Size-structured cohorts. Diameter, height, crown and basal area derived by allometry.</td></tr>
+      <tr><td class="k">Structure</td><td class="today">One model. Alternatives are flags on <code>Settings</code>.</td><td>Recipes that name one implementation per process slot.</td></tr>
+      <tr><td class="k">Coupling</td><td class="today">Two separate runs trading files. Trees read a water run every 50 years. Water reads a tree member's cover for interception and carr.</td><td>One loop over declared fields. Recorded ground first, live ground later.</td></tr>
+      <tr><td class="k">Year loop</td><td class="today">Python loop, one jitted step per year.</td><td>One compiled scan per coupling chunk.</td></tr>
+      <tr><td class="k">Batching</td><td class="today">One generator per member. Memory grows linearly. No vmap.</td><td>Leading member axis over parameters, seeds and sites.</td></tr>
+      <tr><td class="k">Inside a cell</td><td class="today">Wet/dry split (<code>wf</code>), gap/closed compartments, light classes.</td><td>Site classes from ground. Light geometry is a swappable slot.</td></tr>
+      <tr><td class="k">Data model size</td><td class="today">One size: stage counts that sense cold, heat, moisture, light, wet ground and soil depth, with base status optional.</td><td>Four presets over independent axes: representation, environment, physiology, stochasticity.</td></tr>
+      <tr><td class="k">Edges</td><td class="today">Recorded halo and far-founder events replayed into windows. Draws keyed by the parent's cell.</td><td>Kept, as one of four edge kinds. Draws keyed by global cell.</td></tr>
+      <tr><td class="k">Taxa</td><td class="today">15 taxa in one table. Traits mixed with model-specific values such as <code>a_adult</code>.</td><td>Traits with sources, plus bindings per process formulation.</td></tr>
+      <tr><td class="k">Pests, browsing, disturbance</td><td class="today">Three scalars: none, <code>browse_pressure</code>, <code>disturbance = 0.002</code>.</td><td>Lattice agents and per-cell fields.</td></tr>
+      <tr><td class="k">Targets</td><td class="today">Pollen, arrival dates, 6 ka gates. All national.</td><td>Those, plus stand structure, gradients, succession, growth and exact tests on small domains.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="packages">
+  <h2>Three libraries and whatever wires them</h2>
+  <figure>
+    <div class="draw">
+    <svg viewBox="0 0 1000 380" role="img" aria-label="The application loads geo, the tree library and later an animal package. Geo sends climate, water and site fields to the trees. Trees send canopy and litter back. Animals send browse pressure and receive forage.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <rect x="30" y="20" width="940" height="62" rx="6" class="f-surface s-app" stroke-width="2"/>
+      <text x="50" y="46" font-size="15" font-weight="600">application</text>
+      <text x="50" y="66" font-size="12" class="f-muted">britain (landsim) · sandboxes · benchmark runs</text>
+      <text x="950" y="56" font-size="12" text-anchor="end" class="f-muted">loads the libraries, maps fields, regrids</text>
+
+      <line x1="130" y1="82" x2="130" y2="158" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah)"/>
+      <line x1="500" y1="82" x2="500" y2="158" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah)"/>
+      <line x1="870" y1="82" x2="870" y2="158" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="138" y="124" font-size="12" class="f-muted">wires</text>
+      <text x="508" y="124" font-size="12" class="f-muted">wires</text>
+      <text x="878" y="124" font-size="12" class="f-muted">wires</text>
+
+      <rect x="30" y="160" width="200" height="130" rx="6" class="f-surface s-ground" stroke-width="2"/>
+      <text x="46" y="186" font-size="15" font-weight="600" class="f-ground">geo</text>
+      <text x="46" y="208" font-size="12">terrain · climate</text>
+      <text x="46" y="226" font-size="12">water · soil</text>
+      <text x="46" y="262" font-size="12" class="f-muted">cuts a tile for any</text>
+      <text x="46" y="278" font-size="12" class="f-muted">bounding box</text>
+
+      <rect x="400" y="160" width="200" height="130" rx="6" class="f-surface s-trees" stroke-width="2.5"/>
+      <text x="416" y="186" font-size="15" font-weight="600" class="f-trees">weald (trees)</text>
+      <text x="416" y="208" font-size="12">stands · seed · pests · fire</text>
+      <text x="416" y="226" font-size="12">taxon library</text>
+      <text x="416" y="244" font-size="12">benchmark</text>
+      <text x="416" y="278" font-size="12" class="f-muted">this document</text>
+
+      <rect x="770" y="160" width="200" height="130" rx="6" class="f-surface s-animals" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="786" y="186" font-size="15" font-weight="600" class="f-animals">animals</text>
+      <text x="786" y="208" font-size="12">browsers · dispersers</text>
+      <text x="786" y="278" font-size="12" class="f-muted">later; imports weald</text>
+
+      <line x1="232" y1="200" x2="396" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/>
+      <text x="315" y="176" font-size="12" text-anchor="middle">climate, water table,</text>
+      <text x="315" y="191" font-size="12" text-anchor="middle">site fractions, events</text>
+      <line x1="398" y1="250" x2="234" y2="250" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="315" y="268" font-size="12" text-anchor="middle">canopy, water demand,</text>
+      <text x="315" y="283" font-size="12" text-anchor="middle">litter, roughness</text>
+
+      <line x1="768" y1="200" x2="604" y2="200" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="685" y="176" font-size="12" text-anchor="middle">browse pressure,</text>
+      <text x="685" y="191" font-size="12" text-anchor="middle">disperser presence</text>
+      <line x1="602" y1="250" x2="766" y2="250" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="685" y="268" font-size="12" text-anchor="middle">forage, mast, cover</text>
+
+      <line x1="30" y1="345" x2="80" y2="345" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah)"/>
+      <text x="90" y="349" font-size="12" class="f-muted">first build: recorded ground feeds the trees</text>
+      <line x1="400" y1="345" x2="450" y2="345" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+      <text x="460" y="349" font-size="12" class="f-muted">later: live exchange in the same loop</text>
+    </svg>
+    </div>
+    <figcaption>Geo and the tree library never import each other. The application imports both and carries fields across. A sandbox is an application whose ground is synthetic.</figcaption>
+  </figure>
+  <ul>
+    <li>The contract is owned by the reader. The tree library lists the ground fields it needs. Later the animal package lists what it needs from the trees.</li>
+    <li>When resolutions differ, the application regrids. A fine water model feeds a coarse tree grid as class fractions, so wet and dry ground are never averaged together.</li>
+    <li>landsim keeps terrain, climate, water, the pollen model, national scorecards and the viewer. Its tree model is replaced by an import. Until a geo package is split out, landsim is the geo: it exports tiles.</li>
+  </ul>
+</section>
+
+<section id="ground">
+  <h2>The ground contract</h2>
+  <p>A tile is a rectangle of ground on a regular metre grid, plus everything the trees need to know about it. The tree library sees ground only through this interface.</p>
+<pre>class Ground(Protocol):
+    grid: Grid                                    # shape, cell_m, land mask, halo width
+    def static(self) -> Fields: ...               # once per run
+    def forcing(self, years: range) -> Fields: ...     # one chunk, stacked by year
+    def accept(self, year: int, fields: Fields) -> None: ...   # what the trees send back</pre>
+  <div class="cards">
+    <div class="card"><h4>SyntheticGround</h4><p>Designed climates and generated landforms: flat, hillslope catena, north and south valley sides, ramp to treeline, floodplain, fen margin, island. This is the sandbox.</p></div>
+    <div class="card"><h4>ReplayGround</h4><p>Reads a recorded tile store. This is how landsim hands run50 water to the trees today, made explicit. <code>accept</code> does nothing.</p></div>
+    <div class="card"><h4>LiveGround</h4><p>Wraps a running geo model. <code>accept</code> hands it canopy, litter and water demand before it steps its own years.</p></div>
+  </div>
+<pre>for years in chunks(run.years, every=10):
+    forcing = ground.forcing(years)                  # host arrays to device
+    state, out = step_chunk(state, forcing, key)     # one compiled scan over the chunk
+    ground.accept(years[-1], export(state))          # no-op for replay and synthetic
+# tiles trade seed, pests and fire every year, inside step_chunk</pre>
+
+  <figure>
+    <div class="draw">
+    <svg viewBox="0 0 1000 270" role="img" aria-label="A tile with a halo of neighbouring ground around it. Seed enters across the halo and long-distance founders arrive as events. One cell is shown split into fractions of dry, moist, wet and open water ground.">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <rect x="120" y="30" width="320" height="210" rx="4" fill="none" class="s-ground" stroke-width="1.6" stroke-dasharray="6 4"/>
+      <rect x="155" y="65" width="250" height="140" class="f-surface s-ground" stroke-width="2"/>
+      <g class="s-line" stroke-width="1">
+        <line x1="205" y1="65" x2="205" y2="205"/><line x1="255" y1="65" x2="255" y2="205"/><line x1="305" y1="65" x2="305" y2="205"/><line x1="355" y1="65" x2="355" y2="205"/>
+        <line x1="155" y1="100" x2="405" y2="100"/><line x1="155" y1="135" x2="405" y2="135"/><line x1="155" y1="170" x2="405" y2="170"/>
+      </g>
+      <text x="165" y="85" font-size="13" font-weight="600" class="f-ground">tile</text>
+      <text x="130" y="52" font-size="12" class="f-muted">halo: as wide as the local seed kernel</text>
+      <line x1="20" y1="135" x2="151" y2="135" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+      <text x="14" y="112" font-size="12">neighbours'</text>
+      <text x="14" y="127" font-size="12">seed rain</text>
+      <path d="M 98 248 Q 180 254 240 190" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+      <text x="14" y="246" font-size="12">far founders,</text>
+      <text x="14" y="261" font-size="12">as events</text>
+
+      <rect x="355" y="135" width="50" height="35" fill="none" class="s-trees" stroke-width="2.5"/>
+      <line x1="405" y1="135" x2="600" y2="50" class="s-line" stroke-width="1"/>
+      <line x1="405" y1="170" x2="600" y2="230" class="s-line" stroke-width="1"/>
+
+      <rect x="600" y="50" width="150" height="99" class="f-ground" fill-opacity="0.10"/>
+      <rect x="600" y="149" width="150" height="45" class="f-ground" fill-opacity="0.26"/>
+      <rect x="600" y="194" width="150" height="27" class="f-ground" fill-opacity="0.48"/>
+      <rect x="600" y="221" width="150" height="9" class="f-ground" fill-opacity="0.85"/>
+      <rect x="600" y="50" width="150" height="180" fill="none" class="s-trees" stroke-width="2.5"/>
+      <text x="600" y="38" font-size="13" font-weight="600">one 1 km cell</text>
+      <text x="764" y="104" font-size="12">dry 0.55</text>
+      <text x="764" y="176" font-size="12">moist 0.25</text>
+      <text x="764" y="212" font-size="12">wet 0.15</text>
+      <text x="764" y="232" font-size="12">open water 0.05</text>
+      <text x="870" y="104" font-size="12" class="f-muted">a stand each</text>
+      <text x="870" y="176" font-size="12" class="f-muted">a stand each</text>
+      <text x="870" y="212" font-size="12" class="f-muted">a stand each</text>
+      <text x="870" y="232" font-size="12" class="f-muted">no trees</text>
+    </svg>
+    </div>
+    <figcaption>A tile carries a halo and a mosaic. Seed, pests and fire are the only things that cross a tile edge. Inside a cell, a stand is one site class of one cell. At 10 m every cell is a single class.</figcaption>
+  </figure>
+
+  <h3>Edges</h3>
+  <ul>
+    <li><b>Closed</b>: nothing enters. <b>Wrapped</b>: a torus, for sandboxes. <b>Prescribed</b>: a recorded edge stream, which is today's <code>--edges</code>. <b>Exchanged</b>: tiles of the same run trade with each other.</li>
+    <li><b>Exchange is annual.</b> Ground fields change every chunk, but seed, pests and fire cross tile edges every year, inside the compiled chunk.</li>
+    <li><b>Far founders are routed by global landing cell</b> to whichever tile owns it. That tile need not be a neighbour.</li>
+    <li><b>Source crown and deposited seed are different quantities.</b> The halo carries mature crown area (m²) and the receiving tile applies its own kernel. A deposit field carries seeds/m² that have already been dispersed. Today's <code>halo</code> is source crown. A replay converts once, at a stated point.</li>
+    <li><b>Founders at the start are an initial condition</b>, a field of their own (today's <code>t0_adult</code>), and are kept out of the edge stream.</li>
+    <li>Every random draw is keyed by seed, year and global cell id, as landsim already does for windows. A tiled run with identical exchanges and draws must equal the untiled run exactly.</li>
+  </ul>
+
+  <h3>When the ground changes class</h3>
+  <ul>
+    <li>When dry ground turns wet, stems move with the ground. The area that changes class carries its stems, densities hold, and nothing is made or lost.</li>
+    <li>Transfer comes first. The new class's conditions then act through mortality in the years that follow. This is today's <code>make_move</code>, stated as contract.</li>
+    <li>Class fractions preserve area. They lose geometry and connectivity, so a 1 km mosaic and the same ground at 10 m will differ. That difference is measured in the resolution experiments.</li>
+  </ul>
+
+  <h3>Fields the tree library reads</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Group</th><th>Field</th><th>Unit</th><th>Cadence</th><th>From preset</th><th>Today in landsim</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Static</td><td><code>soil_depth</code></td><td>m</td><td>once</td><td>stages</td><td class="today"><code>soil_depth</code> in cm, from the store</td></tr>
+      <tr><td></td><td><code>awc</code> (available water capacity)</td><td>mm</td><td>once</td><td>sized</td><td class="today">not read</td></tr>
+      <tr><td></td><td><code>base_status</code> (pH)</td><td>0 to 1</td><td>once, or slow if soil evolves</td><td>sized</td><td class="today"><code>rfac</code>, optional, from bedrock and superficial classes</td></tr>
+      <tr><td></td><td><code>elevation</code>, <code>slope</code>, <code>aspect</code>, <code>latitude</code></td><td>m, °</td><td>once</td><td>individual</td><td class="today">elevation only, for output</td></tr>
+      <tr><td class="k">Slow</td><td><code>land</code></td><td>bool</td><td>per chunk</td><td>cover</td><td class="today">the water frame's <code>land</code>, refreshed every 50 yr</td></tr>
+      <tr><td></td><td><code>site_fraction[class]</code></td><td>0 to 1</td><td>per chunk</td><td>stages</td><td class="today"><code>wet_fraction</code> drives the wet/dry split; <code>open_water</code> reduces available ground</td></tr>
+      <tr><td></td><td><code>water_table</code></td><td>m</td><td>per chunk</td><td>sized</td><td class="today"><code>water_table_depth</code>, with a 0.5 m dry threshold</td></tr>
+      <tr><td></td><td><code>flood_days</code></td><td>d/yr</td><td>per chunk</td><td>sized</td><td class="today"><code>floodplain</code> flag</td></tr>
+      <tr><td></td><td><code>peat_depth</code>, <code>salinity</code></td><td>m, –</td><td>per chunk</td><td>sized</td><td class="today"><code>wetland_type</code>; bog excludes trees</td></tr>
+      <tr><td class="k">Climate</td><td><code>t_cold</code>, <code>t_warm</code>, <code>gdd5</code>, <code>moisture</code>, <code>chill</code></td><td>°C, °C·d, 0 to 1, d</td><td>yearly</td><td>cover</td><td class="today"><code>tc</code>, <code>tw</code>, <code>gdd5</code>, <code>alpha</code>, <code>chill</code>: one summary per century, interpolated every 10 yr</td></tr>
+      <tr><td></td><td>monthly <code>tas</code>, <code>pr</code>, <code>rsds</code>; <code>co2</code></td><td>°C, mm, W/m², ppm</td><td>yearly</td><td>individual</td><td class="today">not read; summaries are built upstream</td></tr>
+      <tr><td class="k">Events</td><td><code>canopy_loss[cause]</code></td><td>fraction</td><td>yearly</td><td>stages</td><td class="today">scalar <code>disturbance = 0.002</code></td></tr>
+      <tr><td class="k">Biotic</td><td><code>browse_pressure</code>, <code>disperser[vector]</code></td><td>0 to 1</td><td>per chunk</td><td>stages</td><td class="today">scalar <code>browse_pressure</code>; vector fixed per taxon</td></tr>
+      <tr><td class="k">Edges</td><td><code>source_crown[taxon]</code> on the halo, or <code>seed_deposit[taxon]</code>; founder events; pest introductions</td><td>m², seeds/m², events</td><td>yearly</td><td>cover</td><td class="today"><code>halo</code> (mature crown, m²), <code>far_in</code>, <code>edge</code></td></tr>
+      <tr><td class="k">Start</td><td><code>founders[taxon]</code></td><td>stems</td><td>once</td><td>cover</td><td class="today"><code>t0_adult</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Ground may supply either the monthly climate or the derived drivers. The driver slot (below) computes one from the other.</p>
+
+  <h3>Running without geo</h3>
+  <p>The minimal harness is part of weald: a tile, a climate series and two small built-in ground models. A frozen sandbox needs nothing else.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Variable</th><th>Tracked by weald</th><th>Supplied by ground</th><th>Today in landsim</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Soil</td><td>Depth, organic layer and base status develop from litter and time, per stand.</td><td>Ground sends the soil fields. weald sends litter by taxon.</td><td class="today">tracked: <code>soil_age</code> under <code>soil_dyn</code></td></tr>
+      <tr><td class="k">Soil water</td><td>A bucket per stand from rain, evaporation demand and water capacity, as gap models do.</td><td>Ground sends moisture, water table and flooding. weald sends canopy cover and water demand.</td><td class="today">supplied: climate <code>alpha</code> and the water run</td></tr>
+      <tr><td class="k">Site classes</td><td>Fixed fractions from the tile.</td><td>Fractions change each chunk.</td><td class="today">supplied: <code>wet_fraction</code> every 50 yr</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>The choice is one line per variable: <code>ground: {soil: tracked, water: supplied}</code>. A variable set to supplied and missing from the tile is an error at start.</li>
+    <li>Tracked soil is still written out every chunk, so a geo model can read it, and a later run can take it over.</li>
+    <li>The built-in models stay small. Rivers, groundwater flow, peat growth, coast and sea level belong to geo.</li>
+    <li>Whether tracked soil is good enough is one more axis for the benchmark: the same sites with soil tracked and with soil supplied.</li>
+  </ul>
+
+  <h3>Fields the tree library writes</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Field</th><th>Read by</th><th>Today in landsim</th></tr></thead>
+    <tbody>
+      <tr><td><code>canopy_cover[stratum]</code>, <code>lai</code></td><td><span class="own ground">geo</span> interception, evaporation</td><td class="today">the water run reads <code>pft_cover</code> for interception</td></tr>
+      <tr><td><code>cover[taxon]</code> for wet-ground taxa</td><td><span class="own ground">geo</span> carr and peat succession</td><td class="today">the water run reads alder and willow cover</td></tr>
+      <tr><td><code>water_demand</code></td><td><span class="own ground">geo</span> water balance</td><td class="today">none</td></tr>
+      <tr><td><code>litter_base</code></td><td><span class="own ground">geo</span> soil base status</td><td class="today"><code>soil_dyn</code>, inside the tree run</td></tr>
+      <tr><td><code>roughness</code>, <code>large_wood</code></td><td><span class="own ground">geo</span> overland flow, channels</td><td class="today">none</td></tr>
+      <tr><td><code>cover[pft]</code>, <code>cover[taxon]</code>, <code>understorey</code></td><td><span class="own app">application</span> viewer, movement friction</td><td class="today"><code>pft_cover</code>, <code>taxon_cover</code> in the member store</td></tr>
+      <tr><td><code>forage</code>, <code>mast[taxon]</code></td><td><span class="own animals">animals</span> and people</td><td class="today">none</td></tr>
+      <tr><td><code>pollen_source[taxon]</code></td><td><span class="own app">application</span> pollen model</td><td class="today"><code>taxon_cover</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Tile store</h3>
+<pre>tile.zarr/
+  manifest     crs, transform, cell_m, halo, calendar (BP or CE), sources, sha256
+  static/      elevation, slope, aspect, latitude, soil_depth, awc, base_status
+  slow/        (year, y, x)   land, site_fraction[class], water_table, flood_days, peat_depth
+  climate/     (year, month, y, x) raw, or (year, y, x) derived drivers
+  events/      canopy_loss[cause], founder events, introductions</pre>
+  <p>Building tiles is geo's job. landsim already holds global layers (Copernicus 30 m terrain, SoilGrids, CHELSA-TraCE21k climate), so a tile can be cut for any bounding box. The tree library only reads the format. The field list above grows out of landsim's existing <code>fields.yaml</code> registry.</p>
+</section>
+
+<section id="kernel">
+  <h2>One model year</h2>
+  <figure>
+    <div class="draw">
+    <svg viewBox="0 0 1000 215" role="img" aria-label="One model year runs eight steps from left to right: drivers, light, rates, dispersal, establishment, advance, pests and fire, observe. Dispersal and pests and fire cross cell borders. The other six run per stand.">
+      <defs>
+        <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <text x="14" y="24" font-size="12" class="f-muted">one model year, left to right</text>
+      <g font-size="13" font-weight="600" text-anchor="middle">
+        <rect x="14" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="66" y="67">drivers</text>
+        <rect x="138" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="190" y="67">light</text>
+        <rect x="262" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="314" y="67">rates</text>
+        <rect x="386" y="40" width="104" height="64" rx="5" class="f-surface s-trees" stroke-width="3"/><text x="438" y="67">dispersal</text>
+        <rect x="510" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="562" y="67">establish</text>
+        <rect x="634" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="686" y="67">advance</text>
+        <rect x="758" y="40" width="104" height="64" rx="5" class="f-surface s-trees" stroke-width="3"/><text x="810" y="67">pests, fire</text>
+        <rect x="882" y="40" width="104" height="64" rx="5" class="f-surface" stroke="currentColor" stroke-width="1.3"/><text x="934" y="67">observe</text>
+      </g>
+      <g font-size="11.5" text-anchor="middle" class="f-muted">
+        <text x="66" y="88">from ground</text><text x="190" y="88">per cohort, floor</text><text x="314" y="88">grow · die · seed</text><text x="438" y="88">seed lands</text>
+        <text x="562" y="88">seed to sapling</text><text x="686" y="88">rates applied</text><text x="810" y="88">spread, impact</text><text x="934" y="88">standard table</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.3">
+        <line x1="119" y1="72" x2="136" y2="72" marker-end="url(#ah3)"/><line x1="243" y1="72" x2="260" y2="72" marker-end="url(#ah3)"/>
+        <line x1="367" y1="72" x2="384" y2="72" marker-end="url(#ah3)"/><line x1="492" y1="72" x2="508" y2="72" marker-end="url(#ah3)"/>
+        <line x1="615" y1="72" x2="632" y2="72" marker-end="url(#ah3)"/><line x1="739" y1="72" x2="756" y2="72" marker-end="url(#ah3)"/>
+        <line x1="864" y1="72" x2="880" y2="72" marker-end="url(#ah3)"/>
+      </g>
+      <g font-size="11.5" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace">
+        <text x="66" y="128">ground.forcing</text>
+        <text x="314" y="128">swappable</text>
+        <text x="686" y="128">bins | cohorts |</text><text x="686" y="143">individuals</text>
+        <text x="934" y="128">ground.accept</text>
+      </g>
+      <rect x="14" y="176" width="34" height="20" rx="4" class="f-surface s-trees" stroke-width="3"/>
+      <text x="58" y="191" font-size="12" class="f-muted">crosses cell borders, needs the grid</text>
+      <rect x="330" y="176" width="34" height="20" rx="4" class="f-surface" stroke="currentColor" stroke-width="1.3"/>
+      <text x="374" y="191" font-size="12" class="f-muted">per stand, runs without a map</text>
+    </svg>
+    </div>
+    <figcaption>Only seed, pests and fire cross cell borders. Everything else is per stand, so a single plot with no map, a 64 × 64 terrain and a national grid run the same functions.</figcaption>
+  </figure>
+  <ul>
+    <li><b>State</b> is a table of cohorts per stand: <code>size[stand, taxon, slot]</code> and <code>density[stand, taxon, slot]</code>, plus a seed bank and pest fields. A stand is (cell, site class) on a grid, or (site, patch) for a plot run. Smaller sizes use less of the table: <code>cover</code> keeps one slot per taxon and no size, <code>stages</code> a few slots with fixed transit times.</li>
+    <li><b>Rates</b>: light, growth, mortality, seed output and establishment are pure functions of size, light, drivers and traits.</li>
+    <li><b>Representation</b>: <code>bins</code> holds size fixed and moves density between height classes (cheap, national scale). <code>cohorts</code> lets sizes move (less numerical smearing). <code>individuals</code> holds whole trees in patches (direct comparison with plot data). All three share the rate functions. Under nonlinear competition they need not agree: two patches of five trees behave differently from one empty patch and one of ten. The difference is measured.</li>
+    <li><b>Two number modes</b>: whole stems, so a lone founder stays one tree, or expected densities.</li>
+    <li>Diameter, crown area, leaf area and basal area come from size through each taxon's allometry, so every run can report standard forestry quantities.</li>
+  </ul>
+</section>
+
+<section id="granularity">
+  <h2>Sizes of data model</h2>
+  <p>Granularity means how much a tree knows. It varies along four independent axes. A size is a preset: one level on each axis. Comparisons move along one axis at a time, so a change in score has one cause. The organising question is how much complexity each question needs.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Axis</th><th>Levels</th><th>Today in landsim</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Representation</td><td>Cover, stages, height bins, moving cohorts, individuals.</td><td class="today">stages (three juvenile plus adult)</td></tr>
+      <tr><td class="k">Environment</td><td>Climate as summaries or monthly. Hydrology on or off. Soil chemistry on or off.</td><td class="today">summaries per century; wet ground and water table; base status optional</td></tr>
+      <tr><td class="k">Physiology</td><td>Empirical growth, resource limitation, carbon balance.</td><td class="today">empirical: fixed years to canopy</td></tr>
+      <tr><td class="k">Stochasticity</td><td>Expected densities, or whole stems.</td><td class="today">whole stems</td></tr>
+    </tbody>
+  </table></div>
+  <p>Cell size and time step are separate run settings, independent of all four.</p>
+  <h3>Four presets</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Size</th><th>Representation</th><th>Environment</th><th>Physiology</th><th>Can be judged on</th><th>Family</th></tr></thead>
+    <tbody>
+      <tr><td class="k">cover</td><td>A share of ground per taxon. Trees have nothing of their own.</td><td>Climate summaries.</td><td>Empirical</td><td>Composition, arrival dates, pollen.</td><td class="today">LPJ area-based mode, state-transition models</td></tr>
+      <tr><td class="k">stages</td><td>A life stage and a crown area. No height.</td><td>Adds wet ground and soil depth.</td><td>Empirical</td><td>Adds recruitment, openness, succession order.</td><td class="today">landsim today</td></tr>
+      <tr><td class="k">sized</td><td>Height bins: height, and from it diameter, crown and leaf area.</td><td>Adds water table, flooding and soil chemistry (pH, water capacity).</td><td>Resource limitation</td><td>Adds basal area, stem numbers, diameter spread, yield: all of Huber's patterns.</td><td class="today">TreeMig, PPA, LPJ-GUESS cohorts</td></tr>
+      <tr><td class="k">individual</td><td>Each tree's own diameter, height, crown, age and growth history.</td><td>Adds monthly climate, radiation, CO₂.</td><td>Resource limitation or carbon balance</td><td>Adds plot inventories, tree rings.</td><td class="today">ForClim, iLand, SORTIE</td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <div class="draw">
+    <svg viewBox="0 0 1000 250" role="img" aria-label="Four preset sizes of data model from small to large: cover, stages, sized, individual. Each adds properties a tree has and senses. A smaller size takes its parameters from the larger one, and the difference between them is measured on the same sites.">
+      <defs>
+        <marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+      </defs>
+      <line x1="20" y1="34" x2="986" y2="34" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+      <text x="20" y="22" font-size="12">each preset adds properties: more state per tree, more fields from the ground, more traits</text>
+      <text x="990" y="22" font-size="12" text-anchor="end" class="f-muted">slower</text>
+      <g font-size="14" font-weight="600">
+        <rect x="20" y="52" width="190" height="88" rx="5" class="f-surface s-trees" stroke-width="2"/><text x="34" y="74">cover</text>
+        <rect x="280" y="52" width="190" height="88" rx="5" class="f-surface s-trees" stroke-width="2"/><text x="294" y="74">stages</text>
+        <rect x="540" y="52" width="190" height="88" rx="5" class="f-surface s-trees" stroke-width="2"/><text x="554" y="74">sized</text>
+        <rect x="800" y="52" width="190" height="88" rx="5" class="f-surface s-trees" stroke-width="2"/><text x="814" y="74">individual</text>
+      </g>
+      <g font-size="12">
+        <text x="34" y="94">share of ground per taxon</text><text x="34" y="111">senses cold, heat,</text><text x="34" y="128">moisture</text>
+        <text x="294" y="94">juveniles and adults</text><text x="294" y="111">adds light, wet ground,</text><text x="294" y="128">soil depth</text>
+        <text x="554" y="94">height, diameter, crown</text><text x="554" y="111">adds pH, water table,</text><text x="554" y="128">flooding</text>
+        <text x="814" y="94">each tree, with history</text><text x="814" y="111">adds monthly climate,</text><text x="814" y="128">radiation, CO₂</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.6">
+        <line x1="212" y1="96" x2="276" y2="96" marker-end="url(#ah4)"/><line x1="472" y1="96" x2="536" y2="96" marker-end="url(#ah4)"/><line x1="732" y1="96" x2="796" y2="96" marker-end="url(#ah4)"/>
+      </g>
+      <line x1="986" y1="160" x2="24" y2="160" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah4)"/>
+      <text x="990" y="178" font-size="12" text-anchor="end">a smaller preset takes its parameters from the larger one; the gap between them is measured on the same sites</text>
+      <g font-size="12" class="f-muted">
+        <text x="20" y="212">can be judged on</text>
+        <text x="20" y="230">composition, arrival, pollen</text>
+        <text x="280" y="230">+ recruitment, openness</text>
+        <text x="540" y="230">+ basal area, yield</text>
+        <text x="800" y="230">+ plot inventories, tree rings</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>The four presets sit on a diagonal through the axes. Small ones can only be asked small questions; large ones cost more and need more data. Off-diagonal combinations, such as height bins with climate summaries only, are what separate the effect of one axis from another.</figcaption>
+  </figure>
+  <h3>Axes move independently, where compatible</h3>
+  <ul>
+    <li>Each process implementation declares what it needs: tree state (height, age), ground fields (pH, water table) and traits (maximum height, pH range). A combination of axis levels is legal when every need is met. Carbon balance needs monthly climate; light by height needs a representation with height.</li>
+    <li>Each property also has a neutral setting that makes the model ignore it: a pH response fixed at 1, a constant in place of a field. So "sized, without pH" is a legal run.</li>
+  </ul>
+  <h3>Which properties does a good run need?</h3>
+  <ul>
+    <li><b>Run every preset</b> on the same sandbox sites and score each on the patterns it can produce.</li>
+    <li><b>Move one axis, or switch off one property,</b> and measure what each pattern loses. The result is a property-by-question table: needed, helpful or droppable.</li>
+    <li><b>Derive downward.</b> A smaller preset's parameters come from the larger one, such as years to canopy fitted to <code>sized</code> growth. They are never tuned on national data.</li>
+    <li><b>Record the envelope.</b> Each preset stores the conditions it was tested under, for example "steady state: within tolerance; colonisation front: not".</li>
+  </ul>
+  <p>The answer is per question. Arrival dates might need only <code>stages</code>; basal area cannot be asked below <code>sized</code>.</p>
+  <h3>What follows</h3>
+  <ul>
+    <li><b>Tiles.</b> A preset reads only its own fields. <code>cover</code> can run anywhere there is climate; <code>sized</code> needs soil chemistry and a water table. The field table marks the smallest preset that reads each field.</li>
+    <li><b>Taxa.</b> Each trait is tagged with the smallest preset that needs it, so the library can be wide at small sizes and deep at large ones.</li>
+    <li><b>Deferred.</b> Tiles at different sizes in one domain, and changing representation at a checkpoint, wait until the first five build steps work.</li>
+  </ul>
+</section>
+
+<section id="recipes">
+  <h2>Recipes</h2>
+  <p>A model is a file naming one implementation per slot. Huber's 504 versions become a grid over recipe files: one compile per recipe, with parameters, seeds and sites batched on the GPU inside it.</p>
+<pre>recipe: forclim-like
+preset: sized                  # or set the four axes one by one
+representation: bins
+slots:
+  drivers:       degree_day_drought
+  light:         layered_beer_lambert
+  growth:        {use: optimum_times_reduction, combine: geometric_third}
+  mortality:     [background_max_age, slow_growth_stress]
+  seed:          per_crown_area
+  dispersal:     {local: two_dt, tail: pareto}
+  establishment: shared_cap_then_filters
+  disturbance:   [{use: patch_reset, interval_yr: 300}]
+  pests:         []
+taxa: central-europe-huber</pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Slot</th><th>Question it answers</th><th>First implementations, with their origin</th></tr></thead>
+    <tbody>
+      <tr><td class="k">drivers</td><td>What this year's climate and ground mean for a tree</td><td>Bioclimatic limits (LPJ-GUESS). Degree-day and drought response curves (ForClim). Productivity from temperature, dryness and CO₂ (P-model, via pyrealm).</td></tr>
+      <tr><td class="k">light</td><td>Light at each cohort and at the floor</td><td>Flat layers with Beer–Lambert (ForClim L0). Crown-area layers (Huber L1, L2). Canopy-closure height (PPA). Light-class mosaic (landsim today). Poisson patches (TreeMig).</td></tr>
+      <tr><td class="k">growth</td><td>Size increment</td><td>Optimum growth times a reduction, with the combining rule as an option (ForClim, Huber R0, R1). Carbon allocation (T model). Fixed years to canopy (landsim today).</td></tr>
+      <tr><td class="k">mortality</td><td>Hazard, as a sum of parts</td><td>Background from maximum age. Rising with diameter (Huber M1). Slow-growth stress. Crowding. Conspecific density.</td></tr>
+      <tr><td class="k">seed</td><td>Seed output per stem</td><td>Per crown area (landsim today). From a maturity height (TreeMig, LPJ-GM). Mast years.</td></tr>
+      <tr><td class="k">dispersal</td><td>Where seed lands</td><td>2Dt kernel plus Pareto far tail (landsim today). Two-part exponential (iLand). Kernel that depends on a disperser field.</td></tr>
+      <tr><td class="k">establishment</td><td>Seed to sapling</td><td>Cap per species (ForClim E0). Shared cap, then filters (Huber E1 to E6). Seed × light × climate × free space (landsim today).</td></tr>
+      <tr><td class="k">disturbance</td><td>Events that remove trees</td><td>Patch reset at a return interval. Gap wind. Ground events. Browsing as a recruitment filter.</td></tr>
+      <tr><td class="k">pests</td><td>Agents that live on the trees</td><td>See below.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Each implementation declares the traits it needs, the fields it reads, the tree state it needs (height, age), the representations it supports and its source paper. A recipe is checked before it runs. Any (taxon, trait) it cannot resolve is listed, and anything resting on an unsourced prior is reported.</p>
+</section>
+
+<section id="taxa">
+  <h2>Taxon library</h2>
+<pre># taxa/tilia.yaml   (values from today's priors table)
+shade_tolerance:   {value: 4.2, scale: "1 to 5", src: niinemets2006tolerance, method: measured}
+max_age_yr:        {value: 940, src: treemig2022template, method: expert}
+maturity_yr:       {value: 30, src: evans1988regeneration, method: measured}
+seed_set_min_tw_c: {value: 16.5, src: pigott1981tilia, method: fitted}
+canopy_light:      {value: 0.10, src: prior, method: prior}
+dispersal_vector:  {value: wind}</pre>
+  <ul>
+    <li><b>Traits</b> are measurable and model-free: value, unit, source, method, and a range for sensitivity runs.</li>
+    <li><b>Bindings</b> are each process implementation's rule for turning traits into its own parameters. Today's <code>a_adult</code>, computed from yield tables for this model's adult tenure, is a binding.</li>
+    <li><b>Three levels of trust</b>: curated and benchmarked (start with the 15 British taxa plus the Central European species Huber's sites need). Derived from open trait databases with ranges (hundreds). Generic functional types as the fallback, matching the PFT core in SPEC §5.4.</li>
+    <li>Pollen-level taxa such as oak, elm and lime are declared mixtures of species.</li>
+    <li>Each trait is tagged with the smallest preset that needs it. A taxon can be complete for <code>cover</code> and incomplete for <code>sized</code>.</li>
+    <li><code>weald audit</code> prints, per recipe and preset, which traits are sourced and which are priors.</li>
+  </ul>
+</section>
+
+<section id="pests">
+  <h2>Pests and fire</h2>
+  <p><b>Deferred until the first five build steps work.</b> The target is one engine with six steps, after iLand's BITE: where the agent can live, when it arrives, how it spreads, how it colonises a stand, how its population grows, what it does to the host. Its state is a density or infected fraction per stand on the same lattice, and it spreads with the same operators as seed.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Archetype</th><th>Examples</th><th>Hits</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Lethal host-specific invader</td><td>Dutch elm disease, ash dieback</td><td>Stems above a size threshold. Regrowth allows repeat waves.</td></tr>
+      <tr><td class="k">Eruptive bark beetle</td><td><i>Ips typographus</i></td><td>Large trees, after windthrow or drought.</td></tr>
+      <tr><td class="k">Cyclic defoliator</td><td>Winter moth, spongy moth</td><td>Growth, then mortality after repeated years.</td></tr>
+      <tr><td class="k">Root rot</td><td><i>Heterobasidion</i>, <i>Armillaria</i></td><td>Older trees, in slowly expanding centres.</td></tr>
+      <tr><td class="k">Sap feeder</td><td>Beech scale</td><td>Slow decline over several years.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Chronic seedling enemies need no agent. They are a conspecific-density term that a recipe switches on in mortality or establishment.</li>
+    <li>Fire has the same shape: ignition, spread through fuel, impact. It lives here because it needs the stand. Weather and terrain come from ground.</li>
+    <li>Browsers arrive as a pressure field. If the animal package wants a simple density-field deer, it can reuse this engine, as BITE does for roe deer.</li>
+  </ul>
+</section>
+
+<section id="bench">
+  <h2>Benchmark</h2>
+  <p>The benchmark scores a standard output table: stems, basal area and crown cover per site, year, taxon and diameter class, plus recruits and deaths by cause.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Suite</th><th>Asks</th><th>Sites</th><th>Target data</th><th>In hand</th></tr></thead>
+    <tbody>
+      <tr><td class="k">invariants</td><td>Must hold exactly: stems conserved when ground changes class, tiled run equals untiled run, restart reproduces the run</td><td>synthetic</td><td>none needed</td><td>nothing to fetch</td></tr>
+      <tr><td class="k">convergence</td><td>Numerical: more height bins, shorter steps and finer cells approach a limit; linear cases match analytic results (canopy winner, self-thinning, spread speed from a kernel)</td><td>synthetic</td><td>analytic results</td><td>Clark 1998 held; Strigul 2008 and Kot 1996 to fetch</td></tr>
+      <tr><td class="k">huber2020</td><td>Stand structure and dominant species at equilibrium; time to half basal area</td><td>9 Swiss gradient sites, 7 managed stands</td><td>plausible ranges (thesis Table S7), PROFOUND inventories</td><td>thesis held; PROFOUND is open</td></tr>
+      <tr><td class="k">gradient</td><td>Who dominates where, on a designed grid of heat, moisture, base status and waterlogging</td><td>synthetic</td><td>potential-vegetation literature; forest types at 5 ka</td><td>Bennett 1989 held; ecogram sources to fetch</td></tr>
+      <tr><td class="k">succession</td><td>Order and timing after bare ground or abandonment</td><td>unmanaged stands</td><td>published time series</td><td>Białowieża held; UK series to fetch</td></tr>
+      <tr><td class="k">growth</td><td>Height and volume over age</td><td>single-species stands</td><td>Forestry Commission yield tables</td><td>cached locally</td></tr>
+      <tr><td class="k">terrain</td><td>Pattern across a landform</td><td>synthetic landforms, five 10 km fixtures</td><td>zonation literature</td><td>fixtures built</td></tr>
+      <tr><td class="k">spread</td><td>Arrival and front speed with real seed sources</td><td>transect, national</td><td>Birks isochrones, pollen</td><td>in landsim</td></tr>
+      <tr><td class="k">epidemic</td><td>The elm decline signature</td><td>Britain</td><td>dated pollen declines</td><td>to fetch</td></tr>
+      <tr><td class="k">agreement</td><td>Measured: how far representations and presets differ, and which properties each question needs. Tolerances come from seed-to-seed spread.</td><td>the sandbox sites, one axis moved at a time</td><td>the same patterns, plus the larger preset</td><td>needs two representations built</td></tr>
+    </tbody>
+  </table></div>
+  <p>Scoring keeps Huber's rule (in range +1, far out −10) beside continuous scores, and reports a Pareto front over patterns in place of one number.</p>
+</section>
+
+<section id="layout">
+  <h2>Package layout</h2>
+<pre>weald/
+  core/        state, representations (cover, stages, bins, cohorts, individuals), step, keyed rng, spatial operators,
+               state maps between representations (deferred)
+  processes/   drivers, light, growth, mortality, seed, dispersal, establishment, disturbance; registry of implementations and properties
+  pests/       engine, archetypes, fire
+  taxa/        schema, loader, bindings, audit; data/*.yaml
+  ground/      contract (Grid, Fields, Ground), synthetic, replay, edges, tiling, coupling
+  run/         config, axes and presets, design (factorials, one-axis comparisons), runner (batch, chunk, checkpoint), output schema
+  bench/       sites, targets, patterns, suites, scoring
+  observe/     summaries; exports for other consumers; pollen model (later)
+  cli          run · bench · audit · sandbox</pre>
+  <ul>
+    <li><code>core</code> and <code>processes</code> need only JAX and NumPy. YAML for data. xarray and Zarr only in <code>ground.replay</code> and run outputs.</li>
+    <li><b>pyrealm</b> is an optional extra at the edge. It is NumPy and SciPy (its canopy fit uses a SciPy root finder), so it cannot run inside a compiled, batched step. Use it in the driver slot before the kernel (SPLASH water balance, P-model productivity with CO₂), port its T-model allometry as one growth implementation, and keep it as the test oracle for that port.</li>
+    <li>From landsim: the dispersal operators, whole-stem rounding, keyed draws and edge replay carry over. The stage-count state becomes the <code>stages</code> preset, so s1-det can serve as a regression target.</li>
+  </ul>
+</section>
+
+<section id="order">
+  <h2>Build order</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Step</th><th>Builds</th><th>Done when</th></tr></thead>
+    <tbody>
+      <tr><td class="k">1 Contract</td><td>Ground contract, observation table, benchmark harness. No physics.</td><td>A do-nothing model runs through the harness and scores zero.</td></tr>
+      <tr><td class="k">2 One taxon, one patch</td><td>Individuals and height bins sharing one set of growth and mortality functions.</td><td>Invariants hold and convergence tests pass. The gap between the two representations is measured.</td></tr>
+      <tr><td class="k">3 Competition</td><td>Many taxa, light, establishment. Huber benchmarks. First taxa in trait format.</td><td>A ForClim-like recipe is scored at Huber's nine sites in both representations.</td></tr>
+      <tr><td class="k">4 Space</td><td>Dispersal operators, edge kinds, tiling. Resolution experiments.</td><td>Spread speed matches the kernel. Tiled equals untiled. The 10 m to 1 km difference is measured on the terrain sandboxes.</td></tr>
+      <tr><td class="k">5 landsim</td><td>Replay adapter for landsim stores. Today's model as the <code>stages</code> preset.</td><td>s1-det reproduced within tolerance on a window.</td></tr>
+      <tr><td class="k">6 Everything else</td><td>Gradient grid, recipe factorials, axis-by-axis comparisons, the <code>cover</code> preset, live ground.</td><td>A structure-by-site table like Huber's Fig. 6 on our dimensions, and a property-by-question table.</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Deferred until steps 1 to 5 work:</b> tiles at mixed resolution, changing representation at a checkpoint, differentiability, and the general pest engine.</p>
+</section>
+
+<footer>
+  Sources: landsim at <code>src/landsim/trees</code> (read 21 Dec 2026); Huber 2019, ch. 3 and Appendix S1; pyrealm 2.0.0 inspected locally; iLand BITE documentation. v0.2 takes in a review from the Codex session 01a29946: axes and presets, three kinds of test, the tightened edge contract and the build order. Page source: <code>index.html</code>.
+</footer>
+
+</main>
+</body>
+</html>

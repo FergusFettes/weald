@@ -1,0 +1,25 @@
+[project]
+name = "weald"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Fergus Fettes", email = "" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "jax>=0.12.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyarrow>=27.0.0",
+    "pyyaml>=6.0.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.28,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

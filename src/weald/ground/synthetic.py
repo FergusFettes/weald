@@ -1,0 +1,215 @@
+"""SyntheticGround: designed climates and generated landforms. The sandbox ground.
+
+Climate is a seasonal cosine per cell with optional interannual noise drawn from (seed, year), so
+`forcing(years)` is a pure function of the years asked for. Soil water supplied by this ground is a
+bare-ground monthly bucket refilled each winter.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+
+from .contract import SITE_CLASSES, Fields, Grid
+
+MONTH_DAYS = 365.25 / 12
+LAPSE = -0.0065  # degC per m
+PET_PER_DEG = 6.5  # mm per month per degC above 0; a prior, gives ~600 mm/yr for lowland Britain
+AWC_PER_M = 150.0  # mm of available water per m of soil; a prior (loam)
+BUCKET_RELEASE = 0.5  # share of the bucket that can be drawn in one month
+
+
+def monthly_tas(t_mean, t_amp):
+    m = np.arange(12)
+    return t_mean[..., None] - t_amp[..., None] * np.cos(2 * np.pi * (m + 0.5) / 12)
+
+
+def pet_from_tas(tas):
+    return PET_PER_DEG * np.maximum(tas, 0.0)
+
+
+def bucket(pr, pet, awc, demand=1.0):
+    """Monthly bucket from a full winter store. Returns (aet, pet) summed over the year.
+
+    pr, pet: (..., 12) mm; awc: (...) mm; demand: (...) multiplier on pet (canopy).
+    """
+    w = np.array(awc, dtype=float, copy=True)
+    aet_sum = np.zeros_like(w)
+    for m in range(12):
+        w = np.minimum(w + pr[..., m], awc)
+        aet = np.minimum(BUCKET_RELEASE * w, demand * pet[..., m])
+        w = w - aet
+        aet_sum = aet_sum + aet
+    return aet_sum, (demand * pet).sum(-1)
+
+
+def drivers_from_monthly(tas, pr, pet, awc):
+    aet, pet_y = bucket(pr, pet, awc)
+    return {
+        "t_cold": tas.min(-1),
+        "t_warm": tas.max(-1),
+        "gdd5": (np.maximum(tas - 5.0, 0.0) * MONTH_DAYS).sum(-1),
+        "moisture": np.where(pet_y > 0, aet / np.maximum(pet_y, 1e-9), 1.0),
+    }
+
+
+def _bc(x, shape):
+    return np.broadcast_to(np.asarray(x, float), shape).copy()
+
+
+@dataclass
+class SyntheticGround:
+    """Per-cell designed climate and soil. Arrays broadcast to the grid shape.
+
+    fraction_schedule(year) -> (ny, nx, classes) overrides site_fraction from that year, for runs
+    where ground changes class.
+    """
+
+    grid: Grid
+    t_mean: np.ndarray | float = 9.0
+    t_amp: np.ndarray | float = 6.0
+    precip: np.ndarray | float = 800.0
+    soil_depth: np.ndarray | float = 1.0
+    site_fraction: np.ndarray | None = None
+    elevation: np.ndarray | float = 0.0
+    soil_maturity: np.ndarray | float = 1000.0
+    seed: int = 0
+    t_sd: float = 0.0
+    p_cv: float = 0.0
+    fraction_schedule: Callable[[int], np.ndarray] | None = None
+
+    def __post_init__(self):
+        s = self.grid.shape
+        for k in ("t_mean", "t_amp", "precip", "soil_depth", "elevation", "soil_maturity"):
+            setattr(self, k, _bc(getattr(self, k), s))
+        if self.site_fraction is None:
+            f = np.zeros(s + (len(SITE_CLASSES),))
+            f[..., SITE_CLASSES.index("moist")] = 1.0
+            self.site_fraction = f
+        self.site_fraction = _bc(self.site_fraction, s + (len(SITE_CLASSES),))
+        self.received: list = []
+
+    def static(self) -> Fields:
+        return {
+            "elevation": self.elevation,
+            "soil_depth": self.soil_depth,
+            "awc": AWC_PER_M * np.minimum(self.soil_depth, 1.5),
+            "base_status": np.full(self.grid.shape, 0.5),
+        }
+
+    def _year_noise(self, year: int) -> tuple[float, float]:
+        if self.t_sd == 0 and self.p_cv == 0:
+            return 0.0, 1.0
+        rng = np.random.default_rng([self.seed, 7919, year + 100000])
+        dt = rng.normal(0.0, self.t_sd)
+        pm = float(np.exp(rng.normal(-0.5 * self.p_cv**2, self.p_cv))) if self.p_cv else 1.0
+        return dt, pm
+
+    def forcing(self, years: range) -> Fields:
+        out: dict[str, list] = {}
+        awc = self.static()["awc"]
+        for y in years:
+            dt, pm = self._year_noise(y)
+            tas = monthly_tas(self.t_mean + dt, self.t_amp)
+            pr = np.broadcast_to((self.precip * pm / 12.0)[..., None], tas.shape)
+            pet = pet_from_tas(tas)
+            d = drivers_from_monthly(tas, pr, pet, awc)
+            frac = self.site_fraction if self.fraction_schedule is None else self.fraction_schedule(y)
+            d |= {
+                "tas": tas,
+                "pr": np.array(pr),
+                "pet": pet,
+                "site_fraction": frac,
+                "soil_maturity": self.soil_maturity,
+                "canopy_loss": np.zeros(self.grid.shape),
+            }
+            for k, v in d.items():
+                out.setdefault(k, []).append(np.asarray(v, float))
+        return {k: np.stack(v) for k, v in out.items()}
+
+    def accept(self, year: int, fields: Fields) -> None:
+        self.received.append(year)
+
+    # ---- designed grids -------------------------------------------------------------------------
+
+    @classmethod
+    def sites(cls, sites: list[dict], patches: int = 1, cell_m: float = 30.0, **kw) -> SyntheticGround:
+        """One row per site, one column per patch (replicate stand). Each site dict sets any of
+        t_mean, t_amp, precip, soil_depth, wetness (0..1 share of the wet class)."""
+        n = len(sites)
+        grid = Grid(n, patches, cell_m)
+
+        def col(key, default):
+            return np.array([s.get(key, default) for s in sites], float)[:, None] * np.ones((1, patches))
+
+        frac = np.zeros((n, patches, len(SITE_CLASSES)))
+        wet = col("wetness", 0.0)
+        frac[..., 1] = 1 - wet
+        frac[..., 2] = wet
+        return cls(
+            grid,
+            t_mean=col("t_mean", 9.0),
+            t_amp=col("t_amp", 6.0),
+            precip=col("precip", 800.0),
+            soil_depth=col("soil_depth", 1.0),
+            site_fraction=frac,
+            **kw,
+        )
+
+    @classmethod
+    def landform(
+        cls,
+        kind: str,
+        n: int = 64,
+        cell_m: float = 30.0,
+        t_sea: float = 9.0,
+        t_amp: float = 6.0,
+        precip: float = 900.0,
+        relief_m: float = 400.0,
+        **kw,
+    ) -> SyntheticGround:
+        """flat, ramp (to treeline along x), catena (hillslope to a wet valley floor), valley
+        (north- and south-facing sides), island (land in a sea of open water)."""
+        y, x = np.mgrid[0:n, 0:n] / max(n - 1, 1)
+        land = None
+        aspect_dt = np.zeros((n, n))
+        if kind == "flat":
+            elev = np.zeros((n, n))
+            wet = np.zeros((n, n))
+        elif kind == "ramp":
+            elev = relief_m * x * 3
+            wet = np.zeros((n, n))
+        elif kind == "catena":
+            elev = relief_m * x**1.5
+            wet = np.clip(1 - x / 0.25, 0, 1)
+        elif kind == "valley":
+            elev = relief_m * np.abs(2 * y - 1)
+            wet = np.clip(1 - np.abs(2 * y - 1) / 0.1, 0, 1)
+            aspect_dt = np.where(y < 0.5, 1.0, -1.0) * np.abs(2 * y - 1)  # south-facing side warmer
+        elif kind == "island":
+            r = np.hypot(x - 0.5, y - 0.5)
+            land = r < 0.4
+            elev = np.where(land, relief_m * (1 - r / 0.4), 0.0)
+            wet = np.where(land, np.clip(1 - (0.4 - r) / 0.05, 0, 1), 0.0)
+        else:
+            raise ValueError(f"unknown landform {kind!r}")
+        frac = np.zeros((n, n, len(SITE_CLASSES)))
+        frac[..., 0] = np.clip(elev / max(relief_m, 1) - 0.2, 0, 1) * (1 - wet)
+        frac[..., 2] = wet * 0.8
+        frac[..., 3] = wet * 0.2
+        frac[..., 1] = 1 - frac[..., [0, 2, 3]].sum(-1)
+        if land is not None:
+            frac[~land] = 0.0
+            frac[~land, 4] = 1.0
+        return cls(
+            Grid(n, n, cell_m, land=land),
+            t_mean=t_sea + LAPSE * elev + aspect_dt,
+            t_amp=t_amp,
+            precip=precip * (1 + elev / 2000),
+            soil_depth=np.clip(1.2 - elev / 600, 0.2, 1.2),
+            site_fraction=frac,
+            elevation=elev,
+            **kw,
+        )
