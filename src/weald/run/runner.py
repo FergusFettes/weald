@@ -45,6 +45,8 @@ def _prec(method):
 class Runner:
     @_prec
     def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10):
+        if getattr(ground, "yearly", False) and chunk != 1:
+            raise ValueError(f"{type(ground).__name__} exchanges fields every year: use chunk=1, not {chunk}")
         self.cfg = cfg
         self.lib = lib
         self.ground = ground

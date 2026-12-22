@@ -130,3 +130,11 @@ def test_published_increments():
 def test_dbh_growth_needs_individuals():
     with pytest.raises(ValueError):
         runner("bins", SyntheticGround.sites([{}], patches=2), dbh_growth="past_cap")
+
+
+def test_yearly_ground_needs_chunk_1():
+    g = SyntheticGround.sites([{}], patches=2)
+    g.yearly = True
+    with pytest.raises(ValueError, match="chunk=1"):
+        runner("individuals", g)
+    runner("individuals", g, chunk=1)

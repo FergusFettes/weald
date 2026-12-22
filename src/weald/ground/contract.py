@@ -90,6 +90,7 @@ class Ground(Protocol):
     grid: Grid
 
     # optional: classes: tuple[SiteClass, ...] (DEFAULT_CLASSES when absent)
+    # optional: yearly: bool, True when forcing(y) depends on what accept(y - 1) handed back; the runner then needs chunk=1
 
     def static(self) -> Fields: ...
 
