@@ -76,6 +76,17 @@ def top_fraction(w1, depth, tas, xp=np):
 TM_CW = 120.0  # maximum evapotranspiration from a saturated soil, mm/month (kCw 12 cm)
 TM_ICPT = 0.3  # fraction of precipitation intercepted (kIcpt)
 TM_DTT = 5.5  # development threshold temperature: months counted in the drought index, C
+# bugmann1994ecology eq. 3.72 and Tab. 3.9: degree days from monthly means, plus the days above 5.5 C that a month's
+# spread around its mean adds (most in months near the threshold)
+DD_DAYS = 30.5
+DD_CORR = ((-20, 0), (-10, 0), (-5, 1.28), (-2.5, 3.3), (0, 8.52), (2.5, 22.02), (5.24, 62.56), (7.5, 39.0),
+           (10, 23.12), (12.5, 13.71), (16.11, 6.45), (17.5, 9.76))
+
+
+def forclim_degree_days(tas, xp=np):
+    """tas (..., 12) monthly mean C -> ForClim 1994 degree days above 5.5 C (...)."""
+    t, c = xp.asarray([a for a, _ in DD_CORR], float), xp.asarray([b for _, b in DD_CORR], float)
+    return (xp.maximum(tas - TM_DTT, 0.0) * DD_DAYS + xp.interp(tas, t, c)).sum(-1)
 T_SNOW, T_RAIN = -1.0, 3.0  # all snow at or below, all rain at or above, C
 MELT_ALPHA = 0.5  # snowmelt coefficient, mm per degree-day
 MONTH_LEN = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], float)

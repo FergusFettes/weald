@@ -79,12 +79,15 @@ def recipe(rep="bins", **kw):
 # 1994 establishment limited by seed.
 PRESETS = {
     "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994",
-                        establishment="weald"),
+                        establishment="weald", gdd_scale="forclim"),
     # the default before candidate-1: height growth, a_adult crowns with LAI_CROWN and k from cast, height classes
-    "weald-height": dict(growth_state="height", canopy="weald", light_curve="weald", establishment="weald"),
+    "weald-height": dict(growth_state="height", canopy="weald", light_curve="weald", establishment="weald",
+                         gdd_scale="forclim"),
     # the default since weald-candidate-2: ForClim 1994 entry (kLy floor-light gate, per-taxon patch limit) times
     # weald's seed saturation
-    "candidate-2": dict(establishment="forclim1994_seeded"),
+    "candidate-2": dict(establishment="forclim1994_seeded", gdd_scale="forclim"),
+    # ForClim 1994's degree-day sum with Huber 2019's revised kDDMin, the alternative to Bugmann's own limits
+    "dd-huber": dict(gdd_scale="forclim1994_sum"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
 }
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
