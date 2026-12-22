@@ -257,6 +257,26 @@ CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (pali
 # (via palimpsest models/burnt.py; not read by weald)
 RR = (-1.466, 1.91, -0.1775, -5.41)
 
+# Storms: a year's strongest gust (m/s, 10 m, open ground) fells trees above a start gust (Quine et al. 1995, FC Bulletin
+# 114 p. 13: damage likely above 30 m/s, widespread above 40). The start may rise with the place's 50-year gust
+# (storm_adapt; the bulletin's "adaptive growth of trees", p. 14, gives no number).
+STORM_START = 30.0
+STORM_SPAN = 10.0
+STORM_P = 0.05  # share of fully exposed stems felled at start + span; prior
+STORM_REF50 = 37.8  # 50-year gust, central England: log-interpolated from 35 m/s at 20 yr and 40 at 100 (p. 13)
+STORM_H = (5.0, 20.0)  # stems shorter than the first height are sheltered; taller than the second fully exposed; prior
+
+
+def storm_fall(h, gust, gust_50=None, adapt=0.0):
+    """Chance a stem falls this year: STORM_P ((g - 30) / STORM_SPAN)^2 for the judged gust g = gust 30 / start, drag
+    going with speed squared; start = 30 (gust_50 / STORM_REF50)^adapt, floored at 30; times the height share."""
+    start = STORM_START
+    if gust_50 is not None and adapt:
+        start = jnp.maximum(STORM_START * (gust_50 / STORM_REF50) ** adapt, STORM_START)
+    x = jnp.maximum(gust * STORM_START / start - STORM_START, 0.0) / STORM_SPAN
+    lo, hi = STORM_H
+    return jnp.minimum(STORM_P * x**2, 1.0) * jnp.clip((h - lo) / (hi - lo), 0.0, 1.0)
+
 
 def fire_death(h, p, kw):
     """Chance that a tree dies of a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height

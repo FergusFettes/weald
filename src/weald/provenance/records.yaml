@@ -220,6 +220,10 @@ constants:
   rates.D_REC: {value: 1.27, cite: "bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)", status: published}
   rates.DD_TOP: {value: 4.0, why: "the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)", status: assumed}
   rates.CROWN_FRAC: {value: 0.3333333333333333, cite: "palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)", status: assumed, range: [0.25, 0.5]}
+  rates.STORM_START: {value: 30.0, cite: "Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only)", status: published}
+  rates.STORM_SPAN: {value: 10.0, cite: "Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only)", status: adapted, how: "the step from likely to widespread taken as the span of the quadratic"}
+  rates.STORM_P: {value: 0.05, status: assumed, why: "share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987", range: [0.02, 0.2]}
+  rates.STORM_REF50: {value: 37.8, cite: "Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr", status: adapted, how: "interpolated in log return period"}
   rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
   rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}
   rates.EST94_PATCH: {value: 833.3, cite: "bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)", status: published}

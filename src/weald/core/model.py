@@ -25,7 +25,7 @@ from . import rng
 from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
-P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE = 1, 2, 3, 4, 5, 6, 7, 8
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM = 1, 2, 3, 4, 5, 6, 7, 8, 9
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -80,6 +80,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
+    storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
@@ -135,8 +136,6 @@ class Model:
             raise ValueError("light_curve and establishment: weald | forclim1994")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
-        if "storm" in cfg.disturbance:
-            raise ValueError("disturbance storm: the falling chance is not built")
         if cfg.mortality_size and cfg.representation == "bins":
             raise ValueError("mortality_size needs individuals")
         if cfg.bin_axis not in ("height", "dbh"):
@@ -394,6 +393,30 @@ class Model:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
         return new, self._per_taxon(state, gone)
 
+    def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None):
+        """The year's strongest gust per stand (..., C) or cell (...): each stem falls with rates.storm_fall. Returns
+        (state, stems felled (..., C, T))."""
+        h, n, pe, _ = self._elements(state, p)
+        bins = self.cfg.representation == "bins"
+        tail = (None, None) if bins else (None,)
+        shape = state["frac"].shape
+        stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
+        g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
+        pk = rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)
+        hh = self._eh(rng.cell_hash(gcell, seed, year, P_STORM), self._eshape(n)[1:], cls)
+        if bins:
+            gone = self._take(n, pk, hh) if self.cfg.number == "whole" else n * pk
+            left = n - gone
+            new = state | {"n": left, "slow": jnp.where((left > 0)[..., None], state["slow"], 0.0)}
+        else:
+            dead = (rng.uniform(hh) < pk) & (n > 0)
+            gone = jnp.where(dead, n, 0.0)
+            new = state | {"n": jnp.where(dead, 0.0, n), "h": jnp.where(dead, 0.0, state["h"]),
+                           "slow": jnp.where(dead, 0.0, state["slow"])}
+            if "d0" in state:
+                new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
+        return new, self._per_taxon(state, gone)
+
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""
         return self._burn(state, burned, kw, self.live(p), gcell, seed, year)
@@ -598,6 +621,9 @@ class Model:
         burnt = 0.0
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
+        if "storm" in cfg.disturbance and "gust" in f:
+            state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls)
+            burnt = burnt + blown
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         if cfg.mortality_size:

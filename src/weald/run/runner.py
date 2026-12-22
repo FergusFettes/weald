@@ -20,7 +20,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50")
 
 
 def _u32(x):
@@ -80,7 +80,15 @@ class Runner:
             keep.add("tx_flower")
         if "fire" not in self.cfg.disturbance:
             keep -= {"burned", "fire_intensity"}
+        if "storm" not in self.cfg.disturbance:
+            keep -= {"gust", "gust_50"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        C, nd = self.model.C, 1 + len(self.grid.shape)
+        for k in ("gust", "gust_50"):  # per cell, or per stand with a class axis of 1 or C
+            if k in out:
+                v = out[k]
+                v = v[..., None] if v.ndim == nd else v
+                out[k] = np.broadcast_to(v, v.shape[:nd] + (C,)).copy()
         if "burned" in out:
             if "fire_intensity" not in out:
                 raise ValueError("burned needs fire_intensity (kW/m) per cell")
