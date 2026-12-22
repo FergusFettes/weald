@@ -74,12 +74,17 @@ def recipe(rep="bins", **kw):
 
 
 # Named rule sets. WEALD_PRESET=<name> applies one under every bench runner; explicit arguments still win.
-# The default is candidate-1: ForClim's diameter increment with Huber's light allometry, Bugmann 1994's foliage
-# (eqs. 3.18-3.21) and light response by kLa (eqs. 3.22-3.24); bins are diameter classes with face flux.
+# The default is candidate-2: candidate-1 (ForClim's diameter increment with Huber's light allometry, Bugmann 1994's foliage
+# (eqs. 3.18-3.21) and light response by kLa (eqs. 3.22-3.24); bins are diameter classes with face flux) with ForClim
+# 1994 establishment limited by seed.
 PRESETS = {
-    "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994"),
+    "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994",
+                        establishment="weald"),
     # the default before candidate-1: height growth, a_adult crowns with LAI_CROWN and k from cast, height classes
-    "weald-height": dict(growth_state="height", canopy="weald", light_curve="weald"),
+    "weald-height": dict(growth_state="height", canopy="weald", light_curve="weald", establishment="weald"),
+    # the default since weald-candidate-2: ForClim 1994 entry (kLy floor-light gate, per-taxon patch limit) times
+    # weald's seed saturation
+    "candidate-2": dict(establishment="forclim1994_seeded"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
 }
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),

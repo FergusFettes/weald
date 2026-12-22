@@ -72,6 +72,11 @@ rules:
     status: assumed
     why: "the per-m2-of-crown scaling is landsim's modelling assumption (priors/taxa.yaml header); TreeMig gives
       seeds per tree"
+  establishment/forclim1994_seeded:
+    equation: "rate_t = kEstP (n + 1) / 2 / kPatchSize [floor >= theta(kLy_t)] est_ok_t (1 - exp(-seed_t / SEED_HALF))"
+    cite: "bugmann1994ecology eqs. 3.2-3.7, Tab. 3.12; huber2019projections ch. 3 p. 131 (seed always available)"
+    status: adapted
+    how: "ForClim's per-taxon rate and light gate times weald's seed saturation, so seed supply still limits entry"
   establishment/shared_cap_then_filters:
     equation: "rate_t = est_max_t (1 - exp(-seed_t / SEED_HALF)) scaled so sum_t <= EST_CAP, times light, climate,
       drought, wetness, soil maturity, flood and base-status filters"

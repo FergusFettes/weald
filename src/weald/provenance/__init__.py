@@ -84,10 +84,15 @@ def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
     rec = records()
     cfg = to_config(recipe)
     used = {"drivers/" + cfg.drivers, "light/layered_beer_lambert", "growth/optimum_times_reduction",
-            "seed/per_crown_area", "establishment/shared_cap_then_filters"}
+            "seed/per_crown_area"}
+    if cfg.establishment == "weald":
+        used.add("establishment/shared_cap_then_filters")
     used |= {f"mortality/{m}" for m in cfg.mortality}
     used |= {f"disturbance/{n}" for n, _ in _names(recipe.get("slots", {}).get("disturbance"))}
     rules = [_row("rule", k, rec["rules"][k]) for k in registered() if k in used]
+    if cfg.establishment != "weald":
+        k = f"establishment/{cfg.establishment}"
+        rules.append(_row("rule", k, rec["rules"][k]))
     rules += [_row("component", k, rec["components"][k]) for k in COMPONENTS]
     consts = [_const_row(k, rec["constants"][k], v) for k, v in module_constants(cfg).items()]
     classes = trait_classes()
