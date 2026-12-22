@@ -1,0 +1,576 @@
+library: british_more
+from: tools/british_more/build.py. Four lowland trees beside british15; each starts from a british15 analog, every inherited
+  value marked prior.
+taxa:
+  sycamore:
+    species: Acer pseudoplatanus
+    traits:
+      tcmin_est:
+        value: -16
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      tcmin_surv:
+        value: -16
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      gdd5min_est:
+        value: 650
+        unit: degC d
+        src: 'prior: kddmin, as british15''s priors'
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      alpha_min:
+        value: 0.33
+        unit: AET/PET
+        src: 'prior: as lime, the same Niinemets drought score (2.75)'
+        method: prior
+      wet:
+        value: 0
+        unit: -1..1
+        src: 'prior: as british15 ash'
+        method: prior
+      a_adult:
+        value: 45
+        unit: m2
+        src: 'prior: as british15 ash'
+        method: prior
+      cast:
+        value: 0.4
+        unit: fraction transmitted
+        src: 'prior: as british15 ash'
+        method: prior
+      soil_yr:
+        value: 300
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: 'prior: as british15 ash'
+        method: prior
+      shade_tol:
+        value: 0.682
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Acer pseudoplatanus 3.73)
+        method: sourced
+      d_max:
+        value: 250
+        unit: cm
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Acer pseudoplatanus)
+        method: sourced
+      kligha:
+        value: 4
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Acer pseudoplatanus) kligha
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: 'prior: as british15 ash'
+        method: prior
+      wl_tol:
+        value: 0.025
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Acer pseudoplatanus 1.1)
+        method: sourced
+      max_age:
+        value: 550
+        unit: yr
+        src: treemig2022template (Acer pseudoplatanus)
+        method: sourced
+      maturity_yr:
+        value: 25
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      canopy_yr:
+        value: 28
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      seed_m2:
+        value: 12255.6
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template (Acer pseudoplatanus) maxseed over a_adult
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: 'prior: as british15 ash'
+        method: prior
+      disp_m:
+        value: 25
+        unit: m
+        src: 'prior: as british15 ash'
+        method: prior
+      h_max:
+        value: 35
+        unit: m
+        src: 'prior: as british15 ash'
+        method: prior
+      root_depth:
+        value: 1.12
+        unit: m
+        src: 'prior: as british15 ash'
+        method: prior
+      ellenberg_r:
+        value: 7
+        unit: 1..9
+        src: 'prior: as british15 ash'
+        method: prior
+      kddmin:
+        value: 650
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Acer pseudoplatanus'
+        method: sourced
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Acer pseudoplatanus'
+        method: sourced
+  hornbeam:
+    species: Carpinus betulus
+    traits:
+      tcmin_est:
+        value: -8
+        unit: degC
+        src: lpjguess2026europeins (Car_bet)
+        method: sourced
+      tcmin_surv:
+        value: -8
+        unit: degC
+        src: lpjguess2026europeins (Car_bet)
+        method: sourced
+      gdd5min_est:
+        value: 1200
+        unit: degC d
+        src: lpjguess2026europeins (Car_bet)
+        method: sourced
+      twmin_est:
+        value: 5
+        unit: degC
+        src: lpjguess2026europeins (Car_bet)
+        method: sourced
+      alpha_min:
+        value: 0.33
+        unit: AET/PET
+        src: 'prior: LPJ-GUESS drought_tolerance (Car_bet), as british15'
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: 'prior: as british15 lime'
+        method: prior
+      a_adult:
+        value: 70
+        unit: m2
+        src: 'prior: as british15 lime'
+        method: prior
+      cast:
+        value: 0.1
+        unit: fraction transmitted
+        src: 'prior: as british15 lime'
+        method: prior
+      soil_yr:
+        value: 500
+        unit: yr
+        src: 'prior: as british15 lime'
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: 'prior: as british15 lime'
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: 'prior: as british15 lime'
+        method: prior
+      shade_tol:
+        value: 0.743
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Carpinus betulus 3.97)
+        method: sourced
+      d_max:
+        value: 150
+        unit: cm
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Carpinus betulus)
+        method: sourced
+      kligha:
+        value: 3
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Carpinus betulus) kligha
+        method: sourced
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: 'prior: as british15 lime'
+        method: prior
+      wl_tol:
+        value: 0.162
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Carpinus betulus 1.65)
+        method: sourced
+      max_age:
+        value: 220
+        unit: yr
+        src: treemig2022template (Carpinus betulus)
+        method: sourced
+      maturity_yr:
+        value: 30
+        unit: yr
+        src: 'prior: as british15 lime'
+        method: prior
+      canopy_yr:
+        value: 35
+        unit: yr
+        src: 'prior: as british15 lime'
+        method: prior
+      tw_seed:
+        value: 16.5
+        unit: degC
+        src: 'prior: as british15 lime'
+        method: prior
+      seed_m2:
+        value: 2200.0
+        unit: seeds m-2 crown yr-1
+        src: treemig2022template (Carpinus betulus) maxseed over a_adult
+        method: sourced
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (intermediate)
+        method: sourced
+      disp_m:
+        value: 64
+        unit: m
+        src: 'prior: as british15 lime'
+        method: prior
+      h_max:
+        value: 27
+        unit: m
+        src: treemig2022template (Carpinus betulus) kHMax
+        method: sourced
+      root_depth:
+        value: 2.86
+        unit: m
+        src: 'prior: as british15 lime'
+        method: prior
+      ellenberg_r:
+        value: 6
+        unit: 1..9
+        src: 'prior: as british15 lime'
+        method: prior
+      kddmin:
+        value: 950
+        unit: degC d above 5.5 C
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Carpinus betulus'
+        method: sourced
+      kdrtol:
+        value: 0.16
+        unit: 1 - AET/PET
+        src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Carpinus betulus'
+        method: sourced
+  cherry:
+    species: Prunus avium
+    traits:
+      tcmin_est:
+        value: -16
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      tcmin_surv:
+        value: -16
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      gdd5min_est:
+        value: 1100
+        unit: degC d
+        src: 'prior: as british15 ash'
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      alpha_min:
+        value: 0.33
+        unit: AET/PET
+        src: 'prior: as hornbeam, the same Niinemets drought score (2.66)'
+        method: prior
+      wet:
+        value: 0
+        unit: -1..1
+        src: 'prior: as british15 ash'
+        method: prior
+      a_adult:
+        value: 45
+        unit: m2
+        src: 'prior: as british15 ash'
+        method: prior
+      cast:
+        value: 0.4
+        unit: fraction transmitted
+        src: 'prior: as british15 ash'
+        method: prior
+      soil_yr:
+        value: 300
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: 'prior: as british15 ash'
+        method: prior
+      shade_tol:
+        value: 0.583
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Prunus avium 3.33)
+        method: sourced
+      d_max:
+        value: 159
+        unit: cm
+        src: 'prior: D at 0.95 h_max on the kSMin curve'
+        method: prior
+      kligha:
+        value: 4.34
+        unit: 1 tolerant..9 intolerant
+        src: 'derived: 9 - 8 shade_tol'
+        method: derived
+      lc:
+        value: 0.075
+        unit: fraction of open light
+        src: 'prior: as british15 ash'
+        method: prior
+      wl_tol:
+        value: 0.047
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Prunus avium 1.19)
+        method: sourced
+      max_age:
+        value: 100
+        unit: yr
+        src: prior
+        method: prior
+      maturity_yr:
+        value: 25
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      canopy_yr:
+        value: 28
+        unit: yr
+        src: 'prior: as british15 ash'
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: 'prior: as british15 ash'
+        method: prior
+      seed_m2:
+        value: 300
+        unit: seeds m-2 crown yr-1
+        src: 'prior: as rowan'
+        method: prior
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: 'prior: as british15 ash'
+        method: prior
+      disp_m:
+        value: 19.1
+        unit: m
+        src: 'prior: as rowan (bird-dispersed)'
+        method: prior
+      h_max:
+        value: 25
+        unit: m
+        src: prior
+        method: prior
+      root_depth:
+        value: 1.12
+        unit: m
+        src: 'prior: as british15 ash'
+        method: prior
+      ellenberg_r:
+        value: 7
+        unit: 1..9
+        src: 'prior: as british15 ash'
+        method: prior
+      kddmin:
+        value: 850
+        unit: degC d above 5.5 C
+        src: 'prior: as british15 ash'
+        method: prior
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'prior: as british15 ash'
+        method: prior
+  crab_apple:
+    species: Malus sylvestris
+    traits:
+      tcmin_est:
+        value: -30
+        unit: degC
+        src: 'prior: as british15 rowan'
+        method: prior
+      tcmin_surv:
+        value: -31
+        unit: degC
+        src: 'prior: as british15 rowan'
+        method: prior
+      gdd5min_est:
+        value: 500
+        unit: degC d
+        src: 'prior: as british15 rowan'
+        method: prior
+      twmin_est:
+        value: 10
+        unit: degC
+        src: 'prior: as british15 rowan'
+        method: prior
+      alpha_min:
+        value: 0.3
+        unit: AET/PET
+        src: 'prior: as hazel, the nearest Niinemets drought score (3.04 vs 3.16)'
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: 'prior: as british15 rowan'
+        method: prior
+      a_adult:
+        value: 9
+        unit: m2
+        src: 'prior: as british15 rowan'
+        method: prior
+      cast:
+        value: 0.5
+        unit: fraction transmitted
+        src: 'prior: as british15 rowan'
+        method: prior
+      soil_yr:
+        value: 50
+        unit: yr
+        src: 'prior: as british15 rowan'
+        method: prior
+      agent:
+        value: bird
+        unit: ''
+        src: 'prior: as british15 rowan'
+        method: prior
+      stratum:
+        value: shrub
+        unit: ''
+        src: 'prior: as british15 rowan'
+        method: prior
+      shade_tol:
+        value: 0.33
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Malus sylvestris 2.32)
+        method: sourced
+      d_max:
+        value: 56
+        unit: cm
+        src: 'prior: D at 0.95 h_max on the kSMin curve'
+        method: prior
+      kligha:
+        value: 6.36
+        unit: 1 tolerant..9 intolerant
+        src: 'derived: 9 - 8 shade_tol'
+        method: derived
+      lc:
+        value: 0.15
+        unit: fraction of open light
+        src: 'prior: as british15 rowan'
+        method: prior
+      wl_tol:
+        value: 0.17
+        unit: 0..1
+        src: niinemets2006tolerance App. A (Malus sylvestris 1.68)
+        method: sourced
+      max_age:
+        value: 100
+        unit: yr
+        src: prior
+        method: prior
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: 'prior: as british15 rowan'
+        method: prior
+      canopy_yr:
+        value: 35
+        unit: yr
+        src: 'prior: as british15 rowan'
+        method: prior
+      tw_seed:
+        value: 0
+        unit: degC
+        src: 'prior: as british15 rowan'
+        method: prior
+      seed_m2:
+        value: 300
+        unit: seeds m-2 crown yr-1
+        src: 'prior: as british15 rowan'
+        method: prior
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: 'prior: as british15 rowan'
+        method: prior
+      disp_m:
+        value: 19.1
+        unit: m
+        src: 'prior: as british15 rowan'
+        method: prior
+      h_max:
+        value: 10
+        unit: m
+        src: prior
+        method: prior
+      root_depth:
+        value: 1.58
+        unit: m
+        src: 'prior: as british15 rowan'
+        method: prior
+      ellenberg_r:
+        value: 3
+        unit: 1..9
+        src: 'prior: as british15 rowan'
+        method: prior
+      kddmin:
+        value: 500
+        unit: degC d above 5.5 C
+        src: 'prior: as british15 rowan'
+        method: prior
+      kdrtol:
+        value: 0.25
+        unit: 1 - AET/PET
+        src: 'prior: as british15 rowan'
+        method: prior

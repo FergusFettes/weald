@@ -595,3 +595,74 @@ yew:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+sycamore:
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  d_max:
+    class: published
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
+  kligha:
+    class: published
+    note: TreeMig template adult light class
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  max_age:
+    class: published
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+hornbeam:
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  gdd5min_est:
+    class: published
+  twmin_est:
+    class: published
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  d_max:
+    class: published
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
+  kligha:
+    class: published
+    note: TreeMig template adult light class
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  max_age:
+    class: published
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  est_max:
+    class: published
+    note: LPJ-GUESS shade class
+  h_max:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+cherry:
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+crab_apple:
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1

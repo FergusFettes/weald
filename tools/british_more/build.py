@@ -1,0 +1,115 @@
+"""Writes src/weald/taxa/data/british_more.yaml: sycamore, hornbeam, wild cherry, crab apple for use with british15
+("british15+british_more"). Each starts from a british15 analog, every inherited value marked prior; sourced values
+replace them. Shade and waterlogging tolerance are Niinemets & Valladares 2006 App. A scores, (s - 1) / 4 as in
+british15. Appends the sourced traits' classes to trait_classes.yaml.
+
+uv run python tools/british_more/build.py
+"""
+
+import math
+from pathlib import Path
+
+import yaml
+
+from weald.processes import rates
+
+DATA = Path(__file__).resolve().parents[2] / "src/weald/taxa/data"
+NV = "niinemets2006tolerance App. A"
+HUB3 = "huber2019projections ch. 3 Table S1 p. 176-177 kDMax1"
+HUB4 = "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow)"
+TM = "treemig2022template"
+LPJ = "lpjguess2026europeins"
+TM_MAXSEED = {"sycamore": 13787.5 * 40, "hornbeam": 3850.0 * 40}  # TreePars2 maxseed, as swiss30 builds it
+
+TAXA = {
+    "sycamore": ("Acer pseudoplatanus", "ash", 3.73, 1.10, {
+        "d_max": (250, f"{HUB3} (Acer pseudoplatanus)", "sourced"),
+        "kligha": (4, f"{TM} (Acer pseudoplatanus) kligha", "sourced"),
+        "max_age": (550, f"{TM} (Acer pseudoplatanus)", "sourced"),
+        "kddmin": (650, f"{HUB4}: Acer pseudoplatanus", "sourced"),
+        "kdrtol": (0.25, f"{HUB4}: Acer pseudoplatanus", "sourced"),
+        "gdd5min_est": (650, "prior: kddmin, as british15's priors", "prior"),
+        "alpha_min": (0.33, "prior: as lime, the same Niinemets drought score (2.75)", "prior"),
+        "agent": ("wind", "prior", "prior"),
+    }),
+    "hornbeam": ("Carpinus betulus", "lime", 3.97, 1.65, {
+        "h_max": (27, f"{TM} (Carpinus betulus) kHMax", "sourced"),
+        "d_max": (150, f"{HUB3} (Carpinus betulus)", "sourced"),
+        "kligha": (3, f"{TM} (Carpinus betulus) kligha", "sourced"),
+        "max_age": (220, f"{TM} (Carpinus betulus)", "sourced"),
+        "kddmin": (950, f"{HUB4}: Carpinus betulus", "sourced"),
+        "kdrtol": (0.16, f"{HUB4}: Carpinus betulus", "sourced"),
+        "tcmin_est": (-8, f"{LPJ} (Car_bet)", "sourced"),
+        "tcmin_surv": (-8, f"{LPJ} (Car_bet)", "sourced"),
+        "gdd5min_est": (1200, f"{LPJ} (Car_bet)", "sourced"),
+        "twmin_est": (5, f"{LPJ} (Car_bet)", "sourced"),
+        "alpha_min": (0.33, "prior: LPJ-GUESS drought_tolerance (Car_bet), as british15", "prior"),
+        "est_max": (0.15, f"{LPJ} shade class (intermediate)", "sourced"),
+    }),
+    "cherry": ("Prunus avium", "ash", 3.33, 1.19, {
+        "h_max": (25, "prior", "prior"),
+        "max_age": (100, "prior", "prior"),
+        "alpha_min": (0.33, "prior: as hornbeam, the same Niinemets drought score (2.66)", "prior"),
+        "agent": ("bird", "prior", "prior"),
+        "disp_m": (None, "prior: as rowan (bird-dispersed)", "prior"),
+        "seed_m2": (None, "prior: as rowan", "prior"),
+    }),
+    "crab_apple": ("Malus sylvestris", "rowan", 2.32, 1.68, {
+        "h_max": (10, "prior", "prior"),
+        "max_age": (100, "prior", "prior"),
+        "alpha_min": (0.3, "prior: as hazel, the nearest Niinemets drought score (3.04 vs 3.16)", "prior"),
+    }),
+}
+CLASS = {"d_max": ("published", "Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with"),
+         "kligha": ("published", "TreeMig template adult light class"), "max_age": ("published", None),
+         "kddmin": ("published", None), "kdrtol": ("published", None), "h_max": ("published", None),
+         "tcmin_est": ("published", None), "tcmin_surv": ("published", None), "gdd5min_est": ("published", None),
+         "twmin_est": ("published", None), "est_max": ("published", "LPJ-GUESS shade class"),
+         "seed_m2": ("adapted", "TreeMig maxseed divided by a_adult"),
+         "shade_tol": ("adapted", "Niinemets & Valladares score 0-5 rescaled to 0-1"),
+         "wl_tol": ("adapted", "Niinemets & Valladares score 0-5 rescaled to 0-1")}
+
+
+def d_max_prior(h_max, shade_tol):
+    s = rates.slope_coefs(9 - 8 * shade_tol)[0]
+    return round(rates.D_REC + (h_max - rates.H0) * math.log(20) / s)
+
+
+def main():
+    b15 = yaml.safe_load((DATA / "british15.yaml").read_text())["taxa"]
+    out, classes = {}, {}
+    for name, (species, analog, shade, wl, over) in TAXA.items():
+        tr = {k: {**v, "src": f"prior: as british15 {analog}", "method": "prior"} for k, v in b15[analog]["traits"].items()}
+        tr["shade_tol"] = {"value": round((shade - 1) / 4, 3), "unit": "0..1", "src": f"{NV} ({species} {shade})",
+                           "method": "sourced"}
+        tr["wl_tol"] = {"value": round((wl - 1) / 4, 3), "unit": "0..1", "src": f"{NV} ({species} {wl})",
+                        "method": "sourced"}
+        for k, (v, src, m) in over.items():
+            if v is None:
+                v = b15["rowan"]["traits"][k]["value"]
+            tr[k] = {**tr[k], "value": v, "src": src, "method": m}
+        if name in TM_MAXSEED:
+            tr["seed_m2"] = {**tr["seed_m2"], "value": round(TM_MAXSEED[name] / tr["a_adult"]["value"], 1),
+                             "src": f"{TM} ({species}) maxseed over a_adult", "method": "sourced"}
+        if "kligha" not in over:
+            tr["kligha"] = {**tr["kligha"], "value": round(9 - 8 * tr["shade_tol"]["value"], 2),
+                            "src": "derived: 9 - 8 shade_tol", "method": "derived"}
+        if "d_max" not in over:
+            tr["d_max"] = {**tr["d_max"], "value": d_max_prior(tr["h_max"]["value"], tr["shade_tol"]["value"]),
+                           "src": "prior: D at 0.95 h_max on the kSMin curve", "method": "prior"}
+        out[name] = {"species": species, "traits": tr}
+        classes[name] = {k: {"class": CLASS[k][0], **({"note": CLASS[k][1]} if CLASS[k][1] else {})}
+                         for k, v in tr.items() if v["method"] == "sourced"}
+    doc = {"library": "british_more",
+           "from": "tools/british_more/build.py. Four lowland trees beside british15; each starts from a british15 "
+                   "analog, every inherited value marked prior.",
+           "taxa": out}
+    (DATA / "british_more.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, width=120))
+    tc = yaml.safe_load((DATA / "trait_classes.yaml").read_text())
+    tc.update(classes)
+    head = (DATA / "trait_classes.yaml").read_text().split("\n", 2)[:2]
+    (DATA / "trait_classes.yaml").write_text("\n".join(head) + "\n" + yaml.safe_dump(tc, sort_keys=False, width=120))
+
+
+if __name__ == "__main__":
+    main()
