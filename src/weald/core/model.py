@@ -87,7 +87,7 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
-    establishment: str = "weald"
+    establishment: str = "forclim1994_seeded"
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
