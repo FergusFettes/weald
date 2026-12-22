@@ -37,8 +37,29 @@ FOL = {
     "evergreen broad": ((0.254, 0.034, 1.57, 0.55, 5.5), f"{T1} (Quercus ilex)"),
 }
 FOL_NAMES = ("fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2")
+B94 = "bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
+# Bugmann 1994 Tab. A-3 groups: kA1, kA2 (foliage wet weight, kg, from dbh, cm)
+FOL94 = {"spruce": (0.23, 1.56, "Abies alba, Picea, P. cembra, P. montana"), "pine": (0.17, 1.40, "Pinus sylvestris"),
+         "broad": (0.06, 1.70, "Fagus sylvatica, Quercus spp."), "larch": (0.10, 1.43, "Larix decidua"),
+         "low": (0.08, 1.43, "Betula, Salix; set by hand, no data")}
+FOL94_GENERA = {"Abies": "spruce", "Picea": "spruce", "Pinus": "pine", "Larix": "larch", "Fagus": "broad",
+                "Quercus": "broad", "Betula": "low", "Salix": "low"}
+
+
+def fol94_traits(species, conifer):
+    """fol94_a1, fol94_a2 from the Tab. A-3 group of the genus; other genera prior by leaf type."""
+    genus = species.split()[0]
+    g = FOL94_GENERA.get(genus)
+    if g == "pine" and species not in ("Pinus sylvestris",):
+        g = "spruce"
+    if g is None:
+        g, note = ("spruce", "conifer") if conifer else ("broad", "broadleaf")
+        src, m = f"prior: as the {note} group ({FOL94[g][2]}); {B94}", "prior"
+    else:
+        src, m = f"{B94}: {FOL94[g][2]}", "sourced"
+    return {"fol94_a1": (FOL94[g][0], src, m), "fol94_a2": (FOL94[g][1], src, m)}
 CPA_NAMES = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2")
-UNITS = {"cpa_a1": "ln m2", "cpa_b1": "-", "cpa_a2": "ln m2", "cpa_b2": "-", "fol_a1max": "kg cm^-a2",
+UNITS = {"fol94_a1": "kg cm^-a2", "fol94_a2": "-", "cpa_a1": "ln m2", "cpa_b1": "-", "cpa_a2": "ln m2", "cpa_b2": "-", "fol_a1max": "kg cm^-a2",
          "fol_a1min": "kg cm^-a2", "fol_a2": "-", "fol_c1": "dry/fresh", "fol_c2": "m2 kg-1"}
 
 

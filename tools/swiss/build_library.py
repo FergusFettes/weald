@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
-from traits import UNITS, canopy_traits  # noqa: E402
+from traits import UNITS, canopy_traits, fol94_traits  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fire"))
 import fire_traits as fire  # noqa: E402
@@ -96,6 +96,7 @@ def canopy(name):
     ft, prior = leaf_type(sp)
     out = {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in canopy_traits(sp, ft, None, prior).items()}
     needle = sp.split()[0] in fire.NEEDLE_GENERA
+    out |= {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in fol94_traits(sp, needle).items()}
     return out | {k: trait(v, fire.UNITS[k], src, m) for k, (v, src, m) in fire.fire_traits(needle).items()}
 
 

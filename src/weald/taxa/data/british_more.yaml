@@ -205,6 +205,16 @@ taxa:
         unit: cm
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: kg cm^-a2
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   hornbeam:
     species: Carpinus betulus
     traits:
@@ -407,6 +417,16 @@ taxa:
         value: 0.1086
         unit: cm
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: kg cm^-a2
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   cherry:
     species: Prunus avium
@@ -611,6 +631,16 @@ taxa:
         unit: cm
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: kg cm^-a2
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   crab_apple:
     species: Malus sylvestris
     traits:
@@ -813,4 +843,14 @@ taxa:
         value: 0.1086
         unit: cm
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: kg cm^-a2
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior

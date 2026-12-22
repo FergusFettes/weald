@@ -20,7 +20,7 @@ LAYER_M = 1.0  # light layer thickness, m
 N_LAYERS = 48
 LAI_CLOSED = 5.0  # leaf area index of a closed canopy, used to turn `cast` into an extinction; prior
 LAI_CROWN = 3.0  # leaf area per m2 of crown; prior
-CANOPIES = ("weald", "pretzsch_l1", "pretzsch_l2", "forclim")
+CANOPIES = ("weald", "pretzsch_l1", "pretzsch_l2", "forclim1994", "forclim2009")
 CPA_MAX = 400.0  # m2, the cap on one crown's projection (huber2019projections ch. 3 Fig. S9)
 K_LATT = 0.25  # ForClim kLAtt (huber2019projections ch. 1 Table 1)
 MAX_LAI = 11.98  # kLAImax, double-sided (Didion et al. 2009 p. 1094); ForClim leaf areas are double-sided
@@ -112,7 +112,8 @@ def bind(tr: dict) -> dict:
 
 
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
-CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2")
+CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2",
+                 "fol94_a1", "fol94_a2")
 
 
 BOUND_TRAITS = (
@@ -268,10 +269,10 @@ def crown_projection(h, p, which):
     return jnp.minimum(jnp.exp(p[f"cpa_a{which}"]) * stem_dbh(h, p) ** p[f"cpa_b{which}"], CPA_MAX)
 
 
-def foliage_area(h, p, ka1, weight="dry"):
-    """ForClim leaf area of one tree, m2: kC2 kA1 dbh^kA2, times kC1 when kC2 is per dry weight."""
-    fresh = ka1 * stem_dbh(h, p) ** p["fol_a2"]
-    return p["fol_c2"] * fresh * (p["fol_c1"] if weight == "dry" else 1.0)
+def foliage_area(h, p, ka1, ka2):
+    """ForClim double-sided leaf area of one tree, m2: kC2 kA1 dbh^kA2 (bugmann1994ecology eqs. 3.20-3.21; kC1
+    cancels)."""
+    return p["fol_c2"] * ka1 * stem_dbh(h, p) ** ka2
 
 
 def basal_area(h, p):

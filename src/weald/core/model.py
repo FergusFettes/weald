@@ -73,14 +73,12 @@ class Config:
     water: str = "supplied"
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
     off: frozenset = field(default_factory=frozenset)
-    # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
-    # from Pretzsch 2014, Huber 2019 Table S4) | forclim (ForClim foliage weight spread over the patch, kLAtt)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
+    # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
+    # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
+    # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "weald"
-    foliage_weight: str = "dry"  # forclim: kC1 applied (Didion et al. 2009 eq. 1) | fresh (diagnostic)
-    foliage_ka1: str = "dynamic"  # forclim: dynamic (Didion et al. 2009 eqs. 2, 4-7) | max | min
-    max_lai: float = rates.MAX_LAI
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
     dtype: str = "float64"  # float64 | float32 (the runner builds and steps the model with 64-bit off)
@@ -120,9 +118,8 @@ class Model:
         if (cfg.growth_state not in ("height", "diameter") or cfg.kg_rule not in rates.KG_RULES
                 or cfg.allometry not in rates.ALLOMETRIES or cfg.kla_source not in ("shade_tol", "treepars2")):
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
-        if (cfg.canopy not in rates.CANOPIES or cfg.foliage_weight not in ("dry", "fresh")
-                or cfg.foliage_ka1 not in ("dynamic", "max", "min")):
-            raise ValueError(f"canopy from {rates.CANOPIES}; foliage_weight dry|fresh; foliage_ka1 dynamic|max|min")
+        if cfg.canopy not in rates.CANOPIES:
+            raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if "storm" in cfg.disturbance:
@@ -253,15 +250,12 @@ class Model:
         return jnp.einsum("...m,...mt->...t", x, oh)
 
     def _ga1(self, state, h, n, pe, area):
-        """ForClim's foliage factor per element: kA1max or kA1min, or Didion et al. 2009 eqs. 2 and 4, from the
-        double-sided LAI above each tree with every crown at kA1max (one pass, no ratchet)."""
-        cfg = self.cfg
-        if cfg.foliage_ka1 != "dynamic":
-            return pe["fol_a1max"] if cfg.foliage_ka1 == "max" else pe["fol_a1min"]
-        la = n * rates.foliage_area(h, pe, pe["fol_a1max"], cfg.foliage_weight) * rates.K_LATT
+        """Didion et al. 2009 eqs. 2 and 4: the foliage factor per element from the double-sided LAI above each tree,
+        with every crown at kA1max (one pass, no ratchet)."""
+        la = n * rates.foliage_area(h, pe, pe["fol_a1max"], pe["fol_a2"]) * rates.K_LATT
         light_mid, _ = get("light", "layered_beer_lambert").fn(self._layer_sum(state, h, la, area))
         lai_h = -jnp.log(jnp.maximum(self._light_at(light_mid, h), 1e-30)) / rates.K_LATT
-        g = jnp.minimum((lai_h / cfg.max_lai) ** 2, 1.0)
+        g = jnp.minimum((lai_h / rates.MAX_LAI) ** 2, 1.0)
         return pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
 
     def _layer_sum(self, state, h, la, area):
@@ -284,8 +278,10 @@ class Model:
             la = n * rates.crown_area(h, pe) * rates.LAI_CROWN * pe["k_ext"]
         elif cfg.canopy.startswith("pretzsch"):
             la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
+        elif cfg.canopy == "forclim1994":
+            la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"]) * rates.K_LATT
         else:
-            la = n * rates.foliage_area(h, pe, self._ga1(state, h, n, pe, area), cfg.foliage_weight) * rates.K_LATT
+            la = n * rates.foliage_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
         if self.cfg.representation == "bins":
             per_bin = la.sum(-2)  # (..., C, K)
             tau = jnp.einsum("...k,kl->...l", per_bin, self.bin_layer)
@@ -524,7 +520,7 @@ class Model:
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
-        if cfg.canopy == "forclim" and cfg.foliage_ka1 == "dynamic":  # Didion et al. 2009 eqs. 6-7
+        if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
             g, R, pe = g * clgf, R * clgf, pe | {"clgf": clgf}

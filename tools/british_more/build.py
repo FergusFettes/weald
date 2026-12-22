@@ -16,7 +16,7 @@ import yaml
 from weald.processes import rates
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
-from traits import UNITS, canopy_traits  # noqa: E402
+from traits import UNITS, canopy_traits, fol94_traits  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fire"))
 import fire_traits as fire  # noqa: E402
@@ -105,6 +105,8 @@ def main():
                 v = b15["rowan"]["traits"][k]["value"]
             tr[k] = {**tr[k], "value": v, "src": src, "method": m}
         for k, (v, src, m) in canopy_traits(*CANOPY[name]).items():
+            tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
+        for k, (v, src, m) in fol94_traits(species, False).items():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
         for k, (v, src, m) in fire.fire_traits(False).items():
             tr[k] = {"value": v, "unit": fire.UNITS[k], "src": src, "method": m}

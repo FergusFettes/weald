@@ -207,6 +207,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.08
+        unit: 'kg cm^-a2'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
+        method: sourced
+      fol94_a2:
+        value: 1.43
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -412,6 +422,16 @@ taxa:
         unit: 'cm'
         src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.17
+        unit: 'kg cm^-a2'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Pinus sylvestris'
+        method: sourced
+      fol94_a2:
+        value: 1.4
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Pinus sylvestris'
+        method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -616,6 +636,16 @@ taxa:
         value: 0.1086
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
@@ -823,6 +853,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
+        method: sourced
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -1028,6 +1068,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -1232,6 +1282,16 @@ taxa:
         value: 0.1086
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
@@ -1439,6 +1499,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1643,6 +1713,16 @@ taxa:
         value: 0.1086
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
@@ -1850,6 +1930,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
+        method: sourced
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -2054,6 +2144,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.08
+        unit: 'kg cm^-a2'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
+        method: sourced
+      fol94_a2:
+        value: 1.43
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
+        method: sourced
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -2258,6 +2358,16 @@ taxa:
         value: 0.2632
         unit: 'cm'
         src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.23
+        unit: 'kg cm^-a2'
+        src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.56
+        unit: '-'
+        src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
@@ -2464,6 +2574,16 @@ taxa:
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -2668,6 +2788,16 @@ taxa:
         unit: 'cm'
         src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
+      fol94_a1:
+        value: 0.23
+        unit: 'kg cm^-a2'
+        src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.56
+        unit: '-'
+        src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -2871,6 +3001,16 @@ taxa:
         value: 0.1086
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
@@ -3077,4 +3217,14 @@ taxa:
         value: 0.1086
         unit: 'cm'
         src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.06
+        unit: 'kg cm^-a2'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      fol94_a2:
+        value: 1.7
+        unit: '-'
+        src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior

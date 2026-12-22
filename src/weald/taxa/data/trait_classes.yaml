@@ -290,6 +290,12 @@ beech:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 birch:
   d_max:
     class: published
@@ -365,6 +371,12 @@ birch:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 elm:
   d_max:
     class: published
@@ -693,6 +705,12 @@ oak:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 pine:
   d_max:
     class: published
@@ -766,6 +784,12 @@ pine:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 rowan:
   d_max:
     class: published
@@ -863,6 +887,12 @@ white_willow:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 willow:
   disp_m:
     class: borrowed
@@ -900,6 +930,12 @@ willow:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
 yew:
   d_max:
     class: published

@@ -19,20 +19,18 @@ from weald.processes import rates
 from weald.run.runner import RAW
 
 DIAM = dict(growth_state="diameter", allometry="light")
-FC = dict(canopy="forclim", foliage_weight="dry", foliage_ka1="dynamic")
+F94, F09 = dict(canopy="forclim1994"), dict(canopy="forclim2009")
 ARMS = {
     "height x weald": {},
-    "height x forclim": FC,
+    "height x forclim1994": F94,
+    "height x forclim2009": F09,
+    "height x pretzsch_l1": dict(canopy="pretzsch_l1"),
     "height x pretzsch_l2": dict(canopy="pretzsch_l2"),
     "diameter x weald": DIAM,
-    "diameter x forclim": DIAM | FC,
-    "diameter x pretzsch_l2": DIAM | dict(canopy="pretzsch_l2"),
-    "diameter x forclim + size deaths": DIAM | FC | dict(mortality_size=True),
-    "height x forclim kA1 max": FC | dict(foliage_ka1="max"),
-    "diameter x forclim kA1 max": DIAM | FC | dict(foliage_ka1="max"),
-    "diameter x forclim kA1 max fresh": DIAM | FC | dict(foliage_ka1="max", foliage_weight="fresh"),
-    "height x pretzsch_l1": dict(canopy="pretzsch_l1"),
+    "diameter x forclim1994": DIAM | F94,
+    "diameter x forclim2009": DIAM | F09,
     "diameter x pretzsch_l1": DIAM | dict(canopy="pretzsch_l1"),
+    "diameter x pretzsch_l2": DIAM | dict(canopy="pretzsch_l2"),
     "diameter x pretzsch_l2 + size deaths": DIAM | dict(canopy="pretzsch_l2", mortality_size=True),
 }
 SITES = {n: PROBES[n] for n in ("mesic", "cold", "dry", "warm", "wet")}

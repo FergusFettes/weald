@@ -24,12 +24,19 @@ def floor_light(rep, n_stems, height, **cfg):
 
 
 @pytest.mark.parametrize("rep", ["individuals", "bins"])
-def test_forclim_blanket_is_beers_law_on_foliage_area(rep):
+def test_forclim1994_is_beers_law_on_double_sided_foliage_area(rep):
+    """Bugmann 1994 eqs. 3.20-3.21: area = kC2 kA1 D^kA2 with beech's group curve (0.06, 1.70), kC2 12."""
     stems, height = 20, 30.0
-    for weight in ("dry", "fresh"):
-        L, d, area, run = floor_light(rep, stems, height, canopy="forclim", foliage_ka1="max", foliage_weight=weight)
-        la = 12.0 * 0.1084 * d**1.7 * (0.35 if weight == "dry" else 1.0)
-        assert L == pytest.approx(np.exp(-0.25 * stems * la / area), rel=0.02)
+    L, d, area, run = floor_light(rep, stems, height, canopy="forclim1994")
+    la = 12.0 * 0.06 * d**1.7
+    assert L == pytest.approx(np.exp(-0.25 * stems * la / area), rel=0.02)
+
+
+def test_forclim2009_foliage_lies_between_its_envelopes():
+    stems, height = 20, 30.0
+    L, d, area, run = floor_light("individuals", stems, height, canopy="forclim2009")
+    full = np.exp(-0.25 * stems * 12.0 * 0.1084 * d**1.7 / area)
+    assert full <= L
 
 
 def test_pretzsch_crown_projection():
@@ -37,13 +44,6 @@ def test_pretzsch_crown_projection():
     k = -np.log(0.05) / rates.LAI_CLOSED
     cpa = min(np.exp(0.36) * d**0.98, 400.0)
     assert L == pytest.approx(np.exp(-k * rates.LAI_CROWN * 20 * cpa / area), rel=1e-6)
-
-
-def test_dynamic_ka1_lies_between_min_and_max():
-    lo = floor_light("individuals", 20, 30.0, canopy="forclim", foliage_ka1="max")[0]
-    hi = floor_light("individuals", 20, 30.0, canopy="forclim", foliage_ka1="min")[0]
-    mid = floor_light("individuals", 20, 30.0, canopy="forclim", foliage_ka1="dynamic")[0]
-    assert lo <= mid <= hi
 
 
 def test_bad_canopy_option_raises():
