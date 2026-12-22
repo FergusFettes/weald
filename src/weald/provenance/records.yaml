@@ -1,7 +1,8 @@
 # Provenance of every rule and constant weald runs. `weald provenance` joins this file to the live code
 # (registry, module constants, taxon library); a test fails if anything that runs has no record here.
 #
-# status: published | adapted (how: what weald changed) | prior (why: why a value was needed without one)
+# status: measured | published | adapted (how: what weald changed) | fitted | assumed (why: why a value was needed
+#   without one) | borrowed (provenance.STATUSES)
 # cite: primary source with equation, table or page; only sources whose text was read.
 # Short keys: bugmann1996forclim = Bugmann 1996, Ecology 77:2055; huber2019projections = Huber 2019,
 # ETH thesis (chapter, page of the thesis PDF); treemigdoc2025 = TreeMig core documentation, Dec 2025;
@@ -36,13 +37,15 @@ rules:
     cite: "huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059"
     status: published
   mortality/slow_growth_forclim:
-    equation: "hazard 0.368 /yr once growth has been slow for 3 consecutive years; slow: dbh increment < 0.03 cm/yr or R < 0.1"
+    equation: "yearly probability 0.368 (hazard -ln(1 - 0.368) = 0.459) once growth has been slow for 3 consecutive years;
+      slow: dbh increment < 0.03 cm/yr or R < 0.1"
     cite: "huber2019projections ch. 3 p. 141 and ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 gives >= 2 yr"
     status: adapted
     how: "bins keep the slow-year count per height bin, so stems take on the count of the bin they grow into; trees
-      past X_MAX of h_max, where weald's dbh stops growing, are judged on R alone (option stress_capped)"
+      past X_MAX of h_max, where weald's dbh stops growing, are judged on R alone (option stress_capped);
+      stress_as: hazard uses 0.368 itself as the hazard"
   mortality/slow_growth_stress:
-    equation: "hazard = 0.368 max(0, 1 - R / 0.1)"
+    equation: "hazard = 0.459 max(0, 1 - R / 0.1), 0.459 = -ln(1 - 0.368)"
     cite: "huber2019projections ch. 3 p. 141"
     status: adapted
     how: "v0.2 rule, kept as an option: a ramp on R alone, no increment floor and no 3-year memory"
@@ -183,10 +186,10 @@ components:
     status: assumed
     why: "standard kernel offered for comparison; no source read"
   ground.pet:
-    equation: "PET = PET_PER_DEG max(T, 0) per month"
+    equation: "SyntheticGround default pet=thornthwaite: Thornthwaite monthly PET at 52 N; option pet=degree: PET = PET_PER_DEG max(T, 0)"
     cite: ""
     status: assumed
-    why: "synthetic ground only; real tiles supply PET"
+    why: "synthetic ground only; real tiles supply PET. The degree rule has no source"
 
 constants:
   rates.H0:
@@ -207,7 +210,8 @@ constants:
       (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained"
     range: [0.6, 1.8]
   rates.X_MAX: {value: 0.9, status: assumed, why: "dbh is frozen past this share of h_max to keep the inverted curve finite", range: [0.85, 0.95]}
-  rates.STRESS_HAZARD: {value: 0.368, cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368)", status: published}
+  rates.STRESS_P: {value: 0.368, cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr", status: published}
+  rates.STRESS_HAZARD: {value: 0.4588658848352796, cite: "-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P", status: published}
   rates.STRESS_R: {value: 0.1, cite: "huber2019projections ch. 3 p. 141 (GRF < 0.1)", status: published}
   rates.SLOW_DD: {value: 0.03, cite: "huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm)", status: published}
   rates.SLOW_YEARS:

@@ -8,7 +8,7 @@ runs with nothing else. Design: `docs/architecture/index.html`.
 
 ## Run
 
-    uv run pytest                 # ~50 s
+    uv run pytest                 # ~20 min on efficiency cores
     uv run weald bench            # invariants, convergence, the default gradient; ~70 s
     uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 3 --threads 4)
     uv run weald bench --quick    # smaller domains, with either mode
