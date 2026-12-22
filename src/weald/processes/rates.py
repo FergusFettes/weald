@@ -51,7 +51,7 @@ FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
 WL_SCORE_DAYS = ((1, 3.0), (2, 10.5), (3, 30.0), (4, 183.0), (5, 365.0))
 WET_SEASON = (3, 9)  # April to September, the season of the scale and of dister1983
 WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
-WET_HAZARD = 0.1  # hazard per unit of stress above its limit, capped at 1 unit; prior
+WET_HAZARD = 0.24  # hazard a year at full wet stress: boczon2009 alder under beaver ponds, 81% dead in 7 years; ramp prior
 BASE_WEIGHT = 0.5  # how far a base-status mismatch cuts establishment (landsim soil_r_weight); prior
 BASE_SD = 2.0  # Ellenberg R units (landsim soil_r_sd)
 
