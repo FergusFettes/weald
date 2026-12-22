@@ -73,6 +73,9 @@ def main():
     ap.add_argument("--only", default=None, help="label of one square")
     ap.add_argument("--store", action="append", default=None, help="store root(s); default the national 1 km store")
     ap.add_argument("--fallback", action="append", default=[], help="field=value, used where the field has gaps")
+    ap.add_argument("--bank-index", type=float, default=None,
+                    help="what-if: the riverbank's drought index (aet_pet_tm) set to this value")
+    ap.add_argument("--no-flood-hazard", action="store_true", help="what-if: the unsourced flood hazard off")
     ap.add_argument("--variants", default=None, help="comma list of habitats/wetness/seed to run")
     a = ap.parse_args()
     sq = pd.read_csv(a.squares)
@@ -81,6 +84,9 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     lib = load("british15+riparian")
+    if a.no_flood_hazard:
+        from weald.processes import rates
+        rates.FLOOD_HAZARD = 0.0
     rows, used = [], {}
     variants = [tuple(v.split("/")) for v in a.variants.split(",")] if a.variants else VARIANTS
     for store, s in ((st, s) for st in (a.store or [STORE]) for s in sq.itertuples()):
@@ -88,6 +94,8 @@ def main():
         for habitats, wetness, seed in variants:
             fb = {k: float(v) for k, v in (f.split("=") for f in a.fallback)}
             g = TileGround(store, box, wetness=wetness, habitats=habitats, fallbacks=fb)
+            if a.bank_index is not None and "riverbank" in [c.name for c in g.classes]:
+                g._year()["aet_pet_tm"][..., [c.name for c in g.classes].index("riverbank")] = a.bank_index
             used[f"{Path(store).name}/{habitats}/{wetness}"] = g.used
             run = runner("bins", g, lib=lib, observe="stand", **SEED[seed])
             t0 = time.time()
@@ -95,7 +103,7 @@ def main():
                 _, raw, area = run.run(range(a.years), seed=k + 1)
                 r = summarise(np.asarray(raw), np.asarray(area), g, lib.names)
                 rows.append({"store": Path(store).name, "res_m": g.grid.cell_m, "square": s.label, "x": s.x, "y": s.y, "habitats": habitats, "wetness": wetness,
-                             "seed_supply": seed, "member": k, "runtime_s": time.time() - t0, **r})
+                             "seed_supply": seed, "bank_index": a.bank_index, "flood_hazard": not a.no_flood_hazard, "member": k, "runtime_s": time.time() - t0, **r})
             print(Path(store).name, s.label, habitats, wetness, seed, f"{time.time() - t0:.0f} s", f"BA {rows[-1]['ba_m2ha']:.1f}", flush=True)
             pd.DataFrame(rows).to_csv(out / "humber.csv", index=False)
     (out / "ground_used.json").write_text(json.dumps(used, indent=1))
