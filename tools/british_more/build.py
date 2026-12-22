@@ -18,6 +18,9 @@ from weald.processes import rates
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
 from traits import UNITS, canopy_traits  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fire"))
+import fire_traits as fire  # noqa: E402
+
 DATA = Path(__file__).resolve().parents[2] / "src/weald/taxa/data"
 NV = "niinemets2006tolerance App. A"
 HUB3 = "huber2019projections ch. 3 Table S1 p. 176-177 kDMax1"
@@ -103,6 +106,8 @@ def main():
             tr[k] = {**tr[k], "value": v, "src": src, "method": m}
         for k, (v, src, m) in canopy_traits(*CANOPY[name]).items():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
+        for k, (v, src, m) in fire.fire_traits(False).items():
+            tr[k] = {"value": v, "unit": fire.UNITS[k], "src": src, "method": m}
         if name in TM_MAXSEED:
             tr["seed_m2"] = {**tr["seed_m2"], "value": round(TM_MAXSEED[name] / tr["a_adult"]["value"], 1),
                              "src": f"{TM} ({species}) maxseed over a_adult", "method": "sourced"}

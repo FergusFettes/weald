@@ -16,6 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
 from traits import UNITS, canopy_traits  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fire"))
+import fire_traits as fire  # noqa: E402
+
 FIX = {"Fagus silvatica": "Fagus sylvatica", "Pinus silvestris": "Pinus sylvestris", "Ulmus scabra": "Ulmus glabra"}
 
 
@@ -91,7 +94,9 @@ def taxon(r):
 def canopy(name):
     sp = FIX.get(name, name)
     ft, prior = leaf_type(sp)
-    return {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in canopy_traits(sp, ft, None, prior).items()}
+    out = {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in canopy_traits(sp, ft, None, prior).items()}
+    needle = sp.split()[0] in fire.NEEDLE_GENERA
+    return out | {k: trait(v, fire.UNITS[k], src, m) for k, (v, src, m) in fire.fire_traits(needle).items()}
 
 
 def main(src, dst):

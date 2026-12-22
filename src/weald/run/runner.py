@@ -18,9 +18,9 @@ from ..observe import table as obs
 from ..processes import rates
 from ..taxa.library import Library
 
-CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
+CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned")
 
 
 def _u32(x):
@@ -78,7 +78,16 @@ class Runner:
             if "tx_flower" not in f:
                 raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')
             keep.add("tx_flower")
+        if "fire" not in self.cfg.disturbance:
+            keep -= {"burned", "fire_intensity"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        if "burned" in out:
+            if "fire_intensity" not in out:
+                raise ValueError("burned needs fire_intensity (kW/m) per cell")
+            C = self.model.C
+            b = out["burned"]
+            out["burned"] = np.broadcast_to(b[..., None] if b.ndim == 1 + len(self.grid.shape) else b,
+                                            b.shape[: 1 + len(self.grid.shape)] + (C,)).copy()
         if self.cfg.climate == "yearly":
             out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS)
             if self.cfg.seed_warmth == "average":
@@ -140,6 +149,15 @@ class Runner:
         st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year),
                                        None if heights is None else tuple(float(x) for x in heights))
         return st, self._out(removed)
+
+    @_prec
+    def burn(self, state, burned, intensity, seed=0, year=0):
+        """A fire lit between years: burned share per cell (ny, nx) or per cell and class (ny, nx, C), intensity
+        kW/m per cell (ny, nx). The curve and draws of disturbance="fire". Returns (state, stems killed (ny, nx, C, T))."""
+        share = jnp.clip(self._cells(burned, self.model.C), 0.0, 1.0)
+        kw = jnp.asarray(np.broadcast_to(np.asarray(intensity, float), self.grid.shape))
+        st, killed = self.model.burn(state, share, kw, self.params, self.gcell, _u32(seed), _u32(year))
+        return st, self._out(killed)
 
     @_prec
     def below(self, state, height: float):

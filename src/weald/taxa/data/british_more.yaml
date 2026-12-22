@@ -190,6 +190,21 @@ taxa:
         unit: m2 kg-1
         src: huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: m (kW/m)^-0.667
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: cm/cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   hornbeam:
     species: Carpinus betulus
     traits:
@@ -378,6 +393,21 @@ taxa:
         unit: m2 kg-1
         src: huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: m (kW/m)^-0.667
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: cm/cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   cherry:
     species: Prunus avium
     traits:
@@ -566,6 +596,21 @@ taxa:
         unit: m2 kg-1
         src: huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: m (kW/m)^-0.667
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: cm/cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   crab_apple:
     species: Malus sylvestris
     traits:
@@ -754,3 +799,18 @@ taxa:
         unit: m2 kg-1
         src: huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: m (kW/m)^-0.667
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: cm/cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: cm
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior

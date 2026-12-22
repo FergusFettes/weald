@@ -192,6 +192,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -382,6 +397,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
         method: sourced
+      fire_f:
+        value: 0.11
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0292
+        unit: 'cm/cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.2632
+        unit: 'cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -572,6 +602,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
       (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
@@ -763,6 +808,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -953,6 +1013,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -1143,6 +1218,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
       (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
@@ -1334,6 +1424,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1524,6 +1629,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
       gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
@@ -1715,6 +1835,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -1904,6 +2039,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -2093,6 +2243,21 @@ taxa:
         value: 6.0
         unit: 'm2 kg-1'
         src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: prior
+      fire_f:
+        value: 0.11
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0292
+        unit: 'cm/cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.2632
+        unit: 'cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
@@ -2284,6 +2449,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -2473,6 +2653,21 @@ taxa:
         unit: 'm2 kg-1'
         src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
         method: prior
+      fire_f:
+        value: 0.11
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0292
+        unit: 'cm/cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.2632
+        unit: 'cm'
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -2661,6 +2856,21 @@ taxa:
         value: 5.5
         unit: 'm2 kg-1'
         src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
+        method: prior
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
         method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
@@ -2853,3 +3063,18 @@ taxa:
         unit: 'm2 kg-1'
         src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
+      fire_f:
+        value: 0.094
+        unit: 'm (kW/m)^-0.667'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0347
+        unit: 'cm/cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.1086
+        unit: 'cm'
+        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior

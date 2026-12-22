@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 
+import jax
 import jax.numpy as jnp
 import numpy as np
 
@@ -105,10 +106,11 @@ def bind(tr: dict) -> dict:
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
         "kddmin": tr["kddmin"],
-        **{k: tr[k] for k in CANOPY_TRAITS},
+        **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS},
     }
 
 
+FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2")
 
 
@@ -138,7 +140,7 @@ BOUND_TRAITS = (
     "ellenberg_r",
     "kdrtol",
     "kddmin",
-) + CANOPY_TRAITS
+) + CANOPY_TRAITS + FIRE_TRAITS
 
 
 # ---- allometry -----------------------------------------------------------------------------------
@@ -241,6 +243,23 @@ def dd_published(d, how):
 
 def crown_area(h, p):
     return p["ca_coef"] * stem_dbh(h, p) ** 1.5
+
+
+DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire")
+CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (palimpsest models/burnt.py)
+# Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
+# (via palimpsest models/burnt.py; not read by weald)
+RR = (-1.466, 1.91, -0.1775, -5.41)
+
+
+def fire_death(h, p, kw):
+    """Chance that a tree dies of a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
+    F kw^0.667 against the crown, and bark from dbh."""
+    crown = CROWN_FRAC * h
+    scorched = jnp.clip((p["fire_f"] * kw**0.667 - h + crown) / jnp.maximum(crown, 1e-9), 0.0, 1.0)
+    b0, b1, b2, b3 = RR
+    bark = jnp.minimum(p["bark_slope"] * stem_dbh(h, p) + p["bark_0"], b1 / (-2 * b2))  # the curve turns up beyond
+    return jax.nn.sigmoid(-(b0 + b1 * bark + b2 * bark**2 + b3 * scorched**2)) * (kw > 0)
 
 
 def crown_projection(h, p, which):

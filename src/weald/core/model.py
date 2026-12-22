@@ -25,7 +25,7 @@ from . import rng
 from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
-P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE = 1, 2, 3, 4, 5, 6, 7
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE = 1, 2, 3, 4, 5, 6, 7, 8
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -75,6 +75,8 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim (ForClim foliage weight spread over the patch, kLAtt)
+    # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
+    disturbance: str = "reset"
     canopy: str = "weald"
     foliage_weight: str = "dry"  # forclim: kC2 per dry weight (kC1 applied) | fresh; the sources read do not say
     foliage_ka1: str = "dynamic"  # forclim: dynamic (Wehrli et al. 2007 eq. 2-3) | max | min
@@ -121,6 +123,10 @@ class Model:
         if (cfg.canopy not in rates.CANOPIES or cfg.foliage_weight not in ("dry", "fresh")
                 or cfg.foliage_ka1 not in ("dynamic", "max", "min")):
             raise ValueError(f"canopy from {rates.CANOPIES}; foliage_weight dry|fresh; foliage_ka1 dynamic|max|min")
+        if cfg.disturbance not in rates.DISTURBANCES:
+            raise ValueError(f"disturbance from {rates.DISTURBANCES}")
+        if "storm" in cfg.disturbance:
+            raise ValueError("disturbance storm: the falling chance is not built")
         if cfg.mortality_size and cfg.representation == "bins":
             raise ValueError("mortality_size needs individuals")
         if cfg.growth_state == "diameter" and (cfg.representation == "bins" or cfg.dbh_growth != "allometric"):
@@ -318,6 +324,33 @@ class Model:
                 new = new | {"d0": jnp.where(gone, 0.0, state["d0"])}
         return new, before - self._per_taxon(new, new["n"])
 
+    def _burn(self, state, burned, kw, p, gcell, seed, year, cls=None):
+        """Fire at the start of a year: each stem dies with burned share (..., C) x its chance at intensity kw
+        (...,), whole stems by the configured draws. All-zero fields leave every bit unchanged. Returns (state,
+        stems killed (..., C, T))."""
+        h, n, pe, _ = self._elements(state, p)
+        bins = self.cfg.representation == "bins"
+        tail = (None, None) if bins else (None,)
+        kwe = kw[(Ellipsis, None) + tail]
+        pk = burned[(Ellipsis,) + tail] * rates.fire_death(h, pe, kwe)
+        hh = self._eh(rng.cell_hash(gcell, seed, year, P_FIRE), self._eshape(n)[1:], cls)
+        if bins:
+            gone = self._take(n, pk, hh) if self.cfg.number == "whole" else n * pk
+            left = n - gone
+            new = state | {"n": left, "slow": jnp.where((left > 0)[..., None], state["slow"], 0.0)}
+        else:
+            dead = (rng.uniform(hh) < pk) & (n > 0)
+            gone = jnp.where(dead, n, 0.0)
+            new = state | {"n": jnp.where(dead, 0.0, n), "h": jnp.where(dead, 0.0, state["h"]),
+                           "slow": jnp.where(dead, 0.0, state["slow"])}
+            if "d0" in state:
+                new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
+        return new, self._per_taxon(state, gone)
+
+    def burn(self, state, burned, kw, p, gcell, seed, year):
+        """A fire lit between years (dense state): the same curve and draws as the field."""
+        return self._burn(state, burned, kw, self.live(p), gcell, seed, year)
+
     def below(self, state, height, p):
         """Stems, crown cover and leaf area (per m2 of stand) of the stems shorter than height,
         (..., C, T) each."""
@@ -494,6 +527,9 @@ class Model:
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and raw observations so far."""
         cfg = self.cfg
+        burnt = 0.0
+        if "fire" in cfg.disturbance and "burned" in f:
+            state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         if cfg.mortality_size:
@@ -547,10 +583,11 @@ class Model:
             ct = keep.sum(-1, keepdims=True)
             slow = jax.lax.optimization_barrier(jnp.where(ct > 0, keep / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
-        pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval) if cfg.disturbance_interval else 0.0
+        interval = cfg.disturbance_interval if cfg.disturbance == "reset" else None
+        pd = get("disturbance", "patch_reset").fn(interval) if interval else 0.0
         if "scour" in f:  # independent events
             pd = 1 - (1 - pd) * (1 - f["scour"])
-        if cfg.disturbance_interval or "scour" in f:
+        if interval or "scour" in f:
             pd = jnp.broadcast_to(pd, state["frac"].shape)
             hd = self._eh(rng.cell_hash(gcell, seed, year, P_DIST), (), cls)
             tail = (None, None) if cfg.representation == "bins" else (None,)
@@ -586,7 +623,7 @@ class Model:
             if "d0" in state:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
-        deaths_t = self._per_taxon(state, deaths)
+        deaths_t = self._per_taxon(state, deaths) + burnt
         return state, seeds_t, floor, drv, deaths_t, area
 
     def _advect(self, n, g, gcell, seed, year, cls=None, slow=None):
