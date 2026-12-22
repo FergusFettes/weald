@@ -79,4 +79,4 @@ def test_diameter_state_needs_individuals():
     from weald.ground.synthetic import SyntheticGround
 
     with pytest.raises(ValueError):
-        runner("bins", SyntheticGround.sites([{}], patches=2), growth_state="diameter")
+        runner("bins", SyntheticGround.sites([{}], patches=2), growth_state="diameter", bin_axis="height")

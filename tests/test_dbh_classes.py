@@ -24,7 +24,7 @@ def _cohort(rep, years, **kw):
 
 def test_bins_refuse_diameter_growth_on_height_classes():
     with pytest.raises(ValueError, match="diameter classes"):
-        runner("bins", SyntheticGround.sites([{}], patches=1), growth_state="diameter")
+        runner("bins", SyntheticGround.sites([{}], patches=1), growth_state="diameter", bin_axis="height")
 
 
 def test_diameter_classes_keep_stems_and_heights_in_range():

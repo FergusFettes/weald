@@ -11,9 +11,9 @@ def stems(st):
     return float(np.asarray(st["n"]).sum())
 
 
-def grown(rep, tiles=None):
+def grown(rep, tiles=None, **kw):
     g = SyntheticGround.sites([{}, {"wetness": 0.5}], patches=4)
-    run = runner(rep, g, seed_rain=1.0, **({"tiles": tiles} if tiles else {}))
+    run = runner(rep, g, seed_rain=1.0, **({"tiles": tiles} if tiles else {}), **kw)
     st, _, _ = run.run(range(40))
     return run, st
 
@@ -73,7 +73,7 @@ def test_edit_seed_above_2_31(dtype):
 
 def test_plant_keeps_a_measured_dbh():
     from weald.processes import rates
-    run, st = grown("individuals")
+    run, st = grown("individuals", growth_state="height")  # d0 carries the excess past the cap under height growth
     st0, _ = run.clear(st, 1.0)
     assert "d0" not in run.plant(st0, "pine", 1.0, height=20.0)[0]  # without a dbh, the old behaviour
     i = run.lib.names.index("pine")
@@ -99,7 +99,7 @@ def test_plant_keeps_a_measured_dbh():
 def test_dbh_growth_options(how):
     from weald.processes import rates
     g = SyntheticGround.sites([{}], patches=2)
-    run = runner("individuals", g, dbh_growth=how)
+    run = runner("individuals", g, dbh_growth=how, growth_state="height")
     i = run.lib.names.index("pine")
     h_max = float(run.model.params0["h_max"][i])
     h = rates.H0 + rates.X_MAX * (h_max - rates.H0)

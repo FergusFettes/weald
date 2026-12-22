@@ -22,20 +22,21 @@ rules:
     status: adapted
     how: "two-layer bucket and rooting depth are weald's; see components water.two_layer, water.soil_water_index"
   light/layered_beer_lambert:
-    equation: "L(z) = exp(-sum_{layers above z} k_t LAI_t), 1 m layers; k_t = -ln(cast_t) / LAI_CLOSED"
-    cite: "huber2019projections ch. 3 p. 145: Lambert-Beer law of cumulative LAI per canopy layer (ForClim)"
+    equation: "L(z) = exp(-sum_{layers above z} tau_l), 1 m layers; tau = K_LATT kC2 kA1 dbh^kA2 / area (canopy
+      forclim1994); growth light factor g1 + (kLa - 1)(g9 - g1)/8 (light_curve forclim1994)"
+    cite: "huber2019projections ch. 3 p. 145 (Lambert-Beer per canopy layer); bugmann1994ecology eqs. 3.18-3.24, Tab. A-3"
     status: adapted
-    how: "per-taxon extinction from the cast prior instead of ForClim's common extinction; flat crowns in 1 m layers"
+    how: "foliage stacked in 1 m layers by height. Preset weald-height: tau = A_c LAI_CROWN k_t with k_t = -ln(cast_t) /
+      LAI_CLOSED, and the lc response (treemigdoc2025 eq. 43)"
   growth/optimum_times_reduction:
-    equation: "dh/dt = r h (1 - h/h_max) R; R = (f_light f_gdd f_drought f_wet)^e"
-    cite: "R: huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0 cube root, R1 square root); bugmann1996forclim eq. 2"
+    equation: "dD/dt = kG D (1 - H/h_max) / (2H + f_h D) R; dH = f_h dD; R = (f_light f_gdd f_drought f_wet)^e"
+    cite: "bugmann1996forclim eq. 1 p. 2057; huber2019projections ch. 3 App. S1 eq. 1-5 p. 184; R: ch. 3 eq. 2 p. 137
+      and p. 145 (R0 cube root, R1 square root)"
     status: adapted
-    how: "ForClim grows diameter by a carbon-balance equation (bugmann1996forclim Table 1, Moore 1989); weald grows
-      height logistically, with r bound so a tree in full light reaches min(15 m, 0.8 h_max) in canopy_yr years.
-      Option growth_state diameter (individuals, off): dD = kG D (1 - H/h_max) / (2H + f_h D) R (bugmann1996forclim
-      eq. 1 p. 2057), dH = f_h dD with f_h = gS (1 - (H - 1.3)/(h_max - 1.3)) and gS = kSMin + kE1 (1 - light) from the
-      light class (huber2019projections ch. 3 App. S1 eq. 1-5 p. 184); kG so the optimum peak increment is 2 cm/yr for
-      h_max >= 30 m, else 1 (ch. 3 p. 136), or so canopy_yr holds"
+    how: "f_h = gS (1 - (H - 1.3)/(h_max - 1.3)), gS = kSMin + kE1 (1 - light) from the light class; kG so the optimum
+      peak increment is 2 cm/yr for h_max >= 30 m, else 1 (ch. 3 p. 136). Bins: diameter classes with face flux, each
+      carrying its mean height. Preset weald-height: dh/dt = r h (1 - h/h_max) R, r bound so a tree in full light
+      reaches min(15 m, 0.8 h_max) in canopy_yr years; fixed height classes"
   mortality/background_max_age:
     equation: "hazard = ln(100) / max_age"
     cite: "huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059"

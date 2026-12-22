@@ -41,18 +41,16 @@ Numbered as in `methods.md`.
 - **Move:** on the Humber bank, 0.04–1.6 m²/ha with flood hazard against more without it, on a store with 40
   flood days (`out/humber-2026-12-22-fixed/`).
 
-## GAP 5. Height is the state, and diameter stops at 0.9 of h_max
-- **Unclear:** weald grows height and derives diameter. To keep the inverse finite, diameter is frozen past
-  $X_{max}$ = 0.9 (assumed, range 0.85–0.95). ForClim grows diameter.
+## GAP 5. Height is the state, and diameter stops at 0.9 of h_max (preset `weald-height`)
+- **Unclear:** under `weald-height`, weald grows height and derives diameter. To keep the inverse finite, diameter is
+  frozen past $X_{max}$ = 0.9 (assumed, range 0.85–0.95).
 - **Matters:**
   - 76–81% of equilibrium basal area sits in capped trees (`tools/probe_cap.py`);
-  - big trees cannot thicken, which the Scottish pinewoods needed;
-  - capped trees are judged for slow growth on $R$ alone;
+  - big trees cannot thicken;
   - `ALLOM_S` and `X_MAX` are 3rd and 5th in the prior ranking, moving basal area by up to 199 and 17 m²/ha.
-- **Settle:** a diameter state with an increment that declines with size (ForClim's, or a fitted curve such as Adams et
-  al. 2009), tested against the pinewoods set-aside or Bunce data. This is a decision for Fergus.
-- **Move:** removing the cliff alone moves mesic basal area from 60.2 to 175.4 m²/ha. A proper diameter model could move
-  every closed-forest result.
+- **Settle:** the default now grows diameter by ForClim's increment (section 7.5). The gap stays for runs under the
+  preset.
+- **Move:** removing the cliff alone moves mesic basal area from 60.2 to 175.4 m²/ha.
 
 ## GAP 6. Every live tree gets 0.5 cm of diameter added
 - **Unclear:** `rates.dbh` adds 0.5 cm for any $h > 0$. The record for $H_0$ says ForClim's recruits enter at 1.27 cm.
@@ -102,6 +100,16 @@ Numbered as in `methods.md`.
 | Cold and warmth limits from monthly means (`tcmin_*`, `twmin_est`, 5.5 °C degree days) | climates where frost timing, not the coldest month, limits trees (late spring frost); tropical trees with no cold limit work only if their traits are set below any value | a frost-event driver from daily data | large |
 | Patterns and bench sites | British and Swiss ranges only | patterns per region with the library | medium |
 | Stand-replacing reset every 300 years (Huber's Swiss mosaic) | fire-driven or storm-driven regions | a disturbance regime from the ground | medium |
+
+## GAP 11. Results made under the former default
+- **Unclear:** section 8 was measured under `weald-height`. Under the default (diameter growth, ForClim foliage and
+  light response), pure stands, the gradient and the pinewoods all move.
+- **Matters:** every number in section 8 except the convergence orders.
+- **Settle:** rerun section 8 under the default.
+- **Move:** on the bench gradient, mean basal area 19.5 → 16.5 m²/ha, forested sites 25 → 29, British closed forest at
+  0.3/0.5/1 m soil 2/3/9 → 8/7/9 of 9. Pure Scots pine reaches 84 m²/ha, against 60 in whole ForClim and at most 56.5
+  in unthinned Norwegian plots (Kuehne et al. 2022 Table 1); weald's establishment fills a stand at once, ForClim's
+  admits at most 5 saplings a patch a year and pine only above 30% floor light.
 
 ## Where code and documents disagree
 

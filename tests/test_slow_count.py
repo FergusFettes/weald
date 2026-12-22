@@ -4,7 +4,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
-from weald.bench.common import runner
+from weald.bench.common import preset, runner
 from weald.ground.synthetic import SyntheticGround
 
 DRY = {"t_mean": 13.0, "precip": 400.0, "soil_depth": 0.3}
@@ -28,7 +28,7 @@ def test_empty_years_leave_no_history(rep):
 
 
 def test_count_moves_with_stems():
-    run = runner("bins", SyntheticGround.sites([{}]), number="expected")
+    run = runner("bins", SyntheticGround.sites([{}]), number="expected", **preset("bins", "weald-height"))
     m = run.model
     K = m.cfg.n_bins
     n = jnp.zeros((1, 1, m.C, m.T, K)).at[0, 0, 1, 0, 3].set(10.0)

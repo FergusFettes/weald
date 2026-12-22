@@ -11,6 +11,7 @@ from ..core.model import RAW
 from ..core.spatial import disperse, kernels
 from ..ground.synthetic import SyntheticGround
 from ..processes import rates
+from ..core.model import Config
 from .common import Collector, Result, preset, runner, taxa, timer
 
 NEUTRAL = ["gdd", "drought", "wet", "cold", "soil", "flood", "base"]
@@ -92,7 +93,7 @@ def bins_limit(col: Collector, quick=False):
 
 
 def individual_growth(col: Collector, quick=False):
-    if preset("individuals").get("growth_state") == "diameter":
+    if preset("individuals").get("growth_state", Config.growth_state) == "diameter":
         return _individual_diameter(col)
     subs = [1, 2, 4, 8, 16] if not quick else [1, 4, 16]
     errs = []

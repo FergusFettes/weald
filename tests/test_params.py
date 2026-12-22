@@ -17,7 +17,7 @@ def test_derived_parameters_follow_their_source():
         run.run(range(10), params=p | {"gdd_min": p["kddmin"]})
 
 
-@pytest.mark.parametrize("key,cfg", [("h_max", {}), ("disp_m", {"dispersal": "two_dt"}), ("r", {})])
+@pytest.mark.parametrize("key,cfg", [("h_max", {}), ("disp_m", {"dispersal": "two_dt"}), ("r", {"growth_state": "height", "bin_axis": "height"})])
 def test_baked_parameters_raise(key, cfg):
     run = runner("bins", SyntheticGround.sites([{}], patches=2), seed_rain=1.0, **cfg)
     p = dict(run.params)

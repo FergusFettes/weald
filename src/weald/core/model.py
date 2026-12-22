@@ -51,9 +51,9 @@ class Config:
     draws: str = "round"  # whole stems by: round (stochastic rounding) | binomial (binomial and Poisson draws)
     n_bins: int = 40
     # stems leaving a class: centre (the class centre's growth rate) | face (traced back from the upper face)
-    bin_flux: str = "centre"
+    bin_flux: str = "face"
     # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
-    bin_axis: str = "height"
+    bin_axis: str = "dbh"
     d_top: float = 200.0
     h_top: float = 46.0
     slots: int = 256
@@ -83,8 +83,8 @@ class Config:
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
-    canopy: str = "weald"
-    light_curve: str = "weald"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
+    canopy: str = "forclim1994"
+    light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
     establishment: str = "weald"  # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold)
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
@@ -101,7 +101,7 @@ class Config:
     # individuals' diameter: allometric (dbh from height, frozen past X_MAX) | past_cap (past X_MAX it keeps growing at
     # the cap rate times R) | fish2010 | adams2009 (pine's increment prescribed by size; diagnostics). Not allometric: d0 carried
     dbh_growth: str = "allometric"
-    growth_state: str = "height"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
+    growth_state: str = "diameter"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)

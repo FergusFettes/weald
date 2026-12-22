@@ -73,15 +73,17 @@ def recipe(rep="bins", **kw):
     return rec
 
 
-# Candidate defaults, scored before any default changes. WEALD_PRESET=<name> applies one under every bench runner;
-# explicit arguments still win. Diameter growth needs individuals, so bins take only the parts they can run.
+# Named rule sets. WEALD_PRESET=<name> applies one under every bench runner; explicit arguments still win.
+# The default is candidate-1: ForClim's diameter increment with Huber's light allometry, Bugmann 1994's foliage
+# (eqs. 3.18-3.21) and light response by kLa (eqs. 3.22-3.24); bins are diameter classes with face flux.
 PRESETS = {
-    # ForClim's diameter increment with Huber's light allometry; Bugmann 1994's foliage (eqs. 3.18-3.21) and light
-    # response by kLa (eqs. 3.22-3.24)
     "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994"),
+    # the default before candidate-1: height growth, a_adult crowns with LAI_CROWN and k from cast, height classes
+    "weald-height": dict(growth_state="height", canopy="weald", light_curve="weald"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
 }
-BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face")}  # classes grow by diameter on diameter classes
+BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
+              "weald-height": dict(bin_axis="height", bin_flux="centre")}
 
 
 def preset(rep, name=None):

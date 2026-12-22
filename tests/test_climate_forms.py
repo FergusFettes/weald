@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from weald.bench.common import runner
+from weald.bench.common import preset, runner
 from weald.ground.synthetic import SyntheticGround
 
 
@@ -67,8 +67,8 @@ def test_pigott_rule_needs_tx_flower():
         runner("bins", g, seed_warmth="pigott").forcing(range(2))
     f = runner("bins", _WithTx(g, 18.0), seed_warmth="pigott").forcing(range(2))
     assert float(np.asarray(f["tx_flower"]).max()) == 18.0
-    a = runner("bins", _WithTx(g, 15.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
-    b = runner("bins", _WithTx(g, 23.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
+    a = runner("bins", _WithTx(g, 15.0), seed_warmth="pigott", seed_rain=1.0, **preset("bins", "weald-height")).run(range(150), seed=1)[1]
+    b = runner("bins", _WithTx(g, 23.0), seed_warmth="pigott", seed_rain=1.0, **preset("bins", "weald-height")).run(range(150), seed=1)[1]
     assert not np.array_equal(a, b)
 
 

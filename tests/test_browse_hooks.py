@@ -31,7 +31,7 @@ class Scaled:
 @pytest.mark.parametrize("rep", ["bins", "individuals"])
 def test_clear_within_reach(rep):
     run = runner(rep, SyntheticGround.sites([{}], patches=2), seed_rain=1.0)
-    st, _, _ = run.run(range(80), seed=1)
+    st, _, _ = run.run(range(10), seed=1)
     lo, hi = 0.0, 3.0
     st2, removed = run.clear(st, 1.0, heights=(lo, hi), seed=5)
     assert removed.sum() > 0 and stems(st2) == pytest.approx(stems(st) - removed.sum(), abs=1e-6)

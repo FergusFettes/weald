@@ -73,7 +73,8 @@ Patterns 1–6 are synthetic benchmarks; 7–8 use real ground and real stands.
 - **Stand.** One cell and one class. Trees live in stands. All processes except seed dispersal act within one stand.
 - **Trees.** Held in one of two representations, chosen per run:
   - *individuals*: a fixed number of slots per stand (default 256). Each slot holds one tree or is empty.
-  - *bins*: stems counted per taxon in fixed height classes (default 40).
+  - *bins*: stems counted per taxon in diameter classes (default 40, 1.27–200 cm), each class carrying its stems'
+    mean height. The preset `weald-height` uses fixed height classes instead (section 7.5).
 - **Taxon.** A set of traits, not an entity with state. Any library of taxa can be supplied. The default and so far
   only library, `british15`, holds fifteen British taxa: birch, pine, hazel, oak, elm, alder, lime, ash, beech, willow,
   juniper, aspen, yew, holly and rowan.
@@ -406,65 +407,86 @@ $60\,\mathrm{clip}((F - 20)/40, 0, 1)$ as $F$. GAP 4.
 
 **What and why.** Taller trees shade shorter ones. Light is the main axis of competition.
 
-**Equations** (`rates.layered_beer_lambert`, `Model._tau`).
-- Each live tree's leaf area, $A_c \cdot \mathrm{LAI}_{crown} \cdot k_\tau$, is put in the 1 m layer containing its
-  height, then divided by the stand's area. This gives the optical depth $\tau_l$ of layer $l$.
-  - $A_c$: crown area, m² (section 7.6).
-  - $\mathrm{LAI}_{crown}$ = 3: leaf area per m² of crown.
-  - $k_\tau = -\ln(\mathrm{cast}_\tau)/5$: the taxon's extinction.
+**Equations** (`rates.layered_beer_lambert`, `Model._tau`, `canopy: forclim1994`).
+- Each live tree's foliage is ForClim's mean foliage curve, $F = k_{C2}\, k_{A1}\, d^{k_{A2}}$ m² of double-sided
+  leaf area (Bugmann 1994 eqs. 3.18–3.21; $k_{C1}$ cancels). $k_{A1}$ and $k_{A2}$ are from Bugmann 1994 Tab. A-3,
+  $k_{C2}$ from Huber 2019 ch. 1 Table 1.
+- $F \cdot k_{LAtt}$, with $k_{LAtt}$ = 0.25 (Huber 2019 ch. 1 Table 1), is put in the 1 m layer containing the tree's
+  height and divided by the stand's area. This gives the optical depth $\tau_l$ of layer $l$.
 - Light at the middle of layer $l$ is
   $$L_l = \exp\!\Big(-\sum_{j > l} \tau_j - \tfrac12 \tau_l\Big),$$
   and light on the floor is $\exp(-\sum_l \tau_l)$.
-- A tree's light response is
-  $$f_L = \mathrm{clip}\!\left(\frac{1 - e^{-4.64 (L - l_c)}}{1 - e^{-4.64 (1 - l_c)}},\ 0,\ 1\right),$$
-  where $l_c$ is the taxon's compensation point (TreeMig documentation 2025, eq. 43, after Botkin 1972).
-- Bins put each bin's leaf area in its bin's layer.
+- A tree's light response is ForClim's (`light_curve: forclim1994`, Bugmann 1994 eqs. 3.22–3.24): the shade-tolerant
+  curve $g_1 = 1 - e^{-4.64 (L - 0.05)}$ and the intolerant one $g_9 = 2.24\,(1 - e^{-1.136 (L - 0.08)})$, mixed by the
+  light class $k_{La}$ = 1–9:
+  $$f_L = \max\!\Big(g_1 + \frac{k_{La} - 1}{8}(g_9 - g_1),\ 0\Big).$$
+- Diameter classes put each class's foliage in the layer of its mean height.
 
 **Source and changes.**
-- The layering and Beer–Lambert law are ForClim's (Huber 2019 ch. 3 p. 145).
-- Extinction per taxon from a `cast` prior is weald's. ForClim uses one extinction on leaf area from foliage weight.
-- One curve with a per-taxon $l_c$ is weald's. ForClim and TreeMig interpolate between tolerant and intolerant curves.
+- The layering, Beer–Lambert law, foliage curve and light response are ForClim's (Huber 2019 ch. 3 p. 145; Bugmann
+  1994).
+- ForClim fixes a tree's foliage in the patch; weald stacks it in 1 m layers by height.
+
+**Preset `weald-height`** (the rule before this one): leaf area $A_c \cdot \mathrm{LAI}_{crown} \cdot k_\tau$, with crown
+area $A_c$ (section 7.6), $\mathrm{LAI}_{crown}$ = 3 and $k_\tau = -\ln(\mathrm{cast}_\tau)/5$ from a `cast` prior; light
+response $(1 - e^{-4.64 (L - l_c)})/(1 - e^{-4.64 (1 - l_c)})$ clipped to [0, 1], with the taxon's compensation point
+$l_c$ (TreeMig documentation 2025, eq. 43, after Botkin 1972). Its leaf area per tree is too small for pure stands to
+shade themselves: pure pine, beech and oak reach 101, 120 and 77 m²/ha with 7–49% light on the floor.
 
 **Leaves out:**
 - crown depth: a crown's leaf area sits in one layer;
 - horizontal position, and the sun's angle;
 - light from neighbouring stands.
 
-### 7.5 Height growth
+### 7.5 Growth
 
-**What and why.** A tree in full light follows a logistic height curve, and limits reduce its rate. Height is weald's
-state.
+**What and why.** Diameter is weald's state, as in ForClim. A tree in full light follows ForClim's diameter increment,
+limits reduce it, and height follows diameter.
 
-**Equation** (`rates.optimum_times_reduction`):
+**Equations** (`rates.dbh_increment`, `rates.f_h`, `growth_state: diameter`):
 
-$$\frac{dh}{dt} = r\,h\,\left(1 - \frac{h}{h_{max}}\right) R,\qquad R = \big(f_L\, f_{gdd}\, f_{dr}\, f_{wet}\big)^{1/2}$$
+$$\frac{dD}{dt} = k_G\, D\, \frac{1 - H/h_{max}}{2H + f_h D}\, R,\qquad \frac{dH}{dt} = f_h \frac{dD}{dt},\qquad
+f_h = g_S\Big(1 - \frac{H - H_0}{h_{max} - H_0}\Big),$$
 
-$r$ is bound from the trait `canopy_yr`, the years to a 15 m top height:
+$$R = \big(f_L\, f_{gdd}\, f_{dr}\, f_{wet}\big)^{1/2},$$
 
-$$r = \frac{1}{\mathrm{canopy\_yr}} \ln\frac{h_{max}/H_0 - 1}{h_{max}/h_t - 1},\qquad h_t = \min(15,\ 0.8\,h_{max}),$$
-
-so a tree in full light reaches $h_t$ from $H_0$ in `canopy_yr` years.
+with $D$ in cm and $H$ in cm inside the fraction (Bugmann 1996 eq. 1 p. 2057; Huber 2019 ch. 3 App. S1 eqs. 1–5
+p. 184).
+- Recruits enter at $D$ = 1.27 cm and $H_0$ = 1.3 m.
+- $g_S = k_{SMin} + k_{E1}(1 - L)$ (`allometry: light`). Trees in shade grow taller for their diameter.
+  $k_{SMin} = (1.3\,k_{La} + 39.5)/100$ and $k_{E1} = (14\,k_{La} + 13)/100$ m/cm, from the light class (App. S1
+  eqs. 4–5).
+- $k_G$ is set so the optimum peak increment is 2 cm/yr for $h_{max} \ge$ 30 m and 1 cm/yr below (`kg_rule: g1`,
+  Huber 2019 ch. 3 p. 136).
 
 **Integration.**
-- Individuals: one forward Euler step a year (`substeps` 1). Light and drivers are held for the year.
-- Bins: stems move up by an upwind scheme with enough substeps to keep the Courant number at most 1. Whole stems move
-  by stochastic rounding. The top bin does not move.
+- Individuals: one forward Euler step a year. Light and drivers are held for the year. Against the same equations
+  solved at 1/1000 yr, the yearly step is 1.3% off at 300 years (section 8.1).
+- Bins: stems cross diameter classes by an upwind scheme. The share leaving a class is traced back from its upper
+  face, with growth interpolated linearly between class centres (`bin_flux: face`), so classes converge at first order
+  (1.02) to the same solution. Each class carries its stems' mean height, which grows by $f_h$ times the rate stems
+  cross the class, and movers carry their height into the next class. The top class does not move.
+- Whole stems move by stochastic rounding.
 
-**Combination rule (`combine`).** The default is the square root (Huber 2019 R1). Options are the cube root (ForClim, Bugmann 1996 eq. 2), multiplicative (JABOWA), minimum
-(Liebig), and a geometric form with light outside the root.
+**Combination rule (`combine`).** The default is the square root (Huber 2019 R1). Options are the cube root (ForClim,
+Bugmann 1996 eq. 2), multiplicative (JABOWA), minimum (Liebig), and a geometric form with light outside the root.
+
+**Preset `weald-height`.** Height is the state and grows logistically,
+$$\frac{dh}{dt} = r\,h\,\Big(1 - \frac{h}{h_{max}}\Big) R,\qquad r = \frac{1}{\mathrm{canopy\_yr}} \ln\frac{h_{max}/H_0 - 1}{h_{max}/h_t - 1},\quad h_t = \min(15,\ 0.8\,h_{max}),$$
+so a tree in full light reaches $h_t$ from $H_0$ in `canopy_yr` years. Diameter follows from height (section 7.6).
+Bins are fixed height classes, and stems leave a class at the centre's rate (`bin_flux: centre`).
 
 **Source and changes.**
-- The reduction-factor form is ForClim's.
-- ForClim grows **diameter** by a carbon-balance equation (Bugmann 1996 Table 1, after Moore 1989) and derives height
-  from it. weald grows **height** logistically. This is the largest structural departure from ForClim, and section 7.6
-  shows its cost. GAP 5.
+- The increment, height–diameter rule and reduction-factor form are ForClim's.
 - $f_{base}$ and $f_{flood}$ do not enter growth; they act on establishment, and flooding on mortality.
 
-**Leaves out:** carbon balance, respiration, nutrient limitation, CO₂, and within-year timing.
+**Leaves out:** carbon balance, respiration, nutrient limitation (ForClim's nitrogen factor, held at 100 kg/ha in
+Bugmann 1994, is absent), CO₂, and within-year timing.
 
 ### 7.6 Diameter, crown and basal area (allometry)
 
-**What and why.** Crown area shades and seeds; basal area is the main output. Both come from diameter, which comes from
+**What and why.** Crown area seeds; basal area is the main output. Both come from diameter. Under the default, diameter
+is the state (section 7.5) and $d = D$; the rest of this section is the preset `weald-height`, where diameter comes from
 height.
 
 **Equations** (`rates.dbh`, `crown_area`, `basal_area`):
@@ -489,7 +511,7 @@ $$A_c = c_\tau\, d^{1.5},\qquad \mathrm{BA} = \pi \left(\frac{d}{200}\right)^2 \
   (`tools/probe_cap.py`, section 8.2).
 - So the cap, not a balance of growth and death, bounds closed-forest basal area. GAP 5.
 
-**Options, not defaults** (`dbh_growth`, individuals only):
+**Options, not defaults** (`dbh_growth`, individuals under `weald-height` only):
 - `past_cap`: past the cap, diameter keeps growing at the cap rate times $R$.
 - `fish2010`, `adams2009`: pine's increment is set by size from Fish et al. 2010 (Fig. 5, read by eye) or Adams et al.
   2009 (eq. 3, no competition).
@@ -525,8 +547,8 @@ several years die faster. Cold and flooding add hazards.
 **When growth counts as slow.** A year's growth is slow if either:
 - the diameter increment is below 0.03 cm, or
 - $R < 0.1$.
-Trees past the diameter cap are judged on $R$ alone, by default (`stress_capped: exempt`), because their increment is
-always zero.
+Under `weald-height`, trees past the diameter cap are judged on $R$ alone (`stress_capped: exempt`), because their
+increment is always zero.
 
 **Draws.**
 - Individuals die by a keyed uniform draw.
@@ -642,8 +664,8 @@ Trees on treeless classes are removed. Fractions are static in every run reporte
 
 ### 7.14 Representations, draws and the stem ledger
 
-- **Two representations.** Bins and individuals call the same rate functions. Bins hold stems at fixed heights, so a
-  bin's trees share one height; individuals carry each tree's height.
+- **Two representations.** Bins and individuals call the same rate functions. Bins hold stems in diameter classes, so
+  a class's trees share one diameter and its mean height; individuals carry each tree's diameter and height.
 - **Draws.** Whole stems are the default (`number: whole`), by keyed stochastic rounding (`draws: round`).
   `draws: binomial` draws binomially and Poisson; it is 47–107 times slower, with a wider seed spread and the same
   means (README).
@@ -769,6 +791,8 @@ somewhat more slowly than under the default (section 7.7).
 - tiles.
 
 ### 8.2 Evaluation so far, failures included
+
+The results in this section were made under the preset `weald-height`, the default before diameter growth (GAP 11).
 
 **Synthetic gradient** (77 sites × 8 patches × 3 seeds, 800 years, bins, ForClim seed assumption; same bench run).
 13 of 15 pattern targets are met. Met:
