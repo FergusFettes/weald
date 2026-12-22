@@ -217,6 +217,11 @@ taxa:
         unit: '-'
         src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
         method: sourced
+      tcmax_est:
+        value: 9.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Betula pendula'
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -431,6 +436,11 @@ taxa:
         value: 1.4
         unit: '-'
         src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Pinus sylvestris'
+        method: sourced
+      tcmax_est:
+        value: 1.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Pinus sylvestris'
         method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
@@ -647,6 +657,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 9.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Corylus avellana'
+        method: sourced
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
       (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
@@ -863,6 +878,11 @@ taxa:
         unit: '-'
         src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
         method: sourced
+      tcmax_est:
+        value: 9.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Quercus robur'
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -1078,6 +1098,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 11.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Ulmus glabra'
+        method: sourced
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -1293,6 +1318,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 11.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Alnus glutinosa'
+        method: sourced
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
       (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
@@ -1509,6 +1539,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 8.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Tilia cordata'
+        method: sourced
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1724,6 +1759,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 8.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fraxinus excelsior'
+        method: sourced
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
       gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
@@ -1940,6 +1980,11 @@ taxa:
         unit: '-'
         src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp.'
         method: sourced
+      tcmax_est:
+        value: 9.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fagus sylvatica'
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -2154,6 +2199,11 @@ taxa:
         unit: '-'
         src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data'
         method: sourced
+      tcmax_est:
+        value: 99.0
+        unit: 'degC'
+        src: 'no value: Salix caprea is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
+        method: prior
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -2368,6 +2418,11 @@ taxa:
         value: 1.56
         unit: '-'
         src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      tcmax_est:
+        value: 99.0
+        unit: 'degC'
+        src: 'no value: Juniperus communis is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
         method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
@@ -2584,6 +2639,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 9.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Populus tremula'
+        method: sourced
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -2798,6 +2858,11 @@ taxa:
         unit: '-'
         src: 'prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 8.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Taxus baccata'
+        method: sourced
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -3011,6 +3076,11 @@ taxa:
         value: 1.7
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      tcmax_est:
+        value: 99.0
+        unit: 'degC'
+        src: 'no value: Ilex aquifolium is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
         method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
@@ -3228,3 +3298,8 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 7.0
+        unit: 'degC'
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Sorbus aucuparia'
+        method: sourced

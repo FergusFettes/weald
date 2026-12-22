@@ -107,11 +107,12 @@ def bind(tr: dict) -> dict:
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
         "kddmin": tr["kddmin"],
-        **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS},
+        **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS},
     }
 
 
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
+WARM_TRAITS = ("tcmax_est",)
 CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2",
                  "fol94_a1", "fol94_a2")
 
@@ -142,7 +143,7 @@ BOUND_TRAITS = (
     "ellenberg_r",
     "kdrtol",
     "kddmin",
-) + CANOPY_TRAITS + FIRE_TRAITS
+) + CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS
 
 
 # ---- allometry -----------------------------------------------------------------------------------
@@ -290,7 +291,7 @@ def light_response(L, lc):
 @register(
     "drivers",
     "degree_day_drought",
-    traits=("gdd5min_est", "alpha_min", "tcmin_est", "tcmin_surv", "twmin_est", "tw_seed", "wl_tol"),
+    traits=("gdd5min_est", "alpha_min", "tcmin_est", "tcmin_surv", "twmin_est", "tw_seed", "wl_tol", "tcmax_est"),
     fields=("t_cold", "t_warm", "gdd5", "moisture", "site_fraction"),
     src="ForClim (bugmann1996forclim): degree-day and drought response; LPJ-GUESS bioclimatic limits",
 )
@@ -306,6 +307,8 @@ def degree_day_drought(env, p, off=frozenset()):
     else:
         est_cold = (env["t_cold"] >= p["tcmin_est"]) * (env["t_warm"] >= p["twmin_est"])
         cold_hz = COLD_HAZARD * (env["t_cold"] < p["tcmin_surv"])
+    if "t_cold_year" in env:
+        est_cold = est_cold * (env["t_cold_year"] <= p["tcmax_est"])
     est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env.get("moisture_est", env["moisture"]) >= p["alpha_min"])
     if "tx_flower" in env:  # taxa with a warmth limit on seed set crop this fraction of a full crop
         fert = jnp.interp(env["tx_flower"], jnp.asarray(LIME_TX, float), jnp.asarray(LIME_P, float))

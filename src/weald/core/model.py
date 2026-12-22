@@ -79,6 +79,8 @@ class Config:
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "weald"
+    # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
+    warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
     dtype: str = "float64"  # float64 | float32 (the runner builds and steps the model with 64-bit off)
@@ -471,7 +473,7 @@ class Model:
                 top = water.top_fraction(w1, depth[..., None], f["tas"][..., None, :], xp=jnp)
                 out["moisture_est"] = top[..., None]
             return out | {
-                **self._climate(f, cell),
+                **self._climate(f, cell, self.cfg.warm_limit),
                 "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,
                 "wetness": self._wetness(f, cls),
@@ -485,16 +487,18 @@ class Model:
         else:
             moisture = cell(f["moisture"])
         return {
-            **self._climate(f, cell),
+            **self._climate(f, cell, self.cfg.warm_limit),
             "gdd5": cell(f["gdd5"]),
             "moisture": moisture,
             "wetness": self._wetness(f, cls),
         }
 
     @staticmethod
-    def _climate(f, cell):
+    def _climate(f, cell, warm_limit=False):
         """Cold and warm limits' temperatures: the running means the runner adds under climate="yearly", else the year."""
         out = {"t_cold": cell(f["t_cold20"] if "t_cold20" in f else f["t_cold"]), "t_warm": cell(f["t_warm"])}
+        if warm_limit:  # ForClim's uWiT is the year's coldest winter month, so the year, not a running mean
+            out["t_cold_year"] = cell(f["t_cold"])
         if "t_warm20" in f:
             out["t_warm_seed"] = cell(f["t_warm20"])
         if "tx_flower" in f:

@@ -67,6 +67,9 @@ alder:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 ash:
   d_max:
     class: published
@@ -142,6 +145,9 @@ ash:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 aspen:
   d_max:
     class: published
@@ -214,6 +220,9 @@ aspen:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 beech:
   d_max:
     class: published
@@ -296,6 +305,9 @@ beech:
   fol94_a2:
     class: published
     note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 birch:
   d_max:
     class: published
@@ -377,6 +389,9 @@ birch:
   fol94_a2:
     class: published
     note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 elm:
   d_max:
     class: published
@@ -451,6 +466,9 @@ elm:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 hazel:
   d_max:
     class: published
@@ -518,6 +536,9 @@ hazel:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 holly:
   ellenberg_r:
     class: published
@@ -629,6 +650,9 @@ lime:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 oak:
   d_max:
     class: published
@@ -711,6 +735,9 @@ oak:
   fol94_a2:
     class: published
     note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 pine:
   d_max:
     class: published
@@ -790,6 +817,9 @@ pine:
   fol94_a2:
     class: published
     note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 rowan:
   d_max:
     class: published
@@ -839,6 +869,9 @@ rowan:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 white_willow:
   d_max:
     class: published
@@ -893,6 +926,9 @@ white_willow:
   fol94_a2:
     class: published
     note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 willow:
   disp_m:
     class: borrowed
@@ -982,6 +1018,9 @@ yew:
   cpa_b2:
     class: published
     note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 sycamore:
   shade_tol:
     class: adapted
@@ -1031,6 +1070,9 @@ sycamore:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 hornbeam:
   tcmin_est:
     class: published
@@ -1093,6 +1135,9 @@ hornbeam:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+  tcmax_est:
+    class: published
+    note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
 cherry:
   shade_tol:
     class: adapted

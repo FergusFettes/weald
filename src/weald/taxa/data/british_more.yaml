@@ -215,6 +215,11 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 8.0
+        unit: degC
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Acer pseudoplatanus'
+        method: sourced
   hornbeam:
     species: Carpinus betulus
     traits:
@@ -428,6 +433,12 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 9.0
+        unit: degC
+        src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Carpinus
+          betulus'
+        method: sourced
   cherry:
     species: Prunus avium
     traits:
@@ -641,6 +652,12 @@ taxa:
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
         method: prior
+      tcmax_est:
+        value: 99.0
+        unit: degC
+        src: 'no value: Prunus avium is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper
+          threshold per Fig. S4); no limit'
+        method: prior
   crab_apple:
     species: Malus sylvestris
     traits:
@@ -853,4 +870,10 @@ taxa:
         value: 1.7
         unit: '-'
         src: 'prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)'
+        method: prior
+      tcmax_est:
+        value: 99.0
+        unit: degC
+        src: 'no value: Malus sylvestris is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper
+          threshold per Fig. S4); no limit'
         method: prior

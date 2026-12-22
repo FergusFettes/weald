@@ -46,3 +46,4 @@ taxa:
       bark_0: {value: 0.1086, unit: 'cm', src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald', method: prior}
       fol94_a1: {value: 0.08, unit: 'kg cm^-a2', src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data', method: sourced}
       fol94_a2: {value: 1.43, unit: '-', src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data', method: sourced}
+      tcmax_est: {value: 12.0, unit: 'degC', src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Salix alba', method: sourced}
