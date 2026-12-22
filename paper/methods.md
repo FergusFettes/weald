@@ -621,32 +621,41 @@ $= q_\tau \cdot A_c \cdot [h \ge h_{mat}] \cdot \text{seed\_ok}$.
 
 ### 7.11 Establishment
 
-**What and why.** Recruits appear at 1.3 m where seed, light, climate and space allow. There is a shared cap per m².
+**What and why.** Recruits appear at 1.3 m where seed, light and climate allow. Each taxon enters on its own, as in
+ForClim, and only where seed lands.
 
-**Equation** (`rates.shared_cap_then_filters`). Per taxon:
+**Equation** (`establishment: forclim1994_seeded`; `rates.forclim94_recruits`). Per taxon and year:
 
-$$s_\tau = e_\tau\left(1 - e^{-\rho_\tau / 1.0}\right),\qquad s_\tau \leftarrow s_\tau\,\min\!\left(1,\ \frac{0.01}{\sum_\tau s_\tau}\right)$$
+$$\text{recruits per m}^2 = \frac{k_{EstP}\,(n + 1)/2}{A_{patch}}\;[L_{floor} \ge \theta(k_{Ly})]\;\text{gates}\;\Big(1 - e^{-\rho_\tau/1.0}\Big)\,[\cdot\ \text{est\_scale}]$$
 
-$$\text{recruits per m}^2 = s_\tau\, f_L(L_{floor})\cdot \text{gates}\cdot f_{wet}\cdot \mathrm{clip}(M/\mathrm{soil\_yr}, 0, 1)\cdot f_{flood}\cdot f_{base}\,[\cdot\ \text{est\_scale}]$$
-
-- $e_\tau$: the taxon's `est_max`.
-- $\rho_\tau$: seed per m².
-- 0.01 m⁻² yr⁻¹: the shared cap (`EST_CAP`).
-- $M$: soil maturity.
+- $k_{EstP}$ = 0.1, $n = \lfloor k_{EstNr} A_{patch} + 0.5\rfloor$ with $k_{EstNr}$ = 0.006 m⁻² and $A_{patch}$ = 833.3 m²
+  (Bugmann 1994 eqs. 3.2–3.7, Tab. 3.12).
+- $\theta(k_{Ly})$, the floor light a taxon needs: $0.025\,(k_{Ly} - 1)$ for $k_{Ly} < 5$, else $0.1\,k_{Ly} - 0.4$.
+  For pine ($k_{Ly}$ 7) that is 30%.
+- gates: the cold, warmth, degree-day and drought gates of section 7.1.
+- $\rho_\tau$: seed per m² (sections 7.9–7.10); 1 seed/m² is weald's half-saturation, a prior.
+- 0 for `est_cap` shuts entry under every rule.
 
 Expected recruits per stand are rounded stochastically and placed in free slots. If the free slots run out, they are
 shared among taxa by keyed systematic sampling in a keyed random order.
 
 **Source and changes.**
-- ForClim has one rate, 0.006 m⁻² yr⁻¹, not species-specific, with filters of winter temperature, light and degree days
-  (Bugmann 1996 p. 2058; Huber 2019 Fig. S4 p. 183).
-- weald makes supply seed-limited per taxon, from LPJ-GUESS shade classes, and caps the total. The seed half-saturation
-  (1 seed/m²) and the soil-maturity filter are priors.
+- The rate, the light gate and the absence of a shared cap are ForClim 1994's. ForClim assumes seed is always available
+  (Huber 2019 ch. 3 p. 131). weald multiplies by its seed saturation, so where seed is plentiful the rule is
+  ForClim's, and dispersal and low seed rain still limit entry.
+- With seed rain of 0.02 m⁻² yr⁻¹, entry before the first local trees seed is 2% of ForClim's rate.
+
+**Option `establishment: weald`** (the rule before; presets `candidate-1`, `weald-height`):
+$s_\tau = e_\tau(1 - e^{-\rho_\tau})$ scaled so $\sum_\tau s_\tau \le$ 0.01 m⁻² yr⁻¹, times the light response
+$f_L(L_{floor})$, gates, $f_{wet}$, soil maturity, $f_{flood}$ and $f_{base}$. It fills a stand much faster: pure pine
+reaches 59 m²/ha by age 50 under it, against 16 under the default and 2 in whole ForClim.
 
 **Leaves out:**
 - browsing, which only has a hook (`est_scale`, section 7.15);
 - sapling stages below 1.3 m;
-- a seed bank.
+- a seed bank;
+- under the default, the soil-maturity, wetness, flood and base-status filters on entry (they act on growth and
+  mortality only).
 
 ### 7.12 Soil maturity
 
