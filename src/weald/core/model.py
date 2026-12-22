@@ -79,7 +79,7 @@ class Config:
     # coldest month) read a running mean, the others read the year.
     climate: str = "average"
     # under climate="yearly", lime's tw_seed (fitted on average years) reads: average (20-yr running mean of the
-    # warmest month) | year
+    # warmest month) | year. pigott: the year's chance of fertilisation from the ground's tx_flower (rates.LIME_P)
     seed_warmth: str = "average"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
@@ -391,6 +391,8 @@ class Model:
         out = {"t_cold": cell(f["t_cold20"] if "t_cold20" in f else f["t_cold"]), "t_warm": cell(f["t_warm"])}
         if "t_warm20" in f:
             out["t_warm_seed"] = cell(f["t_warm20"])
+        if "tx_flower" in f:
+            out["tx_flower"] = cell(f["tx_flower"])
         return out
 
     def _wetness(self, f, cls):

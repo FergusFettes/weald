@@ -72,6 +72,10 @@ class Runner:
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr"}
         keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale"}
+        if self.cfg.seed_warmth == "pigott":
+            if "tx_flower" not in f:
+                raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')
+            keep.add("tx_flower")
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         if self.cfg.climate == "yearly":
             out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS)

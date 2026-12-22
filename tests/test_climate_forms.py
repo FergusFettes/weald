@@ -1,6 +1,7 @@
 """climate="yearly": limits defined on long-run means read a running mean of the years seen."""
 
 import numpy as np
+import pytest
 
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
@@ -32,3 +33,40 @@ def test_switches_reach_the_limits():
     avg, yearly, year_seed = run(), run(climate="yearly"), run(climate="yearly", seed_warmth="year")
     assert not np.array_equal(avg, yearly)
     assert not np.array_equal(yearly, year_seed)
+
+
+class _WithTx:
+    def __init__(self, g, tx):
+        self.g, self.tx = g, tx
+
+    def __getattr__(self, k):
+        return getattr(self.g, k)
+
+    def forcing(self, years):
+        f = self.g.forcing(years)
+        return f | {"tx_flower": np.full_like(np.asarray(f["t_warm"], float), self.tx)}
+
+
+def test_pigott_rule_sets_lime_seed_by_flowering_warmth():
+    import jax.numpy as jnp
+
+    from weald.processes import rates
+
+    env = {"t_cold": jnp.asarray(5.0), "t_warm": jnp.asarray(20.0), "gdd5": jnp.asarray(2000.0),
+           "moisture": jnp.asarray(1.0), "wetness": jnp.asarray(0.0)}
+    p = {k: jnp.asarray([v, v]) for k, v in dict(gdd_min=0.0, alpha_min=0.0, tcmin_est=-99.0, twmin_est=-99.0,
+                                                 tcmin_surv=-99.0, wl_tol=1.0).items()} | {"tw_seed": jnp.asarray([0.0, 16.5])}
+    ok = lambda tx: np.asarray(rates.degree_day_drought(env | {"tx_flower": jnp.asarray(tx)}, p)["seed_ok"])  # noqa: E731
+    assert ok(16.0)[0] == 1.0 and ok(16.0)[1] == pytest.approx(0.062)
+    assert ok(20.0)[1] == pytest.approx(0.786) and ok(30.0)[1] == 1.0
+
+
+def test_pigott_rule_needs_tx_flower():
+    g = SyntheticGround.sites([{}], patches=2)
+    with pytest.raises(ValueError, match="tx_flower"):
+        runner("bins", g, seed_warmth="pigott").forcing(range(2))
+    f = runner("bins", _WithTx(g, 18.0), seed_warmth="pigott").forcing(range(2))
+    assert float(np.asarray(f["tx_flower"]).max()) == 18.0
+    a = runner("bins", _WithTx(g, 15.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
+    b = runner("bins", _WithTx(g, 23.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
+    assert not np.array_equal(a, b)
