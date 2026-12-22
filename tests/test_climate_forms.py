@@ -70,3 +70,11 @@ def test_pigott_rule_needs_tx_flower():
     a = runner("bins", _WithTx(g, 15.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
     b = runner("bins", _WithTx(g, 23.0), seed_warmth="pigott", seed_rain=1.0).run(range(150), seed=1)[1]
     assert not np.array_equal(a, b)
+
+
+def test_lime_crop_vanishes_in_cold_summers():
+    import jax.numpy as jnp
+
+    from weald.processes import rates
+
+    assert float(jnp.interp(11.0, jnp.asarray(rates.LIME_TX, float), jnp.asarray(rates.LIME_P, float))) == 0.0

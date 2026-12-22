@@ -27,11 +27,13 @@ LIGHT_K = 4.64  # ForClim light response steepness
 COLD_HAZARD = 1.0  # extra hazard when the coldest month is below tcmin_surv; prior
 EST_CAP = 0.01  # recruits per m2 per year, shared across taxa; prior (about 8 on a 1/12 ha patch)
 SEED_HALF = 1.0  # seeds per m2 at which establishment is 63 % seed-saturated; prior
-# Chance that lime's flowers are fertilised, by the mean daily maximum of its flowering months: Pigott & Huntley
-# 1981's 30 degree-hours above 19 C within 3 days, with daily spread from HadCET; tools/lime_fertility.py.
-LIME_TX = (14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21, 21.5, 22, 22.5, 23, 23.5, 24)
-LIME_P = (0.005, 0.010, 0.019, 0.035, 0.062, 0.103, 0.162, 0.242, 0.340, 0.453, 0.571, 0.685, 0.786, 0.866, 0.923,
-          0.960, 0.981, 0.992, 0.997, 0.999, 1.000)
+# Lime's crop as a fraction of a full one (the expected share of years its flowers are fertilised), by the mean daily
+# maximum of its flowering months: Pigott & Huntley 1981's 30 degree-hours above 19 C within 3 days, with daily spread
+# from HadCET; tools/lime_fertility.py. 0 below 10 C, 1 above 24 C.
+LIME_TX = (10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21,
+           21.5, 22, 22.5, 23, 23.5, 24)
+LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.035, 0.062, 0.103, 0.162, 0.242, 0.340, 0.453,
+          0.571, 0.685, 0.786, 0.866, 0.923, 0.960, 0.981, 0.992, 0.997, 0.999, 1.000)
 GDD_K = 0.0013  # ForClim degree-day response
 FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
 FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
@@ -162,7 +164,7 @@ def degree_day_drought(env, p, off=frozenset()):
         est_cold = (env["t_cold"] >= p["tcmin_est"]) * (env["t_warm"] >= p["twmin_est"])
         cold_hz = COLD_HAZARD * (env["t_cold"] < p["tcmin_surv"])
     est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env.get("moisture_est", env["moisture"]) >= p["alpha_min"])
-    if "tx_flower" in env:  # taxa with a warmth limit on seed set take Pigott & Huntley's chance of fertilisation
+    if "tx_flower" in env:  # taxa with a warmth limit on seed set crop this fraction of a full crop
         fert = jnp.interp(env["tx_flower"], jnp.asarray(LIME_TX, float), jnp.asarray(LIME_P, float))
         seed_ok = jnp.where(p["tw_seed"] > 0, fert, 1.0)
     else:

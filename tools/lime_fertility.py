@@ -32,7 +32,7 @@ def main(path, days=15, n=200_000):
     e[:, 0] = rng.normal(0, sd, n)
     for i in range(1, days):
         e[:, i] = rho * e[:, i - 1] + rng.normal(0, sd * np.sqrt(1 - rho**2), n)
-    tx = np.arange(14.0, 26.01, 0.5)
+    tx = np.arange(10.0, 24.01, 0.5)
     p = []
     for t in tx:
         y = degree_hours(t + e)
