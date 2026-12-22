@@ -103,3 +103,16 @@ def test_whole_stem_deaths_do_not_favour_stressed_survivors():
         out[mode] = (a.sum() / 128, (a * z[..., 3]).sum() / 128)
     assert out["whole"][0] == pytest.approx(out["expected"][0], rel=0.02)
     assert out["whole"][1] == pytest.approx(out["expected"][1], rel=0.05)
+
+
+def test_hand_built_bins_state_counts_slow_years():
+    """Stems written into n without a slow-year history are fresh, so stress still thins them."""
+    from weald.bench.convergence import NEUTRAL, taxa
+
+    g = SyntheticGround.sites([{}], patches=1, cell_m=30.0)
+    run = runner("bins", g, lib=taxa(["beech"]), rec_kw={"off": NEUTRAL}, disturbance_interval=None, est_cap=0.0,
+                 number="expected", mortality=("slow_growth_forclim",), n_bins=120)
+    st = run.init_state()
+    st = st | {"n": st["n"].at[..., 1, 0, 0].set(500.0)}
+    s = run.run(range(80), state=st)[0]
+    assert float(np.asarray(s["n"]).sum()) < 0.5 * 500

@@ -432,6 +432,7 @@ class Model:
         bins = cfg.representation == "bins"
         if bins:
             s = state["slow"]
+            s = jnp.where(((s.sum(-1) > 0) | (n <= 0))[..., None], s, fresh(n))  # stems with no history recorded are fresh
             up = jnp.concatenate([jnp.zeros_like(s[..., :1]), s[..., :-2], s[..., -2:-1] + s[..., -1:]], -1)
             slow = jnp.where(is_slow[..., None], up, s.sum(-1, keepdims=True) * fresh(n))
         else:
