@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from weald.bench.common import recipe
+from weald.processes import rates
 from weald.run.runner import make
 
 from practice import OPEN, YEARS, ground, plant_groups, trees_1971
@@ -58,12 +59,20 @@ def main_run(a):
     by_site = {s: sorted(p for t, p in plots_ if t == s) for s in OPEN}
     P = max(len(v) for v in by_site.values())
     kw = dict(climate="yearly", dbh_growth=a.dbh_growth)
+    if a.growth_state == "diameter":
+        kw |= dict(growth_state="diameter", allometry=a.allometry, kla_source=a.kla_source)
+    if a.mortality_size:
+        kw["mortality_size"] = True
     if a.est_cap is not None:
         kw["est_cap"] = a.est_cap
     run = make(recipe("individuals"), ground(a.weather, a.ground, P, 150.0), chunk=1, **kw)
     names, hmax = run.lib.names, np.asarray(run.params["h_max"])
     moist = [c.name for c in run.classes].index("moist")
-    groups, _ = plant_groups(plots_, by_site, P, names, hmax, "keep")
+    slope = None
+    if a.growth_state == "diameter":
+        tp = "_tp" if a.kla_source == "treepars2" else ""
+        slope = np.full(len(names), rates.ALLOM_S) if a.allometry == "fixed" else np.asarray(run.params["s_min" + tp])
+    groups, _ = plant_groups(plots_, by_site, P, names, hmax, "keep", slope)
     real = np.zeros((len(OPEN), P), bool)
     for i, s in enumerate(OPEN):
         real[i, : len(by_site[s])] = True
@@ -133,6 +142,10 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--dbh-growth", default="allometric")
     ap.add_argument("--est-cap", type=float, default=None)
+    ap.add_argument("--growth-state", default="height", choices=("height", "diameter"))
+    ap.add_argument("--allometry", default="light", choices=("light", "taxon", "fixed"))
+    ap.add_argument("--kla-source", default="shade_tol", choices=("shade_tol", "treepars2"))
+    ap.add_argument("--mortality-size", action="store_true")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     main_run(ap.parse_args())
 

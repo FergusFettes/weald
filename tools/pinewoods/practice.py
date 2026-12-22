@@ -79,9 +79,10 @@ def height_of(dbh, h_max):
     return rates.H0 + (h_max - rates.H0) * min(x, rates.X_MAX), x > rates.X_MAX
 
 
-def plant_groups(plots, by_site, P, names, hmax, start_dbh="cap"):
+def plant_groups(plots, by_site, P, names, hmax, start_dbh="cap", slope=None):
     """{(taxon, height, dbh or None): stems (sites, P)}, and the count of stems past the cap. cap: every stem at
-    its allometric dbh; keep: stems past the cap keep their measured dbh, to 0.1 cm."""
+    its allometric dbh; keep: stems past the cap keep their measured dbh, to 0.1 cm. slope (m/cm per taxon, for
+    growth_state diameter): every stem keeps its dbh, height from the constant-slope curve from (D_REC, H0)."""
     groups, capped = {}, 0
     for i, s in enumerate(OPEN):
         for j, p in enumerate(by_site[s]):
@@ -89,6 +90,10 @@ def plant_groups(plots, by_site, P, names, hmax, start_dbh="cap"):
                 h, cap = height_of(dbh, hmax[names.index(t)])
                 capped += cap
                 d = round(dbh, 1) if cap and start_dbh == "keep" else None
+                if slope is not None:
+                    hm, sl = hmax[names.index(t)], slope[names.index(t)]
+                    h = rates.H0 + (hm - rates.H0) * -np.expm1(-sl * max(dbh - rates.D_REC, 0.0) / (hm - rates.H0))
+                    d = round(dbh, 1)
                 groups.setdefault((t, round(h, 3), d), np.zeros((len(OPEN), P)))[i, j] += n
     return groups, capped
 
