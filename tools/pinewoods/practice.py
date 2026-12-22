@@ -2,7 +2,7 @@
 started from its own native trees, grown 1971-2020 on wold's yearly weather; writes predictions only.
 
 uv run python tools/pinewoods/practice.py <open extract dir> <weather.csv> <ground.csv> <out.csv> [--est-cap 0]
-[--small none|q13|all] [--storage 150]. The 2018-22 tables are never opened here."""
+[--small none|q13|all] [--storage 150] [--start-dbh cap|keep]. The 2018-22 tables are never opened here."""
 
 from __future__ import annotations
 
@@ -79,6 +79,20 @@ def height_of(dbh, h_max):
     return rates.H0 + (h_max - rates.H0) * min(x, rates.X_MAX), x > rates.X_MAX
 
 
+def plant_groups(plots, by_site, P, names, hmax, start_dbh="cap"):
+    """{(taxon, height, dbh or None): stems (sites, P)}, and the count of stems past the cap. cap: every stem at
+    its allometric dbh; keep: stems past the cap keep their measured dbh, to 0.1 cm."""
+    groups, capped = {}, 0
+    for i, s in enumerate(OPEN):
+        for j, p in enumerate(by_site[s]):
+            for t, dbh, n in plots[(s, p)]:
+                h, cap = height_of(dbh, hmax[names.index(t)])
+                capped += cap
+                d = round(dbh, 1) if cap and start_dbh == "keep" else None
+                groups.setdefault((t, round(h, 3), d), np.zeros((len(OPEN), P)))[i, j] += n
+    return groups, capped
+
+
 class PlotGround(SyntheticGround):
     weather: dict = None
 
@@ -121,6 +135,8 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--small", default="q13", choices=("none", "q13", "all"))
     ap.add_argument("--storage", type=float, default=150.0)
+    ap.add_argument("--start-dbh", default="cap", choices=("cap", "keep"),
+                    help="keep: stems past the dbh cap keep their measured dbh (individuals' d0)")
     ap.add_argument("--est-cap", type=float, default=None, help="0 to stop all establishment (original stems only)")
     a = ap.parse_args()
     plots = trees_1971(a.extract, a.small)
@@ -134,13 +150,7 @@ def main():
     names = run.lib.names
     hmax = np.asarray(run.params["h_max"])
     moist = [c.name for c in run.classes].index("moist")
-    groups, capped = {}, 0
-    for i, s in enumerate(OPEN):
-        for j, p in enumerate(by_site[s]):
-            for t, dbh, n in plots[(s, p)]:
-                h, cap = height_of(dbh, hmax[names.index(t)])
-                capped += cap
-                groups.setdefault((t, round(h, 3)), np.zeros((len(OPEN), P)))[i, j] += n
+    groups, capped = plant_groups(plots, by_site, P, names, hmax, a.start_dbh)
     real = np.zeros((len(OPEN), P), bool)
     for i, s in enumerate(OPEN):
         real[i, : len(by_site[s])] = True
@@ -148,13 +158,13 @@ def main():
     for seed in SEEDS:
         st = run.init_state(YEARS.start)
         st = st | {"frac": st["frac"] * real[..., None]}
-        for (t, h), stems in groups.items():
+        for (t, h, d), stems in groups.items():
             c = np.zeros(stems.shape + (len(run.classes),))
             c[..., moist] = stems
-            st, _ = run.plant(st, t, c, h)
+            st, _ = run.plant(st, t, c, h, d)
         st, _, _ = run.run(YEARS, seed=seed, state=st)
         hh, nn, tx = (np.asarray(st[k])[..., moist, :] for k in ("h", "n", "tx"))
-        d = np.asarray(rates.dbh(hh, hmax[tx]))
+        d = np.asarray(rates.dbh(hh, hmax[tx])) + (np.asarray(st["d0"])[..., moist, :] if "d0" in st else 0.0)
         big = (nn > 0) & (d >= 5)
         ba = np.pi * (d / 200) ** 2 * big
         for i, s in enumerate(OPEN):
