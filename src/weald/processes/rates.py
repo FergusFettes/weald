@@ -7,6 +7,8 @@ whether a tree is a bin or an individual.
 
 from __future__ import annotations
 
+import math
+
 import jax.numpy as jnp
 import numpy as np
 
@@ -19,7 +21,9 @@ LAI_CLOSED = 5.0  # leaf area index of a closed canopy, used to turn `cast` into
 LAI_CROWN = 3.0  # leaf area per m2 of crown; prior
 ALLOM_S = 1.2  # initial slope of height on dbh, m per cm (ForClim form); prior
 X_MAX = 0.9  # height share of h_max at which dbh stops growing; prior
-STRESS_HAZARD = 0.368  # ForClim slow-growth stress mortality
+STRESS_P = 0.368  # ForClim slow-growth stress mortality, a yearly probability (1 % survive 10 yr)
+STRESS_HAZARD = -math.log1p(-STRESS_P)  # the same as a hazard, 0.459 /yr
+STRESS_AS = ("probability", "hazard")
 STRESS_R = 0.1  # growth reduction factor below which growth counts as slow
 SLOW_DD = 0.03  # diameter increment below which growth counts as slow, cm/yr
 SLOW_YEARS = 3  # consecutive slow years before the stress hazard applies
@@ -311,9 +315,9 @@ def background_max_age(R, drv, p):
     return p["mort_bg"] + 0 * R
 
 
-@register("mortality", "slow_growth_stress", src="ForClim: 0.368 per year when growth is suppressed")
+@register("mortality", "slow_growth_stress", src="ForClim: 0.368 yearly probability when growth is suppressed")
 def slow_growth_stress(R, drv, p):
-    return STRESS_HAZARD * jnp.clip(1 - R / STRESS_R, 0, 1)
+    return drv.get("stress_hazard", STRESS_HAZARD) * jnp.clip(1 - R / STRESS_R, 0, 1)
 
 
 def slow_growth(h, g, R, p, capped="exempt"):
@@ -330,7 +334,7 @@ def slow_growth(h, g, R, p, capped="exempt"):
 
 @register("mortality", "slow_growth_forclim", state=("slow_years",))
 def slow_growth_forclim(R, drv, p):
-    return STRESS_HAZARD * (drv["slow_years"] >= SLOW_YEARS)
+    return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
 
 
 @register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),

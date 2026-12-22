@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pytest
 
@@ -108,3 +110,7 @@ def test_slow_growth_rule():
     assert bool(rates.slow_growth(h, g, R, p, capped="apply")[3])
     drv = {"slow_years": jnp.array([2.0, 3.0])}
     assert list(map(float, rates.slow_growth_forclim(None, drv, p))) == [0.0, rates.STRESS_HAZARD]
+    assert abs((1 - rates.STRESS_P) ** 10 - 0.0101) < 1e-4  # Bugmann 1996 p. 2059: 1 % survive 10 yr
+    assert abs(1 - math.exp(-rates.STRESS_HAZARD) - rates.STRESS_P) < 1e-12
+    legacy = rates.slow_growth_forclim(None, drv | {"stress_hazard": rates.STRESS_P}, p)
+    assert float(legacy[1]) == rates.STRESS_P

@@ -61,6 +61,7 @@ class Config:
     gdd_scale: str = "forclim"  # forclim (kddmin on degree days above 5.5 C) | lpjguess (gdd5min_est, above 5 C)
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
+    stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
@@ -101,6 +102,8 @@ class Model:
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
         if cfg.number == "expected" and cfg.representation == "individuals":
             raise ValueError("individuals run whole stems only in v0")
+        if cfg.stress_as not in rates.STRESS_AS:
+            raise ValueError(f"stress_as must be one of {rates.STRESS_AS}")
         if cfg.dbh_growth not in rates.DBH_GROWTH:
             raise ValueError(f"dbh_growth must be one of {rates.DBH_GROWTH}")
         if cfg.dbh_growth != "allometric" and cfg.representation == "bins":
@@ -434,6 +437,8 @@ class Model:
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         drv_e = {k: gather(v) for k, v in drv.items()}
+        if cfg.stress_as == "hazard":
+            drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
         return area, h, n, pe, floor, drv, drv_e, L, g, R
