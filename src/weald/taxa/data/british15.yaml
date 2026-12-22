@@ -67,6 +67,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (pendula, pubescens mean)
         method: sourced
+      d_max:
+        value: 121
+        unit: cm
+        src: treemig2022template (Betula pendula) kDMax
+        method: sourced
+      kligha:
+        value: 9
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Betula pendula) kligha
+        method: sourced
       lc:
         value: 0.4
         unit: fraction of open light
@@ -202,6 +212,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 99
+        unit: cm
+        src: treemig2022template (Pinus sylvestris) kDMax
+        method: sourced
+      kligha:
+        value: 9
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Pinus sylvestris) kligha
+        method: sourced
       lc:
         value: 0.35
         unit: fraction of open light
@@ -336,6 +356,16 @@ taxa:
         value: 0.63
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      d_max:
+        value: 22
+        unit: cm
+        src: treemig2022template (Corylus avellana) kDMax
+        method: sourced
+      kligha:
+        value: 6
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Corylus avellana) kligha
         method: sourced
       lc:
         value: 0.2
@@ -473,6 +503,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (robur, petraea mean)
         method: sourced
+      d_max:
+        value: 143
+        unit: cm
+        src: treemig2022template (Quercus robur) kDMax
+        method: sourced
+      kligha:
+        value: 9
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Quercus robur) kligha
+        method: sourced
       lc:
         value: 0.2
         unit: fraction of open light
@@ -608,6 +648,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 143
+        unit: cm
+        src: treemig2022template (Ulmus glabra) kDMax
+        method: sourced
+      kligha:
+        value: 3
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Ulmus glabra) kligha
+        method: sourced
       lc:
         value: 0.075
         unit: fraction of open light
@@ -742,6 +792,16 @@ taxa:
         value: 0.43
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      d_max:
+        value: 110
+        unit: cm
+        src: treemig2022template (Alnus glutinosa) kDMax
+        method: sourced
+      kligha:
+        value: 5
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Alnus glutinosa) kligha
         method: sourced
       lc:
         value: 0.15
@@ -879,6 +939,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 110
+        unit: cm
+        src: treemig2022template (Tilia cordata) kDMax
+        method: sourced
+      kligha:
+        value: 5
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Tilia cordata) kligha
+        method: sourced
       lc:
         value: 0.075
         unit: fraction of open light
@@ -1013,6 +1083,16 @@ taxa:
         value: 0.42
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      d_max:
+        value: 154
+        unit: cm
+        src: treemig2022template (Fraxinus excelsior) kDMax
+        method: sourced
+      kligha:
+        value: 6
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Fraxinus excelsior) kligha
         method: sourced
       lc:
         value: 0.075
@@ -1150,6 +1230,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 154
+        unit: cm
+        src: treemig2022template (Fagus sylvatica) kDMax
+        method: sourced
+      kligha:
+        value: 1
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Fagus sylvatica) kligha
+        method: sourced
       lc:
         value: 0.04
         unit: fraction of open light
@@ -1284,6 +1374,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (S. caprea)
         method: sourced
+      d_max:
+        value: 67
+        unit: cm
+        src: "prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template"
+        method: prior
+      kligha:
+        value: 6.68
+        unit: 1 tolerant..9 intolerant
+        src: 9 - 8 shade_tol (not in treemig2022template)
+        method: derived
       lc:
         value: 0.3
         unit: fraction of open light
@@ -1419,6 +1519,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 29
+        unit: cm
+        src: "prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template"
+        method: prior
+      kligha:
+        value: 7.56
+        unit: 1 tolerant..9 intolerant
+        src: 9 - 8 shade_tol (not in treemig2022template)
+        method: derived
       lc:
         value: 0.4
         unit: fraction of open light
@@ -1554,6 +1664,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 110
+        unit: cm
+        src: treemig2022template (Populus tremula) kDMax
+        method: sourced
+      kligha:
+        value: 7
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Populus tremula) kligha
+        method: sourced
       lc:
         value: 0.2
         unit: fraction of open light
@@ -1687,6 +1807,16 @@ taxa:
         value: 0.86
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      d_max:
+        value: 55
+        unit: cm
+        src: treemig2022template (Taxus baccata) kDMax
+        method: sourced
+      kligha:
+        value: 3
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Taxus baccata) kligha
         method: sourced
       lc:
         value: 0.075
@@ -1822,6 +1952,16 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      d_max:
+        value: 73
+        unit: cm
+        src: "prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template"
+        method: prior
+      kligha:
+        value: 3.24
+        unit: 1 tolerant..9 intolerant
+        src: 9 - 8 shade_tol (not in treemig2022template)
+        method: derived
       lc:
         value: 0.075
         unit: fraction of open light
@@ -1958,6 +2098,16 @@ taxa:
         unit: 0..1
         src: prior
         method: prior
+      d_max:
+        value: 66
+        unit: cm
+        src: treemig2022template (Sorbus aucuparia) kDMax
+        method: sourced
+      kligha:
+        value: 7
+        unit: 1 tolerant..9 intolerant
+        src: treemig2022template (Sorbus aucuparia) kligha
+        method: sourced
       lc:
         value: 0.15
         unit: fraction of open light

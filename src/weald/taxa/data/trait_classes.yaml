@@ -1,6 +1,12 @@
 # Class of every sourced trait (measured, published, adapted, fitted, borrowed), reviewed by hand.
 # Traits the libraries mark prior are assumed and derived ones adapted; they are not listed here.
 alder:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -35,6 +41,12 @@ alder:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 ash:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -77,6 +89,12 @@ ash:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 aspen:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -116,6 +134,12 @@ aspen:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 beech:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -159,6 +183,12 @@ beech:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 birch:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -201,6 +231,12 @@ birch:
     class: adapted
     note: mean of two species
 elm:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -242,6 +278,12 @@ elm:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 hazel:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -309,6 +351,12 @@ juniper:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 lime:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -354,6 +402,12 @@ lime:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 oak:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -397,6 +451,12 @@ oak:
     class: adapted
     note: mean of two species
 pine:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -437,6 +497,12 @@ pine:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 rowan:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   agent:
     class: published
   ellenberg_r:
@@ -453,6 +519,12 @@ rowan:
     class: measured
     note: median of measured plants in RSIP
 white_willow:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   disp_m:
     class: published
   kddmin:
@@ -490,6 +562,12 @@ willow:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 yew:
+  d_max:
+    class: published
+    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+  kligha:
+    class: published
+    note: TreeMig template adult light class
   disp_m:
     class: published
   ellenberg_r:

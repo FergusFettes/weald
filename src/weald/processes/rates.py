@@ -60,6 +60,17 @@ def logistic_height(t, h_max, r, h0=H0):
     return h_max / (1 + (h_max / h0 - 1) * np.exp(-r * t))
 
 
+def _diameter_params(tr):
+    """Slope coefficients, d_max and kG for each allometry; kG for 'light' and 'taxon' is set at gS = kSMin."""
+    h_max, out = tr["h_max"], {"d_max": tr["d_max"]}
+    for src, kla in (("", 9.0 - 8.0 * tr["shade_tol"]), ("_tp", tr["kligha"])):
+        s_min, s_e1 = slope_coefs(kla)
+        out |= {f"s_min{src}": s_min, f"s_e1{src}": s_e1,
+                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min)}
+    fixed = np.full_like(h_max, ALLOM_S)
+    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed)}
+
+
 def bind(tr: dict) -> dict:
     """Derived parameters, (T,) float arrays, from trait arrays."""
     h_max = tr["h_max"]
@@ -69,6 +80,7 @@ def bind(tr: dict) -> dict:
     return {
         "h_max": h_max,
         "r": r,
+        **_diameter_params(tr),
         "h_mat": h_mat,
         "ca_coef": tr["a_adult"] / d_ref**1.5,
         "k_ext": -np.log(tr["cast"]) / LAI_CLOSED,
@@ -94,6 +106,9 @@ def bind(tr: dict) -> dict:
 
 BOUND_TRAITS = (
     "h_max",
+    "d_max",
+    "kligha",
+    "shade_tol",
     "canopy_yr",
     "maturity_yr",
     "a_adult",
@@ -119,6 +134,64 @@ BOUND_TRAITS = (
 
 
 # ---- allometry -----------------------------------------------------------------------------------
+
+
+# Diameter as the state (Config.growth_state = "diameter", individuals): ForClim's increment, Bugmann 1996 eq. 1
+# p. 2057, with height following by dH = f_h dD (huber2019projections ch. 3 eq. 1, App. S1 eq. 1-5 p. 184).
+D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
+KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
+KG_TALL = 30.0
+KG_RULES = ("g1", "canopy")
+ALLOMETRIES = ("light", "taxon", "fixed")  # gS from light (eq. 3) | kSMin per taxon | ALLOM_S for all
+SIZE_MORT = (0.1, 2.3)  # background probability 0.1 (dbh / d_max)^2.3 (huber2019projections ch. 3 App. S1 eq. 10 p. 186)
+
+
+def slope_coefs(kla):
+    """kSMin, kE1 in m/cm from the light class 1..9 (huber2019projections App. S1 eq. 4-5; cm/cm / 100)."""
+    return (1.3 * kla + 39.5) / 100.0, (14.0 * kla + 13.0) / 100.0
+
+
+def f_h(h, h_max, g_s):
+    """dH/dD, m/cm: gS (1 - (H - H0) / (h_max - H0))."""
+    return g_s * (1 - (h - H0) / (h_max - H0))
+
+
+def dbh_increment(d, h, h_max, fh, kg, R):
+    """cm/yr: kG D (1 - H / h_max) / (2 H + f_h D) R, with H and f_h in cm."""
+    return jnp.maximum(kg * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0) * R
+
+
+def _grow_np(h_max, kg, g_s, years):
+    """Yearly steps from (D_REC, H0) in full light at R = 1; returns (D, H) per year, (years, T)."""
+    d, h, ds, hs = np.full_like(h_max, D_REC), np.full_like(h_max, H0), [], []
+    for _ in range(years):
+        fh = g_s * (1 - (h - H0) / (h_max - H0))
+        dd = np.maximum(kg * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0)
+        d, h = d + dd, np.minimum(h + fh * dd, h_max)
+        ds.append(d); hs.append(h)
+    return np.array(ds), np.array(hs)
+
+
+def kg_g1(h_max, g_s):
+    """kG whose optimum peak increment is KG_PEAK by height group: the maximum over D of the rate at kG = 1 along the
+    constant-gS height curve from (D_REC, H0), H = H0 + (h_max - H0)(1 - exp(-gS (D - D_REC) / (h_max - H0)))."""
+    peak = KG_PEAK[1] * (h_max >= KG_TALL) + KG_PEAK[0] * (h_max < KG_TALL)
+    d = np.linspace(D_REC, 600.0, 60000)[:, None]
+    h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
+    fh = g_s * (1 - (h - H0) / (h_max - H0))
+    return peak / (d * (1 - h / h_max) / (200 * h + 100 * fh * d)).max(0)
+
+
+def kg_canopy(h_max, canopy_yr, g_s):
+    """kG under which a tree in full light reaches min(15 m, 0.8 h_max) in canopy_yr years."""
+    ht = np.minimum(15.0, 0.8 * h_max)
+    lo, hi = np.full_like(h_max, 1.0), np.full_like(h_max, 1e5)
+    for _ in range(60):
+        kg = np.sqrt(lo * hi)
+        _, hs = _grow_np(h_max, kg, g_s, int(np.ceil(canopy_yr.max())))
+        reached = (hs >= ht).any(0) & ((hs >= ht).argmax(0) + 1 <= canopy_yr)
+        lo, hi = np.where(reached, lo, kg), np.where(reached, kg, hi)
+    return hi
 
 
 def _dbh_np(h, h_max):

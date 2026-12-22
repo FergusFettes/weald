@@ -86,6 +86,11 @@ class Config:
     # individuals' diameter: allometric (dbh from height, frozen past X_MAX) | past_cap (past X_MAX it keeps growing at
     # the cap rate times R) | fish2010 | adams2009 (pine's increment prescribed by size; diagnostics). Not allometric: d0 carried
     dbh_growth: str = "allometric"
+    growth_state: str = "height"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
+    allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
+    kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr)
+    kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
+    mortality_size: bool = False  # background 0.1 (dbh / d_max)^2.3 in place of ln(100) / max_age
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
@@ -104,6 +109,13 @@ class Model:
             raise ValueError("individuals run whole stems only in v0")
         if cfg.stress_as not in rates.STRESS_AS:
             raise ValueError(f"stress_as must be one of {rates.STRESS_AS}")
+        if (cfg.growth_state not in ("height", "diameter") or cfg.kg_rule not in rates.KG_RULES
+                or cfg.allometry not in rates.ALLOMETRIES or cfg.kla_source not in ("shade_tol", "treepars2")):
+            raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
+        if cfg.mortality_size and cfg.representation == "bins":
+            raise ValueError("mortality_size needs individuals")
+        if cfg.growth_state == "diameter" and (cfg.representation == "bins" or cfg.dbh_growth != "allometric"):
+            raise ValueError("growth_state diameter needs individuals and dbh_growth allometric")
         if cfg.dbh_growth not in rates.DBH_GROWTH:
             raise ValueError(f"dbh_growth must be one of {rates.DBH_GROWTH}")
         if cfg.dbh_growth != "allometric" and cfg.representation == "bins":
@@ -119,6 +131,7 @@ class Model:
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        self._d0_rec = rates.D_REC - float(rates.dbh(jnp.asarray(rates.H0), 1.0 + rates.H0)) if cfg.growth_state == "diameter" else 0.0
         # parameters that the config derives from another, every step, so the source is the one live knob
         self.derived = {}
         if cfg.drought_scale == "forclim":
@@ -163,7 +176,8 @@ class Model:
             "soil": soil,
             "frac": frac,
         }
-        return st | ({"d0": jnp.zeros(lead + (C, M))} if self.cfg.dbh_growth != "allometric" else {})
+        carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
+        return st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {})
 
     # ---- helpers ---------------------------------------------------------------------------------
 
@@ -312,9 +326,9 @@ class Model:
             new, _ = self._place(state, rec)
             put = (new["n"] > 0) & (state["n"] <= 0)
             new = new | {"h": jnp.where(put, height, new["h"])}
-            if dbh is not None:
+            if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
-                d0 = max(float(dbh) - float(rates.dbh(jnp.asarray(height), h_max)), 0.0)
+                d0 = 0.0 if dbh is None else max(float(dbh) - float(rates.dbh(jnp.asarray(height), h_max)), 0.0)
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
         return new, self._per_taxon(new, new["n"]) - before
 
@@ -457,7 +471,23 @@ class Model:
         cfg = self.cfg
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
-        is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)
+        if cfg.mortality_size:
+            a, k = rates.SIZE_MORT
+            p_bg = jnp.minimum(a * (rates.stem_dbh(h, pe) / pe["d_max"]) ** k, 0.999)
+            pe = pe | {"mort_bg": -jnp.log1p(-p_bg)}
+        if cfg.growth_state == "diameter":
+            d_now = rates.stem_dbh(h, pe)
+            tp = "_tp" if cfg.kla_source == "treepars2" else ""
+            if cfg.allometry == "fixed":
+                g_s, kg = rates.ALLOM_S, pe[f"kg_{cfg.kg_rule}_fixed"]
+            else:
+                light = (1 - L) if cfg.allometry == "light" else 0.0
+                g_s, kg = pe["s_min" + tp] + pe["s_e1" + tp] * light, pe[f"kg_{cfg.kg_rule}{tp}"]
+            fh = rates.f_h(h, pe["h_max"], g_s)
+            dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
+        else:
+            is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)
         bins = cfg.representation == "bins"
         if bins:
             s = state["slow"]
@@ -512,7 +542,10 @@ class Model:
             state = state | {"n": n, "slow": slow}
         else:
             hh = h
-            for _ in range(cfg.substeps):
+            if cfg.growth_state == "diameter":
+                hh = jnp.minimum(h + fh * dd_d, pe["h_max"])
+                state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
+            for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
                 hh = hh + gi / cfg.substeps
             if cfg.dbh_growth != "allometric":
@@ -637,7 +670,7 @@ class Model:
                 "n": jnp.where(new, 1.0, state["n"]),
                 "slow": jnp.where(new, 0.0, state["slow"]),
             }
-            | ({"d0": jnp.where(new, 0.0, state["d0"])} if "d0" in state else {}),
+            | ({"d0": jnp.where(new, self._d0_rec, state["d0"])} if "d0" in state else {}),
             placed,
         )
 
