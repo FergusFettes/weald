@@ -82,6 +82,9 @@ class Config:
     # under climate="yearly", lime's tw_seed (fitted on average years) reads: average (20-yr running mean of the
     # warmest month) | year. pigott: the year's chance of fertilisation from the ground's tx_flower (rates.LIME_P)
     seed_warmth: str = "average"
+    # individuals' diameter: allometric (dbh from height, frozen past X_MAX) | past_cap (past X_MAX it keeps growing at
+    # the cap rate times R) | fish2010 | adams2009 (pine's increment prescribed by size; diagnostics). Not allometric: d0 carried
+    dbh_growth: str = "allometric"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
@@ -98,6 +101,13 @@ class Model:
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
         if cfg.number == "expected" and cfg.representation == "individuals":
             raise ValueError("individuals run whole stems only in v0")
+        if cfg.dbh_growth not in rates.DBH_GROWTH:
+            raise ValueError(f"dbh_growth must be one of {rates.DBH_GROWTH}")
+        if cfg.dbh_growth != "allometric" and cfg.representation == "bins":
+            raise ValueError("dbh_growth other than allometric needs individuals")
+        if cfg.dbh_growth in ("fish2010", "adams2009") and "pine" not in taxa:
+            raise ValueError(f"dbh_growth {cfg.dbh_growth} prescribes pine's increment; the library has no pine")
+        self.pine = list(taxa).index("pine") if "pine" in taxa else -1
         self.cfg = cfg
         self.taxa = list(taxa)
         self.T = len(taxa)
@@ -142,7 +152,7 @@ class Model:
             z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
             return {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
         M = self.cfg.slots
-        return {
+        st = {
             "h": jnp.zeros(lead + (C, M)),
             "n": jnp.zeros(lead + (C, M)),
             "tx": jnp.zeros(lead + (C, M), jnp.int32),
@@ -150,6 +160,7 @@ class Model:
             "soil": soil,
             "frac": frac,
         }
+        return st | ({"d0": jnp.zeros(lead + (C, M))} if self.cfg.dbh_growth != "allometric" else {})
 
     # ---- helpers ---------------------------------------------------------------------------------
 
@@ -499,6 +510,15 @@ class Model:
             for _ in range(cfg.substeps):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
                 hh = hh + gi / cfg.substeps
+            if cfg.dbh_growth != "allometric":
+                dd = rates.dbh(hh, pe["h_max"]) - rates.dbh(h, pe["h_max"])
+                if cfg.dbh_growth == "past_cap":
+                    past = (hh - rates.H0) / (pe["h_max"] - rates.H0) >= rates.X_MAX
+                    want = jnp.where(past, jnp.maximum(dd, rates.dd_at_cap(R, pe)), dd)
+                else:
+                    d = rates.stem_dbh(h, pe)
+                    want = jnp.where(state["tx"] == self.pine, rates.dd_published(d, cfg.dbh_growth), dd)
+                state = state | {"d0": state["d0"] + want - dd}
             state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0), "slow": jnp.where(n > 0, slow, 0.0)}
             if "d0" in state:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}

@@ -133,6 +133,27 @@ def stem_dbh(h, p):
     return dbh(h, p["h_max"]) + p.get("d0", 0.0)
 
 
+# Scots pine dbh increment, cm/yr, by dbh: Fish et al. 2010 Fig. 5 p. 326 read by eye (+-2 cm; trees under 200 yr to
+# 42 cm, then trees over 250 yr); Adams et al. 2009 eq. 3, Table 1 with no competition. Diagnostics only.
+FISH2010_EDGES = (18.0, 30.0, 42.0)
+FISH2010_DD = (0.36, 0.24, 0.15, 0.12)
+ADAMS2009 = (0.1308, 0.03158)
+DBH_GROWTH = ("allometric", "past_cap", "fish2010", "adams2009")
+
+
+def dd_at_cap(R, p):
+    """Diameter increment at X_MAX, cm/yr: r h (h_max - H0) / (ALLOM_S h_max) R, the allometric rate where it stops."""
+    h_cap = H0 + X_MAX * (p["h_max"] - H0)
+    return p["r"] * h_cap * (p["h_max"] - H0) / (ALLOM_S * p["h_max"]) * R
+
+
+def dd_published(d, how):
+    if how == "fish2010":
+        return jnp.asarray(FISH2010_DD)[jnp.searchsorted(jnp.asarray(FISH2010_EDGES), d, side="right")]
+    a, b = ADAMS2009
+    return jnp.maximum(d * (a - b * jnp.log(jnp.maximum(d, 1.0))), 0.0)
+
+
 def crown_area(h, p):
     return p["ca_coef"] * stem_dbh(h, p) ** 1.5
 
