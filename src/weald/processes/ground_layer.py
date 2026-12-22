@@ -20,9 +20,9 @@ COVER_MIN = 0.05  # cover below which height is taken at this cover; prior
 MONTH_DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 FIELDS = ("live", "dead", "growth", "to_dead", "decayed", "lai", "cover", "height", "digest_live", "digest_dead", "age")
 MONTHLY = ("grow", "loss", "decay", "digest_live", "digest_dead")
-SCALAR = ("g", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "sla", "stubble", "life", "fresh", "tier",
+SCALAR = ("g", "arrive", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "sla", "stubble", "life", "fresh", "tier",
           "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block")
-STATE = ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_month", "gl_floor")
+STATE = ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month", "gl_floor")
 DATA = Path(__file__).resolve().parent.parent / "taxa" / "data"
 
 
@@ -37,7 +37,7 @@ def load(name: str = "ground4"):
 
 def init(lead, C, K):
     z = jnp.zeros(tuple(lead) + (C, K))
-    return {"gl_live": z, "gl_dead": z, "gl_age": z, "gl_ref": z, "gl_ref_age": z,
+    return {"gl_live": z, "gl_dead": z, "gl_age": z, "gl_ref": z, "gl_ref_age": z, "gl_here": z,
             "gl_month": jnp.zeros(z.shape + (12, len(FIELDS))), "gl_floor": jnp.ones(tuple(lead) + (C,))}
 
 
@@ -65,13 +65,19 @@ def _older(age, stock, grew, warm):
     return (age + warm) * (1 - new) + 0.5 * warm * new
 
 
-def year(gs, tas, floor, site, on, p):
+def year(gs, tas, floor, site, on, p, u=None):
     """Twelve months. gs: the gl_* state; tas (..., C|1, 12) air temperature, C; floor (..., C) tree floor light;
-    site (..., C, K) from site_factor; on (..., C) 1 where the stand holds plants. Returns (state, establishment
-    factor (..., C): the year's mean of prod_k (1 - est_block_k cover_k))."""
+    site (..., C, K) from site_factor; on (..., C) 1 where the stand holds plants; u (..., C, K) uniforms for this
+    year's arrivals (a kind absent from a stand arrives with chance arrive; none: all present). Returns (state,
+    establishment factor (..., C): the year's mean of prod_k (1 - est_block_k cover_k))."""
     live, dead, age, ref, ref_age = (gs[k] for k in ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age"))
-    above = (p["tier"][:, None] > p["tier"][None, :]).astype(live.dtype)  # [j, k]: j stands above k
-    pot = p["g"] * site * on[..., None]
+    here = jnp.ones_like(live) if u is None else jnp.maximum(gs["gl_here"], (u < p["arrive"]).astype(live.dtype))
+    # [j, k]: j shades k. Taller kinds shade fully; kinds of the same height share light by leaf area
+    K = live.shape[-1]
+    taller = (p["tier"][:, None] > p["tier"][None, :]).astype(live.dtype)
+    same = ((p["tier"][:, None] == p["tier"][None, :]) & ~jnp.eye(K, dtype=bool)).astype(live.dtype)
+    above = taller + 0.5 * same
+    pot = p["g"] * site * on[..., None] * here
     rows, est = [], 0.0
     for m in range(12):
         warm = jnp.maximum(tas[..., m], 0.0)[..., None] * MONTH_DAYS[m]
@@ -102,7 +108,7 @@ def year(gs, tas, floor, site, on, p):
         dig_d = p["digest_dead"][:, m] * jnp.ones_like(live)
         rows.append(jnp.stack([live, dead, g, to_dead, decayed, lai, cover, height, dig_l, dig_d, age], -1))
         est = est + jnp.prod(1 - p["est_block"] * cover, -1) / 12
-    out = {"gl_live": live, "gl_dead": dead, "gl_age": age, "gl_ref": ref, "gl_ref_age": ref_age,
+    out = {"gl_live": live, "gl_dead": dead, "gl_age": age, "gl_ref": ref, "gl_ref_age": ref_age, "gl_here": here,
            "gl_month": jnp.stack(rows, -2), "gl_floor": floor}
     return out, est
 

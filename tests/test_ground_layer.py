@@ -83,3 +83,16 @@ def test_fire_burns_the_ground_layer():
 def test_refuses_other_drivers():
     with pytest.raises(ValueError, match="ground layer"):
         runner("bins", SyntheticGround.sites(SITES), ground_layer="simple", drivers="degree_day_drought")
+
+
+def test_a_kind_grows_only_once_it_has_arrived():
+    gl = {k: jnp.asarray(v, float) for k, v in ground_layer.load()[1].items()}
+    K = len(gl["g"])
+    gs = ground_layer.init((1,), 1, K)
+    site, floor, on, tas = jnp.ones((1, 1, K)), jnp.ones((1, 1)), jnp.ones((1, 1)), jnp.full((1, 1, 12), 10.0)
+    never, _ = ground_layer.year(gs, tas, floor, site, on, gl, jnp.ones((1, 1, K)))
+    assert float(never["gl_live"].sum()) == 0.0 and float(never["gl_here"].sum()) == 0.0
+    now, _ = ground_layer.year(gs, tas, floor, site, on, gl, jnp.zeros((1, 1, K)))
+    assert (np.asarray(now["gl_live"]) > 0).all()
+    later, _ = ground_layer.year(now, tas, floor, site, on, gl, jnp.ones((1, 1, K)))  # once here, it stays
+    assert (np.asarray(later["gl_here"]) == 1).all()

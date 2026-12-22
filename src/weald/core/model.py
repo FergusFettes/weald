@@ -25,7 +25,7 @@ from . import rng
 from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
-P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE = 1, 2, 3, 4, 5, 6, 7, 8
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 10
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -234,7 +234,7 @@ class Model:
     def _gl_init(self, lead):
         return ground_layer.init(lead, self.C, len(self.gl_names)) if self.cfg.ground_layer != "off" else {}
 
-    def _ground(self, state, f, floor, p, cls=None):
+    def _ground(self, state, f, floor, p, gcell, seed, year, cls=None):
         """The ground layer's year under this year's tree floor light. Returns (state, establishment factor (..., C))."""
         env = self._env(f, state, -jnp.log(jnp.maximum(floor, 1e-30)), p, cls)
         moisture = jnp.broadcast_to(env["moisture"], floor.shape + (self.T,)).mean(-1)[..., None]
@@ -243,7 +243,8 @@ class Model:
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
         on = (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
         gs = {k: state[k] for k in ground_layer.STATE}
-        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl)
+        hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)
+        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu))
         return state | gs, est
 
     # ---- helpers ---------------------------------------------------------------------------------
@@ -910,7 +911,7 @@ class Model:
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
         if self.cfg.ground_layer != "off":
-            state, est = self._ground(state, f, floor, p)
+            state, est = self._ground(state, f, floor, p, gcell, seed, year)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
@@ -927,7 +928,7 @@ class Model:
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
         est = None
         if self.cfg.ground_layer != "off":
-            state, est = self._ground(state, f, floor, p, cls)
+            state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
