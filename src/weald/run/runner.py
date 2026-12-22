@@ -230,6 +230,7 @@ class Runner:
         """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...))."""
         state = self.init_state(years.start) if state is None else state
         p = self.params if params is None else params
+        self.model.check_params(p)
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
@@ -253,6 +254,7 @@ class Runner:
         B = len(seeds) if seeds is not None else next(iter(params.values())).shape[0]
         seeds = jnp.asarray(np.asarray([int(x) % 2**32 for x in (seeds if seeds is not None else [0] * B)], np.uint32))
         p = self.params if params is None else params
+        self.model.check_params(p)
         st0 = self.init_state(years.start)
         state = jax.tree.map(lambda x: jnp.broadcast_to(x, (B,) + x.shape), st0)
         raws, areas = [], []

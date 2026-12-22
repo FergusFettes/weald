@@ -24,7 +24,7 @@ from . import rng
 from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
-P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT = 1, 2, 3, 4, 5, 6
+P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE = 1, 2, 3, 4, 5, 6, 7
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
 
 
@@ -140,6 +140,21 @@ class Model:
         pe = {k: v[tx] for k, v in p.items()}
         return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
 
+    def check_params(self, p):
+        """Refuse parameters that values built at construction would silently ignore. h_max: r, h_mat and
+        ca_coef are bound from it; disp_m: the dispersal kernels; r h_max / 4: the bin substeps (Courant)."""
+        p0 = self.params0
+        if "h_max" in p and not np.array_equal(np.broadcast_to(np.asarray(p["h_max"]), np.shape(p["h_max"])),
+                                               np.broadcast_to(np.asarray(p0["h_max"]), np.shape(p["h_max"]))):
+            raise ValueError("h_max is bound into r, h_mat and ca_coef; change it in the library and rebuild")
+        if self.cfg.dispersal != "none" and "disp_m" in p and not np.array_equal(
+                np.asarray(p["disp_m"]), np.broadcast_to(np.asarray(p0["disp_m"]), np.shape(p["disp_m"]))):
+            raise ValueError("disp_m is built into the dispersal kernels; change it in the library and rebuild")
+        if self.cfg.representation == "bins" and "r" in p and "h_max" in p:
+            g_max = float(np.max(np.asarray(p["r"]) * np.asarray(p["h_max"]) / 4))
+            if g_max > self.bin_substeps * self.dh * (1 + 1e-12):
+                raise ValueError("r h_max / 4 exceeds the growth the bin substeps were built for; rebuild")
+
     def live(self, p):
         """p with the derived parameters filled in; a derived one passed in would be ignored, so it is refused."""
         clash = set(self.derived) & set(p)
@@ -236,7 +251,7 @@ class Model:
 
     def plant(self, state, taxon: int, stems, height: float):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
-        area. Bins: into the height's bin, whose slow-growth count is kept if occupied, else 0. Individuals:
+        area. Bins: into the height's bin, whose slow-growth count becomes the stem-weighted mean. Individuals:
         whole stems into free slots, slow 0; stems beyond the free slots are not planted.
         Returns (state, added (..., C, T))."""
         ok = (1 - self.treeless) * (state["frac"] > 0)
@@ -247,7 +262,9 @@ class Model:
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
             if self.cfg.number == "whole":
                 add = jnp.floor(add)
-            new = state | {"n": state["n"] + add}
+            tot = state["n"] + add
+            slow = jnp.where(tot > 0, state["slow"] * state["n"] / jnp.where(tot > 0, tot, 1.0), 0.0)
+            new = state | {"n": tot, "slow": slow}
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
             new, _ = self._place(state, rec)
@@ -411,7 +428,7 @@ class Model:
             n = n - killed
 
         if cfg.representation == "bins":
-            n = self._advect(n, g, gcell, seed, year, cls)
+            n, slow = self._advect(n, g, gcell, seed, year, cls, slow=jnp.where(n > 0, slow, 0.0))
             state = state | {"n": n, "slow": slow}
         else:
             hh = h
@@ -423,19 +440,25 @@ class Model:
         deaths_t = self._per_taxon(state, deaths)
         return state, seeds_t, floor, drv, deaths_t, area
 
-    def _advect(self, n, g, gcell, seed, year, cls=None):
-        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1."""
+    def _advect(self, n, g, gcell, seed, year, cls=None, slow=None):
+        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1. The slow-growth
+        count moves with the stems: each bin keeps the stem-weighted mean of what stays and what arrives.
+        Returns (n, slow)."""
         ns = self.bin_substeps
         phi = jnp.clip(g / ns / self.dh, 0, 1).at[..., -1].set(0.0)
         whole = self.cfg.number == "whole"
+        slow = jnp.zeros_like(n) if slow is None else slow
+        shift = lambda x: jnp.pad(x[..., :-1], [(0, 0)] * (x.ndim - 1) + [(1, 0)])  # noqa: E731
         for s in range(ns):
             if whole:
                 hg = self._eh(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-2:], cls)
                 up = self._take(n, jnp.broadcast_to(phi, n.shape), hg)
             else:
                 up = n * phi
-            n = n - up + jnp.pad(up[..., :-1], [(0, 0)] * (n.ndim - 1) + [(1, 0)])
-        return n
+            stay = n - up
+            n = stay + shift(up)
+            slow = jnp.where(n > 0, (stay * slow + shift(up * slow)) / jnp.where(n > 0, n, 1.0), 0.0)
+        return n, slow
 
     def seed_density(self, seeds_t, area, tiled=None):
         """Seeds per m2 arriving at each stand, (..., C, T)."""
@@ -474,9 +497,13 @@ class Model:
         else:
             rec = rng.sround(exp_n, hr)
         if cfg.representation == "bins":
-            state = state | {"n": state["n"].at[..., 0].add(rec)}
+            n0 = state["n"][..., 0]
+            tot = n0 + rec
+            s0 = jnp.where(tot > 0, state["slow"][..., 0] * n0 / jnp.where(tot > 0, tot, 1.0), 0.0)
+            state = state | {"n": state["n"].at[..., 0].set(tot), "slow": state["slow"].at[..., 0].set(s0)}
         else:
-            state, rec = self._place(state, rec)
+            u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (), cls))
+            state, rec = self._place(state, rec, u)
         if cfg.soil == "tracked":
             cover = 1 - floor
             state = state | {"soil": state["soil"] + 0.3 + 0.7 * cover}
@@ -484,11 +511,18 @@ class Model:
             state = state | {"soil": soil}
         return state, rec
 
-    def _place(self, state, rec):
-        """Put whole recruits into free tree slots; recruits beyond the free slots are lost."""
+    def _place(self, state, rec, u=None):
+        """Put whole recruits into free tree slots. When they outnumber the slots, the slots are shared
+        among taxa by systematic sampling with the uniform u (..., C): each taxon gets the floor or ceiling
+        of its proportional share. Without u, recruits beyond the free slots are lost in taxon order."""
         free = state["n"] <= 0
         rank = jnp.cumsum(free, -1) - 1
         cum = jnp.cumsum(rec, -1)  # (..., C, T)
+        if u is not None:
+            n_fr = free.sum(-1, keepdims=True).astype(cum.dtype)
+            tot = cum[..., -1:]
+            scale = jnp.where(tot > n_fr, n_fr / jnp.maximum(tot, 1.0), 1.0)
+            cum = jnp.where(tot > n_fr, jnp.floor(cum * scale + u[..., None]), cum)
         total = cum[..., -1:]
         t_of = (cum[..., None, :] <= rank[..., :, None]).sum(-1)
         new = free & (rank < total)

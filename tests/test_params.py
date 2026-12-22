@@ -15,3 +15,12 @@ def test_derived_parameters_follow_their_source():
     assert base > 0 and cold == 0
     with pytest.raises(ValueError, match="kddmin"):
         run.run(range(10), params=p | {"gdd_min": p["kddmin"]})
+
+
+@pytest.mark.parametrize("key,cfg", [("h_max", {}), ("disp_m", {"dispersal": "two_dt"}), ("r", {})])
+def test_baked_parameters_raise(key, cfg):
+    run = runner("bins", SyntheticGround.sites([{}], patches=2), seed_rain=1.0, **cfg)
+    p = dict(run.params)
+    with pytest.raises(ValueError):
+        run.run(range(2), params=p | {key: np.asarray(p[key]) * 3.0})
+    run.run(range(2), params=p | {key: np.asarray(p[key])})
