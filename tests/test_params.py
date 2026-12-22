@@ -11,10 +11,10 @@ def test_derived_parameters_follow_their_source():
     p = dict(run.params)
     assert "gdd_min" not in p and "alpha_min" not in p
     base = run.run(range(60))[1][-1, ..., 0].sum()
-    cold = run.run(range(60), params=p | {"kddmin": np.full_like(p["kddmin"], 5000.0)})[1][-1, ..., 0].sum()
+    cold = run.run(range(60), params=p | {"kddmin94": np.full_like(p["kddmin94"], 5000.0)})[1][-1, ..., 0].sum()
     assert base > 0 and cold == 0
-    with pytest.raises(ValueError, match="kddmin"):
-        run.run(range(10), params=p | {"gdd_min": p["kddmin"]})
+    with pytest.raises(ValueError, match="kddmin94"):
+        run.run(range(10), params=p | {"gdd_min": p["kddmin94"]})
 
 
 @pytest.mark.parametrize("key,cfg", [("h_max", {}), ("disp_m", {"dispersal": "two_dt"}), ("r", {"growth_state": "height", "bin_axis": "height"})])

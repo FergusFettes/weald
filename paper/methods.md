@@ -299,9 +299,20 @@ trees below a survival limit.
 
 $$f_{gdd} = \mathrm{clip}\!\left(1 - e^{(G_{min} - G)\,k_G},\ 0,\ 1\right)$$
 
-- $G$: degree days above 5.5 °C (`gdd55`), the default (`gdd_scale: forclim`); above 5 °C under `lpjguess`.
-- $G_{min}$: the taxon's `kddmin` under `forclim`, or `gdd5min_est` under `lpjguess`.
+- $G$, under the default `gdd_scale: forclim1994`: ForClim 1994's degree days, computed by weald from the monthly means
+  (Bugmann 1994 eq. 3.72):
+  $$G = \sum_{m=1}^{12} \Big(30.5\,\max(T_m - 5.5,\ 0) + c(T_m)\Big)$$
+  $c(T)$ is Bugmann's Tab. 3.9 correction, interpolated: the days above 5.5 °C that a month's spread around its mean
+  adds. It is largest near the threshold (62.6 °C·d at 5.24 °C). On a cool Lake District cell it adds about 340 °C·d.
+- $G_{min}$: the taxon's `kddmin94`, Bugmann 1994 Tab. 3.10. ForClim's limits were recalculated with this sum, and
+  ForClim still uses them (GMD 17:2727, 2024).
+- Other settings:
+  - `forclim1994_sum`: Huber 2019 ch. 4's expert-revised `kddmin` on the same sum;
+  - `forclim`: `kddmin` on the plain monthly sum above 5.5 °C (`gdd55`; the rule up to weald-candidate-2);
+  - `lpjguess`: `gdd5min_est` above 5 °C.
 - $k_G$ = 0.0013.
+- Taxa that Bugmann 1994 lacks (goat willow, juniper, holly, cherry, crab apple) keep `kddmin` as `kddmin94`, marked
+  assumed.
 
 Establishment is allowed only if all of these hold:
 - $T_c \ge$ `tcmin_est`, where $T_c$ is the coldest month;

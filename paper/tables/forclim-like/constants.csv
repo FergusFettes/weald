@@ -39,6 +39,7 @@ constant,water.GROW_T,5.0,,published,lpjguess30 soilwater.cpp (awcont over days 
 constant,water.TM_CW,120.0,,published,"huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20)",,"[50.0, 200.0]"
 constant,water.TM_ICPT,0.3,,published,"huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4)",,"[0.2, 0.4]"
 constant,water.TM_DTT,5.5,,published,huber2019projections ch. 2 p. 90 (k = 5.5 C),,
+constant,water.DD_DAYS,30.5,,published,bugmann1994ecology eq. 3.72 (kDays 30.5 d per month),,
 constant,water.T_SNOW,-1.0,,published,"huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009",,
 constant,water.T_RAIN,3.0,,published,"huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009",,
 constant,water.MELT_ALPHA,0.5,,adapted,huber2019projections ch. 2 eq. 6 p. 90,"melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)",
