@@ -29,3 +29,15 @@ def test_little_seed_means_few_saplings_when_seeded():
     hi = runner("bins", g, lib=lib, seed_rain=10.0, establishment="huber2019_seeded").run(range(10), seed=1)[1]
     r = RAW.index("recruits")
     assert np.asarray(lo)[..., r].sum() < 0.05 * np.asarray(hi)[..., r].sum()
+
+
+def test_no_seed_no_share():
+    from weald.processes import rates
+    import jax.numpy as jnp
+    T = 2
+    drv = {"est_ok": jnp.ones((1, T)), "ef_huber": jnp.ones((1, T)), "dr_site": jnp.zeros((1, T)),
+           "dd_site": jnp.full((1, T), 2000.0)}
+    p = {"kly94": jnp.asarray([3.0, 3.0])}
+    n = rates.huber_recruits(jnp.ones(1), drv, p, jnp.full(1, 900.0), jnp.zeros(1), jnp.asarray([[0.5, 0.0]]),
+                             jnp.zeros(1), jnp.full(1, 0.5), whole=False)
+    assert float(n[0, 1]) == 0.0 and float(n[0, 0]) > 0

@@ -455,22 +455,23 @@ def huber_flags(env, p, full, dtype):
             "dd_site": b(env["gdd5"])}
 
 
-def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, whole=True):
+def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, whole=True, weighted=False):
     """Saplings per stand and taxon this year, (..., C, T). One event a year with chance EST94_P; the room is
     KTRMAX on the stand's area, cut by the site's drought and degree days and by the best listed taxon's weakest
     continuous flag (option b2), less the stems standing; the count is uniform in [1, room] (its mean when not
-    whole); shares are equal among the listed taxa (c1), or by seed_sat, whose maximum then also scales the total."""
+    whole). Only taxa with seed arriving are listed. Shares are equal among them (c1), or when weighted by seed_sat,
+    whose maximum then also scales the total."""
     kly = p["kly94"]
     thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
     fl = floor[..., None]
-    listed = drv["est_ok"] * (fl >= thres)
+    listed = drv["est_ok"] * (fl >= thres) * (seed_sat > 0)
     ef = jnp.minimum(drv["ef_huber"], jnp.clip((fl - thres) / HUBER_EF_RAMP["light"], 0, 1)) * listed
     lo, hi = HUBER_DR
     dr = drv["dr_site"].mean(-1)
     site = (1 - jnp.clip((dr - lo) / (hi - lo), 0, 1)) * jnp.clip(drv["dd_site"].mean(-1) / HUBER_DD, 0, 1)
-    w = listed if seed_sat is None else listed * seed_sat
+    w = listed * seed_sat if weighted else listed
     total_w = w.sum(-1)
-    scale = 1.0 if seed_sat is None else w.max(-1)
+    scale = w.max(-1) if weighted else 1.0
     room = jnp.maximum(KTRMAX * area / 1e4 * site * ef.max(-1) * scale - standing, 0.0)
     if whole:
         n = (u_event < EST94_P) * (room >= 1) * (1 + u_count * (room - 1))

@@ -960,9 +960,9 @@ class Model:
         if cfg.establishment.startswith("huber2019"):
             ev = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_EST_EVENT), (2,), cls))
             standing = state["n"].sum(-1) if cfg.representation != "bins" else state["n"].sum((-1, -2))
-            sd = -jnp.expm1(-dens / rates.SEED_HALF) if cfg.establishment == "huber2019_seeded" else None
+            sd = -jnp.expm1(-dens / rates.SEED_HALF)
             n_new = rates.huber_recruits(floor, drv, p, area, standing, sd, ev[..., 0], ev[..., 1],
-                                         cfg.number == "whole")
+                                         cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
             rate = n_new / jnp.maximum(area, 1e-9)[..., None]
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
