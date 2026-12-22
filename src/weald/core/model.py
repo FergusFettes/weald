@@ -442,14 +442,10 @@ class Model:
         else:
             deaths = n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
-        if bins:  # deaths taken from each slow class in proportion to its expected losses
-            d1 = jnp.where(p_die > 0, deaths * f_st * p1 / jnp.where(p_die > 0, p_die, 1.0), 0.0)
-            rest = jnp.where((1 - f_st)[..., None] > 0, slow[..., :-1] / jnp.where(f_st < 1, 1 - f_st, 1.0)[..., None], 0.0)
-            c = slow * n[..., None]
-            c = jnp.concatenate([c[..., :-1] - (deaths - d1)[..., None] * rest, c[..., -1:] - d1[..., None]], -1)
-            c = jnp.maximum(c, 0.0)
-            ct = c.sum(-1, keepdims=True)
-            slow = jax.lax.optimization_barrier(jnp.where(ct > 0, c / jnp.where(ct > 0, ct, 1.0), 0.0))
+        if bins:  # survivors, however many, keep the classes' expected surviving proportions
+            keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
+            ct = keep.sum(-1, keepdims=True)
+            slow = jax.lax.optimization_barrier(jnp.where(ct > 0, keep / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
         pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval) if cfg.disturbance_interval else 0.0
         if "scour" in f:  # independent events

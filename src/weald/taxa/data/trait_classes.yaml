@@ -1,0 +1,519 @@
+# Class of every sourced trait (measured, published, adapted, fitted, borrowed), reviewed by hand.
+# Traits the libraries mark prior are assumed and derived ones adapted; they are not listed here.
+alder:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+ash:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+aspen:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: published
+  maturity_yr:
+    class: adapted
+    note: lower bound taken as the value
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+beech:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: adapted
+    note: ForClim kDDMin on a 5.5 C base taken as gdd5
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+birch:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: mean of two species
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: mean of two species
+elm:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: borrowed
+    note: beech yield table for elm
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: published
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+hazel:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+holly:
+  ellenberg_r:
+    class: published
+  maturity_yr:
+    class: adapted
+    note: lower bound taken as the value
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+juniper:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  ellenberg_r:
+    class: published
+  maturity_yr:
+    class: adapted
+    note: lower bound taken as the value
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+lime:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  tw_seed:
+    class: fitted
+    note: ramp fitted so the average year gives Pigott's fertile-year frequency
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+oak:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: adapted
+    note: mean of two species
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: mean of two species
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: mean of two species
+pine:
+  a_adult:
+    class: adapted
+    note: yield-table crown area weighted over adult tenure (tree-theory 09)
+  canopy_yr:
+    class: adapted
+    note: read off yield tables or a figure
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  gdd5min_est:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: adapted
+    note: synthesis of several sources
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  twmin_est:
+    class: published
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+rowan:
+  agent:
+    class: published
+  ellenberg_r:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  maturity_yr:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+white_willow:
+  disp_m:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+willow:
+  disp_m:
+    class: borrowed
+    note: S. alba value
+  ellenberg_r:
+    class: borrowed
+    note: S. cinerea value
+  max_age:
+    class: borrowed
+    note: S. alba value
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: borrowed
+    note: S. alba value
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+yew:
+  disp_m:
+    class: published
+  ellenberg_r:
+    class: published
+  kddmin:
+    class: published
+  kdrtol:
+    class: published
+  lc:
+    class: published
+  maturity_yr:
+    class: adapted
+    note: lower bound taken as the value
+  max_age:
+    class: published
+  root_depth:
+    class: measured
+    note: median of measured plants in RSIP
+  seed_m2:
+    class: adapted
+    note: TreeMig maxseed divided by a_adult
+  shade_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  wl_tol:
+    class: adapted
+    note: Niinemets & Valladares score 0-5 rescaled to 0-1

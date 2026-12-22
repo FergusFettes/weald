@@ -88,3 +88,18 @@ def test_transfer_carries_history():
     assert float(new["n"][0, 0, 2, 0, 5]) == pytest.approx(10.0)
     assert np.allclose(np.asarray(new["slow"][0, 0, 2, 0, 5]), [0, 0, 0, 1])
     assert float(np.asarray(new["slow"][0, 0, 1]).sum()) == 0.0
+
+
+def test_whole_stem_deaths_do_not_favour_stressed_survivors():
+    """Codex's case: two oak per bin, a quarter at 2 slow years; whole stems track expected numbers."""
+    out = {}
+    for mode in ("expected", "whole"):
+        r = runner("bins", SyntheticGround.sites([DRY], patches=128), seed_rain=0.0, number=mode, disturbance_interval=None)
+        s = r.plant(r.init_state(0), "oak", 2.0)[0]
+        n = s["n"]
+        s["slow"] = s["slow"].at[..., 0].set((n > 0) * 0.75).at[..., 2].set((n > 0) * 0.25)
+        s = r.run(range(0, 1), state=s, seed=1)[0]
+        a, z = np.asarray(s["n"]), np.asarray(s["slow"])
+        out[mode] = (a.sum() / 128, (a * z[..., 3]).sum() / 128)
+    assert out["whole"][0] == pytest.approx(out["expected"][0], rel=0.02)
+    assert out["whole"][1] == pytest.approx(out["expected"][1], rel=0.05)
