@@ -1,0 +1,52 @@
+UKCEH pinewood datasets - fetched 2026-12-22T01:58:07Z
+
+Licence (both datasets): Open Government Licence v3, https://eidc.ac.uk/licences/ogl/plain
+Attribution: "Contains data supplied by UK Centre for Ecology & Hydrology."  (c) UK Centre for Ecology & Hydrology
+--- licence page text ---
+            Open Government Licence v3
+This resource is available under&nbsp;the Open Government Licence v3 (OGL)
+You must always use the following attribution statement to acknowledge the source of the information:
+"Contains data supplied by UK Centre for Ecology &amp; Hydrology."
+You must include any copyright notice identified in the metadata record for the Data on all copies of the Data, publications and reports, including but not limited to, use in presentations to any audience.
+You will ensure that citation of any relevant key publications, Digital Object Identifiers and any other required acknowledgments identified in the metadata record for the Data are included in full in the reference list of any reports or publications that describe any research in which the Data have been used.
+
+Citations:
+  Bunce, Shaw & Wood (2015) https://doi.org/10.5285/56a48373-771c-4d4a-8b5a-45ef496c6e55
+  Smart, Wood, Seaton et al. (2023) https://doi.org/10.5285/5e268e86-4a4f-4112-bf2d-c3b0179c915c
+Sources: https://data-package.ceh.ac.uk/data/<id>.zip and /sd/<id>.zip ; no login, form or click-through
+Papers (CC BY): essd.copernicus.org/articles/8/177/2016 and /18/8361/2026
+
+--- sha256 ---
+270c31813aa3cdb1e003053d4337a2f2e5edd1e77e9267cde0def775d12a34b3  papers/essd-18-8361-2026.pdf
+5ee90a75009e313c40bd99695a4ae833de8979b5e7087dad006960b4b7bef357  papers/essd-8-177-2016.pdf
+19b44d875a67577637362381b9440909d27ae3b664c01e76e438c4317384ded9  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55.zip
+0a66879a2f03c1317e2a677b4052aad793720d26dc67988fd7b67d758cedb1e5  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/56a48373-771c-4d4a-8b5a-45ef496c6e55.hash
+3ab3b55275a187924dceacd7e401749edf6701a33244667c3f07a7cb8391fdd4  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/PINEWOODS1971_GROUND_FLORA.csv
+22803f8a3c8566e39f0cf4ef389e50a2d0d89829656628da7928eeb818c0d214  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/PINEWOODS1971_SITE_INFO.csv
+a717d90f93490cec54498a4a78be5b86d056354981a41a4cd5c80eaaf59a6b96  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/PINEWOODS1971_SOIL_DATA.csv
+561b8931e210d80a94f5404dc9f90491436085d3f4fb95b8976d79939c720d13  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/PINEWOODS1971_TREE_DATA.csv
+13fc9681733ce58d6c4a6980dd6b9730e4f2da46474d76400fa6e5289a2c459e  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/data/Scots_Pine_1971_Sites.csv
+6ac4659e3a1dbc7b25a037b0bdf23002d36cd691c098ea305bb40e897ee197a9  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/readme.html
+e0ae812e226553dea08fad525dd3fc105d0ca111a14a4697a47d2310038d99d7  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/ro-crate-metadata.json
+2225449281a87a7279ad9311d04aad9dbe090ef619c4e8352165fd91d85ec92f  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/supporting-documents/Database_documentation_Pinewoods1971_EIP.rtf
+71300f11af6faacf11aaa8db59398c08cbe7b7426b857aca4ed38789850a3bec  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/data/56a48373-771c-4d4a-8b5a-45ef496c6e55_unzipped/supporting-documents/Woodland_Survey_1971_Handbook.pdf
+5d536858648171313ad10a6295dc7342c985110b6a9a77106be0e8a55e183f65  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/supporting/56a48373-771c-4d4a-8b5a-45ef496c6e55.supporting.zip
+676f42ce2c42486af200d86937e9f211d9cc96cb59bb59a4803baae926613199  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/supporting/56a48373-771c-4d4a-8b5a-45ef496c6e55.supporting_unzipped/readme.html
+e0ae812e226553dea08fad525dd3fc105d0ca111a14a4697a47d2310038d99d7  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/supporting/56a48373-771c-4d4a-8b5a-45ef496c6e55.supporting_unzipped/ro-crate-metadata.json
+2225449281a87a7279ad9311d04aad9dbe090ef619c4e8352165fd91d85ec92f  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/supporting/56a48373-771c-4d4a-8b5a-45ef496c6e55.supporting_unzipped/supporting-documents/Database_documentation_Pinewoods1971_EIP.rtf
+71300f11af6faacf11aaa8db59398c08cbe7b7426b857aca4ed38789850a3bec  raw/56a48373-771c-4d4a-8b5a-45ef496c6e55/supporting/56a48373-771c-4d4a-8b5a-45ef496c6e55.supporting_unzipped/supporting-documents/Woodland_Survey_1971_Handbook.pdf
+99d0e6bac6ba7c70a7b9664641514114993ced5006d4c925f97ba48fc79b4cd3  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c.zip
+3e9311ed065d657f16edc141eb3ca51a8435a60ff3adcd5b49d34567b276ca1b  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/data/scots_pine_2022_ground_flora.csv
+35a0e10a2a6df17660a80e203135286b4490c47bb6b0369c97d72ef295845ba0  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/data/scots_pine_2022_site_info.csv
+23363ace0ef6018500054f6d81064695ac42f422a94160670af3c9f273e92f8d  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/data/scots_pine_2022_sites.csv
+306bf49380460a02c630b2d11299149ab76085dddc797cc84f5af19f830cc17e  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/data/scots_pine_2022_soil_data.csv
+406120d2edbcdf8b9b61c334226699b45ea8091e4b11ab6ffbb0d6b1d52e02da  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/data/scots_pine_2022_tree_data.csv
+796922357c4a1ecb17b980166a8e86b4ca91a9f20d40882f33066d5b00e8514e  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/readme.html
+8a29e547f8d0929ea2e85ae083c4de362b7252aeeb6cde136f102736cb9b4b65  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/ro-crate-metadata.json
+18c86444c8ca2bb0eb3184b0975ebf90c2d687a1b82d6849eec521a10a1406ab  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/supporting-documents/data_documentation_pinewoods_2023_eip.docx
+e0aa24250b98036abc0b815bcc075d088fdb77eebf177895eb4e433bd335c959  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/data/5e268e86-4a4f-4112-bf2d-c3b0179c915c_unzipped/supporting-documents/woodland_survey_2021_handbook_v4_nora_version.pdf
+2443c20092a59eab6bb1584ba54d5c566ae5f75a4afceaeb496c29be0fe97ab3  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/supporting/5e268e86-4a4f-4112-bf2d-c3b0179c915c.supporting.zip
+796922357c4a1ecb17b980166a8e86b4ca91a9f20d40882f33066d5b00e8514e  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/supporting/5e268e86-4a4f-4112-bf2d-c3b0179c915c.supporting_unzipped/readme.html
+8a29e547f8d0929ea2e85ae083c4de362b7252aeeb6cde136f102736cb9b4b65  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/supporting/5e268e86-4a4f-4112-bf2d-c3b0179c915c.supporting_unzipped/ro-crate-metadata.json
+18c86444c8ca2bb0eb3184b0975ebf90c2d687a1b82d6849eec521a10a1406ab  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/supporting/5e268e86-4a4f-4112-bf2d-c3b0179c915c.supporting_unzipped/supporting-documents/data_documentation_pinewoods_2023_eip.docx
+e0aa24250b98036abc0b815bcc075d088fdb77eebf177895eb4e433bd335c959  raw/5e268e86-4a4f-4112-bf2d-c3b0179c915c/supporting/5e268e86-4a4f-4112-bf2d-c3b0179c915c.supporting_unzipped/supporting-documents/woodland_survey_2021_handbook_v4_nora_version.pdf
