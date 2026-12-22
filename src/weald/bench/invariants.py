@@ -129,7 +129,7 @@ def restart(col: Collector, quick=False):
         with timer() as t, tempfile.TemporaryDirectory() as d:
             run = runner(rep, g, dispersal="two_dt", seed_rain=0.5)
             _, full, _ = run.run(range(60), seed=9, checkpoint=Path(d))
-            st = load_state(Path(d) / "state_30.npz")
+            st = run.load(Path(d) / "state_30.npz")
             _, tail, _ = run.run(range(30, 60), seed=9, state=st)
         diff = float(np.abs(full[30:] - tail).max())
         col.add(Result("invariant", "restart_reproduces", rep, "max abs diff", diff, 0, 0, diff == 0,

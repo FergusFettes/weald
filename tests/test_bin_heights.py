@@ -26,3 +26,19 @@ def test_a_recruit_cohort_grows_alike_in_both():
         h = np.broadcast_to(np.asarray(r.model.h_bins), n.shape) if rep == "bins" else np.asarray(s["h"])
         mean_h[rep] = float((n * h).sum() / n.sum())
     assert mean_h["bins"] == pytest.approx(mean_h["individuals"], rel=0.05)
+
+
+@pytest.mark.parametrize("n_bins", [20, 25, 40, 80, 120])
+def test_bin_zero_is_exact(n_bins):
+    r = runner("bins", SyntheticGround.sites([{}], patches=1), n_bins=n_bins)
+    assert float(r.model.h_bins[0]) == rates.H0
+
+
+def test_resume_under_another_layout_is_refused(tmp_path):
+    g = SyntheticGround.sites([{}], patches=2)
+    a, b = runner("bins", g), runner("bins", g, n_bins=80)
+    a.run(range(10), seed=1, checkpoint=tmp_path)
+    st = a.load(tmp_path / "state_10.npz")
+    assert set(st) == set(a.init_state(0))
+    with pytest.raises(ValueError, match="bin layout"):
+        b.load(tmp_path / "state_10.npz")

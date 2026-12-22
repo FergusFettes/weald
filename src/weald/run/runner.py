@@ -97,6 +97,13 @@ class Runner:
             out.append(np.mean([hist[k] for k in sorted(hist)], axis=0))
         return np.stack(out)
 
+    def _geometry(self):
+        return self.model.h_bins if self.cfg.representation == "bins" else None
+
+    def load(self, path):
+        """A saved state, refused if it was saved under another bin layout."""
+        return load_state(Path(path), self._geometry())
+
     @_prec
     def init_state(self, year0: int = 0):
         f = self.ground.forcing(range(year0, year0 + 1))
@@ -260,7 +267,7 @@ class Runner:
             areas.append(area)
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]))
             if checkpoint is not None:
-                save(state, Path(checkpoint) / f"state_{yrs.stop}.npz")
+                save(state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
         raw = jnp.concatenate(raws)
         area = jnp.concatenate(areas)
         if self.cfg.tiles and self.cfg.observe == "stand":
@@ -339,14 +346,24 @@ def to_table(raw, area, years, taxa, level, member=0, classes=None):
     return df
 
 
-def save(state, path: Path):
+GEOMETRY = "_bin_centres"
+
+
+def save(state, path: Path, h_bins=None):
+    """Save a state; bins states carry their bin centres so a resume under another layout is refused."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(path, **{k: np.asarray(v) for k, v in state.items()})
+    extra = {} if h_bins is None else {GEOMETRY: np.asarray(h_bins)}
+    np.savez(path, **{k: np.asarray(v) for k, v in state.items()}, **extra)
 
 
-def load_state(path: Path):
+def load_state(path: Path, h_bins=None):
+    """Load a state; with h_bins (a bins runner's model.h_bins), raise unless it was saved with the same centres."""
     d = np.load(path)
-    return {k: jnp.asarray(d[k]) for k in d.files}
+    if h_bins is not None:
+        saved = d[GEOMETRY] if GEOMETRY in d.files else None
+        if saved is None or saved.shape != np.shape(h_bins) or not np.allclose(saved, np.asarray(h_bins), rtol=0, atol=1e-12):
+            raise ValueError(f"{path} was saved under another bin layout (or none recorded); rerun it from the start")
+    return {k: jnp.asarray(d[k]) for k in d.files if k != GEOMETRY}
 
 
 def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, **overrides) -> Runner:

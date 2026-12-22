@@ -119,8 +119,7 @@ class Model:
         if cfg.representation == "bins":
             # bin 0 is centred on H0, so recruits grow from the height they enter at
             self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
-            edges = rates.H0 + self.dh * (np.arange(cfg.n_bins + 1) - 0.5)
-            self.h_bins = jnp.asarray(0.5 * (edges[1:] + edges[:-1]))
+            self.h_bins = jnp.asarray(rates.H0 + self.dh * np.arange(cfg.n_bins))
             g_max = float(np.max(self.params0["r"] * self.params0["h_max"] / 4))
             self.bin_substeps = max(1, int(np.ceil(g_max / self.dh)))
             lay = np.asarray(rates.layer_of(np.asarray(self.h_bins)))
