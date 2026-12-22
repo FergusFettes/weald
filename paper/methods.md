@@ -273,7 +273,7 @@ Defaults are those of the `forclim-like` recipe (`weald/recipes/forclim-like.yam
 (`weald/core/model.py`). Every rule, constant and trait used by that recipe, with its status (published, adapted,
 fitted, assumed, borrowed, measured) and citation, is in the generated tables `paper/tables/forclim-like/` (rules.csv,
 constants.csv, traits.csv, provenance.md). 
-Of the constants the default recipe reads, 22 of 37 are assumed; of its trait values, 118 of 315
+Of the constants the default recipe reads, 22 of 38 are assumed; of its trait values, 118 of 315
 (`paper/tables/forclim-like/count.csv`).
 
 Symbols used throughout:
