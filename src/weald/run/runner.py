@@ -69,7 +69,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr"}
-        keep |= {"aet_pet_tm", "gdd55", "tas"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()
@@ -98,13 +98,21 @@ class Runner:
         return np.asarray(untile(x, *self.cfg.tiles) if self.cfg.tiles else x)
 
     @_prec
-    def clear(self, state, area, taxa=None, seed=0, year=0):
+    def clear(self, state, area, taxa=None, seed=0, year=0, heights=None):
         """Remove stems over a mask or area fraction per cell (ny, nx), or per cell and class (ny, nx, C),
-        of all taxa or the named ones. Returns (state, stems removed (ny, nx, C, T))."""
+        of all taxa or the named ones, and if heights = (lo, hi) only stems in that height range (m).
+        Returns (state, stems removed (ny, nx, C, T))."""
         tm = np.ones(self.model.T) if taxa is None else np.isin(self.lib.names, list(taxa)).astype(float)
         share = jnp.clip(self._cells(area, self.model.C), 0.0, 1.0)
-        st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year))
+        st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year),
+                                       None if heights is None else tuple(float(x) for x in heights))
         return st, self._out(removed)
+
+    @_prec
+    def below(self, state, height: float):
+        """What is within reach: stems, crown cover and leaf area per m2 of stand of the stems shorter
+        than height (m), each (ny, nx, C, T)."""
+        return {k: self._out(v) for k, v in self.model.below(state, float(height), self.params).items()}
 
     @_prec
     def plant(self, state, taxon: str, stems, height: float = 1.3):
@@ -124,7 +132,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx")
 
     def _layout(self, frac, f):

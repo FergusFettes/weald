@@ -197,23 +197,42 @@ class Model:
 
     # ---- edits from outside the step -------------------------------------------------------------
 
-    def clear(self, state, share, tmask, gcell, seed, year):
-        """Remove a share (..., C) of stems of the taxa in tmask (T,). Whole stems are taken by the
-        configured draws; trees are whole slots. Returns (state, removed (..., C, T))."""
+    def clear(self, state, share, tmask, gcell, seed, year, heights=None):
+        """Remove a share (..., C) of stems of the taxa in tmask (T,), only those with height in
+        [lo, hi) if heights = (lo, hi) (bins: by bin height). Whole stems are taken by the configured
+        draws; trees are whole slots. Returns (state, removed (..., C, T))."""
         n = state["n"]
         before = self._per_taxon(state, n)
         h = rng.element_hash(rng.cell_hash(gcell, seed, year, P_EDIT), n.shape[gcell.ndim:])
+        if heights is not None:
+            hh = self.h_bins if self.cfg.representation == "bins" else state["h"]
+            reach = ((hh >= heights[0]) & (hh < heights[1])).astype(n.dtype)
         if self.cfg.representation == "bins":
             sh = jnp.broadcast_to(share[..., None, None] * tmask[:, None], n.shape)
+            if heights is not None:
+                sh = sh * reach
             n = n - (self._take(n, sh, h) if self.cfg.number == "whole" else n * sh)
             slow = jnp.where(n > 0, state["slow"], 0.0)
             new = state | {"n": n, "slow": slow}
         else:
             sh = share[..., None] * tmask[state["tx"]]
+            if heights is not None:
+                sh = sh * reach
             gone = rng.uniform(h) < sh
             new = state | {"n": jnp.where(gone, 0.0, n), "h": jnp.where(gone, 0.0, state["h"]),
                            "slow": jnp.where(gone, 0.0, state["slow"])}
         return new, before - self._per_taxon(new, new["n"])
+
+    def below(self, state, height, p):
+        """Stems, crown cover and leaf area (per m2 of stand) of the stems shorter than height,
+        (..., C, T) each."""
+        h, n, pe, _ = self._elements(state, self.live(p))
+        m = n * (h < height)
+        ca = m * rates.crown_area(h, pe)
+        area = jnp.maximum(state["frac"] * self.cell_area, 1e-9)[..., None]
+        ca_t = self._per_taxon(state, ca)
+        return {"stems": self._per_taxon(state, m), "crown_cover": ca_t / area,
+                "leaf_area": ca_t * rates.LAI_CROWN / area}
 
     def plant(self, state, taxon: int, stems, height: float):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
@@ -444,6 +463,8 @@ class Model:
         rate = get("establishment", "shared_cap_then_filters").fn(
             dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
         )
+        if "est_scale" in f:
+            rate = rate * f["est_scale"]
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
         hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
         if cfg.number != "whole":
