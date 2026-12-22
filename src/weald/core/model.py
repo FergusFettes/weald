@@ -50,6 +50,8 @@ class Config:
     number: str = "whole"  # whole | expected
     draws: str = "round"  # whole stems by: round (stochastic rounding) | binomial (binomial and Poisson draws)
     n_bins: int = 40
+    # stems leaving a class: centre (the class centre's growth rate) | face (traced back from the upper face)
+    bin_flux: str = "centre"
     h_top: float = 46.0
     slots: int = 256
     substeps: int = 1  # Euler substeps for individuals' growth
@@ -122,6 +124,8 @@ class Model:
         if (cfg.growth_state not in ("height", "diameter") or cfg.kg_rule not in rates.KG_RULES
                 or cfg.allometry not in rates.ALLOMETRIES or cfg.kla_source not in ("shade_tol", "treepars2")):
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
+        if cfg.bin_flux not in ("centre", "face"):
+            raise ValueError("bin_flux: centre | face")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.light_curve not in ("weald", "forclim1994") or cfg.establishment not in ("weald", "forclim1994"):
@@ -645,12 +649,31 @@ class Model:
         deaths_t = self._per_taxon(state, deaths) + burnt
         return state, seeds_t, floor, drv, deaths_t, area
 
+    @staticmethod
+    def _outflow(g, dx, dt):
+        """Share of each class that crosses its upper face in dt, for stems spread evenly over the class: trace the
+        face back through the growth rate interpolated linearly between class centres (two-stage Runge-Kutta).
+        Growth that speeds up across a class then carries its stems out at the face's rate, not the centre's."""
+        nxt = jnp.concatenate([g[..., 1:], g[..., -1:]], -1)
+        prv = jnp.concatenate([g[..., :1], g[..., :-1]], -1)
+
+        def rate(x):  # x: offset from the class centre, in (-dx/2, dx/2]
+            hi = g + (nxt - g) * jnp.clip(x / dx, 0, 1)
+            lo = g + (g - prv) * jnp.clip(x / dx, -1, 0)
+            return jnp.where(x >= 0, hi, lo)
+
+        face = 0.5 * dx
+        v0 = rate(face)
+        v1 = rate(face - dt * v0)
+        return jnp.clip(dt * 0.5 * (v0 + v1) / dx, 0, 1)
+
     def _advect(self, n, g, gcell, seed, year, cls=None, slow=None):
         """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1. The slow-year
         distribution (..., K, A) moves with the stems: each bin mixes what stays with what arrives.
         Returns (n, slow)."""
         ns = self.bin_substeps
-        phi = jnp.clip(g / ns / self.dh, 0, 1).at[..., -1].set(0.0)
+        phi = self._outflow(g, self.dh, 1.0 / ns) if self.cfg.bin_flux == "face" else jnp.clip(g / ns / self.dh, 0, 1)
+        phi = phi.at[..., -1].set(0.0)
         whole = self.cfg.number == "whole"
         slow = jnp.zeros(n.shape + (SLOW_CLASSES,)) if slow is None else slow
         shift = lambda x: jnp.pad(x[..., :-1], [(0, 0)] * (x.ndim - 1) + [(1, 0)])  # noqa: E731

@@ -79,8 +79,9 @@ PRESETS = {
     # ForClim's diameter increment with Huber's light allometry; Bugmann 1994's foliage (eqs. 3.18-3.21) and light
     # response by kLa (eqs. 3.22-3.24)
     "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994"),
+    "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
 }
-BINS_OK = ("canopy", "light_curve")
+BINS_OK = ("canopy", "light_curve", "bin_flux")
 
 
 def preset(rep, name=None):
