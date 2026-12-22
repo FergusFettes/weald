@@ -219,8 +219,9 @@ constants:
   rates.D_REC: {value: 1.27, cite: "bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)", status: published}
   rates.CROWN_FRAC: {value: 0.3333333333333333, cite: "palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)", status: assumed, range: [0.25, 0.5]}
   rates.CPA_MAX: {value: 400.0, cite: "huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only)", status: published}
-  rates.K_LATT: {value: 0.25, cite: "huber2019projections ch. 1 Table 1 (kLAtt; canopy forclim only)", status: published}
-  rates.MAX_LAI: {value: 8.0, cite: "wehrli2007establishment eq. 3 maxLAIpatch; no value in the sources read (canopy forclim, foliage_ka1 dynamic only)", status: assumed, range: [6.0, 10.0]}
+  rates.K_LATT: {value: 0.25, cite: "huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim only)", status: published}
+  rates.MAX_LAI: {value: 11.98, cite: "didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim, foliage_ka1 dynamic only)", status: published}
+  rates.A_CLGF: {value: 1.3333333333333333, cite: "didion2009gaining eq. 5 and Fig. 1 (Mitscherlich and von Gadow 1968 pruning data; canopy forclim, foliage_ka1 dynamic only)", status: published}
   rates.KG_TALL: {value: 30.0, cite: "huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only)", status: published}
   rates.STRESS_P: {value: 0.368, cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr", status: published}
   rates.STRESS_HAZARD: {value: 0.4588658848352796, cite: "-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P", status: published}

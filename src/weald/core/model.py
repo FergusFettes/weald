@@ -78,8 +78,8 @@ class Config:
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
     canopy: str = "weald"
-    foliage_weight: str = "dry"  # forclim: kC2 per dry weight (kC1 applied) | fresh; the sources read do not say
-    foliage_ka1: str = "dynamic"  # forclim: dynamic (Wehrli et al. 2007 eq. 2-3) | max | min
+    foliage_weight: str = "dry"  # forclim: kC1 applied (Didion et al. 2009 eq. 1) | fresh (diagnostic)
+    foliage_ka1: str = "dynamic"  # forclim: dynamic (Didion et al. 2009 eqs. 2, 4-7) | max | min
     max_lai: float = rates.MAX_LAI
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
@@ -146,6 +146,7 @@ class Model:
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
         self._d0_rec = rates.D_REC - float(rates.dbh(jnp.asarray(rates.H0), 1.0 + rates.H0)) if cfg.growth_state == "diameter" else 0.0
         # parameters that the config derives from another, every step, so the source is the one live knob
         self.derived = {}
@@ -251,9 +252,25 @@ class Model:
         oh = jax.nn.one_hot(state["tx"], self.T, dtype=x.dtype)
         return jnp.einsum("...m,...mt->...t", x, oh)
 
-    def _per_patch(self, state, x):
-        """Sum an element quantity to (..., C)."""
-        return x.sum((-2, -1)) if self.cfg.representation == "bins" else x.sum(-1)
+    def _ga1(self, state, h, n, pe, area):
+        """ForClim's foliage factor per element: kA1max or kA1min, or Didion et al. 2009 eqs. 2 and 4, from the
+        double-sided LAI above each tree with every crown at kA1max (one pass, no ratchet)."""
+        cfg = self.cfg
+        if cfg.foliage_ka1 != "dynamic":
+            return pe["fol_a1max"] if cfg.foliage_ka1 == "max" else pe["fol_a1min"]
+        la = n * rates.foliage_area(h, pe, pe["fol_a1max"], cfg.foliage_weight) * rates.K_LATT
+        light_mid, _ = get("light", "layered_beer_lambert").fn(self._layer_sum(state, h, la, area))
+        lai_h = -jnp.log(jnp.maximum(self._light_at(light_mid, h), 1e-30)) / rates.K_LATT
+        g = jnp.minimum((lai_h / cfg.max_lai) ** 2, 1.0)
+        return pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
+
+    def _layer_sum(self, state, h, la, area):
+        if self.cfg.representation == "bins":
+            tau = jnp.einsum("...k,kl->...l", la.sum(-2), self.bin_layer)
+        else:
+            oh = jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS, dtype=la.dtype)
+            tau = jnp.einsum("...m,...ml->...l", la, oh)
+        return tau / jnp.maximum(area, 1e-9)[..., None]
 
     def _max_per_taxon(self, state, x):
         if self.cfg.representation == "bins":
@@ -268,13 +285,7 @@ class Model:
         elif cfg.canopy.startswith("pretzsch"):
             la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
         else:
-            ka1 = {"max": pe["fol_a1max"], "min": pe["fol_a1min"]}.get(cfg.foliage_ka1)
-            if ka1 is None:
-                lai = self._per_patch(state, n * rates.foliage_area(h, pe, pe["fol_a1max"], cfg.foliage_weight)) / jnp.maximum(area, 1e-9)
-                g = jnp.minimum(lai / cfg.max_lai, 1.0)[..., None]
-                g = g[..., None] if cfg.representation == "bins" else g
-                ka1 = pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
-            la = n * rates.foliage_area(h, pe, ka1, cfg.foliage_weight) * rates.K_LATT
+            la = n * rates.foliage_area(h, pe, self._ga1(state, h, n, pe, area), cfg.foliage_weight) * rates.K_LATT
         if self.cfg.representation == "bins":
             per_bin = la.sum(-2)  # (..., C, K)
             tau = jnp.einsum("...k,kl->...l", per_bin, self.bin_layer)
@@ -513,6 +524,10 @@ class Model:
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
+        if cfg.canopy == "forclim" and cfg.foliage_ka1 == "dynamic":  # Didion et al. 2009 eqs. 6-7
+            ga1 = self._ga1(state, h, n, pe, area)
+            clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
+            g, R, pe = g * clgf, R * clgf, pe | {"clgf": clgf}
         return area, h, n, pe, floor, drv, drv_e, L, g, R
 
     def stress_terms(self, state, f, p):
@@ -609,7 +624,7 @@ class Model:
                 state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
-                hh = hh + gi / cfg.substeps
+                hh = hh + gi * pe.get("clgf", 1.0) / cfg.substeps
             if cfg.dbh_growth != "allometric":
                 dd = rates.dbh(hh, pe["h_max"]) - rates.dbh(h, pe["h_max"])
                 if cfg.dbh_growth == "past_cap":
