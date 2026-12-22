@@ -28,6 +28,12 @@ ARMS = {
     "diameter x forclim": DIAM | FC,
     "diameter x pretzsch_l2": DIAM | dict(canopy="pretzsch_l2"),
     "diameter x forclim + size deaths": DIAM | FC | dict(mortality_size=True),
+    "height x forclim kA1 max": FC | dict(foliage_ka1="max"),
+    "diameter x forclim kA1 max": DIAM | FC | dict(foliage_ka1="max"),
+    "diameter x forclim kA1 max fresh": DIAM | FC | dict(foliage_ka1="max", foliage_weight="fresh"),
+    "height x pretzsch_l1": dict(canopy="pretzsch_l1"),
+    "diameter x pretzsch_l1": DIAM | dict(canopy="pretzsch_l1"),
+    "diameter x pretzsch_l2 + size deaths": DIAM | dict(canopy="pretzsch_l2", mortality_size=True),
 }
 SITES = {n: PROBES[n] for n in ("mesic", "cold", "dry", "warm", "wet")}
 SITES |= {f"Britain {t:g} C {p} mm": {"t_mean": t, "precip": p, "soil_depth": 1.0}
