@@ -52,7 +52,8 @@ is reported as a result.
    Reineke's −1.605, within 0.5.
 6. **Representations agree where they should.** Height bins and whole trees are run on the same sites, and the
    difference between them is reported with its seed-to-seed spread. Under nonlinear competition they need not be equal.
-7. **Real ground.** On the 10 km Humber squares cut from wold, riverbank habitats hold riparian taxa (section 8.2).
+7. **Real ground.** On the 10 km Humber squares cut from wold, riverbank habitats hold riparian taxa such as white willow.
+   This is an expectation, not a sourced range; it is partly met (section 8.2).
 8. **Real stands, as description only.** The open Scottish pinewoods, 1971 to 2018–22 (section 8.2).
 
 Patterns 1–6 are synthetic benchmarks. Patterns 7–8 are the first contact with real ground and real stands.
@@ -91,7 +92,7 @@ pests, fire and people are not represented; their slots exist in the recipe form
 | stand | $f$ (`frac`) | class fraction of the cell | – | 0–1 | when the ground changes it |
 | stand | $M$ (`soil`) | soil maturity | yr | ≥ 0 | yes when tracked |
 
-Height is the tree's state; diameter, crown area and basal area are derived from it (section 7.4). Bin heights are
+Height is the tree's state; diameter, crown area and basal area are derived from it (section 7.6). Bin heights are
 fixed: $h_k = H_0 + k\,\Delta h$ with $\Delta h = (h_{top} - H_0)/(K - 0.5)$, $h_{top}$ = 46 m, $K$ = 40.
 
 **Scales.**
@@ -101,7 +102,8 @@ fixed: $h_k = H_0 + k\,\Delta h$ with $\Delta h = (h_{top} - H_0)/(K - 0.5)$, $h
   - Cell side is set by the ground: 30 m on the designed grounds, 14.14 m (200 m²) for the pinewoods plots, and the
     store's resolution for tiles from wold.
   - Edges are closed by default, or wrapped (toroidal).
-  - Extent runs from one stand up to tiled national grids. A tiled run equals the untiled run exactly (section 8.1).
+  - Extent runs from one stand to tiled grids; the largest run so far is a 10 km square. A tiled run equals the
+    untiled run exactly (section 8.1). National extent is a design aim, not yet run.
 - **Within a stand:** light is resolved in 48 horizontal layers of 1 m.
 
 ## 3. Process overview and scheduling
@@ -163,8 +165,8 @@ Two things are added to that line:
 - where each taxon sits along climate and soil gradients.
 
 These are imposed:
-- each tree's height curve in full light (logistic, section 7.3);
-- the diameter–height relation (section 7.4);
+- each tree's height curve in full light (logistic, section 7.5);
+- the diameter–height relation (section 7.6);
 - crown size by diameter.
 
 **Adaptation, objectives, learning, prediction.** Not used: trees have no decisions.
@@ -206,13 +208,13 @@ from 1.3 m. The pinewoods comparison counts stems of at least 5 cm diameter, fro
 - Class fractions come from the ground's first forcing year.
 - Tracked soil maturity starts at 0 (`soil_start`); supplied soil maturity is read from the ground.
 - Forest then arises from seed. Benchmark runs use ForClim's assumption that seed of every taxon is always available
-  (`seed_rain` = ∞, section 7.12), or a finite rain.
+  (`seed_rain` = ∞, section 7.10), or a finite rain.
 
 **Planting.** `Runner.plant(state, taxon, stems, height, dbh=None)` puts whole stems of one taxon at one height into
 free slots, or into the bin containing that height.
 - With `dbh`, an individual keeps a measured diameter. The excess over the allometric diameter at that height is held
   in $d_0$, and $d_0$ is never negative.
-- Without `dbh`, a stem past the allometric cap starts at the cap's diameter (section 7.4).
+- Without `dbh`, a stem past the allometric cap starts at the cap's diameter (section 7.6).
 - `Runner.clear` removes a share of stems by taxon and, optionally, height range.
 Both return the stems moved, so the stem ledger stays exact.
 
@@ -264,3 +266,615 @@ supplies it (`ground: {soil, water}`). A missing supplied field is an error at s
 **Climate under `climate: yearly`.** When the ground gives each year's weather, the cold limits read a 20-year running
 mean of the coldest month, as LPJ-GUESS defines `tcmin_est` and `tcmin_surv`. The runner keeps that mean. The other
 limits read the year.
+
+## 7. Submodels
+
+Each subsection gives:
+- what the rule does and why;
+- its equation, with symbols and units;
+- its source;
+- what weald changed from the source;
+- what it leaves out.
+
+Defaults are those of the `forclim-like` recipe (`weald/recipes/forclim-like.yaml`) and `Config`
+(`weald/core/model.py`). Every rule, constant and trait used by that recipe, with its status (published, adapted,
+fitted, assumed, borrowed, measured) and citation, is in the generated tables `paper/tables/forclim-like/` (rules.csv,
+constants.csv, traits.csv, provenance.md). This section names only the values that matter for the argument.
+
+The first table of `paper/tables/forclim-like/provenance.md` counts rules, constants and traits by status. At commit
+`a6c82f8`, 22 of the 37 constants and 118 of the 315 trait values the recipe reads are assumed (`weald provenance`).
+
+Symbols used throughout:
+- $h$: height, m;
+- $d$: diameter at breast height (dbh), cm;
+- $h_{max}$: a taxon's maximum height, m;
+- $H_0$ = 1.3 m: recruit height;
+- $R$: the growth reduction factor, 0–1;
+- $L$: relative light, 0–1.
+Per-taxon traits are in the library `weald/taxa/data/british15.yaml`, each with value, unit, source and method.
+
+### 7.1 Temperature: degree days, cold and warmth
+
+**What and why.** The growing season's warmth slows growth where it is short. Cold winters bar establishment and kill
+trees below a survival limit.
+
+**Equations** (`rates.degree_day_drought`):
+
+$$f_{gdd} = \mathrm{clip}\!\left(1 - e^{(G_{min} - G)\,k_G},\ 0,\ 1\right)$$
+
+- $G$: degree days above 5.5 °C (`gdd55`), the default (`gdd_scale: forclim`); above 5 °C under `lpjguess`.
+- $G_{min}$: the taxon's `kddmin` under `forclim`, or `gdd5min_est` under `lpjguess`.
+- $k_G$ = 0.0013.
+
+Establishment is allowed only if all of these hold:
+- $T_c \ge$ `tcmin_est`, where $T_c$ is the coldest month;
+- $T_w \ge$ `twmin_est`, where $T_w$ is the warmest month;
+- $G \ge G_{min}$;
+- the drought index $m \ge \alpha_{min}$ (section 7.2).
+
+A cold hazard of 1.0 a year applies when $T_c <$ `tcmin_surv`. Under `climate: yearly`, $T_c$ is the 20-year running mean
+of the coldest month; otherwise it is the ground's average year.
+
+**Source and changes.**
+- The degree-day form is ForClim's, with TreeMig's constant.
+  - TreeMig sets $k_G$ per species as $1.385/\Delta_{75}$ (TreeMig documentation 2025, eq. 44).
+  - weald uses one value for all taxa (assumed).
+- The cold and warmth gates are LPJ-GUESS's bioclimatic limits (`europe.ins`).
+  - LPJ-GUESS removes a plant type outright below `tcmin_surv`.
+  - weald needs a rate and sets 1.0 a year, which is assumed: landsim used 0.1, uncited.
+
+**Leaves out:** frost damage within a year, and late frost.
+
+### 7.2 Drought
+
+**What and why.** Dry summers slow growth, and very dry ones stop establishment.
+
+**Equations.** With drought index $m$ (0 = no water, 1 = demand met) and the taxon's threshold
+$\alpha_{min} = 1 - k_{DrTol}$ (`drought_scale: forclim`):
+
+$$f_{dr} = \sqrt{\mathrm{clip}\!\left(1 - \frac{1 - m}{1 - \alpha_{min}},\ 0,\ 1\right)}$$
+
+$m$ is computed by one of three indices (`drought_index`). The default is `forclim`, ForClim's one-layer monthly bucket
+(`water.forclim_bucket`; Huber 2019 ch. 2 eqs. 1–9; Bugmann 1996 p. 2061).
+
+The bucket:
+- **Size:** $W_{max}$ = 150 mm per m of soil depth, with no depth limit (`AWC_PER_M`, GAP 2).
+- **Each month:**
+  - interception: 30% of rain;
+  - snow: the share of rain falling as snow goes linearly from all of it at −1 °C to none at 3 °C;
+  - melt: 0.5 mm per degree-day above −1 °C, below 5.5 °C, at most the pack;
+  - demand $D = \max(\mathrm{PET} - \text{intercepted}, 0)$;
+  - supply $\min(120\,W/W_{max},\ D)$ mm.
+- **The index:** $m = \sum E / \sum D$ over months at or above 5.5 °C, or 1 if there are none.
+- **Spin-up:** the bucket starts full in the previous year.
+
+The ground may supply $m$ as `aet_pet_tm`. SyntheticGround and TileGround compute it with this bucket and a previous
+year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald and no
+`aet_pet_tm`, weald runs one year from a full bucket, with no previous year (GAP 3).
+
+Alternatives, not defaults:
+- **`supply_pet` and `annual_supply`.** These read weald's two-layer bucket:
+  - a 0.3 m top layer and a subsoil, each at 150 mm/m;
+  - at most 80% of the top store and 40% of the subsoil drawn a month;
+  - a taxon's roots reach the share of the subsoil above its `root_depth`.
+- **`est_gate: top_fraction`.** The establishment gate reads the top layer's fill (LPJ-GUESS's `awcont`).
+
+**Source and changes.**
+- The square-root response is ForClim's (Bassett 1964, via Bugmann 1996).
+- $k_{DrTol}$ per taxon is from ForClim's parameter tables, as listed in the trait library.
+- Using $\alpha_{min}$ as an establishment gate is LPJ-GUESS's idea, here on ForClim's index.
+
+**Leaves out:**
+- trees drawing down the soil water (the bucket does not see the canopy, except in tracked water with the two-layer
+  bucket, where demand is $0.4 + 0.6(1 - e^{-\tau})$);
+- groundwater, except through wold's water table in coupling B;
+- drought-induced mortality as such: drought kills only through slow growth (section 7.7).
+
+### 7.3 Waterlogging, flooding and base status
+
+**What and why.**
+- Wet ground slows trees that cannot tolerate it.
+- Flooding kills trees that cannot tolerate it.
+- A mismatch between a taxon's preferred soil reaction and the site's base status cuts establishment.
+
+**Equations** (`rates.degree_day_soil_water`):
+
+$$f_{wet} = \mathrm{clip}\big(1 - w\,(1 - \omega),\ 0,\ 1\big)$$
+
+- $w$: the stand's wetness, 0 free-draining to 1 saturated.
+- $\omega$: the taxon's waterlogging tolerance `wl_tol`, 0–1.
+
+$$s_{fl} = \mathrm{clip}\!\left(\frac{F}{60},\ 0,\ 1\right)(1 - \omega),\qquad \text{flood hazard} = 0.3\, s_{fl},\qquad f_{flood} = 1 - s_{fl}$$
+
+- $F$: flood days a year.
+- $f_{flood}$ multiplies establishment.
+
+$$f_{base} = 1 - 0.5\left(1 - e^{-\frac12\left(\frac{r_{site} - r_\tau}{2}\right)^2}\right),\qquad r_{site} = 2 + 6\,b$$
+
+- $b$: base status, 0–1.
+- $r_\tau$: the taxon's Ellenberg R value.
+- $f_{base}$ multiplies establishment.
+
+**Source and changes.**
+- $f_{wet}$ uses Niinemets & Valladares (2006) tolerances, via the trait library. The linear form is weald's (assumed).
+- The flood rule is assumed. No flood-duration mortality rule was found for these taxa (`FLOOD_FULL` 60 d and
+  `FLOOD_HAZARD` 0.3 are priors).
+- The base-status filter is landsim's prior (weight 0.5, sd 2 Ellenberg units).
+
+**Under revision.** A threshold form is agreed with wold as a sensitivity, with no harm below 20 flood days; it uses
+weald's rule unchanged. The class values feeding it are changing (section 7.16). GAP 4.
+
+**Leaves out:** flood timing (a summer flood is worse than a winter one), and anoxia as a soil state.
+
+### 7.4 Light
+
+**What and why.** Taller trees shade shorter ones. Light is the main axis of competition.
+
+**Equations** (`rates.layered_beer_lambert`, `Model._tau`).
+- Each live tree's leaf area, $A_c \cdot \mathrm{LAI}_{crown} \cdot k_\tau$, is put in the 1 m layer containing its
+  height, then divided by the stand's area. This gives the optical depth $\tau_l$ of layer $l$.
+  - $A_c$: crown area, m² (section 7.6).
+  - $\mathrm{LAI}_{crown}$ = 3: leaf area per m² of crown.
+  - $k_\tau = -\ln(\mathrm{cast}_\tau)/5$: the taxon's extinction.
+- Light at the middle of layer $l$ is
+  $$L_l = \exp\!\Big(-\sum_{j > l} \tau_j - \tfrac12 \tau_l\Big),$$
+  and light on the floor is $\exp(-\sum_l \tau_l)$.
+- A tree's light response is
+  $$f_L = \mathrm{clip}\!\left(\frac{1 - e^{-4.64 (L - l_c)}}{1 - e^{-4.64 (1 - l_c)}},\ 0,\ 1\right),$$
+  where $l_c$ is the taxon's compensation point (TreeMig documentation 2025, eq. 43, after Botkin 1972).
+- Bins put each bin's leaf area in its bin's layer.
+
+**Source and changes.**
+- The layering and Beer–Lambert law are ForClim's (Huber 2019 ch. 3 p. 145).
+- Extinction per taxon from a `cast` prior is weald's. ForClim uses one extinction on leaf area from foliage weight.
+- One curve with a per-taxon $l_c$ is weald's. ForClim and TreeMig interpolate between tolerant and intolerant curves.
+
+**Leaves out:**
+- crown depth: a crown's leaf area sits in one layer;
+- horizontal position, and the sun's angle;
+- light from neighbouring stands.
+
+### 7.5 Height growth
+
+**What and why.** A tree in full light follows a logistic height curve, and limits reduce its rate. Height is weald's
+state.
+
+**Equation** (`rates.optimum_times_reduction`):
+
+$$\frac{dh}{dt} = r\,h\,\left(1 - \frac{h}{h_{max}}\right) R,\qquad R = \big(f_L\, f_{gdd}\, f_{dr}\, f_{wet}\big)^{1/2}$$
+
+$r$ is bound from the trait `canopy_yr`, the years to a 15 m top height:
+
+$$r = \frac{1}{\mathrm{canopy\_yr}} \ln\frac{h_{max}/H_0 - 1}{h_{max}/h_t - 1},\qquad h_t = \min(15,\ 0.8\,h_{max}),$$
+
+so a tree in full light reaches $h_t$ from $H_0$ in `canopy_yr` years.
+
+**Integration.**
+- Individuals: one forward Euler step a year (`substeps` 1). Light and drivers are held for the year.
+- Bins: stems move up by an upwind scheme with enough substeps to keep the Courant number at most 1. Whole stems move
+  by stochastic rounding. The top bin does not move.
+
+**Combination rule (`combine`).** The default is the square root (Huber 2019 R1). Options are the cube root (ForClim, Bugmann 1996 eq. 2), multiplicative (JABOWA), minimum
+(Liebig), and v0.1's geometric form.
+
+**Source and changes.**
+- The reduction-factor form is ForClim's.
+- ForClim grows **diameter** by a carbon-balance equation (Bugmann 1996 Table 1, after Moore 1989) and derives height
+  from it. weald grows **height** logistically. This is the largest structural departure from ForClim, and section 7.6
+  shows its cost. GAP 5.
+- $f_{base}$ and $f_{flood}$ do not enter growth; they act on establishment, and flooding on mortality.
+
+**Leaves out:** carbon balance, respiration, nutrient limitation, CO₂, and within-year timing.
+
+### 7.6 Diameter, crown and basal area (allometry)
+
+**What and why.** Crown area shades and seeds; basal area is the main output. Both come from diameter, which comes from
+height.
+
+**Equations** (`rates.dbh`, `crown_area`, `basal_area`):
+
+$$x = \mathrm{clip}\!\left(\frac{h - H_0}{h_{max} - H_0},\ 0,\ X_{max}\right),\qquad d = -\frac{h_{max} - H_0}{S}\ln(1 - x) + 0.5\,[h > 0] + d_0$$
+
+$$A_c = c_\tau\, d^{1.5},\qquad \mathrm{BA} = \pi \left(\frac{d}{200}\right)^2 \ \mathrm{m^2}$$
+
+- $S$ = 1.2 m/cm: the initial slope of height on diameter.
+- $X_{max}$ = 0.9.
+- $c_\tau$ = `a_adult` / $d_{ref}^{1.5}$, where $d_{ref}$ is the diameter at 0.9 $h_{max}$.
+- $d_0$ is zero unless a stem was planted at a measured diameter or a `dbh_growth` option is on (sections 5 and below).
+
+**The cap.**
+- The inverse of the height curve diverges as $h \to h_{max}$, so the share $x$ is clipped at 0.9. Past that height a
+  tree's diameter stops: at 55.6 cm for pine and 46.0 cm for birch (h_max 30 and 25 m).
+- Writing $\dot d$ for the implied diameter increment,
+  $$\dot d = R\, r\, h\, \frac{h_{max} - H_0}{S\, h_{max}},$$
+  which rises with height to its largest value at the cap, then drops to zero. For pine at $R$ = 1 the equation gives 0.59 cm/yr
+  at 10 cm, 1.19 at 30 cm and 1.49 at the cap.
+- At equilibrium, 76% (mesic probe) and 81% (a dry British site) of basal area sits in trees at the cap
+  (`tools/probe_cap.py`, section 8.2).
+- So the cap, not a balance of growth and death, bounds closed-forest basal area. GAP 5.
+
+**Options, not defaults** (`dbh_growth`, individuals only):
+- `past_cap`: past the cap, diameter keeps growing at the cap rate times $R$.
+- `fish2010`, `adams2009`: pine's increment is set by size from Fish et al. 2010 (Fig. 5, read by eye) or Adams et al.
+  2009 (eq. 3, no competition).
+These are diagnostics. Each changes $d_0$ by the difference from the allometric increment.
+
+**Source and changes.**
+- The height–diameter form integrates ForClim's $dH = f_h\, dD$ with $f_h = g_S(1 - (H - 1.3)/(h_{max} - 1.3))$
+  (Huber 2019 ch. 3 App. S1 eqs. 1–3, p. 185), taking a constant $g_S = S$. ForClim's $g_S$ depends on species and
+  light, about 0.4–1.9 m/cm.
+- The crown exponent 1.5 lies within Wehrli et al. 2007 (foliage ∝ $d^{1.4-1.7}$) and LPJ-GUESS (1.6).
+
+**Unexplained:**
+- the 0.5 cm added to every live tree's diameter. With it a recruit at $H_0$ has $d$ = 0.5 cm, against ForClim's 1.27 cm
+  (GAP 6);
+- the use of 0.9 $h_{max}$, rather than the cap height, for $d_{ref}$.
+
+**Leaves out:** form, taper, and crowns shaped by neighbours.
+
+### 7.7 Mortality
+
+**What and why.** Every tree has a background chance of dying that sets its lifespan. Trees that grow too slowly for
+several years die faster. Cold and flooding add hazards.
+
+**Equations.** Hazards add, and the chance of dying in a year is $p = 1 - e^{-\sum \lambda}$.
+
+| Hazard (default set) | $\lambda$, per year | Source | Status |
+|---|---|---|---|
+| background | $\ln 100 / \mathrm{max\_age}$ (1% reach `max_age`) | Huber 2019 ch. 3 App. S1 eq. 8 p. 187 | published |
+| slow growth (`slow_growth_forclim`) | 0.368 once growth has been slow for 3 consecutive years | Huber 2019 ch. 3 p. 141; ch. 1 Table 1 p. 39 | adapted |
+| cold | 1.0 when $T_c <$ `tcmin_surv` | LPJ-GUESS threshold | assumed |
+| flood | $0.3\, s_{fl}$ (section 7.3) | none | assumed |
+
+**When growth counts as slow.** A year's growth is slow if either:
+- the diameter increment is below 0.03 cm, or
+- $R < 0.1$.
+Trees past the diameter cap are judged on $R$ alone, by default (`stress_capped: exempt`), because their increment is
+always zero.
+
+**Draws.**
+- Individuals die by a keyed uniform draw.
+- Bins hold each bin's stems split by 0, 1, 2 and 3+ slow years; whole deaths are drawn by stochastic rounding with
+  each class's hazard.
+
+**Source and changes.**
+- ForClim's thresholds are used. Bugmann 1996 p. 2059 gives at least two slow years; Huber's three are used.
+- weald treats 0.368 as a hazard, so the yearly chance of dying is 0.308. If ForClim's `kSlowGrP` is a yearly
+  probability, weald's stress mortality is 16% lower than ForClim's (GAP 7).
+- `slow_growth_stress`, a ramp on $R$ with no memory, is kept as an option.
+
+**Leaves out:**
+- mortality rising with size or age beyond the background rate;
+- windthrow;
+- drought kill;
+- pests and disease.
+Ash dieback, Dutch elm disease and storms are known in British woods.
+
+### 7.8 Stand-replacing disturbance
+
+**What and why.** Gaps open when a stand is cleared. ForClim's shifting-mosaic runs use this to represent all
+stand-replacing events.
+
+**Equation.** Each stand is cleared with probability $p = 1 - (1 - 1/I)(1 - \sigma)$ a year, killing every tree.
+- $I$ = 300 yr: the return interval (`disturbance_interval`).
+- $\sigma$: the class's scour rate, when the ground supplies one.
+
+**Source.** Huber 2019 ch. 3 p. 141 (`kDistP` kills all trees on a patch) and p. 145 (300-year period, after
+Schumacher 2004 and Janda et al. 2017). Scour is weald's, with wold's class values.
+
+**Leaves out:** partial disturbance, size-selective windthrow, and spatial spread of a disturbance between cells. The
+pinewoods plots are 200 m², so one reset clears a whole plot (GAP 8).
+
+### 7.9 Seed production
+
+**What and why.** Mature trees produce seed in proportion to crown area, where the summer is warm enough for seed to
+ripen.
+
+**Equation** (`rates.per_crown_area`): seeds per tree per year
+$= q_\tau \cdot A_c \cdot [h \ge h_{mat}] \cdot \text{seed\_ok}$.
+- $q_\tau$: the taxon's `seed_m2`.
+- $h_{mat}$: the height on the full-light curve at `maturity_yr`, at most 0.9 $h_{max}$.
+- seed\_ok: the warmest month is at least `tw_seed`. Under `seed_warmth: pigott`, lime's fertilised share comes instead
+  from the July–August mean daily maximum (Pigott & Huntley 1981; `tools/lime_fertility.py`).
+
+**Source.** Per-m² scaling is landsim's assumption. TreeMig gives seed per tree, depending on height and species
+(Lischke et al. 2006 p. 411).
+
+**Leaves out:** mast years, seed predation, and age-related decline.
+
+### 7.10 Seed arrival and dispersal
+
+**What and why.** Seed lands where it is shed, or is spread between cells.
+
+**Equations.**
+- **Default (`dispersal: none`).** Seed from all stands of a cell is pooled per m² of the cell's area, and every stand
+  of the cell receives that density.
+- **Kernels** (`two_dt`, `exponential`, `gaussian`). Seed leaving a cell is spread by a radial kernel integrated against
+  the cell-overlap tent (landsim, after TreeMig), truncated at `support_m` = 150 m and renormalised.
+  - The 2Dt kernel is $f(r) = 1/(\pi u^2 (1 + r^2/u^2)^2)$ (Clark et al. 1999 eq. 8, $p$ = 1), with $u$ the
+    taxon's `disp_m`.
+  - Edges are closed or wrapped.
+- **Seed rain.** A constant density per m² for every taxon is added: `seed_rain`, default 0. The benchmarks use ∞,
+  ForClim's "seeds of all species are always available" (Huber 2019 ch. 3 p. 131, p. 177).
+
+**Leaves out:** long-distance dispersal beyond the support, animal dispersal, and seed banks.
+
+### 7.11 Establishment
+
+**What and why.** Recruits appear at 1.3 m where seed, light, climate and space allow. There is a shared cap per m².
+
+**Equation** (`rates.shared_cap_then_filters`). Per taxon:
+
+$$s_\tau = e_\tau\left(1 - e^{-\rho_\tau / 1.0}\right),\qquad s_\tau \leftarrow s_\tau\,\min\!\left(1,\ \frac{0.01}{\sum_\tau s_\tau}\right)$$
+
+$$\text{recruits per m}^2 = s_\tau\, f_L(L_{floor})\cdot \text{gates}\cdot f_{wet}\cdot \mathrm{clip}(M/\mathrm{soil\_yr}, 0, 1)\cdot f_{flood}\cdot f_{base}\,[\cdot\ \text{est\_scale}]$$
+
+- $e_\tau$: the taxon's `est_max`.
+- $\rho_\tau$: seed per m².
+- 0.01 m⁻² yr⁻¹: the shared cap (`EST_CAP`).
+- $M$: soil maturity.
+
+Expected recruits per stand are rounded stochastically and placed in free slots. If the free slots run out, they are
+shared among taxa by keyed systematic sampling in a keyed random order.
+
+**Source and changes.**
+- ForClim has one rate, 0.006 m⁻² yr⁻¹, not species-specific, with filters of winter temperature, light and degree days
+  (Bugmann 1996 p. 2058; Huber 2019 Fig. S4 p. 183).
+- weald makes supply seed-limited per taxon, from LPJ-GUESS shade classes, and caps the total. The seed half-saturation
+  (1 seed/m²) and the soil-maturity filter are priors.
+
+**Leaves out:**
+- browsing, which only has a hook (`est_scale`, section 7.15);
+- sapling stages below 1.3 m;
+- a seed bank.
+
+### 7.12 Soil maturity
+
+When tracked, soil maturity advances by $0.3 + 0.7\,(1 - L_{floor})$ years each year, so faster under a closed canopy.
+When supplied, it is read from the ground; all grounds so far supply 1000 years. It enters only establishment, through
+`soil_yr`. It is a prior from landsim, and no source was read.
+
+### 7.13 Class change
+
+When the ground changes a cell's class fractions:
+- **Bins** move the stems of each shrinking class into the growing classes of the same cell, in proportion to their
+  gains, keeping slow-year shares. Densities hold.
+- **Individuals** do not move trees; a stand's trees stay with its new area (GAP 1).
+Trees on treeless classes are removed. Fractions are static in every run reported here.
+
+### 7.14 Representations, draws and the stem ledger
+
+- **Two representations.** Bins and individuals call the same rate functions. Bins hold stems at fixed heights, so a
+  bin's trees share one height; individuals carry each tree's height.
+- **Draws.** Whole stems are the default (`number: whole`), by keyed stochastic rounding (`draws: round`).
+  `draws: binomial` draws binomially and Poisson; it is 47–107 times slower, with a wider seed spread and the same
+  means (README).
+- **Ledger.** Every stem is accounted for: recruits, deaths, planting, clearing and class transfer balance exactly
+  (section 8.1).
+
+### 7.15 Edits and hooks
+
+`Runner.plant` and `Runner.clear` edit stands between runs and return what they moved. For browsing, there are three
+hooks, all of which leave default runs bit-identical:
+- `clear` within a height range;
+- `est_scale` per class and taxon, from the ground;
+- `below(height)`, which reports stems, crown cover and leaf area within reach.
+No browsing model uses them yet.
+
+### 7.16 Coupling to the ground model
+
+*Shared section: the same wording appears in the weald and wold papers. Agreed with wold-v0 by mail, 2026-12-22.*
+
+weald grows trees and wold supplies the ground they grow on. weald never imports wold. The two meet in one
+interface, `Ground` (`weald/ground/contract.py`), with three calls:
+- `static()`: fields that do not change;
+- `forcing(years)`: fields for each year in a range;
+- `accept(year, fields)`: what the trees hand back.
+
+There are two couplings. They differ in who owns soil water and whether anything flows back, so they are kept apart.
+
+#### A. Tiles: one way, an average year
+
+`TileGround` (`weald/ground/tiles.py`) reads a box from a wold tile store (format `wold-tiles/2`) without importing wold.
+
+- **What wold supplies.** One average year, repeated every year:
+  - per cell: elevation, land fraction, soil depth, base status, and monthly temperature, precipitation and potential evapotranspiration (Thornthwaite);
+  - per cell and habitat class: site fraction, soil depth, base status and, optionally, wetness;
+  - per class, a bundle from the store's manifest: flood days, scour, treeless, wetness.
+- **What weald computes itself.** All soil water. From the supplied weather and depth, weald runs its own bucket at 150 mm of available water per metre of soil (`water.AWC_PER_M`). This gives the drought index $\mathrm{AET}/\mathrm{PET}$, the two-layer stores, and degree days above 5.5 °C.
+- **Constants weald fixes.** Soil maturity is 1000 years and canopy loss is zero.
+- **Nothing goes back.** `accept()` does nothing.
+
+#### B. Engine: two way, year by year
+
+`WoldGround` (wold `experiments/switches.py`) wraps wold's engine.
+
+- **What wold owns:** the year's weather, soil water, snow and the water table.
+- **Habitat rows.** Each row of the grid is one habitat of one place, so the site fraction is 1. Areas are applied afterwards.
+- **Each year, in this order:**
+  1. weald asks for `forcing(y)`.
+  2. wold draws year $y$'s weather and steps its water for 12 months. The crown cover it uses is the one weald handed over at the end of $y-1$, zero in the first year. wold uses that cover only when its canopy switch is `on` (bare ground between crowns) or `grass` (grass between them). When it is `off`, the default in the runs so far, wold assumes a closed canopy.
+  3. wold hands over, per habitat:
+     - the drought index as `aet_pet_tm`, and the same values as `moisture`: water drawn over water wanted, in months at or above 5.5 °C;
+     - wetness; the month's temperature, precipitation and PET;
+     - the coldest and warmest month, and degree days above 5 and 5.5 °C;
+     - the July–August mean daily maximum;
+     - the fixed soil depth, base status, flood days and scour.
+  4. weald does a year: light, growth rates, seed production, mortality (scour and patch reset included), growth, then establishment and soil maturity.
+  5. weald hands back crown cover per stand through `accept()`: crown area over stand area, at most 1. wold reads crown cover only.
+- **This order needs `chunk=1`.** weald's runner asks for forcing one chunk of years at a time and hands back once per chunk; its default chunk is 10 years. `WoldGround` runs use `chunk=1` (`switches.grow`). With a longer chunk, wold would draw the water for the whole chunk before weald grows any of it, using one cover for all of it.
+- **What weald reads and ignores in B.** wold sends the soil-water stores `swc_top` and `swc_sub` as zeros.
+  - weald reads them only under the drought indices `supply_pet` or `annual_supply`, or the establishment gate `top_fraction`. None of these is a default, and none may be used in B.
+  - Under the default index (`forclim`), weald reads `aet_pet_tm` and never `moisture`. `moisture` is read only by the older `degree_day_drought` driver.
+  - Soil maturity is a constant 1000 years and canopy loss is zero.
+
+#### Who owns what
+
+| Quantity | A (tiles) | B (engine) |
+|---|---|---|
+| weather | wold: one average year | wold: each year |
+| soil water, drought index | weald | wold |
+| snow, water table | none | wold |
+| flood days, scour, wetness | wold (class bundle, fixed) | wold (fixed) |
+| soil depth, base status | wold (fixed) | wold (fixed) |
+| trees, crown cover | weald | weald, handed to wold each year |
+| river level | none | wold, fixed: mean water level, under the riverbank only (`table=river`) |
+| soil pH and bases, humus, nutrients, a changing river stage | nobody | nobody; wold's chemistry runs alone (its experiment E2) with prescribed litter |
+
+weald reads only a static base status. Nothing yet couples soil chemistry to the trees.
+
+**Class values depend on the store.** Stores cut from 2026-12-22 carry riverbank scour 0.003 a year and 2 flood days; older stores keep 0.03 and 40 in their manifest. The values reach weald in both A and B, so every result names the store it came from.
+
+#### The same number in two places
+
+The bucket is coded twice, on purpose, so that weald never imports wold:
+- 150 mm of water per metre of soil, a 0.3 m top layer and an open-ground demand of 0.4;
+- Thornthwaite PET;
+- the ForClim one-layer bucket.
+
+A wold test checks that the two ForClim one-layer buckets agree, in the average year, to a relative $10^{-12}$. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (a gap).
+
+## 8. Verification, evaluation, sensitivity and limits
+
+This section is outside ODD. Each number names the run or script it comes from.
+
+The benchmark run is `out/bench/2026-12-22-v0.5.1-fixed` (`uv run weald bench --full`):
+- it started after the bin-centring fix (weald `80f9a3e`, `dd5a3fb`);
+- later commits change no default run (`f6f9f0e` touches only hand-written states; `4949c48` and `fdd5007` only lime
+  under `seed_warmth: pigott`);
+- results from earlier bench runs are not used.
+
+### 8.1 Verification: does the code do what this document says?
+
+**Invariants.** 17 of 17 hold exactly (bench run above):
+- the do-nothing model scores zero;
+- the stem ledger balances: to 0 for whole stems, 4e-16 relative for expected stems;
+- class change conserves stems;
+- a tiled run equals the untiled run, bins and individuals, closed and wrapped, 64×64 with 2×2 tiles: maximum
+  difference 0;
+- a restart from a checkpoint reproduces the run;
+- batching over seeds or parameters equals solo runs;
+- no density goes negative.
+
+**Convergence.** 10 of 12 judged checks pass (same run):
+- **Height bins against the closed-form growth curve.** Error falls with bin count at observed order 0.91: the upwind
+  scheme is first order. With 40 bins the error is 3.8 m in mean height for a lone oak cohort.
+- **Individuals' Euler step against the closed form.** Order 1.00; error 0.63 m with one substep.
+- **Spread speed against Kot et al. (1996)'s minimum-speed formula on the discrete kernel.** Within 1.3% for the
+  exponential and Gaussian kernels.
+- **Self-thinning slope.** −1.29 to −1.75 against Reineke's −1.605, within 0.5 in six of eight cases. The two
+  remaining cases, bins with ForClim's three-year slow-growth rule, report no slope, and the bench records them as
+  failures. Why no slope was fitted has not been examined (GAP 9).
+
+**Unit tests.** `uv run pytest`, 103 tests at the commit of this draft, cover:
+- the ground contract;
+- class change;
+- compact against dense stepping;
+- the slow-year ledger;
+- edits and the planted diameter;
+- the `dbh_growth` options;
+- provenance (a test fails when a rule or constant that runs has no record);
+- tiles.
+
+### 8.2 Evaluation so far, failures included
+
+**Synthetic gradient** (77 sites × 8 patches × 3 seeds, 800 years, bins, ForClim seed assumption; same bench run).
+13 of 15 pattern targets are met. Met:
+- all nine lowland British closed-forest checks: 28.7–64.8 m²/ha against at least 20;
+- mesic stems: 959/ha against 200–3000;
+- mesic top height: 40.6 m against 25–45;
+- mesic leader: lime, a late broadleaf;
+- cold-end leader: juniper.
+Missed:
+- **Mesic basal area: 63.6 m²/ha against 30–50,** about 25% above the top of the range. This has persisted through
+  every version since v0.5.
+- **Warm dry end: no forest at all.** So no drought-tolerant leader can be judged.
+
+**Representations** (same run, mesic, warm and wet probes, 16 patches × 4 seeds, 400 years). Bins minus individuals,
+in basal area:
+- mesic: +0.14 m²/ha (seed sd 6.2);
+- warm: +1.9 (sd 8.0);
+- wet: +1.4 (sd 8.2).
+The leader is the same. After the bin-centring fix, the two representations agree within seed noise at these probes.
+
+**The cap at equilibrium** (`tools/probe_cap.py`, individuals, 16 patches, 400 years, 3 seeds; the last 100 years):
+- **Default.**
+  - At the mesic probe, basal area is 60.2 m²/ha, with 76% of it in trees at the diameter cap.
+  - At a dry British site (10 °C, 550 mm, 1 m), it is 37.1, with 81% at the cap.
+- **Diameter keeps growing past the cap (`past_cap`).** Basal area goes to 175.4 and 100.7.
+So closed-forest basal area is set by the cap (GAP 5).
+
+**Real ground: the Humber squares.** Report `reports/weald-tiles.md`, runs `out/humber-2026-12-22-fixed/`, on wold's
+store of 22 Dec. That store carries the old riverbank values: 40 flood days and scour 0.03.
+- Tile and mosaic habitats give the same diversity, with 8–14 taxa holding at least 1% of basal area in every square.
+- White willow is absent from the riverbank at the driest, most-floodplain and most-valley-floor squares. It returns
+  when the bank is given full water.
+- The bank holds 5–12 m²/ha against 30–68 for the square. Our reading is that scour at 0.03 a year resets bank stands
+  about every 30 years; this was not run.
+- wold has since revised the riverbank to 2 flood days and scour 0.003. These results will be rerun on the new store.
+
+**Real stands: Scottish pinewoods, 1971 to 2018–22** (description, not validation). Seventeen open woods of the 1971
+Caledonian pinewood survey are scored; nine others are set aside and unread.
+
+*Practice run* (`tools/pinewoods/practice.py`, `score.py`; report `weald-pinewoods.md` section 6). Mean absolute error
+in native basal area:
+
+| Prediction | MAE, m²/ha |
+|---|---|
+| no change | 9.36 |
+| ×1.448, fitted on these same woods | 8.65 |
+| weald | 9.31 |
+
+weald's difference from "no change" has a 95% bootstrap interval of −2.96 to +2.17, so weald shows no skill.
+
+*Separating test* (`tools/pinewoods/ledger.py`; report `weald-pines.md` sections 3–4, designed before running), on the
+woods that thickened most:
+- **Deaths are not the problem.** They run near 1.1% a year. Even with no deaths, Glentanar would reach 18.0 m²/ha
+  against 25.0 observed.
+- **Ingrowth is negligible:** at most 1.4 m²/ha anywhere.
+- **Growth past the cap is not the answer.** Letting diameter grow past the cap closes those woods' gaps but overshoots
+  pine of 50 cm and over by +9.2 m²/ha on average, and raises MAE from 7.98 to 12.04.
+- **No single growth rate fits** both the woods that thickened and those that thinned.
+These are development data; nothing was tuned to them.
+
+### 8.3 Sensitivity to priors
+
+**Prior ranking** (bench run above). Each assumed constant was set to the low and high end of its stated range at the
+probes and two water-limited British sites. They are ranked by the number of sites whose leader changes, then by the
+largest change in basal area over the seed sd:
+
+| Rank | Constant | Largest change in BA | Where | Leader changes |
+|---|---|---|---|---|
+| 1 | `AWC_PER_M` 150 mm/m (100–200) | 32.5 m²/ha | British 0.5 m soil, low | 2 of 14 |
+| 2 | `GDD_K` | 10.8 | British 0.5 m, low | 1 of 14 |
+| 3 | `ALLOM_S` 1.2 m/cm (0.6–1.8) | 198.8 | warm probe, low | 0 |
+| 4 | `LAI_CROWN` | 30.2 | warm, low | 0 |
+| 5 | `X_MAX` 0.9 (0.85–0.95) | 17.4 | warm, low | 0 |
+| 6 | `LAI_CLOSED` | 23.6 | warm, low | 0 |
+| 7 | `EST_CAP` | 13.3 | warm, high | 0 |
+
+- The allometry constants $S$ and $X_{max}$ move basal area most. Through the cap (section 7.6) they set how large
+  trees can get.
+- Water storage per metre of soil changes which taxon leads.
+- Cold hazard, flood constants and seed half-saturation move nothing at these sites, which have neither frost kill nor
+  floods.
+
+**Not yet ranked:** the taxon traits (118 assumed values), flood days, scour and wetness on wold's class bundles, and
+the structural choices (combination rule, drought index, height as the state). Some structural alternatives are
+already bench variants. For example, with multiplicative combination, seven of the nine British sites fall below
+20 m²/ha.
+
+### 8.4 Limits
+
+- **The cap.** Diameter is derived from height and stops at 0.9 of $h_{max}$.
+  - Most closed-forest basal area is held there.
+  - Big trees cannot thicken, which is what the pinewoods needed.
+  - Simply removing the cap makes basal area run away.
+  - A diameter state with an increment that declines with size is the structural alternative. It is not built.
+- **No management or browsing.** The pinewoods' biggest misses were planting, felling and probable deer pressure,
+  none of which weald models.
+- **Soil water does not see the trees** (default index), and nothing links soil chemistry to growth.
+- **Flood and riverbank values are priors,** and wold is revising them.
+- **One growth curve per taxon.** No site productivity beyond the climate and soil filters.
+- **Size of a stand.** A 200 m² stand is cleared whole by one patch reset. Stand size changes what the reset means.
+- **Light.** Flat crowns in 1 m layers. No position, no side light.

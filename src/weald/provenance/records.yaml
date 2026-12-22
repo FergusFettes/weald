@@ -117,7 +117,9 @@ components:
     equation: "h = H0 + (h_max - H0)(1 - exp(-ALLOM_S dbh / (h_max - H0))), inverted for dbh, capped at X_MAX"
     cite: "huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (dH = fh dDBH, fh = gS (1 - (H - 1.3)/(kHMax - 1.3)))"
     status: adapted
-    how: "a constant slope gS = ALLOM_S integrates Huber's eq. 1-3; ForClim's gS depends on species and light"
+    how: "a constant slope gS = ALLOM_S integrates Huber's eq. 1-3; ForClim's gS depends on species and light. Individuals
+      may carry d0 (cm) beyond the allometric dbh: a planted stem's measured excess, or the dbh_growth diagnostics
+      (past_cap, fish2010, adams2009); off by default"
   rates.crown_area:
     equation: "crown area = a_adult (dbh / dbh_ref)^1.5, dbh_ref at 0.9 h_max"
     cite: "wehrli2007 eq. 1, Table 2 p. 135 (foliage weight kA1 DBH^kA2, kA2 1.4-1.7); smith2001lpjguess eq. 16
