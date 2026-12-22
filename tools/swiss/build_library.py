@@ -11,6 +11,25 @@ from __future__ import annotations
 import csv
 import math
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
+from traits import UNITS, canopy_traits  # noqa: E402
+
+FIX = {"Fagus silvatica": "Fagus sylvatica", "Pinus silvestris": "Pinus sylvestris", "Ulmus scabra": "Ulmus glabra"}
+
+
+def leaf_type(name):
+    genus = name.split()[0]
+    if genus in ("Picea", "Abies"):
+        return "spruce", None
+    if genus == "Taxus":
+        return "spruce", "as Picea abies (evergreen conifer)"
+    if genus == "Pinus":
+        return "pine", None
+    if genus == "Larix":
+        return "larch", None
+    return "broad", None
 
 SRC = "treemig2022template"
 H0 = 1.3
@@ -65,7 +84,14 @@ def taxon(r):
         "soil_yr": trait(100.0, "yr", "prior", "prior"),
         "agent": trait("wind" if num("alfa1") >= 100 else "animal", "", f"alfa1 >= 100 m ({s})", "derived"),
         "stratum": trait("canopy" if hm >= 15 else "understorey", "", "h_max >= 15 m", "derived"),
+        **canopy(name),
     }
+
+
+def canopy(name):
+    sp = FIX.get(name, name)
+    ft, prior = leaf_type(sp)
+    return {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in canopy_traits(sp, ft, None, prior).items()}
 
 
 def main(src, dst):
