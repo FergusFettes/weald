@@ -52,6 +52,9 @@ class Config:
     n_bins: int = 40
     # stems leaving a class: centre (the class centre's growth rate) | face (traced back from the upper face)
     bin_flux: str = "centre"
+    # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
+    bin_axis: str = "height"
+    d_top: float = 200.0
     h_top: float = 46.0
     slots: int = 256
     substeps: int = 1  # Euler substeps for individuals' growth
@@ -136,8 +139,14 @@ class Model:
             raise ValueError("disturbance storm: the falling chance is not built")
         if cfg.mortality_size and cfg.representation == "bins":
             raise ValueError("mortality_size needs individuals")
-        if cfg.growth_state == "diameter" and (cfg.representation == "bins" or cfg.dbh_growth != "allometric"):
-            raise ValueError("growth_state diameter needs individuals and dbh_growth allometric")
+        if cfg.bin_axis not in ("height", "dbh"):
+            raise ValueError("bin_axis: height | dbh")
+        self.dbh_bins = cfg.representation == "bins" and cfg.bin_axis == "dbh"
+        self.fixed_h = cfg.representation == "bins" and not self.dbh_bins
+        if self.dbh_bins != (cfg.representation == "bins" and cfg.growth_state == "diameter"):
+            raise ValueError("bins grow by diameter on diameter classes only: growth_state diameter with bin_axis dbh")
+        if cfg.growth_state == "diameter" and cfg.dbh_growth != "allometric":
+            raise ValueError("growth_state diameter needs dbh_growth allometric")
         if cfg.dbh_growth not in rates.DBH_GROWTH:
             raise ValueError(f"dbh_growth must be one of {rates.DBH_GROWTH}")
         if cfg.dbh_growth != "allometric" and cfg.representation == "bins":
@@ -166,7 +175,11 @@ class Model:
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
-        if cfg.representation == "bins":
+        if self.dbh_bins:  # class 0 is centred on D_REC, so recruits grow from the diameter they enter at
+            self.dx = (cfg.d_top - rates.D_REC) / (cfg.n_bins - 0.5)
+            self.d_bins = jnp.asarray(rates.D_REC + self.dx * np.arange(cfg.n_bins))
+            self.bin_substeps = max(1, int(np.ceil(rates.DD_TOP / self.dx)))
+        elif cfg.representation == "bins":
             # bin 0 is centred on H0, so recruits grow from the height they enter at
             self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
             self.h_bins = jnp.asarray(rates.H0 + self.dh * np.arange(cfg.n_bins))
@@ -189,7 +202,8 @@ class Model:
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
         if self.cfg.representation == "bins":
             z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
-            return {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
+            st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
+            return st | {"h": z} if self.dbh_bins else st
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -208,13 +222,32 @@ class Model:
         """(h, n, per-taxon params broadcast to elements, taxon-gather function)."""
         if self.cfg.representation == "bins":
             pe = {k: v[:, None] for k, v in p.items()}
-            h = jnp.broadcast_to(self.h_bins, state["n"].shape)
+            if self.dbh_bins:  # empty classes take the open-grown curve, so face rates read sensible neighbours
+                h = jnp.where(state["n"] > 0, state["h"], self._h_ref(pe))
+                pe = pe | {"d0": self.d_bins - rates.dbh(h, pe["h_max"])}
+            else:
+                h = jnp.broadcast_to(self.h_bins, state["n"].shape)
             return h, state["n"], pe, lambda d: d[..., None]
         tx = state["tx"]
         pe = {k: v[tx] for k, v in p.items()}
         if "d0" in state:
             pe["d0"] = state["d0"]
         return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
+
+    def _slope(self, pe, L):
+        """gS, kG for diameter growth: m/cm and the increment scale."""
+        cfg = self.cfg
+        tp = "_tp" if cfg.kla_source == "treepars2" else ""
+        if cfg.allometry == "fixed":
+            return rates.ALLOM_S, pe[f"kg_{cfg.kg_rule}_fixed"]
+        light = (1 - L) if cfg.allometry == "light" else 0.0
+        return pe["s_min" + tp] + pe["s_e1" + tp] * light, pe[f"kg_{cfg.kg_rule}{tp}"]
+
+    def _h_ref(self, pe):
+        """Open-grown height at each diameter class centre: the constant-gS curve from (D_REC, H0)."""
+        g_s, _ = self._slope(pe, 1.0)
+        span = pe["h_max"] - rates.H0
+        return rates.H0 + span * -jnp.expm1(-g_s * (self.d_bins - rates.D_REC) / span)
 
     def check_params(self, p):
         """Refuse parameters that values built at construction would silently ignore. h_max: r, h_mat and
@@ -226,7 +259,7 @@ class Model:
         if self.cfg.dispersal != "none" and "disp_m" in p and not np.array_equal(
                 np.asarray(p["disp_m"]), np.broadcast_to(np.asarray(p0["disp_m"]), np.shape(p["disp_m"]))):
             raise ValueError("disp_m is built into the dispersal kernels; change it in the library and rebuild")
-        if self.cfg.representation == "bins" and "r" in p and "h_max" in p:
+        if self.fixed_h and "r" in p and "h_max" in p:
             g_max = float(np.max(np.asarray(p["r"]) * np.asarray(p["h_max"]) / 4))
             if g_max > self.bin_substeps * self.dh * (1 + 1e-12):
                 raise ValueError("r h_max / 4 exceeds the growth the bin substeps were built for; rebuild")
@@ -269,11 +302,11 @@ class Model:
         return pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
 
     def _layer_sum(self, state, h, la, area):
-        if self.cfg.representation == "bins":
+        if self.fixed_h:
             tau = jnp.einsum("...k,kl->...l", la.sum(-2), self.bin_layer)
         else:
             oh = jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS, dtype=la.dtype)
-            tau = jnp.einsum("...m,...ml->...l", la, oh)
+            tau = jnp.einsum("...tk,...tkl->...l" if self.dbh_bins else "...m,...ml->...l", la, oh)
         return tau / jnp.maximum(area, 1e-9)[..., None]
 
     def _max_per_taxon(self, state, x):
@@ -292,17 +325,14 @@ class Model:
             la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"]) * rates.K_LATT
         else:
             la = n * rates.foliage_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
-        if self.cfg.representation == "bins":
-            per_bin = la.sum(-2)  # (..., C, K)
-            tau = jnp.einsum("...k,kl->...l", per_bin, self.bin_layer)
-        else:
-            oh = jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS, dtype=la.dtype)
-            tau = jnp.einsum("...m,...ml->...l", la, oh)
-        return tau / jnp.maximum(area, 1e-9)[..., None]
+        return self._layer_sum(state, h, la, area)
 
     def _light_at(self, light_mid, h):
-        if self.cfg.representation == "bins":
+        if self.fixed_h:
             return light_mid[..., self.bin_layer_idx][..., None, :]
+        if self.dbh_bins:
+            return jnp.einsum("...tkl,...l->...tk", jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS,
+                                                                  dtype=light_mid.dtype), light_mid)
         return jnp.take_along_axis(light_mid, rates.layer_of(h), -1)
 
     def _take(self, n, p, h):
@@ -321,7 +351,7 @@ class Model:
         before = self._per_taxon(state, n)
         h = rng.element_hash(rng.cell_hash(gcell, seed, year, P_EDIT), n.shape[gcell.ndim:])
         if heights is not None:
-            hh = self.h_bins if self.cfg.representation == "bins" else state["h"]
+            hh = self.h_bins if self.fixed_h else state["h"]
             reach = ((hh >= heights[0]) & (hh < heights[1])).astype(n.dtype)
         if self.cfg.representation == "bins":
             sh = jnp.broadcast_to(share[..., None, None] * tmask[:, None], n.shape)
@@ -388,9 +418,18 @@ class Model:
         ok = (1 - self.treeless) * (state["frac"] > 0)
         stems = stems * ok
         before = self._per_taxon(state, state["n"])
-        if dbh is not None and self.cfg.representation == "bins":
-            raise ValueError("a planted dbh needs individuals")
-        if self.cfg.representation == "bins":
+        if dbh is not None and self.fixed_h:
+            raise ValueError("a planted dbh needs individuals or diameter classes")
+        if self.dbh_bins:
+            d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
+            k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
+            add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
+            if self.cfg.number == "whole":
+                add = jnp.floor(add)
+            tot = state["n"] + add
+            h = jnp.where(tot > 0, (state["n"] * state["h"] + add * height) / jnp.where(tot > 0, tot, 1.0), 0.0)
+            new = state | {"n": tot, "h": h, "slow": mix(state["n"], state["slow"], add, fresh(add))}
+        elif self.cfg.representation == "bins":
             k = int(np.clip(np.searchsorted(np.asarray(self.h_bins) + self.dh / 2, height), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
             if self.cfg.number == "whole":
@@ -442,7 +481,13 @@ class Model:
         arrive = give + top * remaining[..., None, :, :]
         slow = mix(n, jnp.where((n > 0)[..., None], state["slow"], 0.0), arrive,
                    jnp.broadcast_to(pool_s[..., None, :, :, :], arrive.shape + (SLOW_CLASSES,)))
-        return state | {"n": n + arrive, "frac": f_new, "slow": slow}
+        new = state | {"n": n + arrive, "frac": f_new, "slow": slow}
+        if self.dbh_bins:  # arrivals bring the pool's mean height per taxon and class
+            ph = (moved * state["h"]).sum(-3) / jnp.where(pool > 0, pool, 1.0)
+            tot = n + arrive
+            h = (n * state["h"] + arrive * ph[..., None, :, :]) / jnp.where(tot > 0, tot, 1.0)
+            new = new | {"h": jnp.where(tot > 0, h, 0.0)}
+        return new
 
     # ---- one year --------------------------------------------------------------------------------
 
@@ -561,12 +606,7 @@ class Model:
             pe = pe | {"mort_bg": -jnp.log1p(-p_bg)}
         if cfg.growth_state == "diameter":
             d_now = rates.stem_dbh(h, pe)
-            tp = "_tp" if cfg.kla_source == "treepars2" else ""
-            if cfg.allometry == "fixed":
-                g_s, kg = rates.ALLOM_S, pe[f"kg_{cfg.kg_rule}_fixed"]
-            else:
-                light = (1 - L) if cfg.allometry == "light" else 0.0
-                g_s, kg = pe["s_min" + tp] + pe["s_e1" + tp] * light, pe[f"kg_{cfg.kg_rule}{tp}"]
+            g_s, kg = self._slope(pe, L)
             fh = rates.f_h(h, pe["h_max"], g_s)
             dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
@@ -622,7 +662,16 @@ class Model:
             deaths = deaths + killed
             n = n - killed
 
-        if cfg.representation == "bins":
+        if self.dbh_bins:  # every stem gains f_h dD at the rate it crosses classes; crossers take their height along
+            v = dd_d
+            if cfg.bin_flux == "face":
+                ns = self.bin_substeps
+                v = jnp.where(jnp.arange(cfg.n_bins) < cfg.n_bins - 1, ns * self._outflow(dd_d, self.dx, 1.0 / ns) * self.dx, dd_d)
+            hg = jnp.minimum(h + fh * v, pe["h_max"])
+            n, slow, hg = self._advect(n, dd_d, gcell, seed, year, cls, slow=jnp.where((n > 0)[..., None], slow, 0.0),
+                                       q=hg)
+            state = state | {"n": n, "slow": slow, "h": jnp.where(n > 0, hg, 0.0)}
+        elif cfg.representation == "bins":
             n, slow = self._advect(n, g, gcell, seed, year, cls, slow=jnp.where((n > 0)[..., None], slow, 0.0))
             state = state | {"n": n, "slow": slow}
         else:
@@ -667,12 +716,13 @@ class Model:
         v1 = rate(face - dt * v0)
         return jnp.clip(dt * 0.5 * (v0 + v1) / dx, 0, 1)
 
-    def _advect(self, n, g, gcell, seed, year, cls=None, slow=None):
-        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1. The slow-year
-        distribution (..., K, A) moves with the stems: each bin mixes what stays with what arrives.
-        Returns (n, slow)."""
+    def _advect(self, n, g, gcell, seed, year, cls=None, slow=None, q=None):
+        """Upwind transfer of stems between fixed classes; substeps keep Courant <= 1. The slow-year
+        distribution (..., K, A) and a per-stem quantity q (..., K) move with the stems: each class mixes what
+        stays with what arrives. Returns (n, slow), or (n, slow, q) when q is given."""
         ns = self.bin_substeps
-        phi = self._outflow(g, self.dh, 1.0 / ns) if self.cfg.bin_flux == "face" else jnp.clip(g / ns / self.dh, 0, 1)
+        dx = self.dx if self.dbh_bins else self.dh
+        phi = self._outflow(g, dx, 1.0 / ns) if self.cfg.bin_flux == "face" else jnp.clip(g / ns / dx, 0, 1)
         phi = phi.at[..., -1].set(0.0)
         whole = self.cfg.number == "whole"
         slow = jnp.zeros(n.shape + (SLOW_CLASSES,)) if slow is None else slow
@@ -688,8 +738,11 @@ class Model:
             arrive = shift(up)
             slow = mix(stay, slow, arrive, jnp.where(arrive[..., None] > 0, shift_k(up[..., None] * slow)
                                                      / jnp.where(arrive > 0, arrive, 1.0)[..., None], 0.0))
+            if q is not None:
+                tot = stay + arrive
+                q = jnp.where(tot > 0, (stay * q + shift(up * q)) / jnp.where(tot > 0, tot, 1.0), q)
             n = stay + arrive
-        return n, slow
+        return (n, slow) if q is None else (n, slow, q)
 
     def seed_density(self, seeds_t, area, tiled=None):
         """Seeds per m2 arriving at each stand, (..., C, T)."""
@@ -734,6 +787,10 @@ class Model:
             n0 = state["n"][..., 0]
             s0 = mix(n0, state["slow"][..., 0, :], rec, fresh(rec))
             state = state | {"n": state["n"].at[..., 0].set(n0 + rec), "slow": state["slow"].at[..., 0, :].set(s0)}
+            if self.dbh_bins:
+                tot = n0 + rec
+                h0 = (n0 * state["h"][..., 0] + rec * rates.H0) / jnp.where(tot > 0, tot, 1.0)
+                state = state | {"h": state["h"].at[..., 0].set(jnp.where(tot > 0, h0, 0.0))}
         else:
             hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
             uu = rng.uniform(hp)

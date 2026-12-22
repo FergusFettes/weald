@@ -217,6 +217,7 @@ constants:
     range: [0.6, 1.8]
   rates.X_MAX: {value: 0.9, status: assumed, why: "dbh is frozen past this share of h_max to keep the inverted curve finite", range: [0.85, 0.95]}
   rates.D_REC: {value: 1.27, cite: "bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)", status: published}
+  rates.DD_TOP: {value: 4.0, why: "the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)", status: assumed}
   rates.CROWN_FRAC: {value: 0.3333333333333333, cite: "palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)", status: assumed, range: [0.25, 0.5]}
   rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
   rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}

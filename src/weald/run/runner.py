@@ -113,7 +113,9 @@ class Runner:
         return np.stack(out)
 
     def _geometry(self):
-        return self.model.h_bins if self.cfg.representation == "bins" else None
+        if self.cfg.representation != "bins":
+            return None
+        return self.model.d_bins if self.model.dbh_bins else self.model.h_bins
 
     def load(self, path):
         """A saved state, refused if it was saved under another bin layout."""

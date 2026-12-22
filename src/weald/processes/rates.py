@@ -154,6 +154,7 @@ BOUND_TRAITS = (
 # Diameter as the state (Config.growth_state = "diameter", individuals): ForClim's increment, Bugmann 1996 eq. 1
 # p. 2057, with height following by dH = f_h dD (huber2019projections ch. 3 eq. 1, App. S1 eq. 1-5 p. 184).
 D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
+DD_TOP = 4.0  # dbh increment, cm/yr, that diameter classes' substeps are built for
 KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
 KG_TALL = 30.0
 KG_RULES = ("g1", "canopy")

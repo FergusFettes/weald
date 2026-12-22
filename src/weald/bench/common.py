@@ -81,12 +81,13 @@ PRESETS = {
     "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
 }
-BINS_OK = ("canopy", "light_curve", "bin_flux")
+BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face")}  # classes grow by diameter on diameter classes
 
 
 def preset(rep, name=None):
-    p = PRESETS[name] if name else PRESETS.get(os.environ.get("WEALD_PRESET", ""), {})
-    return {k: v for k, v in p.items() if k in BINS_OK} if rep == "bins" else dict(p)
+    name = name or os.environ.get("WEALD_PRESET", "")
+    p = dict(PRESETS.get(name, {}))
+    return p | BINS_EXTRA.get(name, {}) if rep == "bins" else p
 
 
 def runner(rep, ground, lib=None, rec_kw=None, **cfg):
