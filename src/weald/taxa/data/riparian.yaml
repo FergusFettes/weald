@@ -32,3 +32,12 @@ taxa:
       ellenberg_r: {value: 8, unit: 1..9, src: prior, method: prior}
       kdrtol: {value: 0.08, unit: 1 - AET/PET, src: "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Salix alba", method: sourced}
       kddmin: {value: 650, unit: degC d above 5.5 C, src: "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Salix alba", method: sourced}
+      cpa_a1: {value: -0.03, unit: 'ln m2', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
+      cpa_b1: {value: 1.11, unit: '-', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
+      cpa_a2: {value: 0.26, unit: 'ln m2', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
+      cpa_b2: {value: 1.07, unit: '-', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
+      fol_a1max: {value: 0.1084, unit: 'kg cm^-a2', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
+      fol_a1min: {value: 0.025, unit: 'kg cm^-a2', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
+      fol_a2: {value: 1.7, unit: '-', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
+      fol_c1: {value: 0.35, unit: 'dry/fresh', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
+      fol_c2: {value: 12.0, unit: 'm2 kg-1', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}

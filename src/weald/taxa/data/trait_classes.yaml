@@ -40,6 +40,33 @@ alder:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 ash:
   d_max:
     class: published
@@ -88,6 +115,33 @@ ash:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 aspen:
   d_max:
     class: published
@@ -133,6 +187,33 @@ aspen:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 beech:
   d_max:
     class: published
@@ -182,6 +263,33 @@ beech:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 birch:
   d_max:
     class: published
@@ -230,6 +338,33 @@ birch:
   wl_tol:
     class: adapted
     note: mean of two species
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 elm:
   d_max:
     class: published
@@ -277,6 +412,33 @@ elm:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 hazel:
   d_max:
     class: published
@@ -317,6 +479,33 @@ hazel:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 holly:
   ellenberg_r:
     class: published
@@ -401,6 +590,33 @@ lime:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 oak:
   d_max:
     class: published
@@ -450,6 +666,33 @@ oak:
   wl_tol:
     class: adapted
     note: mean of two species
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 pine:
   d_max:
     class: published
@@ -496,6 +739,33 @@ pine:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 rowan:
   d_max:
     class: published
@@ -518,6 +788,33 @@ rowan:
   root_depth:
     class: measured
     note: median of measured plants in RSIP
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 white_willow:
   d_max:
     class: published
@@ -539,6 +836,33 @@ white_willow:
   seed_m2:
     class: adapted
     note: TreeMig maxseed divided by a_adult
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 willow:
   disp_m:
     class: borrowed
@@ -561,6 +885,21 @@ willow:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 yew:
   d_max:
     class: published
@@ -595,6 +934,18 @@ yew:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
 sycamore:
   shade_tol:
     class: adapted
@@ -617,6 +968,33 @@ sycamore:
     class: published
   kdrtol:
     class: published
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 hornbeam:
   tcmin_est:
     class: published
@@ -652,6 +1030,33 @@ hornbeam:
     class: published
   kdrtol:
     class: published
+  cpa_a1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b1:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_a2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  cpa_b2:
+    class: published
+    note: Pretzsch 2014 crown projection allometry via Huber 2019 Table S4
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 cherry:
   shade_tol:
     class: adapted
@@ -659,6 +1064,21 @@ cherry:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type
 crab_apple:
   shade_tol:
     class: adapted
@@ -666,3 +1086,18 @@ crab_apple:
   wl_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
+  fol_a1max:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a1min:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_a2:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c1:
+    class: published
+    note: ForClim foliage allometry by leaf type
+  fol_c2:
+    class: published
+    note: ForClim foliage allometry by leaf type

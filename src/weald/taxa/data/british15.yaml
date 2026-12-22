@@ -147,6 +147,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula'
         method: sourced
+      cpa_a1:
+        value: -0.8
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula'
+        method: sourced
+      cpa_b1:
+        value: 1.15
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -292,6 +337,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris'
         method: sourced
+      cpa_a1:
+        value: -2.23
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: sourced
+      cpa_b1:
+        value: 1.48
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: sourced
+      cpa_a2:
+        value: -0.92
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: sourced
+      cpa_b2:
+        value: 1.28
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: sourced
+      fol_a1max:
+        value: 0.3464
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: sourced
+      fol_a1min:
+        value: 0.071
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: sourced
+      fol_a2:
+        value: 1.4
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: sourced
+      fol_c1:
+        value: 0.45
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: sourced
+      fol_c2:
+        value: 6.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -436,6 +526,51 @@ taxa:
         value: 0.33
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana'
+        method: sourced
+      cpa_a1:
+        value: 0.36
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: sourced
+      cpa_b1:
+        value: 0.98
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
@@ -583,6 +718,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 0.33'
         method: sourced
+      cpa_a1:
+        value: -2.63
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur'
+        method: sourced
+      cpa_b1:
+        value: 1.69
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur'
+        method: sourced
+      cpa_a2:
+        value: -1.54
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur'
+        method: sourced
+      cpa_b2:
+        value: 1.55
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -728,6 +908,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra'
         method: sourced
+      cpa_a1:
+        value: -2.71
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra'
+        method: sourced
+      cpa_b1:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -872,6 +1097,51 @@ taxa:
         value: 0.08
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa'
+        method: sourced
+      cpa_a1:
+        value: -1.62
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa'
+        method: sourced
+      cpa_b1:
+        value: 1.37
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
@@ -1019,6 +1289,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata'
         method: sourced
+      cpa_a1:
+        value: 0.36
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata'
+        method: sourced
+      cpa_b1:
+        value: 0.98
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata'
+        method: sourced
+      cpa_a2:
+        value: 1.24
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata'
+        method: sourced
+      cpa_b2:
+        value: 0.92
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1163,6 +1478,51 @@ taxa:
         value: 0.25
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior'
+        method: sourced
+      cpa_a1:
+        value: -2.71
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior'
+        method: sourced
+      cpa_b1:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
@@ -1310,6 +1670,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica'
         method: sourced
+      cpa_a1:
+        value: 0.36
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica'
+        method: sourced
+      cpa_b1:
+        value: 0.98
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica'
+        method: sourced
+      cpa_a2:
+        value: 1.24
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica'
+        method: sourced
+      cpa_b2:
+        value: 0.92
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -1454,6 +1859,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'prior (Salix caprea): drought score 2.24, between Alnus glutinosa (2.22, 0.08) and Ulmus glabra (2.41, 0.16); range 0.08-0.25'
         method: prior
+      cpa_a1:
+        value: -0.03
+        unit: 'ln m2'
+        src: 'prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba'
+        method: prior
+      cpa_b1:
+        value: 1.11
+        unit: '-'
+        src: 'prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba'
+        method: prior
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba'
+        method: prior
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba'
+        method: prior
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
@@ -1598,6 +2048,51 @@ taxa:
         value: 0.37
         unit: 1 - AET/PET
         src: 'prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45'
+        method: prior
+      cpa_a1:
+        value: -2.23
+        unit: 'ln m2'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: prior
+      cpa_b1:
+        value: 1.48
+        unit: '-'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: prior
+      cpa_a2:
+        value: -0.92
+        unit: 'ln m2'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: prior
+      cpa_b2:
+        value: 1.28
+        unit: '-'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris'
+        method: prior
+      fol_a1max:
+        value: 0.3464
+        unit: 'kg cm^-a2'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: prior
+      fol_a1min:
+        value: 0.071
+        unit: 'kg cm^-a2'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: prior
+      fol_a2:
+        value: 1.4
+        unit: '-'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: prior
+      fol_c1:
+        value: 0.45
+        unit: 'dry/fresh'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
+        method: prior
+      fol_c2:
+        value: 6.0
+        unit: 'm2 kg-1'
+        src: 'prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c'
         method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
@@ -1744,6 +2239,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula'
         method: sourced
+      cpa_a1:
+        value: 0.36
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula'
+        method: sourced
+      cpa_b1:
+        value: 0.98
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -1888,6 +2428,51 @@ taxa:
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata'
         method: sourced
+      cpa_a1:
+        value: -2.23
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata'
+        method: sourced
+      cpa_b1:
+        value: 1.48
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata'
+        method: sourced
+      cpa_a2:
+        value: 0.87
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata'
+        method: sourced
+      cpa_b2:
+        value: 0.85
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata'
+        method: sourced
+      fol_a1max:
+        value: 0.534
+        unit: 'kg cm^-a2'
+        src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
+        method: prior
+      fol_a1min:
+        value: 0.09
+        unit: 'kg cm^-a2'
+        src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
+        method: prior
+      fol_a2:
+        value: 1.5
+        unit: '-'
+        src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
+        method: prior
+      fol_c1:
+        value: 0.45
+        unit: 'dry/fresh'
+        src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
+        method: prior
+      fol_c2:
+        value: 6.0
+        unit: 'm2 kg-1'
+        src: 'prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d'
+        method: prior
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -2031,6 +2616,51 @@ taxa:
         value: 0.33
         unit: 1 - AET/PET
         src: 'prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37'
+        method: prior
+      cpa_a1:
+        value: 0.36
+        unit: 'ln m2'
+        src: 'prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: prior
+      cpa_b1:
+        value: 0.98
+        unit: '-'
+        src: 'prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: prior
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: prior
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana'
+        method: prior
+      fol_a1max:
+        value: 0.254
+        unit: 'kg cm^-a2'
+        src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
+        method: prior
+      fol_a1min:
+        value: 0.034
+        unit: 'kg cm^-a2'
+        src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
+        method: prior
+      fol_a2:
+        value: 1.57
+        unit: '-'
+        src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
+        method: prior
+      fol_c1:
+        value: 0.55
+        unit: 'dry/fresh'
+        src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
+        method: prior
+      fol_c2:
+        value: 5.5
+        unit: 'm2 kg-1'
+        src: 'prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)'
         method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
@@ -2177,4 +2807,49 @@ taxa:
         value: 0.25
         unit: 1 - AET/PET
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia'
+        method: sourced
+      cpa_a1:
+        value: -0.8
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia'
+        method: sourced
+      cpa_b1:
+        value: 1.15
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia'
+        method: sourced
+      cpa_a2:
+        value: 0.26
+        unit: 'ln m2'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia'
+        method: sourced
+      cpa_b2:
+        value: 1.07
+        unit: '-'
+        src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia'
+        method: sourced
+      fol_a1max:
+        value: 0.1084
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a1min:
+        value: 0.025
+        unit: 'kg cm^-a2'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_a2:
+        value: 1.7
+        unit: '-'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c1:
+        value: 0.35
+        unit: 'dry/fresh'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
+        method: sourced
+      fol_c2:
+        value: 12.0
+        unit: 'm2 kg-1'
+        src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b'
         method: sourced

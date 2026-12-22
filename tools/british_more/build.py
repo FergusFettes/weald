@@ -9,9 +9,14 @@ uv run python tools/british_more/build.py
 import math
 from pathlib import Path
 
+import sys
+
 import yaml
 
 from weald.processes import rates
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canopy"))
+from traits import UNITS, canopy_traits  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[2] / "src/weald/taxa/data"
 NV = "niinemets2006tolerance App. A"
@@ -19,6 +24,10 @@ HUB3 = "huber2019projections ch. 3 Table S1 p. 176-177 kDMax1"
 HUB4 = "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow)"
 TM = "treemig2022template"
 LPJ = "lpjguess2026europeins"
+CANOPY = {"sycamore": ("Acer pseudoplatanus", "broad", None, None),
+          "hornbeam": ("Carpinus betulus", "broad", None, None),
+          "cherry": ("Acer campestre", "broad", "as the generic broadleaf group", None),
+          "crab_apple": ("Acer campestre", "broad", "as the generic broadleaf group", None)}
 TM_MAXSEED = {"sycamore": 13787.5 * 40, "hornbeam": 3850.0 * 40}  # TreePars2 maxseed, as swiss30 builds it
 
 TAXA = {
@@ -67,7 +76,11 @@ CLASS = {"d_max": ("published", "Huber 2019 kDMax1, the values his size mortalit
          "twmin_est": ("published", None), "est_max": ("published", "LPJ-GUESS shade class"),
          "seed_m2": ("adapted", "TreeMig maxseed divided by a_adult"),
          "shade_tol": ("adapted", "Niinemets & Valladares score 0-5 rescaled to 0-1"),
-         "wl_tol": ("adapted", "Niinemets & Valladares score 0-5 rescaled to 0-1")}
+         "wl_tol": ("adapted", "Niinemets & Valladares score 0-5 rescaled to 0-1"),
+         **{k: ("published", "Pretzsch 2014 crown projection allometry via Huber 2019 Table S4")
+            for k in ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2")},
+         **{k: ("published", "ForClim foliage allometry by leaf type")
+            for k in ("fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2")}}
 
 
 def d_max_prior(h_max, shade_tol):
@@ -88,6 +101,8 @@ def main():
             if v is None:
                 v = b15["rowan"]["traits"][k]["value"]
             tr[k] = {**tr[k], "value": v, "src": src, "method": m}
+        for k, (v, src, m) in canopy_traits(*CANOPY[name]).items():
+            tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
         if name in TM_MAXSEED:
             tr["seed_m2"] = {**tr["seed_m2"], "value": round(TM_MAXSEED[name] / tr["a_adult"]["value"], 1),
                              "src": f"{TM} ({species}) maxseed over a_adult", "method": "sourced"}
