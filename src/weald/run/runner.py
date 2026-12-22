@@ -15,7 +15,7 @@ from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
 from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
 from ..observe import table as obs
-from ..processes import rates
+from ..processes import ground_layer, rates
 from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
@@ -161,6 +161,20 @@ class Runner:
         st, killed = self.model.burn(state, share, kw, self.params, self.gcell, _u32(seed), _u32(year))
         return st, self._out(killed)
 
+    def ground_table(self, state):
+        """The ground layer's last year by month: {kinds, field: (ny, nx, C, K, 12)} per ha of stand (fields in
+        ground_layer.FIELDS), and tree floor light (ny, nx, C)."""
+        m = self._out(state["gl_month"])
+        out = {k: m[..., i] for i, k in enumerate(ground_layer.FIELDS)}
+        return out | {"kinds": list(self.model.gl_names), "floor": self._out(state["gl_floor"])}
+
+    @_prec
+    def set_ground(self, state, live, dead):
+        """Closing live and dead per cell and kind (ny, nx, K), kg DM/ha of cell, after grazing: the truth. Each
+        cell's amounts are shared among its stands by what each held."""
+        tl = lambda x: jnp.asarray(tile(np.asarray(x, float), *self.cfg.tiles) if self.cfg.tiles else np.asarray(x, float))  # noqa: E731
+        return self.model.set_ground(state, tl(live), tl(dead))
+
     @_prec
     def below(self, state, height: float):
         """What is within reach: stems, crown cover and leaf area per m2 of stand of the stems shorter
@@ -187,7 +201,8 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx", "d0")
+    STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_month",
+             "gl_floor")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""

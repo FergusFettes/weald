@@ -19,7 +19,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
-from ..processes import rates, water
+from ..processes import ground_layer, rates, water
 from ..processes.registry import get
 from . import rng
 from .spatial import disperse, disperse_tiled, kernels
@@ -107,6 +107,9 @@ class Config:
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
     mortality_size: bool = False  # background 0.1 (dbh / d_max)^2.3 in place of ln(100) / max_age
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
+    # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
+    ground_layer: str = "off"
+    ground_kinds: str = "ground4"
 
 
 class Model:
@@ -139,6 +142,10 @@ class Model:
             raise ValueError("disturbance storm: the falling chance is not built")
         if cfg.mortality_size and cfg.representation == "bins":
             raise ValueError("mortality_size needs individuals")
+        if cfg.ground_layer not in ("off", "simple"):
+            raise ValueError("ground_layer: off | simple")
+        if cfg.ground_layer != "off" and cfg.drivers != "degree_day_soil_water":
+            raise ValueError("the ground layer reads drivers degree_day_soil_water")
         if cfg.bin_axis not in ("height", "dbh"):
             raise ValueError("bin_axis: height | dbh")
         self.dbh_bins = cfg.representation == "bins" and cfg.bin_axis == "dbh"
@@ -188,6 +195,9 @@ class Model:
             lay = np.asarray(rates.layer_of(np.asarray(self.h_bins)))
             self.bin_layer = jnp.asarray(np.eye(rates.N_LAYERS)[lay])  # (K, L)
             self.bin_layer_idx = jnp.asarray(lay)
+        if cfg.ground_layer != "off":
+            self.gl_names, gp, _ = ground_layer.load(cfg.ground_kinds)
+            self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
         if cfg.dispersal != "none":
             K, self.radius = kernels(cfg.dispersal, np.asarray(self.params0["disp_m"]), cell_m, cfg.support_m)
             self.K = K
@@ -203,7 +213,8 @@ class Model:
         if self.cfg.representation == "bins":
             z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
-            return st | {"h": z} if self.dbh_bins else st
+            st = st | {"h": z} if self.dbh_bins else st
+            return st | self._gl_init(lead)
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -214,7 +225,22 @@ class Model:
             "frac": frac,
         }
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
-        return st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {})
+        return st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | self._gl_init(lead)
+
+    def _gl_init(self, lead):
+        return ground_layer.init(lead, self.C, len(self.gl_names)) if self.cfg.ground_layer != "off" else {}
+
+    def _ground(self, state, f, floor, p, cls=None):
+        """The ground layer's year under this year's tree floor light. Returns (state, establishment factor (..., C))."""
+        env = self._env(f, state, -jnp.log(jnp.maximum(floor, 1e-30)), p, cls)
+        moisture = jnp.broadcast_to(env["moisture"], floor.shape + (self.T,)).mean(-1)[..., None]
+        wet = jnp.broadcast_to(env["wetness"], floor.shape + (1,))
+        base = jnp.broadcast_to(env["base_status"], floor.shape + (1,))
+        site = ground_layer.site_factor(moisture, wet, base, self.gl)
+        on = (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
+        gs = {k: state[k] for k in ground_layer.STATE}
+        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl)
+        return state | gs, est
 
     # ---- helpers ---------------------------------------------------------------------------------
 
@@ -392,11 +418,17 @@ class Model:
                            "slow": jnp.where(dead, 0.0, state["slow"])}
             if "d0" in state:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
+        if self.cfg.ground_layer != "off":
+            new = new | ground_layer.burn(new, burned, self.gl)
         return new, self._per_taxon(state, gone)
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""
         return self._burn(state, burned, kw, self.live(p), gcell, seed, year)
+
+    def set_ground(self, state, live, dead):
+        """Closing live and dead per cell and kind (..., K), kg DM/ha of cell, the truth after grazing."""
+        return state | ground_layer.set_closing(state, live, dead, state["frac"])
 
     def below(self, state, height, p):
         """Stems, crown cover and leaf area (per m2 of stand) of the stems shorter than height,
@@ -760,7 +792,7 @@ class Model:
             dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
         return dens
 
-    def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None):
+    def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None, est=None):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
         cfg = self.cfg
         if cfg.soil == "tracked":
@@ -775,6 +807,8 @@ class Model:
             )
         if "est_scale" in f:
             rate = rate * f["est_scale"]
+        if est is not None:  # ground plants hold seedlings back
+            rate = rate * est[..., None]
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
         hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
         if cfg.number != "whole":
@@ -868,12 +902,15 @@ class Model:
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
+        est = None
+        if self.cfg.ground_layer != "off":
+            state, est = self._ground(state, f, floor, p)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
         dens = dens + rain
-        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area)
+        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         return state, self.observe(state, p, rec, deaths, area)
 
     def step_compact(self, state, f, year, p, seed, lay):
@@ -882,12 +919,15 @@ class Model:
         p = self.live(p)
         cls = lay.cls
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
+        est = None
+        if self.cfg.ground_layer != "off":
+            state, est = self._ground(state, f, floor, p, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
         dens = dens + rain
-        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls)
+        state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
         return state, self.observe(state, p, rec, deaths, area, dense=lay)
 
 

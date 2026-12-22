@@ -1,0 +1,93 @@
+# Ground-layer kinds for weald's simple ground layer (processes/ground_layer.py). Masses are kg DM/ha of stand.
+# Monthly rows run January to December. "via wights" values are wights' stand-in (wights/src/wights/standin.py,
+# reasons in wights/docs/evidence.md and food.md), which cites Holland's thesis ch. 5-6 and Jouven et al. 2006;
+# secondhand here. "prior" marks a value set without a source.
+kinds:
+  grass:
+    g: {value: 3500, unit: kg DM/ha/yr, src: "via wights: grassland growth 3.5 t/ha a year (1.9-5)"}
+    grow: {value: [0, 0, 0.01, 0.06, 0.18, 0.25, 0.22, 0.13, 0.10, 0.05, 0, 0], src: "via wights: Holland ch. 6 monthly shares"}
+    loss: {value: [0.15, 0.12, 0.10, 0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30, 0.30, 0.20], src: "via wights: green lost a month ungrazed"}
+    decay: {value: [0.08, 0.08, 0.08, 0.15, 0.25, 0.25, 0.25, 0.25, 0.20, 0.10, 0.08, 0.08], src: "via wights: dead lost a month"}
+    digest_live: {value: [0.63, 0.64, 0.63, 0.63, 0.69, 0.69, 0.69, 0.63, 0.63, 0.63, 0.63, 0.63], src: "via wights"}
+    digest_dead: {value: [0.28, 0.27, 0.30, 0.30, 0.32, 0.32, 0.32, 0.30, 0.30, 0.28, 0.28, 0.25], src: "via wights"}
+    kla: {value: 8, src: "prior: light class 1-9 (ForClim kLa) of an open-ground grass"}
+    alpha_min: {value: 0.6, src: "prior: drought threshold on the trees' index"}
+    wl_tol: {value: 0.3, src: prior}
+    wet_need: {value: 0, src: "none: does not need wet ground"}
+    ellenberg_r: {value: 6, src: "prior: mesic grassland"}
+    sla: {value: 22.44, unit: m2/kg, src: "via wights: 0.033 m2/g x 0.68"}
+    stubble: {value: 0.2, unit: m2/m2, src: "via wights: leaf that always remains, assumed there"}
+    life: {value: 800, unit: degree-days, src: "via wights: Jouven et al. 2006 leaf life 500-1000"}
+    fresh: {value: 0.15, src: "via wights: digestibility lost over a leaf's life"}
+    tier: {value: 0, src: "lowest layer"}
+    bulk_density: {value: 1.5, unit: kg/m3, src: "prior; GAP: standing mass and height to be checked together"}
+    fine_fuel: {value: 1.0, src: prior}
+    burn_live: {value: 0.9, src: prior}
+    burn_dead: {value: 0.95, src: prior}
+    est_block: {value: 0.5, src: "prior: share of tree seedlings held back at full cover"}
+  dwarf_shrub:
+    g: {value: 1300, unit: kg DM/ha/yr, src: "via wights: heath 2.0 t/ha a year, of which heather 1.3"}
+    grow: {value: [0, 0, 0.01, 0.06, 0.18, 0.25, 0.22, 0.13, 0.10, 0.05, 0, 0], src: "prior: the grass shares"}
+    loss: {value: [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08], src: "via wights: heather lost a month"}
+    decay: {value: [0.08, 0.08, 0.08, 0.15, 0.25, 0.25, 0.25, 0.25, 0.20, 0.10, 0.08, 0.08], src: "prior: the grass dead row"}
+    digest_live: {value: [0.465, 0.465, 0.465, 0.465, 0.56, 0.56, 0.56, 0.48, 0.465, 0.465, 0.465, 0.465], src: "via wights: heather"}
+    digest_dead: {value: [0.28, 0.27, 0.30, 0.30, 0.32, 0.32, 0.32, 0.30, 0.30, 0.28, 0.28, 0.25], src: "prior: the grass dead row"}
+    kla: {value: 9, src: "prior: light-demanding"}
+    alpha_min: {value: 0.4, src: "prior: drought tolerant"}
+    wl_tol: {value: 0.5, src: prior}
+    wet_need: {value: 0, src: none}
+    ellenberg_r: {value: 2, src: "prior: acid ground"}
+    sla: {value: 6.0, unit: m2/kg, src: "prior: evergreen dwarf shrub"}
+    stubble: {value: 0.2, unit: m2/m2, src: prior}
+    life: {value: 0, src: "none: the young-leaf rule is the grasses'"}
+    fresh: {value: 0, src: none}
+    tier: {value: 1, src: "above the grasses"}
+    bulk_density: {value: 4.0, unit: kg/m3, src: "prior; GAP"}
+    fine_fuel: {value: 0.4, src: prior}
+    burn_live: {value: 0.8, src: prior}
+    burn_dead: {value: 0.95, src: prior}
+    est_block: {value: 0.6, src: prior}
+  bracken:
+    g: {value: 4000, unit: kg DM/ha/yr, src: "prior; GAP: no measured yearly growth at hand"}
+    grow: {value: [0, 0, 0, 0, 0.2, 0.4, 0.3, 0.1, 0, 0, 0, 0], src: "prior: fronds grow May to August"}
+    loss: {value: [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.5, 0.9, 0], src: "prior: fronds die in autumn"}
+    decay: {value: [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03], src: "prior: a deep, slow litter"}
+    digest_live: {value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], src: "not eaten"}
+    digest_dead: {value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], src: "not eaten"}
+    kla: {value: 6, src: "prior: grows under light canopy"}
+    alpha_min: {value: 0.7, src: prior}
+    wl_tol: {value: 0.1, src: "prior: needs drained ground"}
+    wet_need: {value: 0, src: none}
+    ellenberg_r: {value: 3, src: prior}
+    sla: {value: 15.0, unit: m2/kg, src: prior}
+    stubble: {value: 0.2, unit: m2/m2, src: "prior: rhizome reserve"}
+    life: {value: 0, src: none}
+    fresh: {value: 0, src: none}
+    tier: {value: 2, src: "the tallest kind"}
+    bulk_density: {value: 1.0, unit: kg/m3, src: "prior; GAP"}
+    fine_fuel: {value: 0.6, src: prior}
+    burn_live: {value: 0.9, src: prior}
+    burn_dead: {value: 0.95, src: prior}
+    est_block: {value: 0.95, src: "prior: the dead layer blocks seedlings"}
+  wet_grass:
+    g: {value: 2000, unit: kg DM/ha/yr, src: "via wights: wet ground 2.0 t/ha a year"}
+    grow: {value: [0, 0, 0.01, 0.06, 0.18, 0.25, 0.22, 0.13, 0.10, 0.05, 0, 0], src: "prior: the grass shares"}
+    loss: {value: [0, 0, 0, 0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.30, 0.67, 0], src: "via wights: Holland fig. 5.13 rush mire (M6d) die-back"}
+    decay: {value: [0.08, 0.08, 0.08, 0.15, 0.25, 0.25, 0.25, 0.25, 0.20, 0.10, 0.08, 0.08], src: "prior: the grass dead row"}
+    digest_live: {value: [0.55, 0.56, 0.55, 0.55, 0.61, 0.61, 0.61, 0.55, 0.55, 0.55, 0.55, 0.55], src: "prior: grass less 0.08"}
+    digest_dead: {value: [0.28, 0.27, 0.30, 0.30, 0.32, 0.32, 0.32, 0.30, 0.30, 0.28, 0.28, 0.25], src: "prior: the grass dead row"}
+    kla: {value: 8, src: prior}
+    alpha_min: {value: 0.85, src: "prior: needs moist ground"}
+    wl_tol: {value: 1.0, src: "prior: waterlogging tolerant"}
+    wet_need: {value: 0.5, src: "prior; GAP: the wet optimum needs a source"}
+    ellenberg_r: {value: 4, src: prior}
+    sla: {value: 15.0, unit: m2/kg, src: prior}
+    stubble: {value: 0.2, unit: m2/m2, src: prior}
+    life: {value: 800, unit: degree-days, src: "via wights: as grass"}
+    fresh: {value: 0.15, src: "via wights: as grass"}
+    tier: {value: 0, src: "lowest layer"}
+    bulk_density: {value: 1.0, unit: kg/m3, src: "prior; GAP"}
+    fine_fuel: {value: 1.0, src: prior}
+    burn_live: {value: 0.7, src: prior}
+    burn_dead: {value: 0.95, src: prior}
+    est_block: {value: 0.6, src: prior}
