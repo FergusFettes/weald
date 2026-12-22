@@ -4,6 +4,10 @@ constant,rates.LAYER_M,1.0,,assumed,,numerical resolution of the light profile,"
 constant,rates.N_LAYERS,48.0,,assumed,,numerical: layers cover 48 m,
 constant,rates.LAI_CLOSED,5.0,,assumed,,"converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)","[3.0, 7.0]"
 constant,rates.LAI_CROWN,3.0,,assumed,,"leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)","[2.0, 5.0]"
+constant,rates.CPA_MAX,400.0,,published,"huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only)",,
+constant,rates.K_LATT,0.25,,published,"huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim1994, forclim2009)",,
+constant,rates.MAX_LAI,11.98,,published,"didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim2009 only)",,
+constant,rates.A_CLGF,1.3333333333333333,,published,didion2009gaining eq. 5 and Fig. 1 (Mitscherlich and von Gadow 1968 pruning data; canopy forclim2009 only),,
 constant,rates.ALLOM_S,1.2,,assumed,,"ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin 1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015 (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained","[0.6, 1.8]"
 constant,rates.X_MAX,0.9,,assumed,,dbh is frozen past this share of h_max to keep the inverted curve finite,"[0.85, 0.95]"
 constant,rates.STRESS_P,0.368,,published,"huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr",,
@@ -20,6 +24,13 @@ constant,rates.FLOOD_FULL,60.0,,assumed,,no flood-duration source,"[30.0, 120.0]
 constant,rates.FLOOD_HAZARD,0.3,,assumed,,no flood-duration source,"[0.1, 0.6]"
 constant,rates.BASE_WEIGHT,0.5,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[0.25, 0.75]"
 constant,rates.BASE_SD,2.0,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[1.0, 3.0]"
+constant,rates.EST94_P,0.1,,published,bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only),,
+constant,rates.EST94_NR,0.006,,published,"bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)",,
+constant,rates.EST94_PATCH,833.3,,published,"bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)",,
+constant,rates.D_REC,1.27,,published,bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only),,
+constant,rates.DD_TOP,4.0,,assumed,,"the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)",
+constant,rates.KG_TALL,30.0,,published,huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only),,
+constant,rates.CROWN_FRAC,0.3333333333333333,,assumed,"palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)",,"[0.25, 0.5]"
 constant,water.AWC_PER_M,150.0,,assumed,,loam available water per m; no source read,"[100.0, 200.0]"
 constant,water.TOP_M,0.3,,assumed,,top layer depth; LPJ-GUESS uses 0.5 m,"[0.2, 0.5]"
 constant,water.TOP_DRAW,0.8,,assumed,,monthly draw limit of the top layer,"[0.5, 1.0]"
