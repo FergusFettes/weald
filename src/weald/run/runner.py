@@ -328,7 +328,8 @@ def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 
     errors = check(recipe, lib)["errors"]
     if errors:
         raise ValueError("recipe does not resolve: " + "; ".join(errors))
-    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water), range(0, 1))
+    index = cfg.drought_index if cfg.drivers == "degree_day_soil_water" and cfg.est_gate == "index" else None
+    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(0, 1))
     return Runner(cfg, lib, ground, chunk)
 
 

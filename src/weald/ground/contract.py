@@ -135,6 +135,7 @@ TRACKED_FIELDS = {"water": ("pr", "pet"), "soil": ()}
 class Ownership:
     soil: str = "tracked"
     water: str = "supplied"
+    index: str | None = None  # "forclim": supplied water is the index aet_pet_tm[class] alone
 
     def __post_init__(self):
         for k in ("soil", "water"):
@@ -146,6 +147,8 @@ class Ownership:
         for k in ("soil", "water"):
             table = SUPPLIED_FIELDS if getattr(self, k) == "supplied" else TRACKED_FIELDS
             need |= set(table[k])
+        if self.water == "supplied" and self.index == "forclim":
+            need = (need - set(SUPPLIED_FIELDS["water"])) | {"aet_pet_tm"}
         return need
 
 

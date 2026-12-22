@@ -275,14 +275,18 @@ class Model:
         cell = lambda x: x[..., None, None]  # noqa: E731
         if self.cfg.drivers == "degree_day_soil_water":
             depth = f["soil_depth"]
-            if self.cfg.water == "tracked":
+            di = self.cfg.drought_index
+            stores = di != "forclim" or self.cfg.est_gate == "top_fraction"
+            if not stores:
+                w1 = w2 = None
+            elif self.cfg.water == "tracked":
                 demand = 0.4 + 0.6 * (1 - jnp.exp(-tau_total))
                 w1, w2 = water.two_layer(f["pr"][..., None, :], f["pet"][..., None, :], depth, demand, xp=jnp)
             else:
                 w1, w2 = f["swc_top"], f["swc_sub"]
-            args = (w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
-                    f["tas"][..., None, None, :], f["pet"][..., None, None, :], f["pr"][..., None, None, :])
-            di = self.cfg.drought_index
+            if stores:
+                args = (w1[..., None, :], w2[..., None, :], depth[..., None], p["root_depth"],
+                        f["tas"][..., None, None, :], f["pet"][..., None, None, :], f["pr"][..., None, None, :])
             if di == "supply_pet":
                 swi = water.soil_water_index(*args, xp=jnp)
             elif di == "annual_supply":
