@@ -68,9 +68,9 @@ taxa:
         src: niinemets2006tolerance (pendula, pubescens mean)
         method: sourced
       d_max:
-        value: 121
+        value: 100
         unit: cm
-        src: treemig2022template (Betula pendula) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Betula pendula; A. Rudow, expert)
         method: sourced
       kligha:
         value: 9
@@ -213,9 +213,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 99
+        value: 150
         unit: cm
-        src: treemig2022template (Pinus sylvestris) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Pinus sylvestris; A. Rudow, expert)
         method: sourced
       kligha:
         value: 9
@@ -358,9 +358,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 22
+        value: 50
         unit: cm
-        src: treemig2022template (Corylus avellana) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Corylus avellana; A. Rudow, expert)
         method: sourced
       kligha:
         value: 6
@@ -504,9 +504,9 @@ taxa:
         src: niinemets2006tolerance (robur, petraea mean)
         method: sourced
       d_max:
-        value: 143
+        value: 350
         unit: cm
-        src: treemig2022template (Quercus robur) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Quercus robur; A. Rudow, expert)
         method: sourced
       kligha:
         value: 9
@@ -649,9 +649,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 143
+        value: 300
         unit: cm
-        src: treemig2022template (Ulmus glabra) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Ulmus glabra; A. Rudow, expert)
         method: sourced
       kligha:
         value: 3
@@ -794,9 +794,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 110
+        value: 150
         unit: cm
-        src: treemig2022template (Alnus glutinosa) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Alnus glutinosa; A. Rudow, expert)
         method: sourced
       kligha:
         value: 5
@@ -940,9 +940,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 110
+        value: 350
         unit: cm
-        src: treemig2022template (Tilia cordata) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Tilia cordata; A. Rudow, expert)
         method: sourced
       kligha:
         value: 5
@@ -1085,9 +1085,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 154
+        value: 250
         unit: cm
-        src: treemig2022template (Fraxinus excelsior) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Fraxinus excelsior; A. Rudow, expert)
         method: sourced
       kligha:
         value: 6
@@ -1231,9 +1231,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 154
+        value: 250
         unit: cm
-        src: treemig2022template (Fagus sylvatica) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Fagus sylvatica; A. Rudow, expert)
         method: sourced
       kligha:
         value: 1
@@ -1665,9 +1665,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 110
+        value: 150
         unit: cm
-        src: treemig2022template (Populus tremula) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Populus tremula; A. Rudow, expert)
         method: sourced
       kligha:
         value: 7
@@ -1809,9 +1809,9 @@ taxa:
         src: niinemets2006tolerance
         method: sourced
       d_max:
-        value: 55
+        value: 350
         unit: cm
-        src: treemig2022template (Taxus baccata) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Taxus baccata; A. Rudow, expert)
         method: sourced
       kligha:
         value: 3
@@ -2099,9 +2099,9 @@ taxa:
         src: prior
         method: prior
       d_max:
-        value: 66
+        value: 100
         unit: cm
-        src: treemig2022template (Sorbus aucuparia) kDMax
+        src: huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Sorbus aucuparia; A. Rudow, expert)
         method: sourced
       kligha:
         value: 7

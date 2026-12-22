@@ -3,7 +3,7 @@
 alder:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -43,7 +43,7 @@ alder:
 ash:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -91,7 +91,7 @@ ash:
 aspen:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -136,7 +136,7 @@ aspen:
 beech:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -185,7 +185,7 @@ beech:
 birch:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -233,7 +233,7 @@ birch:
 elm:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -280,7 +280,7 @@ elm:
 hazel:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -353,7 +353,7 @@ juniper:
 lime:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -404,7 +404,7 @@ lime:
 oak:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -453,7 +453,7 @@ oak:
 pine:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -499,7 +499,7 @@ pine:
 rowan:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -521,7 +521,7 @@ rowan:
 white_willow:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
@@ -564,7 +564,7 @@ willow:
 yew:
   d_max:
     class: published
-    note: TreeMig template kDMax (ForClim family; Bugmann 1994)
+    note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
   kligha:
     class: published
     note: TreeMig template adult light class
