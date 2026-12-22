@@ -70,6 +70,12 @@ alder:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 ash:
   d_max:
     class: published
@@ -148,6 +154,12 @@ ash:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 aspen:
   d_max:
     class: published
@@ -223,6 +235,12 @@ aspen:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 beech:
   d_max:
     class: published
@@ -308,6 +326,12 @@ beech:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 birch:
   d_max:
     class: published
@@ -392,6 +416,12 @@ birch:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 elm:
   d_max:
     class: published
@@ -469,6 +499,12 @@ elm:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 hazel:
   d_max:
     class: published
@@ -539,6 +575,12 @@ hazel:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 holly:
   ellenberg_r:
     class: published
@@ -653,6 +695,12 @@ lime:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 oak:
   d_max:
     class: published
@@ -738,6 +786,12 @@ oak:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 pine:
   d_max:
     class: published
@@ -820,6 +874,12 @@ pine:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 rowan:
   d_max:
     class: published
@@ -872,6 +932,12 @@ rowan:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 white_willow:
   d_max:
     class: published
@@ -929,6 +995,12 @@ white_willow:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 willow:
   disp_m:
     class: borrowed
@@ -1021,6 +1093,12 @@ yew:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 sycamore:
   shade_tol:
     class: adapted
@@ -1073,6 +1151,12 @@ sycamore:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 hornbeam:
   tcmin_est:
     class: published
@@ -1138,6 +1222,12 @@ hornbeam:
   tcmax_est:
     class: published
     note: ForClim kWiTX, Huber 2019 ch. 4 Table S1.1
+  kla94:
+    class: published
+    note: ForClim 1994 shade tolerance class
+  kly94:
+    class: published
+    note: ForClim 1994 shade tolerance class
 cherry:
   shade_tol:
     class: adapted

@@ -49,3 +49,15 @@ def test_pretzsch_crown_projection():
 def test_bad_canopy_option_raises():
     with pytest.raises(ValueError):
         runner("bins", SyntheticGround.sites([{}], patches=1), canopy="blanket")
+
+
+def test_forclim94_light_curves_meet_their_compensation_points():
+    assert float(rates.light_response_94(jnp.asarray(0.05), 1.0)) == pytest.approx(0.0, abs=1e-12)
+    assert float(rates.light_response_94(jnp.asarray(0.08), 9.0)) == pytest.approx(0.0, abs=1e-12)
+    assert float(rates.light_response_94(jnp.asarray(1.0), 9.0)) > 1.0  # uncapped, as printed
+
+
+def test_forclim94_recruits_need_the_kly_threshold():
+    p = {"kly94": jnp.asarray([3.0, 7.0])}
+    r = rates.forclim94_recruits(jnp.asarray(0.1), 1.0, p)
+    assert float(r[0]) == pytest.approx(0.1 * 3 / 833.3) and float(r[1]) == 0.0

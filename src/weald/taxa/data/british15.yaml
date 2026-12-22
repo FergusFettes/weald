@@ -222,6 +222,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Betula pendula'
         method: sourced
+      kla94:
+        value: 9.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Betula pendula'
+        method: sourced
+      kly94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Betula pendula'
+        method: sourced
   pine:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
@@ -442,6 +452,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Pinus sylvestris'
         method: sourced
+      kla94:
+        value: 9.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Pinus silvestris'
+        method: sourced
+      kly94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Pinus silvestris'
+        method: sourced
   hazel:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
@@ -661,6 +681,16 @@ taxa:
         value: 9.0
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Corylus avellana'
+        method: sourced
+      kla94:
+        value: 6.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Corylus avellana'
+        method: sourced
+      kly94:
+        value: 6.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Corylus avellana'
         method: sourced
   oak:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins
@@ -883,6 +913,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Quercus robur'
         method: sourced
+      kla94:
+        value: 9.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Quercus robur'
+        method: sourced
+      kly94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Quercus robur'
+        method: sourced
   elm:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
@@ -1103,6 +1143,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Ulmus glabra'
         method: sourced
+      kla94:
+        value: 3.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra'
+        method: sourced
+      kly94:
+        value: 4.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra'
+        method: sourced
   alder:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
@@ -1322,6 +1372,16 @@ taxa:
         value: 11.0
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Alnus glutinosa'
+        method: sourced
+      kla94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Alnus glutinosa'
+        method: sourced
+      kly94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Alnus glutinosa'
         method: sourced
   lime:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr dejaegere2016tilia Fig 1 (seed origin; stool 25); niche lpjguess2026europeins
@@ -1544,6 +1604,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Tilia cordata'
         method: sourced
+      kla94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Tilia cordata'
+        method: sourced
+      kly94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Tilia cordata'
+        method: sourced
   ash:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
@@ -1763,6 +1833,16 @@ taxa:
         value: 8.0
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fraxinus excelsior'
+        method: sourced
+      kla94:
+        value: 6.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Fraxinus excelsior'
+        method: sourced
+      kly94:
+        value: 4.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Fraxinus excelsior'
         method: sourced
   beech:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins,
@@ -1985,6 +2065,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fagus sylvatica'
         method: sourced
+      kla94:
+        value: 1.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Fagus silvatica'
+        method: sourced
+      kly94:
+        value: 3.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Fagus silvatica'
+        method: sourced
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
@@ -2203,6 +2293,16 @@ taxa:
         value: 99.0
         unit: 'degC'
         src: 'no value: Salix caprea is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
+        method: prior
+      kla94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: goat willow as white willow; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 5.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: goat willow as white willow; bugmann1994ecology Tab. 3.11 p. 84'
         method: prior
   juniper:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
@@ -2424,6 +2524,16 @@ taxa:
         unit: 'degC'
         src: 'no value: Juniperus communis is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
         method: prior
+      kla94:
+        value: 9.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: juniper as Scots pine (light-demanding conifer); bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: juniper as Scots pine (light-demanding conifer); bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
   aspen:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
       lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
@@ -2644,6 +2754,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Populus tremula'
         method: sourced
+      kla94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Populus tremula'
+        method: sourced
+      kly94:
+        value: 6.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Populus tremula'
+        method: sourced
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
@@ -2863,6 +2983,16 @@ taxa:
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Taxus baccata'
         method: sourced
+      kla94:
+        value: 3.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Taxus baccata'
+        method: sourced
+      kly94:
+        value: 4.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Taxus baccata'
+        method: sourced
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
@@ -3081,6 +3211,16 @@ taxa:
         value: 99.0
         unit: 'degC'
         src: 'no value: Ilex aquifolium is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit'
+        method: prior
+      kla94:
+        value: 3.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: holly as yew (shade-tolerant evergreen); bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 4.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'prior: holly as yew (shade-tolerant evergreen); bugmann1994ecology Tab. 3.11 p. 84'
         method: prior
   rowan:
     landsim_src: Sorbus aucuparia, derivations wiki/tree-theory/rowan. maturity_yr, agent European Atlas of Forest Tree Species Sorbus aucuparia; max_age 10.1007/s00442-012-2502-x upper limit; canopy_yr
@@ -3302,4 +3442,14 @@ taxa:
         value: 7.0
         unit: 'degC'
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Sorbus aucuparia'
+        method: sourced
+      kla94:
+        value: 7.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Sorbus aucuparia'
+        method: sourced
+      kly94:
+        value: 6.0
+        unit: '1 tolerant..9 intolerant'
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Sorbus aucuparia'
         method: sourced

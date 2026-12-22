@@ -107,12 +107,14 @@ def bind(tr: dict) -> dict:
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
         "kddmin": tr["kddmin"],
-        **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS},
+        **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS + B94_TRAITS},
     }
 
 
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
+B94_TRAITS = ("kla94", "kly94")
+EST94_P, EST94_NR, EST94_PATCH = 0.1, 0.006, 833.3  # kEstP, kEstNr, kPatchSize (bugmann1994ecology Tab. 3.12)
 CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2",
                  "fol94_a1", "fol94_a2")
 
@@ -143,7 +145,7 @@ BOUND_TRAITS = (
     "ellenberg_r",
     "kdrtol",
     "kddmin",
-) + CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS
+) + CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS + B94_TRAITS
 
 
 # ---- allometry -----------------------------------------------------------------------------------
@@ -280,6 +282,24 @@ def basal_area(h, p):
     return jnp.pi * (stem_dbh(h, p) / 200.0) ** 2
 
 
+def light_response_94(L, kla):
+    """ForClim's growth light factor, bugmann1994ecology eqs. 3.22-3.24: the shade-tolerant and -intolerant curves
+    (zero at 0.05 and 0.08) mixed by kLa 1..9."""
+    g1 = 1 - jnp.exp(-4.64 * (L - 0.05))
+    g9 = 2.24 * (1 - jnp.exp(-1.136 * (L - 0.08)))
+    return jnp.maximum(g1 + (kla - 1) * (g9 - g1) / 8, 0.0)
+
+
+def forclim94_recruits(floor_L, est_ok, p):
+    """ForClim 1994 establishment per m2 and year, per taxon (eqs. 3.2-3.7): a sapling year with chance kEstP and
+    on average (n + 1) / 2 saplings, n = kEstNr x kPatchSize, when floor light reaches the kLy threshold. No shared
+    cap; seed is never limiting; browsing is left to the ground."""
+    kly = p["kly94"]
+    thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+    n = jnp.floor(EST94_NR * EST94_PATCH + 0.5)
+    return EST94_P * (n + 1) / 2 / EST94_PATCH * (floor_L >= thres) * est_ok
+
+
 def light_response(L, lc):
     """0 at the compensation point lc, 1 in full light (ForClim form, landsim light_response)."""
     return jnp.clip((1 - jnp.exp(-LIGHT_K * (L - lc))) / (1 - jnp.exp(-LIGHT_K * (1 - lc))), 0.0, 1.0)
@@ -411,9 +431,10 @@ def combine(fs, how: str):
     "waterlogging; logistic height curve bound to canopy_yr",
     options={"combine": tuple(COMBINE_SRC)},
 )
-def optimum_times_reduction(h, L, drv, p, how="square_root"):
-    """Returns (dh/dt, growth reduction factor R in 0..1)."""
-    f_light = light_response(L, p["lc"])
+def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald"):
+    """Returns (dh/dt, growth reduction factor R). light: weald (light_response at lc) | forclim1994 (eq. 3.24 by
+    kla94, which can exceed 1 in full light for light-demanders, as printed)."""
+    f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
     other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]]
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))

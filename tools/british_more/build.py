@@ -24,6 +24,9 @@ import fire_traits as fire  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "warm"))
 from kwitx import warm_trait  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forclim"))
+from b94_traits import kla_traits  # noqa: E402
+
 DATA = Path(__file__).resolve().parents[2] / "src/weald/taxa/data"
 NV = "niinemets2006tolerance App. A"
 HUB3 = "huber2019projections ch. 3 Table S1 p. 176-177 kDMax1"
@@ -75,12 +78,16 @@ TAXA = {
         "alpha_min": (0.3, "prior: as hazel, the nearest Niinemets drought score (3.04 vs 3.16)", "prior"),
     }),
 }
+KLA_PRIOR = {"cherry": ("Sorbus aucuparia", "as rowan, a light-demanding bird-sown tree"),
+             "crab_apple": ("Sorbus aucuparia", "as rowan, a light-demanding bird-sown tree")}
 CLASS = {"d_max": ("published", "Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with"),
          "kligha": ("published", "TreeMig template adult light class"), "max_age": ("published", None),
          "kddmin": ("published", None), "kdrtol": ("published", None), "h_max": ("published", None),
          "tcmin_est": ("published", None), "tcmin_surv": ("published", None), "gdd5min_est": ("published", None),
          "twmin_est": ("published", None),
          "tcmax_est": ("published", "ForClim kWiTX, Huber 2019 ch. 4 Table S1.1"),
+         "kla94": ("published", "ForClim 1994 shade tolerance class"),
+         "kly94": ("published", "ForClim 1994 shade tolerance class"),
          "fol94_a1": ("published", "ForClim 1994 foliage group mean curve"),
          "fol94_a2": ("published", "ForClim 1994 foliage group mean curve"), "est_max": ("published", "LPJ-GUESS shade class"),
          "seed_m2": ("adapted", "TreeMig maxseed divided by a_adult"),
@@ -114,6 +121,8 @@ def main():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
         for k, (v, src, m) in fol94_traits(species, False).items():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
+        for k, (v, src, m) in kla_traits(species, *KLA_PRIOR.get(name, (None, None))).items():
+            tr[k] = {"value": v, "unit": "1 tolerant..9 intolerant", "src": src, "method": m}
         for k, (v, src, m) in warm_trait(species).items():
             tr[k] = {"value": v, "unit": "degC", "src": src, "method": m}
         for k, (v, src, m) in fire.fire_traits(False).items():

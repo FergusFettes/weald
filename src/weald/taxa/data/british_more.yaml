@@ -220,6 +220,16 @@ taxa:
         unit: degC
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Acer pseudoplatanus'
         method: sourced
+      kla94:
+        value: 4.0
+        unit: 1 tolerant..9 intolerant
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Acer pseudoplatanus'
+        method: sourced
+      kly94:
+        value: 2.0
+        unit: 1 tolerant..9 intolerant
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Acer pseudoplatanus'
+        method: sourced
   hornbeam:
     species: Carpinus betulus
     traits:
@@ -438,6 +448,16 @@ taxa:
         unit: degC
         src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Carpinus
           betulus'
+        method: sourced
+      kla94:
+        value: 3.0
+        unit: 1 tolerant..9 intolerant
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Carpinus betulus'
+        method: sourced
+      kly94:
+        value: 4.0
+        unit: 1 tolerant..9 intolerant
+        src: 'bugmann1994ecology Tab. 3.11 p. 84: Carpinus betulus'
         method: sourced
   cherry:
     species: Prunus avium
@@ -658,6 +678,16 @@ taxa:
         src: 'no value: Prunus avium is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper
           threshold per Fig. S4); no limit'
         method: prior
+      kla94:
+        value: 7.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as rowan, a light-demanding bird-sown tree; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 6.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as rowan, a light-demanding bird-sown tree; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
   crab_apple:
     species: Malus sylvestris
     traits:
@@ -876,4 +906,14 @@ taxa:
         unit: degC
         src: 'no value: Malus sylvestris is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper
           threshold per Fig. S4); no limit'
+        method: prior
+      kla94:
+        value: 7.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as rowan, a light-demanding bird-sown tree; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 6.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as rowan, a light-demanding bird-sown tree; bugmann1994ecology Tab. 3.11 p. 84'
         method: prior

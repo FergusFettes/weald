@@ -22,6 +22,9 @@ import fire_traits as fire  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "warm"))
 from kwitx import warm_trait  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forclim"))
+from b94_traits import kla_traits  # noqa: E402
+
 FIX = {"Fagus silvatica": "Fagus sylvatica", "Pinus silvestris": "Pinus sylvestris", "Ulmus scabra": "Ulmus glabra"}
 
 
@@ -101,6 +104,7 @@ def canopy(name):
     needle = sp.split()[0] in fire.NEEDLE_GENERA
     out |= {k: trait(v, UNITS[k], src, m) for k, (v, src, m) in fol94_traits(sp, needle).items()}
     out |= {k: trait(v, "degC", src, m) for k, (v, src, m) in warm_trait(sp).items()}
+    out |= {k: trait(v, "1 tolerant..9 intolerant", src, m) for k, (v, src, m) in kla_traits(sp).items()}
     return out | {k: trait(v, fire.UNITS[k], src, m) for k, (v, src, m) in fire.fire_traits(needle).items()}
 
 

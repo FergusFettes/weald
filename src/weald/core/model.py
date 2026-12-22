@@ -79,6 +79,8 @@ class Config:
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "weald"
+    light_curve: str = "weald"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
+    establishment: str = "weald"  # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold)
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -122,6 +124,8 @@ class Model:
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
+        if cfg.light_curve not in ("weald", "forclim1994") or cfg.establishment not in ("weald", "forclim1994"):
+            raise ValueError("light_curve and establishment: weald | forclim1994")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if "storm" in cfg.disturbance:
@@ -523,7 +527,7 @@ class Model:
         if cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
-        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine)
+        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve)
         if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
@@ -623,7 +627,7 @@ class Model:
                 hh = jnp.minimum(h + fh * dd_d, pe["h_max"])
                 state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
-                gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
+                gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve)
                 hh = hh + gi * pe.get("clgf", 1.0) / cfg.substeps
             if cfg.dbh_growth != "allometric":
                 dd = rates.dbh(hh, pe["h_max"]) - rates.dbh(h, pe["h_max"])
@@ -687,9 +691,12 @@ class Model:
             soil = state["soil"]
         else:
             soil = jnp.broadcast_to(f["soil_maturity"][..., None], state["soil"].shape)
-        rate = get("establishment", "shared_cap_then_filters").fn(
-            dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
-        )
+        if cfg.establishment == "forclim1994":
+            rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p)
+        else:
+            rate = get("establishment", "shared_cap_then_filters").fn(
+                dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
+            )
         if "est_scale" in f:
             rate = rate * f["est_scale"]
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
