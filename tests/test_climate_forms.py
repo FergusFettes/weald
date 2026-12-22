@@ -29,8 +29,9 @@ def test_average_form_is_the_default_and_unchanged():
 
 def test_switches_reach_the_limits():
     g = SyntheticGround.sites([dict(t_mean=7.5)], patches=4, t_sd=1.5, seed=3)
-    # weald's entry, whose seed term is not saturated, so a change in seed set reaches the stand
-    run = lambda **kw: runner("bins", g, seed_rain=1.0, establishment="weald", **kw).run(range(120), seed=1)[1]  # noqa: E731
+    # weald's entry (seed term not saturated) and the old warmth limits, under which lime grows at 7.5 C, so a
+    # change in seed set reaches the stand
+    run = lambda **kw: runner("bins", g, seed_rain=1.0, establishment="weald", gdd_scale="forclim", **kw).run(range(120), seed=1)[1]  # noqa: E731
     avg, yearly, year_seed = run(), run(climate="yearly"), run(climate="yearly", seed_warmth="year")
     assert not np.array_equal(avg, yearly)
     assert not np.array_equal(yearly, year_seed)

@@ -12,6 +12,7 @@ taxa:
       alpha_min: {value: 0.5, unit: AET/PET, src: prior, method: prior}
       wet: {value: 1, unit: -1..1, src: prior, method: prior}
       wl_tol: {value: 0.85, unit: 0..1, src: "prior: flood-tolerant floodplain willow", method: prior}
+      ntol: {value: 3, unit: kNTol class, src: "bugmann1994ecology Tab. A-9 kNTol: Salix alba", method: sourced}
       shade_tol: {value: 0.15, unit: 0..1, src: prior, method: prior}
       d_max: {value: 250, unit: cm, src: huber2019projections ch. 3 Table S1 kDMax1 (Salix alba), method: sourced}
       kligha: {value: 5, unit: 1 tolerant..9 intolerant, src: treemig2022template (S. alba) kligha, method: sourced}
@@ -32,6 +33,7 @@ taxa:
       ellenberg_r: {value: 8, unit: 1..9, src: prior, method: prior}
       kdrtol: {value: 0.08, unit: 1 - AET/PET, src: "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Salix alba", method: sourced}
       kddmin: {value: 650, unit: degC d above 5.5 C, src: "huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Salix alba", method: sourced}
+      kddmin94: {value: 1062, unit: degC d above 5.5 C (ForClim 1994 sum), src: "bugmann1994ecology Tab. 3.10 p. 84: Salix alba; on ForClim 1994 degree days (eq. 3.72)", method: sourced}
       cpa_a1: {value: -0.03, unit: 'ln m2', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
       cpa_b1: {value: 1.11, unit: '-', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}
       cpa_a2: {value: 0.26, unit: 'ln m2', src: 'huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba', method: sourced}

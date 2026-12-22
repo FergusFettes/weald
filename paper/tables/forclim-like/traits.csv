@@ -22,6 +22,7 @@ birch,h_max,25.0,m,assumed,prior
 birch,root_depth,1.15,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, B. pendula, pubescens, verrucosa, odorata, n = 11 plants >= 2 m"
 birch,ellenberg_r,4.0,1..9,published,hill2004plantatt
 birch,kddmin,425.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula"
+birch,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Betula pendula; on ForClim 1994 degree days (eq. 3.72)
 birch,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula"
 birch,cpa_a1,-0.8,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
 birch,cpa_b1,1.15,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
@@ -63,6 +64,7 @@ pine,h_max,30.0,m,assumed,prior
 pine,root_depth,1.96,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, P. sylvestris, n = 18 plants >= 2 m"
 pine,ellenberg_r,2.0,1..9,published,hill2004plantatt
 pine,kddmin,500.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris"
+pine,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Pinus silvestris; on ForClim 1994 degree days (eq. 3.72)
 pine,kdrtol,0.37,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris"
 pine,cpa_a1,-2.23,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
 pine,cpa_b1,1.48,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
@@ -104,6 +106,7 @@ hazel,h_max,8.0,m,assumed,prior
 hazel,root_depth,3.35,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, C. avellana, n = 2 plants >= 2 m"
 hazel,ellenberg_r,6.0,1..9,published,hill2004plantatt
 hazel,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana"
+hazel,kddmin94,898.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Corylus avellana; on ForClim 1994 degree days (eq. 3.72)
 hazel,kdrtol,0.33,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana"
 hazel,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
 hazel,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
@@ -145,6 +148,7 @@ oak,h_max,35.0,m,assumed,prior
 oak,root_depth,1.86,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, Q. robur, petraea, n = 26 plants >= 2 m"
 oak,ellenberg_r,4.0,1..9,adapted,"hill2004plantatt (robur 5, petraea 3; landsim used 4)"
 oak,kddmin,1050.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 950"
+oak,kddmin94,1042.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Quercus robur; on ForClim 1994 degree days (eq. 3.72)
 oak,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 0.33"
 oak,cpa_a1,-2.63,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
 oak,cpa_b1,1.69,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
@@ -186,6 +190,7 @@ elm,h_max,35.0,m,assumed,prior
 elm,root_depth,1.6,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, U. glabra, n = 2 plants >= 2 m"
 elm,ellenberg_r,7.0,1..9,published,hill2004plantatt
 elm,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra"
+elm,kddmin94,1062.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Ulmus scabra; on ForClim 1994 degree days (eq. 3.72)
 elm,kdrtol,0.16,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra"
 elm,cpa_a1,-2.71,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
 elm,cpa_b1,1.7,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
@@ -227,6 +232,7 @@ alder,h_max,25.0,m,assumed,prior
 alder,root_depth,2.09,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, A. glutinosa, n = 6 plants >= 2 m"
 alder,ellenberg_r,6.0,1..9,published,hill2004plantatt
 alder,kddmin,750.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa"
+alder,kddmin94,898.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Alnus glutinosa; on ForClim 1994 degree days (eq. 3.72)
 alder,kdrtol,0.08,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa"
 alder,cpa_a1,-1.62,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
 alder,cpa_b1,1.37,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
@@ -268,6 +274,7 @@ lime,h_max,35.0,m,assumed,prior
 lime,root_depth,2.86,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, T. cordata, n = 2 plants >= 2 m"
 lime,ellenberg_r,6.0,1..9,published,hill2004plantatt
 lime,kddmin,750.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata"
+lime,kddmin94,1339.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Tilia cordata; on ForClim 1994 degree days (eq. 3.72)
 lime,kdrtol,0.33,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata"
 lime,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
 lime,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
@@ -309,6 +316,7 @@ ash,h_max,35.0,m,assumed,prior
 ash,root_depth,1.12,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, F. excelsior, n = 3 plants >= 2 m"
 ash,ellenberg_r,7.0,1..9,published,hill2004plantatt
 ash,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior"
+ash,kddmin94,980.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Fraxinus excelsior; on ForClim 1994 degree days (eq. 3.72)
 ash,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior"
 ash,cpa_a1,-2.71,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
 ash,cpa_b1,1.7,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
@@ -350,6 +358,7 @@ beech,h_max,40.0,m,assumed,prior
 beech,root_depth,1.05,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, F. sylvatica, n = 11 plants >= 2 m"
 beech,ellenberg_r,5.0,1..9,published,hill2004plantatt
 beech,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica"
+beech,kddmin94,723.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Fagus silvatica; on ForClim 1994 degree days (eq. 3.72)
 beech,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica"
 beech,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
 beech,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
@@ -391,6 +400,7 @@ willow,h_max,12.0,m,assumed,prior
 willow,root_depth,2.49,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, S. caprea, n = 1 plants >= 2 m"
 willow,ellenberg_r,6.0,1..9,borrowed,hill2004plantatt (S. cinerea)
 willow,kddmin,400.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
+willow,kddmin94,400.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 willow,kdrtol,0.16,1 - AET/PET,assumed,"prior (Salix caprea): drought score 2.24, between Alnus glutinosa (2.22, 0.08) and Ulmus glabra (2.41, 0.16); range 0.08-0.25"
 willow,cpa_a1,-0.03,ln m2,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
 willow,cpa_b1,1.11,-,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
@@ -432,6 +442,7 @@ juniper,h_max,6.0,m,assumed,prior
 juniper,root_depth,1.76,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, J. communis, n = 6 plants >= 2 m"
 juniper,ellenberg_r,5.0,1..9,published,hill2004plantatt
 juniper,kddmin,250.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
+juniper,kddmin94,250.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 juniper,kdrtol,0.37,1 - AET/PET,assumed,"prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45"
 juniper,cpa_a1,-2.23,ln m2,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
 juniper,cpa_b1,1.48,-,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
@@ -473,6 +484,7 @@ aspen,h_max,25.0,m,assumed,prior
 aspen,root_depth,1.82,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, P. tremula, n = 4 plants >= 2 m"
 aspen,ellenberg_r,5.0,1..9,published,hill2004plantatt
 aspen,kddmin,425.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula"
+aspen,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Populus tremula; on ForClim 1994 degree days (eq. 3.72)
 aspen,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula"
 aspen,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
 aspen,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
@@ -514,6 +526,7 @@ yew,h_max,18.0,m,assumed,prior
 yew,root_depth,1.52,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, T. baccata, n = 4 plants >= 2 m"
 yew,ellenberg_r,7.0,1..9,published,hill2004plantatt
 yew,kddmin,1050.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata"
+yew,kddmin94,1011.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Taxus baccata; on ForClim 1994 degree days (eq. 3.72)
 yew,kdrtol,0.3,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata"
 yew,cpa_a1,-2.23,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
 yew,cpa_b1,1.48,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
@@ -555,6 +568,7 @@ holly,h_max,12.0,m,assumed,prior
 holly,root_depth,0.91,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, I. aquifolium, n = 1 plants >= 2 m"
 holly,ellenberg_r,5.0,1..9,published,hill2004plantatt
 holly,kddmin,900.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
+holly,kddmin94,900.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 holly,kdrtol,0.33,1 - AET/PET,assumed,"prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37"
 holly,cpa_a1,0.36,ln m2,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
 holly,cpa_b1,0.98,-,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
@@ -596,6 +610,7 @@ rowan,h_max,15.0,m,assumed,prior
 rowan,root_depth,1.58,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, S. aucuparia, n = 2 plants >= 2 m"
 rowan,ellenberg_r,3.0,1..9,published,hill2004plantatt
 rowan,kddmin,500.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia"
+rowan,kddmin94,498.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Sorbus aucuparia; on ForClim 1994 degree days (eq. 3.72)
 rowan,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia"
 rowan,cpa_a1,-0.8,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia
 rowan,cpa_b1,1.15,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia

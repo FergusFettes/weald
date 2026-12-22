@@ -19,6 +19,10 @@ alder:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   lc:
@@ -96,6 +100,10 @@ ash:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -177,6 +185,10 @@ aspen:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -262,6 +274,10 @@ beech:
     class: adapted
     note: ForClim kDDMin on a 5.5 C base taken as gdd5
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -353,6 +369,10 @@ birch:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   lc:
@@ -443,6 +463,10 @@ elm:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   lc:
@@ -523,6 +547,10 @@ hazel:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   lc:
@@ -582,6 +610,8 @@ hazel:
     class: published
     note: ForClim 1994 shade tolerance class
 holly:
+  ntol:
+    class: published
   ellenberg_r:
     class: published
   maturity_yr:
@@ -597,6 +627,8 @@ holly:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 juniper:
+  ntol:
+    class: published
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -634,6 +666,10 @@ lime:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -722,6 +758,10 @@ oak:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -813,6 +853,10 @@ pine:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   lc:
@@ -893,6 +937,10 @@ rowan:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   maturity_yr:
@@ -949,6 +997,10 @@ white_willow:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   max_age:
@@ -1002,6 +1054,8 @@ white_willow:
     class: published
     note: ForClim 1994 shade tolerance class
 willow:
+  ntol:
+    class: published
   disp_m:
     class: borrowed
     note: S. alba value
@@ -1056,6 +1110,10 @@ yew:
   ellenberg_r:
     class: published
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -1118,6 +1176,10 @@ sycamore:
     class: adapted
     note: TreeMig maxseed divided by a_adult
   kddmin:
+    class: published
+  ntol:
+    class: published
+  kddmin94:
     class: published
   kdrtol:
     class: published
@@ -1190,6 +1252,10 @@ hornbeam:
     class: published
   kddmin:
     class: published
+  ntol:
+    class: published
+  kddmin94:
+    class: published
   kdrtol:
     class: published
   cpa_a1:
@@ -1229,6 +1295,8 @@ hornbeam:
     class: published
     note: ForClim 1994 shade tolerance class
 cherry:
+  ntol:
+    class: published
   shade_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
@@ -1251,6 +1319,8 @@ cherry:
     class: published
     note: ForClim foliage allometry by leaf type
 crab_apple:
+  ntol:
+    class: published
   shade_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
