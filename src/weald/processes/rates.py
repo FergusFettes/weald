@@ -47,6 +47,11 @@ LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.036
 GDD_K = 0.0013  # ForClim degree-day response
 FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
 FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
+# wet_rule "limits": niinemets2006tolerance's waterlogging scale defines its classes by days of the growing season
+WL_SCORE_DAYS = ((1, 3.0), (2, 10.5), (3, 30.0), (4, 183.0), (5, 365.0))
+WET_SEASON = (3, 9)  # April to September, the season of the scale and of dister1983
+WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
+WET_HAZARD = 0.1  # hazard per unit of stress above its limit, capped at 1 unit; prior
 BASE_WEIGHT = 0.5  # how far a base-status mismatch cuts establishment (landsim soil_r_weight); prior
 BASE_SD = 2.0  # Ellenberg R units (landsim soil_r_sd)
 
@@ -99,6 +104,7 @@ def bind(tr: dict) -> dict:
         "twmin_est": tr["twmin_est"],
         "tw_seed": tr["tw_seed"],
         "wl_tol": tr["wl_tol"],
+        "flood_lim": tr["flood_lim"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
         "soil_yr": tr["soil_yr"],
@@ -138,6 +144,7 @@ BOUND_TRAITS = (
     "twmin_est",
     "tw_seed",
     "wl_tol",
+    "flood_lim",
     "seed_m2",
     "est_max",
     "soil_yr",
@@ -475,6 +482,21 @@ def slow_growth(h, g, R, p, capped="exempt"):
 @register("mortality", "slow_growth_forclim", state=("slow_years",))
 def slow_growth_forclim(R, drv, p):
     return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
+
+
+def wet_limit_sat(wl_tol):
+    """Days of growing-season saturation a taxon stands: its waterlogging score (1 + 4 wl_tol) through
+    WL_SCORE_DAYS, interpolated in log days."""
+    sc, dd = (jnp.asarray([a for a, _ in WL_SCORE_DAYS], float), jnp.log(jnp.asarray([b for _, b in WL_SCORE_DAYS])))
+    return jnp.exp(jnp.interp(1 + 4 * wl_tol, sc, dd))
+
+
+def wet_stress(water_depth, flood_days, depth, p):
+    """water_depth (..., 12) m below the surface, flood_days (...): the worse of saturated days over the taxon's
+    saturation limit and flood days over its flood limit, (..., T)."""
+    a, b = WET_SEASON
+    sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)
+    return jnp.maximum(sat[..., None] / wet_limit_sat(p["wl_tol"]), flood_days[..., None] / p["flood_lim"])
 
 
 @register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),

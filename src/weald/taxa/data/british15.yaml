@@ -87,6 +87,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (pendula, pubescens mean)
         method: sourced
+      flood_lim:
+        value: 23
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 220
         unit: yr
@@ -322,6 +327,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 23
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class 7-40 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 760
         unit: yr
@@ -556,6 +566,11 @@ taxa:
         value: 0.17
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Corylus avellana p. 335'
         method: sourced
       max_age:
         value: 600
@@ -793,6 +808,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (robur, petraea mean)
         method: sourced
+      flood_lim:
+        value: 97
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331'
+        method: sourced
       max_age:
         value: 1060
         unit: yr
@@ -1028,6 +1048,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 120
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 480
         unit: yr
@@ -1263,6 +1288,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 180
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 240
         unit: yr
@@ -1499,6 +1529,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335'
+        method: sourced
       max_age:
         value: 940
         unit: yr
@@ -1733,6 +1768,11 @@ taxa:
         value: 0.43
         unit: 0..1
         src: niinemets2006tolerance
+        method: sourced
+      flood_lim:
+        value: 37.5
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333'
         method: sourced
       max_age:
         value: 350
@@ -1970,6 +2010,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 5
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class 2-8 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 430
         unit: yr
@@ -2204,6 +2249,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance (S. caprea)
         method: sourced
+      flood_lim:
+        value: 37
+        unit: flood days a year
+        src: 'prior: as downy birch and aspen (FNR 15-60); Salix caprea not listed'
+        method: prior
       max_age:
         value: 170
         unit: yr
@@ -2439,6 +2489,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983'
+        method: prior
       max_age:
         value: 300
         unit: yr
@@ -2674,6 +2729,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 37
+        unit: flood days a year
+        src: 'prior: FNR Auwald guide expert class 15-60 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
       max_age:
         value: 140
         unit: yr
@@ -2908,6 +2968,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983'
+        method: prior
       max_age:
         value: 2110
         unit: yr
@@ -3142,6 +3207,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983'
+        method: prior
       max_age:
         value: 300
         unit: yr
@@ -3377,6 +3447,11 @@ taxa:
         value: 0.1
         unit: 0..1
         src: prior
+        method: prior
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983'
         method: prior
       max_age:
         value: 150

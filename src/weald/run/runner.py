@@ -72,7 +72,7 @@ class Runner:
         if self.cfg.water == "tracked":
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
-            keep |= {"swc_top", "swc_sub", "pet", "pr"}
+            keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
         keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale"}
         if self.cfg.seed_warmth == "pigott":
             if "tx_flower" not in f:
@@ -186,7 +186,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0")
 
     def _layout(self, frac, f):

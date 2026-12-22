@@ -257,6 +257,8 @@ constants:
     range: [0.0008, 0.003]
   rates.FLOOD_FULL: {value: 60.0, status: assumed, why: "no flood-duration source", range: [30.0, 120.0]}
   rates.FLOOD_HAZARD: {value: 0.3, status: assumed, why: "no flood-duration source", range: [0.1, 0.6]}
+  rates.WET_DAYS: {value: 30.5, cite: "prior: a month whose mean water depth is within wet_depth counts in full", status: assumed}
+  rates.WET_HAZARD: {value: 0.1, cite: "prior: no rate per month of waterlogging found; FOWARA Tab. C-6 gives 5-25% losses per long flood, per event", status: assumed}
   rates.BASE_WEIGHT: {value: 0.5, status: assumed, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [0.25, 0.75]}
   rates.BASE_SD: {value: 2.0, status: assumed, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [1.0, 3.0]}
   water.AWC_PER_M: {value: 150.0, status: assumed, why: "loam available water per m; no source read", range: [100.0, 200.0]}

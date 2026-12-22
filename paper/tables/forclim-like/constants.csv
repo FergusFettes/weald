@@ -22,6 +22,8 @@ constant,rates.SEED_HALF,1.0,,assumed,,seed density at which establishment satur
 constant,rates.GDD_K,0.0013,,assumed,,TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here,"[0.0008, 0.003]"
 constant,rates.FLOOD_FULL,60.0,,assumed,,no flood-duration source,"[30.0, 120.0]"
 constant,rates.FLOOD_HAZARD,0.3,,assumed,,no flood-duration source,"[0.1, 0.6]"
+constant,rates.WET_DAYS,30.5,,assumed,prior: a month whose mean water depth is within wet_depth counts in full,,
+constant,rates.WET_HAZARD,0.1,,assumed,"prior: no rate per month of waterlogging found; FOWARA Tab. C-6 gives 5-25% losses per long flood, per event",,
 constant,rates.BASE_WEIGHT,0.5,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[0.25, 0.75]"
 constant,rates.BASE_SD,2.0,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[1.0, 3.0]"
 constant,rates.EST94_P,0.1,,published,bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only),,

@@ -69,6 +69,11 @@ class Config:
     gdd_scale: str = "forclim1994"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
+    # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
+    # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
+    wet_rule: str = "weald"
+    wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
+    wet_adults: bool = True
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -572,6 +577,16 @@ class Model:
             out["tx_flower"] = cell(f["tx_flower"])
         return out
 
+    def _wet(self, f, p, cls, full, dtype, drv):
+        stand = full[:-1]  # the stands' shape, as state["frac"]
+        wd = f.get("water_depth")
+        wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
+        fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
+        s = rates.wet_stress(wd, fd, self.cfg.wet_depth, p).astype(dtype)
+        over = jnp.clip(s - 1, 0, 1)
+        return {"est_ok": drv["est_ok"] * (s <= 1), "f_flood": jnp.ones(full, dtype),
+                "flood_hazard": rates.WET_HAZARD * over * self.cfg.wet_adults}
+
     def _wetness(self, f, cls):
         """Per cell and class if the ground supplies it, else the class value."""
         return (f["wetness"] if "wetness" in f else self._cw(self.wet, cls))[..., None]
@@ -586,6 +601,8 @@ class Model:
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
+        if cfg.wet_rule == "limits":
+            drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
