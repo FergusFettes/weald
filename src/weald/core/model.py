@@ -26,6 +26,7 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+P_EST_EVENT = 11
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -106,6 +107,9 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
+    # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
+    # shared among the taxa that pass; huber2019projections ch. 3 option E3) | huber2019_seeded (shares and total
+    # by weald's seed term)
     establishment: str = "forclim1994_seeded"
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
@@ -161,8 +165,8 @@ class Model:
             raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.light_curve not in ("weald", "forclim1994"):
             raise ValueError("light_curve: weald | forclim1994")
-        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded"):
-            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded")
+        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded"):
+            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if cfg.mortality_size and cfg.representation == "bins":
@@ -753,6 +757,8 @@ class Model:
             n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
+        if cfg.establishment.startswith("huber2019"):
+            drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
         if cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
@@ -951,7 +957,14 @@ class Model:
             soil = state["soil"]
         else:
             soil = jnp.broadcast_to(f["soil_maturity"][..., None], state["soil"].shape)
-        if cfg.establishment.startswith("forclim1994"):
+        if cfg.establishment.startswith("huber2019"):
+            ev = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_EST_EVENT), (2,), cls))
+            standing = state["n"].sum(-1) if cfg.representation != "bins" else state["n"].sum((-1, -2))
+            sd = -jnp.expm1(-dens / rates.SEED_HALF) if cfg.establishment == "huber2019_seeded" else None
+            n_new = rates.huber_recruits(floor, drv, p, area, standing, sd, ev[..., 0], ev[..., 1],
+                                         cfg.number == "whole")
+            rate = n_new / jnp.maximum(area, 1e-9)[..., None]
+        elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
                 rate = rate * -jnp.expm1(-dens / rates.SEED_HALF)

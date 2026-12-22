@@ -435,6 +435,50 @@ def forclim94_recruits(floor_L, est_ok, p):
     return EST94_P * (n + 1) / 2 / EST94_PATCH * (floor_L >= thres) * est_ok
 
 
+# huber2019projections ch. 3 App. S1 pp. 179-181, Figs. S3-S4: alternative establishment (option E3)
+KTRMAX = 30000.0  # trees/ha with dbh >= 0.77 cm, a standing ceiling (Brang et al. 2015 storm areas, 10-20 yr)
+HUBER_DR = (0.1, 0.5)  # site drought index: no cut at 0.1, full cut at 0.5
+HUBER_DD = 1225.0  # site degree days above which warmth does not cut the total
+HUBER_EF_RAMP = {"dr": 0.08, "wit": 1.0, "dd": 256.0, "light": 0.5}  # continuous flags: one class from the threshold
+
+
+def huber_flags(env, p, full, dtype):
+    """Continuous establishment flags without light, and the site's drought index and degree days, (..., C, T)."""
+    r = HUBER_EF_RAMP
+    b = lambda x: jnp.broadcast_to(x, full).astype(dtype)
+    smef = jnp.clip((env["moisture"] - p["alpha_min"]) / r["dr"], 0, 1)
+    wtef = jnp.clip((env["t_cold"] - p["tcmin_est"]) / r["wit"], 0, 1)
+    if "t_cold_year" in env:
+        wtef = jnp.minimum(wtef, jnp.clip((p["tcmax_est"] - env["t_cold_year"]) / r["wit"], 0, 1))
+    ddef = jnp.clip((env["gdd5"] - p["gdd_min"]) / r["dd"], 0, 1)
+    return {"ef_huber": b(jnp.minimum(jnp.minimum(smef, wtef), ddef)), "dr_site": b(1 - env["moisture"]),
+            "dd_site": b(env["gdd5"])}
+
+
+def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, whole=True):
+    """Saplings per stand and taxon this year, (..., C, T). One event a year with chance EST94_P; the room is
+    KTRMAX on the stand's area, cut by the site's drought and degree days and by the best listed taxon's weakest
+    continuous flag (option b2), less the stems standing; the count is uniform in [1, room] (its mean when not
+    whole); shares are equal among the listed taxa (c1), or by seed_sat, whose maximum then also scales the total."""
+    kly = p["kly94"]
+    thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+    fl = floor[..., None]
+    listed = drv["est_ok"] * (fl >= thres)
+    ef = jnp.minimum(drv["ef_huber"], jnp.clip((fl - thres) / HUBER_EF_RAMP["light"], 0, 1)) * listed
+    lo, hi = HUBER_DR
+    dr = drv["dr_site"].mean(-1)
+    site = (1 - jnp.clip((dr - lo) / (hi - lo), 0, 1)) * jnp.clip(drv["dd_site"].mean(-1) / HUBER_DD, 0, 1)
+    w = listed if seed_sat is None else listed * seed_sat
+    total_w = w.sum(-1)
+    scale = 1.0 if seed_sat is None else w.max(-1)
+    room = jnp.maximum(KTRMAX * area / 1e4 * site * ef.max(-1) * scale - standing, 0.0)
+    if whole:
+        n = (u_event < EST94_P) * (room >= 1) * (1 + u_count * (room - 1))
+    else:
+        n = EST94_P * (room >= 1) * (1 + room) / 2
+    return n[..., None] * w / jnp.maximum(total_w, 1e-30)[..., None]
+
+
 def light_response(L, lc):
     """0 at the compensation point lc, 1 in full light (ForClim form, landsim light_response)."""
     return jnp.clip((1 - jnp.exp(-LIGHT_K * (L - lc))) / (1 - jnp.exp(-LIGHT_K * (1 - lc))), 0.0, 1.0)
