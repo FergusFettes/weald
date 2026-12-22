@@ -117,8 +117,9 @@ class Model:
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
         if cfg.representation == "bins":
-            edges = np.linspace(rates.H0, cfg.h_top, cfg.n_bins + 1)
-            self.dh = float(edges[1] - edges[0])
+            # bin 0 is centred on H0, so recruits grow from the height they enter at
+            self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
+            edges = rates.H0 + self.dh * (np.arange(cfg.n_bins + 1) - 0.5)
             self.h_bins = jnp.asarray(0.5 * (edges[1:] + edges[:-1]))
             g_max = float(np.max(self.params0["r"] * self.params0["h_max"] / 4))
             self.bin_substeps = max(1, int(np.ceil(g_max / self.dh)))
