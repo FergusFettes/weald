@@ -63,7 +63,10 @@ class Config:
     drought_scale: str = "forclim"  # drought threshold: forclim (alpha_min = 1 - kdrtol) | lpjguess (alpha_min trait)
     drought_index: str = "forclim"  # forclim (one-layer bucket, annual AET/PET) | annual_supply | supply_pet (v0.3)
     est_gate: str = "index"  # establishment drought gate on: index | top_fraction (LPJ-GUESS awcont)
-    gdd_scale: str = "forclim"  # forclim (kddmin on degree days above 5.5 C) | lpjguess (gdd5min_est, above 5 C)
+    # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
+    # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
+    # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
+    gdd_scale: str = "forclim1994"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
@@ -172,7 +175,9 @@ class Model:
         self.derived = {}
         if cfg.drought_scale == "forclim":
             self.derived["alpha_min"] = ("kdrtol", lambda q: 1.0 - q["kdrtol"])
-        if cfg.gdd_scale == "forclim":
+        if cfg.gdd_scale == "forclim1994":
+            self.derived["gdd_min"] = ("kddmin94", lambda q: q["kddmin94"])
+        elif cfg.gdd_scale in ("forclim", "forclim1994_sum"):
             self.derived["gdd_min"] = ("kddmin", lambda q: q["kddmin"])
         for k in self.derived:
             del self.params0[k]
@@ -304,6 +309,11 @@ class Model:
         lai_h = -jnp.log(jnp.maximum(self._light_at(light_mid, h), 1e-30)) / rates.K_LATT
         g = jnp.minimum((lai_h / rates.MAX_LAI) ** 2, 1.0)
         return pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
+
+    def _gdd(self, f):
+        if self.cfg.gdd_scale.startswith("forclim1994"):
+            return water.forclim_degree_days(f["tas"], xp=jnp)
+        return f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]
 
     def _layer_sum(self, state, h, la, area):
         if self.fixed_h:
@@ -533,7 +543,7 @@ class Model:
                 out["moisture_est"] = top[..., None]
             return out | {
                 **self._climate(f, cell, self.cfg.warm_limit),
-                "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
+                "gdd5": cell(self._gdd(f)),
                 "moisture": swi,
                 "wetness": self._wetness(f, cls),
                 "flood_days": f.get("flood_days", jnp.zeros_like(depth))[..., None],
