@@ -74,6 +74,10 @@ class Config:
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
     dtype: str = "float64"  # float64 | float32 (the runner builds and steps the model with 64-bit off)
+    # average: the ground's climate is the long-run mean year, and every limit reads it. yearly: the ground gives
+    # each year's weather; limits defined on long-run means (LPJ-GUESS tcmin_est and tcmin_surv: 20-yr mean of the
+    # coldest month) read a running mean, the others read the year.
+    climate: str = "average"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
@@ -358,7 +362,7 @@ class Model:
                 top = water.top_fraction(w1, depth[..., None], f["tas"][..., None, :], xp=jnp)
                 out["moisture_est"] = top[..., None]
             return out | {
-                "t_cold": cell(f["t_cold"]),
+                "t_cold": cell(f["t_cold20"] if "t_cold20" in f else f["t_cold"]),
                 "t_warm": cell(f["t_warm"]),
                 "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,

@@ -19,6 +19,7 @@ from ..processes import rates
 from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas")
+COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness")
 
 
@@ -59,6 +60,7 @@ class Runner:
         self._scan_batch = {}
         self._scan_c = {}
         self._layouts = {}
+        self._hist = {}
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -71,11 +73,27 @@ class Runner:
             keep |= {"swc_top", "swc_sub", "pet", "pr"}
         keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        if self.cfg.climate == "yearly":
+            out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS)
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()
         if self.cfg.tiles:
             out = {k: tile(v, *self.cfg.tiles, axis=1) for k, v in out.items()}
         return {k: jnp.asarray(v) for k, v in out.items()}
+
+    def _running_mean(self, key, years, values, n):
+        """Mean over the last n years up to each year, from the years this runner has seen in order; a run that
+        does not continue the last one starts afresh."""
+        hist = self._hist.setdefault(key, {})
+        if hist and years.start != max(hist) + 1:
+            hist.clear()
+        out = []
+        for i, y in enumerate(years):
+            hist[y] = values[i]
+            for old in [k for k in hist if k <= y - n]:
+                del hist[old]
+            out.append(np.mean([hist[k] for k in sorted(hist)], axis=0))
+        return np.stack(out)
 
     @_prec
     def init_state(self, year0: int = 0):
