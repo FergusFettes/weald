@@ -73,7 +73,7 @@ class Config:
     support_m: float = 150.0
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
-    est_cap: float = rates.EST_CAP
+    est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
     soil: str = "supplied"
     water: str = "supplied"
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
@@ -85,7 +85,9 @@ class Config:
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
-    establishment: str = "weald"  # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold)
+    # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
+    # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
+    establishment: str = "weald"
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -131,8 +133,10 @@ class Model:
             raise ValueError("bin_flux: centre | face")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
-        if cfg.light_curve not in ("weald", "forclim1994") or cfg.establishment not in ("weald", "forclim1994"):
-            raise ValueError("light_curve and establishment: weald | forclim1994")
+        if cfg.light_curve not in ("weald", "forclim1994"):
+            raise ValueError("light_curve: weald | forclim1994")
+        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded"):
+            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if "storm" in cfg.disturbance:
@@ -767,8 +771,10 @@ class Model:
             soil = state["soil"]
         else:
             soil = jnp.broadcast_to(f["soil_maturity"][..., None], state["soil"].shape)
-        if cfg.establishment == "forclim1994":
-            rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p)
+        if cfg.establishment.startswith("forclim1994"):
+            rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
+            if cfg.establishment == "forclim1994_seeded":
+                rate = rate * -jnp.expm1(-dens / rates.SEED_HALF)
         else:
             rate = get("establishment", "shared_cap_then_filters").fn(
                 dens, floor[..., None], drv, soil[..., None], p, cfg.est_cap, cfg.off
