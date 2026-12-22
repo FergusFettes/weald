@@ -85,6 +85,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance App. A (Acer pseudoplatanus 1.1)
         method: sourced
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Acer pseudoplatanus'
+        method: sourced
       max_age:
         value: 550
         unit: yr
@@ -317,6 +322,11 @@ taxa:
         value: 0.162
         unit: 0..1
         src: niinemets2006tolerance App. A (Carpinus betulus 1.65)
+        method: sourced
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Carpinus betulus'
         method: sourced
       max_age:
         value: 220
@@ -552,6 +562,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance App. A (Prunus avium 1.19)
         method: sourced
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Prunus avium 6, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 100
         unit: yr
@@ -785,6 +800,11 @@ taxa:
         value: 0.17
         unit: 0..1
         src: niinemets2006tolerance App. A (Malus sylvestris 1.68)
+        method: sourced
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Malus sylvestris 6, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
         method: sourced
       max_age:
         value: 100

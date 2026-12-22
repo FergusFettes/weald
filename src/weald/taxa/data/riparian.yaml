@@ -12,6 +12,7 @@ taxa:
       alpha_min: {value: 0.5, unit: AET/PET, src: prior, method: prior}
       wet: {value: 1, unit: -1..1, src: prior, method: prior}
       wl_tol: {value: 0.85, unit: 0..1, src: "prior: flood-tolerant floodplain willow", method: prior}
+      ntol: {value: 3, unit: kNTol class, src: "bugmann1994ecology Tab. A-9 kNTol: Salix alba", method: sourced}
       shade_tol: {value: 0.15, unit: 0..1, src: prior, method: prior}
       d_max: {value: 250, unit: cm, src: huber2019projections ch. 3 Table S1 kDMax1 (Salix alba), method: sourced}
       kligha: {value: 5, unit: 1 tolerant..9 intolerant, src: treemig2022template (S. alba) kligha, method: sourced}

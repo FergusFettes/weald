@@ -47,6 +47,10 @@ LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.036
 GDD_K = 0.0013  # ForClim degree-day response
 FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
 FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
+# bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
+N_K1 = (-0.016, -0.022, -0.016)
+N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr
+N_AVAIL = 100.0  # kg N/ha/yr where the ground gives none: bugmann1994ecology p. 102 assumed it at all sites
 BASE_WEIGHT = 0.5  # how far a base-status mismatch cuts establishment (landsim soil_r_weight); prior
 BASE_SD = 2.0  # Ellenberg R units (landsim soil_r_sd)
 
@@ -99,6 +103,7 @@ def bind(tr: dict) -> dict:
         "twmin_est": tr["twmin_est"],
         "tw_seed": tr["tw_seed"],
         "wl_tol": tr["wl_tol"],
+        "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
         "soil_yr": tr["soil_yr"],
@@ -138,6 +143,7 @@ BOUND_TRAITS = (
     "twmin_est",
     "tw_seed",
     "wl_tol",
+    "ntol",
     "seed_m2",
     "est_max",
     "soil_yr",
@@ -438,7 +444,7 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald"):
     """Returns (dh/dt, growth reduction factor R). light: weald (light_response at lc) | forclim1994 (eq. 3.24 by
     kla94, which can exceed 1 in full light for light-demanders, as printed)."""
     f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
-    other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]]
+    other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]] + ([drv["f_n"]] if "f_n" in drv else [])
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))
     else:
@@ -475,6 +481,14 @@ def slow_growth(h, g, R, p, capped="exempt"):
 @register("mortality", "slow_growth_forclim", state=("slow_years",))
 def slow_growth_forclim(R, drv, p):
     return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
+
+
+def f_nitrogen(n_avail, ntol):
+    """bugmann1994ecology eq. 3.27: max(1 - exp(kN1 (AvN - kN2)), 0) for kNTol class 1-3; n_avail (...),
+    ntol (T,) -> (..., T)."""
+    i = jnp.clip(jnp.round(ntol).astype(int) - 1, 0, 2)
+    k1, k2 = jnp.asarray(N_K1)[i], jnp.asarray(N_K2)[i]
+    return jnp.maximum(1 - jnp.exp(k1 * (n_avail[..., None] - k2)), 0.0)
 
 
 @register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),

@@ -69,6 +69,9 @@ class Config:
     gdd_scale: str = "forclim1994"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
+    # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
+    # days, drought and wetness, as bugmann1994ecology eq. 3.28)
+    fertility: str = "none"
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -586,6 +589,9 @@ class Model:
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
+        if cfg.fertility == "forclim1994":
+            n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
+            drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
