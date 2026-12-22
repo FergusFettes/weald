@@ -146,10 +146,11 @@ class Runner:
         return {k: self._out(v) for k, v in self.model.below(state, float(height), self.params).items()}
 
     @_prec
-    def plant(self, state, taxon: str, stems, height: float = 1.3):
-        """Add stems per cell (ny, nx) or per cell and class (ny, nx, C) of one taxon at one height (m).
-        Returns (state, stems added (ny, nx, C, T))."""
-        st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height)
+    def plant(self, state, taxon: str, stems, height: float = 1.3, dbh: float | None = None):
+        """Add stems per cell (ny, nx) or per cell and class (ny, nx, C) of one taxon at one height (m),
+        optionally at a measured dbh (cm, individuals). Returns (state, stems added (ny, nx, C, T))."""
+        st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height,
+                                     dbh)
         return st, self._out(added)
 
     # ---- stepping --------------------------------------------------------------------------------
@@ -164,7 +165,7 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx")
+    STAND = ("n", "slow", "h", "tx", "d0")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""

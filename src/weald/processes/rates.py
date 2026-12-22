@@ -128,12 +128,17 @@ def dbh(h, h_max):
     return -(h_max - H0) / ALLOM_S * jnp.log1p(-x) + 0.5 * (h > 0)
 
 
+def stem_dbh(h, p):
+    """dbh plus a planted stem's measured excess d0 (individuals), cm."""
+    return dbh(h, p["h_max"]) + p.get("d0", 0.0)
+
+
 def crown_area(h, p):
-    return p["ca_coef"] * dbh(h, p["h_max"]) ** 1.5
+    return p["ca_coef"] * stem_dbh(h, p) ** 1.5
 
 
 def basal_area(h, p):
-    return jnp.pi * (dbh(h, p["h_max"]) / 200.0) ** 2
+    return jnp.pi * (stem_dbh(h, p) / 200.0) ** 2
 
 
 def light_response(L, lc):

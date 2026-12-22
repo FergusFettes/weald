@@ -69,3 +69,27 @@ def test_edit_seed_above_2_31(dtype):
     if dtype == "float64":  # wraps to the same draws as the uint32 value
         st3, r3 = run.clear(st, 0.5, seed=7 + 2**31, year=3)
         assert np.array_equal(removed, r3)
+
+
+def test_plant_keeps_a_measured_dbh():
+    from weald.processes import rates
+    run, st = grown("individuals")
+    st0, _ = run.clear(st, 1.0)
+    assert "d0" not in run.plant(st0, "pine", 1.0, height=20.0)[0]  # without a dbh, the old behaviour
+    i = run.lib.names.index("pine")
+    h_max = float(run.model.params0["h_max"][i])
+    h = rates.H0 + rates.X_MAX * (h_max - rates.H0)
+    st1, added = run.plant(st0, "pine", 1.0, height=h, dbh=80.0)
+    p = run.model.live(run.params)
+    hh, n, pe, _ = run.model._elements(st1, p)
+    planted = np.asarray(n) > 0
+    d = np.asarray(rates.stem_dbh(hh, pe))[planted]
+    assert d.size == added.sum() > 0 and np.allclose(d, 80.0)
+    st2, _, _ = run.run(range(40, 42), state=st1)
+    hh, n, pe, _ = run.model._elements(st2, p)
+    alive = np.asarray(n) > 0
+    kept = alive & planted & (np.asarray(st2["d0"]) > 0)  # survivors, not recruits into freed slots
+    assert kept.sum() > 0 and np.all(np.asarray(rates.stem_dbh(hh, pe))[kept] >= 80.0)
+    assert np.all(np.asarray(st2["d0"])[~alive] == 0)  # freed slots hold no excess for the next recruit
+    below, _ = run.plant(st0, "pine", 1.0, height=10.0, dbh=float(rates.dbh(10.0, h_max)))
+    assert float(np.asarray(below["d0"]).max()) == pytest.approx(0.0, abs=1e-9)

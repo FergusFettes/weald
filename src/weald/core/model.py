@@ -5,7 +5,8 @@ except dispersal is per stand, so the same code serves both. A stand is (cell, s
 
 State
   bins:        n (..., C, T, K) stems per height bin, sizes fixed at the bin mids
-  individuals: h, n, tx (..., C, M) height, alive (0/1), taxon of each tree slot
+  individuals: h, n, tx (..., C, M) height, alive (0/1), taxon of each tree slot; optional d0 (..., C, M), cm
+               added to the allometric dbh, set when a stem is planted at a measured dbh
   both:        soil (..., C) soil maturity in years, frac (..., C) site fractions last applied
 """
 
@@ -160,6 +161,8 @@ class Model:
             return h, state["n"], pe, lambda d: d[..., None]
         tx = state["tx"]
         pe = {k: v[tx] for k, v in p.items()}
+        if "d0" in state:
+            pe["d0"] = state["d0"]
         return state["h"], state["n"], pe, lambda d: jnp.take_along_axis(d, tx, -1)
 
     def check_params(self, p):
@@ -258,6 +261,8 @@ class Model:
             gone = rng.uniform(h) < sh
             new = state | {"n": jnp.where(gone, 0.0, n), "h": jnp.where(gone, 0.0, state["h"]),
                            "slow": jnp.where(gone, 0.0, state["slow"])}
+            if "d0" in state:
+                new = new | {"d0": jnp.where(gone, 0.0, state["d0"])}
         return new, before - self._per_taxon(new, new["n"])
 
     def below(self, state, height, p):
@@ -271,14 +276,17 @@ class Model:
         return {"stems": self._per_taxon(state, m), "crown_cover": ca_t / area,
                 "leaf_area": ca_t * rates.LAI_CROWN / area}
 
-    def plant(self, state, taxon: int, stems, height: float):
+    def plant(self, state, taxon: int, stems, height: float, dbh: float | None = None):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
         area. Bins: into the height's bin, at 0 slow years. Individuals:
-        whole stems into free slots, slow 0; stems beyond the free slots are not planted.
+        whole stems into free slots, slow 0; stems beyond the free slots are not planted. dbh (cm,
+        individuals only): the stems keep it, the excess over the allometric dbh held in d0.
         Returns (state, added (..., C, T))."""
         ok = (1 - self.treeless) * (state["frac"] > 0)
         stems = stems * ok
         before = self._per_taxon(state, state["n"])
+        if dbh is not None and self.cfg.representation == "bins":
+            raise ValueError("a planted dbh needs individuals")
         if self.cfg.representation == "bins":
             k = int(np.clip(np.searchsorted(np.asarray(self.h_bins) + self.dh / 2, height), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
@@ -288,7 +296,12 @@ class Model:
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
             new, _ = self._place(state, rec)
-            new = new | {"h": jnp.where((new["n"] > 0) & (state["n"] <= 0), height, new["h"])}
+            put = (new["n"] > 0) & (state["n"] <= 0)
+            new = new | {"h": jnp.where(put, height, new["h"])}
+            if dbh is not None:
+                h_max = self.params0["h_max"][taxon]
+                d0 = max(float(dbh) - float(rates.dbh(jnp.asarray(height), h_max)), 0.0)
+                new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
         return new, self._per_taxon(new, new["n"]) - before
 
     # ---- class change ----------------------------------------------------------------------------
@@ -487,6 +500,8 @@ class Model:
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine)
                 hh = hh + gi / cfg.substeps
             state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0), "slow": jnp.where(n > 0, slow, 0.0)}
+            if "d0" in state:
+                state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths)
         return state, seeds_t, floor, drv, deaths_t, area
@@ -596,7 +611,8 @@ class Model:
                 "h": jnp.where(new, rates.H0, state["h"]),
                 "n": jnp.where(new, 1.0, state["n"]),
                 "slow": jnp.where(new, 0.0, state["slow"]),
-            },
+            }
+            | ({"d0": jnp.where(new, 0.0, state["d0"])} if "d0" in state else {}),
             placed,
         )
 
