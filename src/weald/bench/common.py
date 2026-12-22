@@ -89,6 +89,8 @@ PRESETS = {
     # ForClim 1994's degree-day sum with Huber 2019's revised kDDMin, the alternative to Bugmann's own limits
     "dd-huber": dict(gdd_scale="forclim1994_sum"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
+    # ForClim 1994 eq. 3.28: light times the cube root of the other growth factors
+    "candidate-4": dict(combine="geometric_light_outside"),
 }
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
               "weald-height": dict(bin_axis="height", bin_flux="centre")}
