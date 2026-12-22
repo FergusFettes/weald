@@ -24,3 +24,11 @@ def test_average_form_is_the_default_and_unchanged():
     b = runner("bins", g, seed_rain=1.0, climate="average").run(range(20), seed=1)[1]
     c = runner("bins", g, seed_rain=1.0, climate="yearly").run(range(20), seed=1)[1]
     assert np.array_equal(a, b) and np.array_equal(a, c)  # constant climate: the mean is the year
+
+
+def test_switches_reach_the_limits():
+    g = SyntheticGround.sites([dict(t_mean=7.5)], patches=4, t_sd=1.5, seed=3)
+    run = lambda **kw: runner("bins", g, seed_rain=1.0, **kw).run(range(120), seed=1)[1]  # noqa: E731
+    avg, yearly, year_seed = run(), run(climate="yearly"), run(climate="yearly", seed_warmth="year")
+    assert not np.array_equal(avg, yearly)
+    assert not np.array_equal(yearly, year_seed)

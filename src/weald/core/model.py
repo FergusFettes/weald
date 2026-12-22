@@ -78,6 +78,9 @@ class Config:
     # each year's weather; limits defined on long-run means (LPJ-GUESS tcmin_est and tcmin_surv: 20-yr mean of the
     # coldest month) read a running mean, the others read the year.
     climate: str = "average"
+    # under climate="yearly", lime's tw_seed (fitted on average years) reads: average (20-yr running mean of the
+    # warmest month) | year
+    seed_warmth: str = "average"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
 
 
@@ -362,8 +365,7 @@ class Model:
                 top = water.top_fraction(w1, depth[..., None], f["tas"][..., None, :], xp=jnp)
                 out["moisture_est"] = top[..., None]
             return out | {
-                "t_cold": cell(f["t_cold20"] if "t_cold20" in f else f["t_cold"]),
-                "t_warm": cell(f["t_warm"]),
+                **self._climate(f, cell),
                 "gdd5": cell(f["gdd55"] if self.cfg.gdd_scale == "forclim" else f["gdd5"]),
                 "moisture": swi,
                 "wetness": self._wetness(f, cls),
@@ -377,12 +379,19 @@ class Model:
         else:
             moisture = cell(f["moisture"])
         return {
-            "t_cold": cell(f["t_cold"]),
-            "t_warm": cell(f["t_warm"]),
+            **self._climate(f, cell),
             "gdd5": cell(f["gdd5"]),
             "moisture": moisture,
             "wetness": self._wetness(f, cls),
         }
+
+    @staticmethod
+    def _climate(f, cell):
+        """Cold and warm limits' temperatures: the running means the runner adds under climate="yearly", else the year."""
+        out = {"t_cold": cell(f["t_cold20"] if "t_cold20" in f else f["t_cold"]), "t_warm": cell(f["t_warm"])}
+        if "t_warm20" in f:
+            out["t_warm_seed"] = cell(f["t_warm20"])
+        return out
 
     def _wetness(self, f, cls):
         """Per cell and class if the ground supplies it, else the class value."""

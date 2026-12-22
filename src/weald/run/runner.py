@@ -75,6 +75,8 @@ class Runner:
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         if self.cfg.climate == "yearly":
             out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS)
+            if self.cfg.seed_warmth == "average":
+                out["t_warm20"] = self._running_mean("t_warm", years, out["t_warm"], COLD_MEAN_YEARS)
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()
         if self.cfg.tiles:
