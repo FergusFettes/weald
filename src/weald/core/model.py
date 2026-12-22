@@ -308,9 +308,11 @@ class Model:
     def _layer_sum(self, state, h, la, area):
         if self.fixed_h:
             tau = jnp.einsum("...k,kl->...l", la.sum(-2), self.bin_layer)
-        else:
-            oh = jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS, dtype=la.dtype)
-            tau = jnp.einsum("...tk,...tkl->...l" if self.dbh_bins else "...m,...ml->...l", la, oh)
+        else:  # scatter-add by layer index; a one-hot over layers costs about twice as much
+            s = h.shape[: -2 if self.dbh_bins else -1]
+            n = int(np.prod(s))
+            ix = (rates.layer_of(h).reshape(n, -1) + rates.N_LAYERS * jnp.arange(n)[:, None]).ravel()
+            tau = jnp.zeros(n * rates.N_LAYERS, la.dtype).at[ix].add(la.reshape(-1)).reshape(s + (rates.N_LAYERS,))
         return tau / jnp.maximum(area, 1e-9)[..., None]
 
     def _max_per_taxon(self, state, x):
@@ -335,8 +337,8 @@ class Model:
         if self.fixed_h:
             return light_mid[..., self.bin_layer_idx][..., None, :]
         if self.dbh_bins:
-            return jnp.einsum("...tkl,...l->...tk", jax.nn.one_hot(rates.layer_of(h), rates.N_LAYERS,
-                                                                  dtype=light_mid.dtype), light_mid)
+            s = h.shape
+            return jnp.take_along_axis(light_mid, rates.layer_of(h).reshape(s[:-2] + (-1,)), -1).reshape(s)
         return jnp.take_along_axis(light_mid, rates.layer_of(h), -1)
 
     def _take(self, n, p, h):
