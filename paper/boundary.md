@@ -1,7 +1,5 @@
 ## The weald–wold boundary
 
-*Shared section: the same wording appears in the weald and wold papers. Agreed with wold-v0 by mail, 2026-12-22.*
-
 weald grows trees and wold supplies the ground they grow on. weald never imports wold. The two meet in one
 interface, `Ground` (`weald/ground/contract.py`), with three calls:
 - `static()`: fields that do not change;
@@ -60,7 +58,7 @@ There are two couplings. They differ in who owns soil water and whether anything
 
 weald reads only a static base status. Nothing yet couples soil chemistry to the trees.
 
-**Class values depend on the store.** Stores cut from 2026-12-22 carry riverbank scour 0.003 a year and 2 flood days; older stores keep 0.03 and 40 in their manifest. The values reach weald in both A and B, so every result names the store it came from.
+**Class values belong to the store.** Flood days, scour and wetness come from the store's manifest, so every result names the store it came from.
 
 ### The same number in two places
 

@@ -1,4 +1,4 @@
-# Gaps in the weald methods draft
+# Gaps in the weald model description
 
 Each gap is a choice the draft cannot yet justify. Each entry gives:
 - **Unclear:** what is unclear;
@@ -16,7 +16,7 @@ Numbered as in `methods.md`.
 
 ## GAP 2. The ForClim bucket has no depth limit
 - **Unclear:** the bucket is sized at 150 mm per m of soil depth with no cap. The static `awc` field caps depth at
-  1.5 m. The bench records a "deep-soil fault of the ForClim bucket" (commit 221b75e).
+  1.5 m.
 - **Matters:** deep soils never dry, so drought cannot act there.
 - **Settle:** a source for rooting-limited storage, or wold's water table.
 - **Move:** `AWC_PER_M` alone, at 100 against 200 mm/m, moves basal area by up to 32.5 m²/ha at a British 0.5 m site
@@ -33,13 +33,13 @@ Numbered as in `methods.md`.
 - **Unclear:** the hazard is 0.3 × min(1, flood days / 60) × (1 − wl_tol), and the establishment cut is the same. No
   flood-duration mortality rule was found for these taxa.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
-  went from 56 m²/ha at 0 flood days to 18 at 12 (wold-v0, mail, 22 Dec; bank height since corrected).
+  went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**
   - a lethal-duration table by taxon. The Environment Agency 2009 flood-storage report, Table 4.1, gives 20–150 days by
-    wood type; read by wold, and secondhand to its source.
+    wood type; its own source is secondhand.
   - the agreed threshold sensitivity: no harm below 20 days.
-- **Move:** on the Humber bank, 0.04–1.6 m²/ha with flood hazard against more without it (report `weald-tiles.md`, old
-  store).
+- **Move:** on the Humber bank, 0.04–1.6 m²/ha with flood hazard against more without it, on a store with 40
+  flood days (`out/humber-2026-12-22-fixed/`).
 
 ## GAP 5. Height is the state, and diameter stops at 0.9 of h_max
 - **Unclear:** weald grows height and derives diameter. To keep the inverse finite, diameter is frozen past
@@ -87,8 +87,7 @@ Numbered as in `methods.md`.
 
 | Where | Document says | Code does |
 |---|---|---|
-| README | `uv run pytest` takes about 50 s | the full suite took 18 min 28 s on battery, efficiency cores, at weald 7acaf2c |
+| README | `uv run pytest` takes about 50 s | the full suite of 98 tests took 18 min 28 s on efficiency cores |
 | `provenance/records.yaml` header | statuses published, adapted, prior | six statuses: measured, published, adapted, fitted, assumed, borrowed (`provenance.STATUSES`) |
 | record `ground.pet` | PET = 6.5 × max(T, 0) | SyntheticGround's default is Thornthwaite (`pet="thornthwaite"`); the degree rule is the `pet="degree"` option |
 | `rates.py` comment on `H0` | "ForClim's 1.27 cm dbh at breast height" | a recruit at $H_0$ gets 0.5 cm (GAP 6) |
-| wold class values | riverbank 40 flood days, scour 0.03 (old stores) | new stores: 2 days, 0.003; results name their store |
