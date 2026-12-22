@@ -73,6 +73,12 @@ class Config:
     water: str = "supplied"
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
     off: frozenset = field(default_factory=frozenset)
+    # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
+    # from Pretzsch 2014, Huber 2019 Table S4) | forclim (ForClim foliage weight spread over the patch, kLAtt)
+    canopy: str = "weald"
+    foliage_weight: str = "dry"  # forclim: kC2 per dry weight (kC1 applied) | fresh; the sources read do not say
+    foliage_ka1: str = "dynamic"  # forclim: dynamic (Wehrli et al. 2007 eq. 2-3) | max | min
+    max_lai: float = rates.MAX_LAI
     observe: str = "stand"  # stand | row | domain
     tiles: tuple[int, int] | None = None
     dtype: str = "float64"  # float64 | float32 (the runner builds and steps the model with 64-bit off)
@@ -112,6 +118,9 @@ class Model:
         if (cfg.growth_state not in ("height", "diameter") or cfg.kg_rule not in rates.KG_RULES
                 or cfg.allometry not in rates.ALLOMETRIES or cfg.kla_source not in ("shade_tol", "treepars2")):
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
+        if (cfg.canopy not in rates.CANOPIES or cfg.foliage_weight not in ("dry", "fresh")
+                or cfg.foliage_ka1 not in ("dynamic", "max", "min")):
+            raise ValueError(f"canopy from {rates.CANOPIES}; foliage_weight dry|fresh; foliage_ka1 dynamic|max|min")
         if cfg.mortality_size and cfg.representation == "bins":
             raise ValueError("mortality_size needs individuals")
         if cfg.growth_state == "diameter" and (cfg.representation == "bins" or cfg.dbh_growth != "allometric"):
@@ -236,6 +245,10 @@ class Model:
         oh = jax.nn.one_hot(state["tx"], self.T, dtype=x.dtype)
         return jnp.einsum("...m,...mt->...t", x, oh)
 
+    def _per_patch(self, state, x):
+        """Sum an element quantity to (..., C)."""
+        return x.sum((-2, -1)) if self.cfg.representation == "bins" else x.sum(-1)
+
     def _max_per_taxon(self, state, x):
         if self.cfg.representation == "bins":
             return x.max(-1)
@@ -243,7 +256,19 @@ class Model:
         return (x[..., None] * oh).max(-2)
 
     def _tau(self, state, h, n, pe, area):
-        la = n * rates.crown_area(h, pe) * rates.LAI_CROWN * pe["k_ext"]
+        cfg = self.cfg
+        if cfg.canopy == "weald":
+            la = n * rates.crown_area(h, pe) * rates.LAI_CROWN * pe["k_ext"]
+        elif cfg.canopy.startswith("pretzsch"):
+            la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
+        else:
+            ka1 = {"max": pe["fol_a1max"], "min": pe["fol_a1min"]}.get(cfg.foliage_ka1)
+            if ka1 is None:
+                lai = self._per_patch(state, n * rates.foliage_area(h, pe, pe["fol_a1max"], cfg.foliage_weight)) / jnp.maximum(area, 1e-9)
+                g = jnp.minimum(lai / cfg.max_lai, 1.0)[..., None]
+                g = g[..., None] if cfg.representation == "bins" else g
+                ka1 = pe["fol_a1max"] - (pe["fol_a1max"] - pe["fol_a1min"]) * g
+            la = n * rates.foliage_area(h, pe, ka1, cfg.foliage_weight) * rates.K_LATT
         if self.cfg.representation == "bins":
             per_bin = la.sum(-2)  # (..., C, K)
             tau = jnp.einsum("...k,kl->...l", per_bin, self.bin_layer)

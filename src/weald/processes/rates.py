@@ -19,6 +19,10 @@ LAYER_M = 1.0  # light layer thickness, m
 N_LAYERS = 48
 LAI_CLOSED = 5.0  # leaf area index of a closed canopy, used to turn `cast` into an extinction; prior
 LAI_CROWN = 3.0  # leaf area per m2 of crown; prior
+CANOPIES = ("weald", "pretzsch_l1", "pretzsch_l2", "forclim")
+CPA_MAX = 400.0  # m2, the cap on one crown's projection (huber2019projections ch. 3 Fig. S9)
+K_LATT = 0.25  # ForClim kLAtt (huber2019projections ch. 1 Table 1)
+MAX_LAI = 8.0  # Wehrli et al. 2007 maxLAIpatch; value not stated in the sources read; prior
 ALLOM_S = 1.2  # initial slope of height on dbh, m per cm (ForClim form); prior
 X_MAX = 0.9  # height share of h_max at which dbh stops growing; prior
 STRESS_P = 0.368  # ForClim slow-growth stress mortality, a yearly probability (1 % survive 10 yr)
@@ -101,7 +105,11 @@ def bind(tr: dict) -> dict:
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
         "kddmin": tr["kddmin"],
+        **{k: tr[k] for k in CANOPY_TRAITS},
     }
+
+
+CANOPY_TRAITS = ("cpa_a1", "cpa_b1", "cpa_a2", "cpa_b2", "fol_a1max", "fol_a1min", "fol_a2", "fol_c1", "fol_c2")
 
 
 BOUND_TRAITS = (
@@ -130,7 +138,7 @@ BOUND_TRAITS = (
     "ellenberg_r",
     "kdrtol",
     "kddmin",
-)
+) + CANOPY_TRAITS
 
 
 # ---- allometry -----------------------------------------------------------------------------------
@@ -233,6 +241,17 @@ def dd_published(d, how):
 
 def crown_area(h, p):
     return p["ca_coef"] * stem_dbh(h, p) ** 1.5
+
+
+def crown_projection(h, p, which):
+    """Pretzsch 2014 crown projection area, m2: exp(a) dbh^b (huber2019projections ch. 3 Table S4), L1 or L2."""
+    return jnp.minimum(jnp.exp(p[f"cpa_a{which}"]) * stem_dbh(h, p) ** p[f"cpa_b{which}"], CPA_MAX)
+
+
+def foliage_area(h, p, ka1, weight="dry"):
+    """ForClim leaf area of one tree, m2: kC2 kA1 dbh^kA2, times kC1 when kC2 is per dry weight."""
+    fresh = ka1 * stem_dbh(h, p) ** p["fol_a2"]
+    return p["fol_c2"] * fresh * (p["fol_c1"] if weight == "dry" else 1.0)
 
 
 def basal_area(h, p):
