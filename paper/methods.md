@@ -278,7 +278,7 @@ Defaults are those of the `forclim-like` recipe (`weald/recipes/forclim-like.yam
 (`weald/core/model.py`). Every rule, constant and trait used by that recipe, with its status (published, adapted,
 fitted, assumed, borrowed, measured) and citation, is in the generated tables `paper/tables/forclim-like/` (rules.csv,
 constants.csv, traits.csv, provenance.md). 
-Of the constants the default recipe reads, 24 of 49 are assumed; of its trait values, 223 of 615
+Of the constants the default recipe reads, 24 of 50 are assumed; of its trait values, 226 of 630
 (`paper/tables/forclim-like/count.csv`).
 
 Symbols used throughout:
@@ -894,7 +894,7 @@ largest change in basal area over the seed sd:
 - Cold hazard, flood constants and seed half-saturation move nothing at these sites, which have neither frost kill nor
   floods.
 
-**Not yet ranked:** the taxon traits (223 assumed values), flood days, scour and wetness on wold's class bundles, and
+**Not yet ranked:** the taxon traits (226 assumed values), flood days, scour and wetness on wold's class bundles, and
 the structural choices (combination rule, drought index, height as the state). Some structural alternatives are
 already bench variants. For example, with multiplicative combination, seven of the nine British sites fall below
 20 m²/ha.
