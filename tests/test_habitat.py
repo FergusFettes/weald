@@ -1,5 +1,6 @@
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from weald.core import rng
 from weald.ground.contract import Grid, SiteClass
@@ -60,3 +61,15 @@ def test_top_fraction_and_overlay():
     lib = load("british15+riparian")
     k = dict(zip(lib.names, lib.value("kdrtol")))
     assert k["lime"] == 0.33 and k["white_willow"] == 0.08 and len(lib.names) == 16
+
+
+def test_sunlight_table_bounds():
+    from weald.processes import water
+
+    t = np.tile(np.linspace(0, 16, 12), (3, 1))
+    pet = water.thornthwaite(t, np.array([45.0, 52.0, 60.0])[:, None])
+    assert np.array_equal(water.sunlight(np.array([45.0]))[0], water.CLAT[0])
+    assert np.array_equal(pet[1], pet[2])  # held at 50 N poleward
+    for lat in (44.0, 0.0, -35.0):
+        with pytest.raises(ValueError, match="45-50 N"):
+            water.thornthwaite(t[:1], np.array([[lat]]))

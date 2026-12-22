@@ -94,7 +94,10 @@ CLAT_LAT0 = 45
 
 
 def sunlight(lat, xp=np):
-    """lp (..., 12) at the nearest whole degree, 45-50 N."""
+    """lp (..., 12) at the nearest whole degree, 45-50 N; held at 50 N poleward, as ForClim. South of 44.5 N (and the
+    southern hemisphere) the table does not apply and numpy callers get an error."""
+    if xp is np and np.any(np.round(np.asarray(lat)) < CLAT_LAT0):
+        raise ValueError(f"Thornthwaite sunlight table covers {CLAT_LAT0}-50 N; got latitude {np.min(lat)}")
     k = xp.clip(xp.round(lat) - CLAT_LAT0, 0, len(CLAT) - 1).astype(int)
     return xp.asarray(CLAT)[k]
 
