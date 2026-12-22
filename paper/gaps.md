@@ -83,6 +83,12 @@ Numbered as in `methods.md`.
 - **Settle:** look at the stand trajectories in that suite.
 - **Move:** none on other results; a hole in verification.
 
+## GAP 10. Half the shared bucket is unchecked across the two codes
+- **Unclear:** a wold test checks that the ForClim one-layer buckets agree. Nothing checks the 0.3 m top layer, the 0.4 open-ground demand or Thornthwaite PET between weald and wold.
+- **Matters:** the two-layer drought indices and every tile run rely on weald's copy matching wold's.
+- **Settle:** extend wold's agreement test to the two-layer stores and the PET.
+- **Move:** none if the copies match; unknown otherwise.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |

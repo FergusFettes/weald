@@ -28,7 +28,7 @@ There are two couplings. They differ in who owns soil water and whether anything
 - **Habitat rows.** Each row of the grid is one habitat of one place, so the site fraction is 1. Areas are applied afterwards.
 - **Each year, in this order:**
   1. weald asks for `forcing(y)`.
-  2. wold draws year $y$'s weather and steps its water for 12 months. The crown cover it uses is the one weald handed over at the end of $y-1$, zero in the first year. wold uses that cover only when its canopy switch is `on` (bare ground between crowns) or `grass` (grass between them). When it is `off`, the default in the runs so far, wold assumes a closed canopy.
+  2. wold draws year $y$'s weather and steps its water for 12 months. The crown cover it uses is the one weald handed over at the end of $y-1$, zero in the first year. wold uses that cover only when its canopy switch is `on` (bare ground between crowns) or `grass` (grass between them). When it is `off`, the default, wold assumes a closed canopy.
   3. wold hands over, per habitat:
      - the drought index as `aet_pet_tm`, and the same values as `moisture`: water drawn over water wanted, in months at or above 5.5 °C;
      - wetness; the month's temperature, precipitation and PET;
@@ -53,12 +53,12 @@ There are two couplings. They differ in who owns soil water and whether anything
 | flood days, scour, wetness | wold (class bundle, fixed) | wold (fixed) |
 | soil depth, base status | wold (fixed) | wold (fixed) |
 | trees, crown cover | weald | weald, handed to wold each year |
-| river level | none | wold, fixed: mean water level, under the riverbank only (`table=river`) |
-| soil pH and bases, humus, nutrients, a changing river stage | nobody | nobody; wold's chemistry runs alone (its experiment E2) with prescribed litter |
+| river level | none | wold, fixed at the water level of bank surveys, under the riverbank only (`table=river`) |
+| soil pH and bases, humus, nutrients, a changing river stage | nobody | nobody; wold's chemistry runs alone, with prescribed litter |
 
 weald reads only a static base status. Nothing yet couples soil chemistry to the trees.
 
-**Class values belong to the store.** Flood days, scour and wetness come from the store's manifest, so every result names the store it came from.
+**Class values belong to the store.** Flood days, scour and wetness come from the store's manifest, so they can differ between stores.
 
 ### The same number in two places
 
