@@ -250,6 +250,8 @@ class Model:
         wet = jnp.broadcast_to(env["wetness"], floor.shape + (1,))
         base = jnp.broadcast_to(env["base_status"], floor.shape + (1,))
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
+        if self.cfg.fertility == "forclim1994":
+            site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), floor.shape), self.gl["ntol"])
         on = (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
         gs = {k: state[k] for k in ground_layer.STATE}
         hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)

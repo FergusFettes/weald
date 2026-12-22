@@ -102,3 +102,13 @@ def test_month_table_keeps_only_the_chosen_fields():
     run, st, _ = _run(2, ground_layer="simple")
     assert st["gl_month"].shape[-1] == 4
     assert set(run.ground_table(st)) == {"live", "dead", "cover", "height", "kinds", "floor"}
+
+
+def test_poor_soil_holds_grass_back_more_than_heather():
+    import jax.numpy as jnp
+    from weald.processes import rates
+    from weald.processes import ground_layer
+    k, gp, _ = ground_layer.load("ground4")
+    f = np.asarray(rates.f_nitrogen(jnp.asarray(40.0), jnp.asarray(gp["ntol"])))
+    k = list(k)
+    assert f[k.index("grass")] < f[k.index("dwarf_shrub")]

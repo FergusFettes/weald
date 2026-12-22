@@ -20,7 +20,7 @@ COVER_MIN = 0.05  # cover below which height is taken at this cover; prior
 MONTH_DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 FIELDS = ("live", "dead", "growth", "to_dead", "decayed", "lai", "cover", "height", "digest_live", "digest_dead", "age")
 MONTHLY = ("grow", "loss", "decay", "digest_live", "digest_dead")
-SCALAR = ("g", "arrive", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "sla", "stubble", "life", "fresh", "tier",
+SCALAR = ("g", "arrive", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "ntol", "sla", "stubble", "life", "fresh", "tier",
           "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block")
 STATE = ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month", "gl_floor")
 DATA = Path(__file__).resolve().parent.parent / "taxa" / "data"

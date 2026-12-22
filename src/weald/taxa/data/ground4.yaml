@@ -16,6 +16,7 @@ kinds:
     wl_tol: {value: 0.3, src: prior}
     wet_need: {value: 0, src: "none: does not need wet ground"}
     ellenberg_r: {value: 6, src: "prior: mesic grassland"}
+    ntol: {value: 2, src: "Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Agrostis capillaris 4 (class 2), Festuca ovina 2 (class 1); mean rounded up, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}
     sla: {value: 22.44, unit: m2/kg, src: "via wights: 0.033 m2/g x 0.68"}
     stubble: {value: 0.2, unit: m2/m2, src: "via wights: leaf that always remains, assumed there"}
     life: {value: 800, unit: degree-days, src: "via wights: Jouven et al. 2006 leaf life 500-1000"}
@@ -39,6 +40,7 @@ kinds:
     wl_tol: {value: 0.5, src: prior}
     wet_need: {value: 0, src: none}
     ellenberg_r: {value: 2, src: "prior: acid ground"}
+    ntol: {value: 1, src: "Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Calluna vulgaris 2, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}
     sla: {value: 6.0, unit: m2/kg, src: "prior: evergreen dwarf shrub"}
     stubble: {value: 0.2, unit: m2/m2, src: prior}
     life: {value: 0, src: "none: the young-leaf rule is the grasses'"}
@@ -62,6 +64,7 @@ kinds:
     wl_tol: {value: 0.1, src: "prior: needs drained ground"}
     wet_need: {value: 0, src: none}
     ellenberg_r: {value: 3, src: prior}
+    ntol: {value: 1, src: "Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Pteridium aquilinum 3, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}
     sla: {value: 15.0, unit: m2/kg, src: prior}
     stubble: {value: 0.2, unit: m2/m2, src: "prior: rhizome reserve"}
     life: {value: 0, src: none}
@@ -85,6 +88,7 @@ kinds:
     wl_tol: {value: 1.0, src: "prior: waterlogging tolerant"}
     wet_need: {value: 0.5, src: "prior; GAP: the wet optimum needs a source"}
     ellenberg_r: {value: 4, src: prior}
+    ntol: {value: 1, src: "Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Molinia caerulea 2, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}
     sla: {value: 15.0, unit: m2/kg, src: prior}
     stubble: {value: 0.2, unit: m2/m2, src: prior}
     life: {value: 800, unit: degree-days, src: "via wights: as grass"}
