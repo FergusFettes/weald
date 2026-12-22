@@ -60,15 +60,7 @@ Numbered as in `methods.md`.
 - **Settle:** find where the 0.5 came from in landsim, or set it to ForClim's value with a source.
 - **Move:** unknown. Small at stand level: a 0.5 cm stem has 0.2 cm² of basal area.
 
-## GAP 7. ForClim's slow-growth mortality, 0.368: hazard or probability?
-- **Unclear:** weald uses 0.368 as a yearly hazard, giving a 0.308 chance of death. If ForClim's `kSlowGrP` is a
-  yearly probability, weald's stress mortality is about 16% lower.
-- **Matters:** how fast suppressed trees die, and so stand density and self-thinning.
-- **Settle:** read Huber 2019 ch. 3 p. 141, or Bugmann 1996 p. 2059, for how the value is applied.
-- **Move:** unknown. The bench's mesic run under `ForClim stress only` gave 63.8 m²/ha against 63.6 default, but that
-  variant changes the rule, not the constant.
-
-## GAP 8. A stand-replacing reset on a 200 m² stand
+## GAP 7. A stand-replacing reset on a 200 m² stand
 - **Unclear:** the 300-year reset (Huber's shifting mosaic) clears a whole stand. On 200 m² pinewood plots, 15% of
   plots are cleared over 50 years.
 - **Matters:** stand size changes what the reset means, and patch size was not part of Huber's calibration as weald
@@ -77,13 +69,13 @@ Numbered as in `methods.md`.
 - **Move:** unknown for the pinewoods. The bench's disturbance-interval variants (100–1000 years, none) move mesic
   basal area. Not tabulated here.
 
-## GAP 9. Two self-thinning cases fit no slope
+## GAP 8. Two self-thinning cases fit no slope
 - **Unclear:** bins with `slow_growth_forclim` report no slope, for beech and for birch.
 - **Matters:** self-thinning is a pattern weald is judged by, and the default rule is the one that fails.
 - **Settle:** look at the stand trajectories in that suite.
 - **Move:** none on other results; a hole in verification.
 
-## GAP 10. Half the shared bucket is unchecked across the two codes
+## GAP 9. Half the shared bucket is unchecked across the two codes
 - **Unclear:** a wold test checks that the ForClim one-layer buckets agree. Nothing checks the 0.3 m top layer, the 0.4 open-ground demand or Thornthwaite PET between weald and wold.
 - **Matters:** the two-layer drought indices and every tile run rely on weald's copy matching wold's.
 - **Settle:** extend wold's agreement test to the two-layer stores and the PET.
@@ -93,7 +85,4 @@ Numbered as in `methods.md`.
 
 | Where | Document says | Code does |
 |---|---|---|
-| README | `uv run pytest` takes about 50 s | the full suite of 98 tests took 18 min 28 s on efficiency cores |
-| `provenance/records.yaml` header | statuses published, adapted, prior | six statuses: measured, published, adapted, fitted, assumed, borrowed (`provenance.STATUSES`) |
-| record `ground.pet` | PET = 6.5 × max(T, 0) | SyntheticGround's default is Thornthwaite (`pet="thornthwaite"`); the degree rule is the `pet="degree"` option |
 | `rates.py` comment on `H0` | "ForClim's 1.27 cm dbh at breast height" | a recruit at $H_0$ gets 0.5 cm (GAP 6) |

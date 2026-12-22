@@ -1,6 +1,16 @@
-# weald: a forest dynamics library for British landscapes — model description
+# weald: a forest dynamics library for British landscapes
 
 ## Introduction
+
+**Trees compete for light, and the winners decide what a wood becomes.** Forest models have followed this for fifty years. They grow many small patches of trees, slow each tree down for shade, cold and drought, let some die and let seedlings fill the gaps. weald belongs to that family, and takes most of its rules from one member of it, ForClim.
+
+**Those models share a weakness: it is hard to tell which rules matter.** Each has settled on one way to slow growth, one way to count trees and one measure of drought. A result may come from the forest or from the choice. weald keeps several choices side by side, runs them on the same ground and weather, and measures how far apart they land. It can follow every tree, or count trees in height classes, with the same rules for growth and death.
+
+**weald grows trees; it does not make the ground.** Soil, water and weather come in through one narrow interface, from simple made-up landscapes or from wold, a separate model of British ground. Either can be replaced without touching the trees.
+
+**It is meant for British woods, over decades to thousands of years.** That covers two uses: thinking about what a restored wood might become, and following Britain's forests since the last ice age. Animals and people are left out, though both shape real woods, and the model has places for them to act.
+
+**It cannot yet predict a real wood.** Over fifty years in 17 Scottish pinewoods it did no better than assuming nothing would change. In old forest, three quarters or more of its trunk area sits in trees that have reached a fixed largest width, so an assumed number sets how dense its forests become.
 
 ## Method
 
@@ -133,7 +143,7 @@ before growth, so a tree that dies does not grow first.
 1. It asks the ground for a chunk's forcing.
 2. It runs the chunk as one compiled scan.
 3. It hands the ground the last year's crown cover through `accept()`.
-A ground that needs yearly exchange must use a chunk of 1 (section 7.16). Stands that cannot hold trees (treeless, or
+A ground that needs yearly exchange declares it (`yearly`), and the runner then refuses any chunk but 1 (section 7.16). Stands that cannot hold trees (treeless, or
 with no area) are not stepped (`compact`). This changes no result: draws are keyed by original cell and class, and the
 compact step gives the dense step's results bit for bit.
 
@@ -504,7 +514,7 @@ several years die faster. Cold and flooding add hazards.
 | Hazard (default set) | $\lambda$, per year | Source | Status |
 |---|---|---|---|
 | background | $\ln 100 / \mathrm{max\_age}$ (1% reach `max_age`) | Huber 2019 ch. 3 App. S1 eq. 8 p. 187 | published |
-| slow growth (`slow_growth_forclim`) | 0.368 once growth has been slow for 3 consecutive years | Huber 2019 ch. 3 p. 141; ch. 1 Table 1 p. 39 | adapted |
+| slow growth (`slow_growth_forclim`) | $-\ln(1 - 0.368) = 0.459$ once growth has been slow for 3 consecutive years | Huber 2019 ch. 3 p. 141; ch. 1 Table 1 p. 39; Bugmann 1996 p. 2059, eq. 3 | adapted |
 | cold | 1.0 when $T_c <$ `tcmin_surv` | LPJ-GUESS threshold | assumed |
 | flood | $0.3\, s_{fl}$ (section 7.3) | none | assumed |
 
@@ -521,8 +531,10 @@ always zero.
 
 **Source and changes.**
 - ForClim's thresholds are used. Bugmann 1996 p. 2059 gives at least two slow years; Huber's three are used.
-- weald treats 0.368 as a hazard, so the yearly chance of dying is 0.308. If ForClim's `kSlowGrP` is a yearly
-  probability, weald's stress mortality is 16% lower than ForClim's (GAP 7).
+- ForClim's 0.368 (`kSlowGrP`) is a yearly probability: Bugmann scales stress mortality so that 1% of trees survive
+  10 years, $(1 - 0.368)^{10} = 0.010$, and adds it to background mortality as a probability (eq. 3). weald converts it
+  to the hazard 0.459, so that a stressed tree with no other hazard dies with probability 0.368. `stress_as: hazard`
+  uses 0.368 itself as the hazard (a yearly chance of 0.308).
 - `slow_growth_stress`, a ramp on $R$ with no memory, is kept as an option.
 
 **Leaves out:**
@@ -545,7 +557,7 @@ stand-replacing events.
 Schumacher 2004 and Janda et al. 2017). Scour is weald's, with wold's class values.
 
 **Leaves out:** partial disturbance, size-selective windthrow, and spatial spread of a disturbance between cells. The
-pinewoods plots are 200 m², so one reset clears a whole plot (GAP 8).
+pinewoods plots are 200 m², so one reset clears a whole plot (GAP 7).
 
 ### 7.9 Seed production
 
@@ -712,12 +724,13 @@ The bucket is coded twice, on purpose, so that weald never imports wold:
 - Thornthwaite PET;
 - the ForClim one-layer bucket.
 
-A wold test checks that the two ForClim one-layer buckets agree, in the average year, to a relative $10^{-12}$. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (GAP 10).
+A wold test checks that the two ForClim one-layer buckets agree, in the average year, to a relative $10^{-12}$. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (GAP 9).
 
 ## 8. Verification, evaluation, sensitivity and limits
 
 Benchmark numbers are from `uv run weald bench --full` (`out/bench/2026-12-22-v0.5.1-fixed`); other numbers name
-their script.
+their script. Every run in this section reads ForClim's 0.368 as a hazard (`stress_as: hazard`), so suppressed trees die
+somewhat more slowly than under the default (section 7.7).
 
 ### 8.1 Verification: does the code do what this document says?
 
@@ -739,7 +752,7 @@ their script.
   exponential and Gaussian kernels.
 - **Self-thinning slope.** −1.29 to −1.75 against Reineke's −1.605, within 0.5 in six of eight cases. The two
   remaining cases, bins with ForClim's three-year slow-growth rule, report no slope, and the bench records them as
-  failures. Why no slope was fitted has not been examined (GAP 9).
+  failures. Why no slope was fitted has not been examined (GAP 8).
 
 **Unit tests.** `uv run pytest`, 103 tests, cover:
 - the ground contract;
