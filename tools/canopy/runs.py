@@ -33,6 +33,18 @@ ARMS = {
     "diameter x pretzsch_l2": DIAM | dict(canopy="pretzsch_l2"),
     "diameter x pretzsch_l2 + size deaths": DIAM | dict(canopy="pretzsch_l2", mortality_size=True),
 }
+# ForClim's rules into weald, one at a time and all together (growth: weald's diameter state, ForClim's increment)
+FC94 = dict(canopy="forclim1994", light_curve="forclim1994", combine="cube_root", growth_state="diameter",
+            allometry="light", establishment="forclim1994")
+REVERSE = {
+    "weald": {},
+    "weald + forclim leaf": dict(canopy="forclim1994"),
+    "weald + forclim light": dict(light_curve="forclim1994"),
+    "weald + forclim combine": dict(combine="cube_root"),
+    "weald + forclim growth": DIAM,
+    "weald + forclim recruit": dict(establishment="forclim1994"),
+    "weald + all forclim": FC94,
+}
 CLOSED_BA = 20.0  # m2/ha: the stands Huber ch. 3 Fig. 10's measured floor light covers
 SITES = {n: PROBES[n] for n in ("mesic", "cold", "dry", "warm", "wet")}
 SITES |= {f"Britain {t:g} C {p} mm": {"t_mean": t, "precip": p, "soil_depth": 1.0}
@@ -67,9 +79,10 @@ def main():
     ap.add_argument("--patches", type=int, default=8)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2])
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--set", choices=("canopy", "reverse"), default="canopy")
     a = ap.parse_args()
     rows = []
-    for arm, cfg in ARMS.items():
+    for arm, cfg in (REVERSE if a.set == "reverse" else ARMS).items():
         if a.only and arm not in a.only:
             continue
         g = SyntheticGround.sites(list(SITES.values()), patches=a.patches)
