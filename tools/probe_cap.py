@@ -1,4 +1,4 @@
-"""dbh_growth past_cap against the default at the mesic and dry probes, individuals to equilibrium: BA, stems, the leading
+"""dbh_growth past_cap against the default at the mesic probe and a dry British site (10 C, 550 mm, 1 m), individuals to equilibrium: BA, stems, the leading
 taxon (last 100 years) and the share of stems and BA at the dbh cap (final state).
 
 uv run python tools/probe_cap.py [--years 400] [--patches 16] [--seeds 1 2 3]"""
@@ -9,7 +9,8 @@ import argparse
 
 import numpy as np
 
-from weald.bench.common import SEED_RAIN, probe_ground, runner
+from weald.bench.common import PROBES, SEED_RAIN, runner
+from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
 from weald.run.runner import RAW
 
@@ -20,7 +21,8 @@ def main():
     ap.add_argument("--patches", type=int, default=16)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     a = ap.parse_args()
-    g, names = probe_ground(a.patches, ["mesic", "dry"])
+    names = ["mesic", "dry 10C 550mm 1m"]
+    g = SyntheticGround.sites([PROBES["mesic"], {"t_mean": 10.0, "precip": 550, "soil_depth": 1.0}], patches=a.patches)
     for how in ("allometric", "past_cap"):
         run = runner("individuals", g, seed_rain=SEED_RAIN, observe="row", dbh_growth=how)
         p = run.model.live(run.params)
@@ -42,8 +44,8 @@ def main():
             r = res[s]
             bat = np.mean([x[0] for x in r], 0)
             lead = run.lib.names[int(bat.argmax())]
-            print(f"{how:10} {s:5}  BA {bat.sum():5.1f} m2/ha  stems {np.mean([x[1].sum() for x in r]):6.0f}/ha  "
-                  f"leader {lead} ({bat.max() / bat.sum():.2f} of BA)  at the cap: stems {np.mean([x[2] for x in r]):.2f}, "
+            print(f"{how:10} {s:16}  BA {bat.sum():5.1f} m2/ha  stems {np.mean([x[1].sum() for x in r]):6.0f}/ha  "
+                  f"leader {lead} ({bat.max() / max(bat.sum(), 1e-12):.2f} of BA)  at the cap: stems {np.mean([x[2] for x in r]):.2f}, "
                   f"BA {np.mean([x[3] for x in r]):.2f}", flush=True)
 
 
