@@ -24,3 +24,10 @@ def test_baked_parameters_raise(key, cfg):
     with pytest.raises(ValueError):
         run.run(range(2), params=p | {key: np.asarray(p[key]) * 3.0})
     run.run(range(2), params=p | {key: np.asarray(p[key])})
+
+
+def test_in_place_edit_of_run_params_raises():
+    run = runner("bins", SyntheticGround.sites([{}], patches=2), seed_rain=1.0, dispersal="two_dt")
+    run.params["disp_m"] = run.params["disp_m"] * 2
+    with pytest.raises(ValueError):
+        run.run(range(1))

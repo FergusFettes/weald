@@ -32,12 +32,26 @@ def test_count_moves_with_stems():
     m = run.model
     K = m.cfg.n_bins
     n = jnp.zeros((1, 1, m.C, m.T, K)).at[0, 0, 1, 0, 3].set(10.0)
-    slow = jnp.zeros_like(n).at[0, 0, 1, 0, 3].set(4.0)
+    slow = jnp.zeros(n.shape + (4,)).at[0, 0, 1, 0, 3, 2].set(1.0)
     g = jnp.full(n.shape, m.dh)  # every stem moves up one bin
     n2, slow2 = m._advect(n, g, jnp.zeros((1, 1), jnp.uint32), jnp.uint32(0), jnp.uint32(0), slow=slow)
     k = int(np.argmax(np.asarray(n2[0, 0, 1, 0])))
-    assert k > 3 and float(slow2[0, 0, 1, 0, k]) == pytest.approx(4.0)
-    assert float(slow2[0, 0, 1, 0, 3]) == 0.0 or float(n2[0, 0, 1, 0, 3]) > 0
+    assert k > 3 and np.allclose(np.asarray(slow2[0, 0, 1, 0, k]), [0, 0, 1, 0])
+    assert float(np.asarray(n2).sum()) == pytest.approx(10.0)
+
+
+def test_cohorts_keep_their_own_counts():
+    """Stems 3 and 1 slow years old: a mean of 2 would put none under stress; half are."""
+    run = runner("bins", SyntheticGround.sites([DRY], patches=1), seed_rain=0.0, number="expected",
+                 disturbance_interval=None)
+    st = run.init_state(0)
+    st, _ = run.plant(st, "oak", 100.0)
+    st, _, _ = run.run(range(0, 2), state=st)
+    st, _ = run.plant(st, "oak", 100.0)
+    st, _, _ = run.run(range(2, 3), state=st)
+    n, s = np.asarray(st["n"]), np.asarray(st["slow"])
+    stressed = (n * s[..., -1]).sum() / n.sum()
+    assert 0.3 < stressed < 0.7
 
 
 def test_full_stand_shares_slots_across_taxa():
@@ -46,7 +60,31 @@ def test_full_stand_shares_slots_across_taxa():
     st = run.init_state(0)
     st = st | {"n": jnp.zeros_like(st["n"]).at[..., 10:].set(1.0)}  # 10 free slots per stand
     rec = jnp.zeros(st["n"].shape[:-1] + (m.T,)).at[..., 0].set(100.0).at[..., m.T - 1].set(300.0)
+    lead = st["n"].shape[:-1]
+    rng = np.random.default_rng(0)
     for u in (0.0, 0.5, 0.99):
-        _, placed = m._place(st, rec, jnp.full(st["n"].shape[:-1], u))
+        _, placed = m._place(st, rec, jnp.full(lead, u), jnp.asarray(rng.uniform(size=lead + (m.T,))))
         first, last = np.asarray(placed[..., 0]), np.asarray(placed[..., m.T - 1])
         assert np.all(first + last == 10) and np.all((first >= 2) & (first <= 3))
+    # four taxa with equal recruits for two slots: every pair can win
+    st2 = st | {"n": jnp.zeros_like(st["n"]).at[..., 2:].set(1.0)}
+    rec2 = jnp.zeros(lead + (m.T,)).at[..., :4].set(1.0)
+    pairs = set()
+    for k in range(200):
+        _, placed = m._place(st2, rec2, jnp.full(lead, rng.uniform()), jnp.asarray(rng.uniform(size=lead + (m.T,))))
+        pairs.add(tuple(np.flatnonzero(np.asarray(placed).reshape(-1, m.T)[0])))
+    assert len(pairs) == 6
+
+
+def test_transfer_carries_history():
+    run = runner("bins", SyntheticGround.sites([{}]), number="expected")
+    m = run.model
+    st = run.init_state(0)
+    frac = jnp.zeros_like(st["frac"]).at[..., 1].set(1.0)
+    n = jnp.zeros_like(st["n"]).at[..., 1, 0, 5].set(10.0)
+    slow = jnp.zeros_like(st["slow"]).at[..., 1, 0, 5, 3].set(1.0)
+    st = st | {"frac": frac, "n": n, "slow": slow}
+    new = m.transfer(st, jnp.zeros_like(frac).at[..., 2].set(1.0), jnp.zeros((1, 1), jnp.uint32), jnp.uint32(0), jnp.uint32(0))
+    assert float(new["n"][0, 0, 2, 0, 5]) == pytest.approx(10.0)
+    assert np.allclose(np.asarray(new["slow"][0, 0, 2, 0, 5]), [0, 0, 0, 1])
+    assert float(np.asarray(new["slow"][0, 0, 1]).sum()) == 0.0

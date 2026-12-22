@@ -25,6 +25,21 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE = 1, 2, 3, 4, 5, 6, 7
+# Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
+SLOW_CLASSES = rates.SLOW_YEARS + 1
+
+
+def mix(n_a, s_a, n_b, s_b):
+    """Stem-weighted mix of two slow-year distributions (..., A); 0 where there are no stems."""
+    n_a, s_a, n_b, s_b = jax.lax.optimization_barrier((n_a, s_a, n_b, s_b))
+    tot = n_a + n_b
+    return jax.lax.optimization_barrier(jnp.where(tot[..., None] > 0, (n_a[..., None] * s_a + n_b[..., None] * s_b)
+                                                  / jnp.where(tot > 0, tot, 1.0)[..., None], 0.0))
+
+
+def fresh(n):
+    """All stems at 0 slow years."""
+    return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
 
 
@@ -117,7 +132,7 @@ class Model:
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
         if self.cfg.representation == "bins":
             z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
-            return {"n": z, "slow": z, "soil": soil, "frac": frac}
+            return {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
         M = self.cfg.slots
         return {
             "h": jnp.zeros(lead + (C, M)),
@@ -227,7 +242,7 @@ class Model:
             if heights is not None:
                 sh = sh * reach
             n = n - (self._take(n, sh, h) if self.cfg.number == "whole" else n * sh)
-            slow = jnp.where(n > 0, state["slow"], 0.0)
+            slow = jnp.where((n > 0)[..., None], state["slow"], 0.0)
             new = state | {"n": n, "slow": slow}
         else:
             sh = share[..., None] * tmask[state["tx"]]
@@ -251,7 +266,7 @@ class Model:
 
     def plant(self, state, taxon: int, stems, height: float):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
-        area. Bins: into the height's bin, whose slow-growth count becomes the stem-weighted mean. Individuals:
+        area. Bins: into the height's bin, at 0 slow years. Individuals:
         whole stems into free slots, slow 0; stems beyond the free slots are not planted.
         Returns (state, added (..., C, T))."""
         ok = (1 - self.treeless) * (state["frac"] > 0)
@@ -262,9 +277,7 @@ class Model:
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
             if self.cfg.number == "whole":
                 add = jnp.floor(add)
-            tot = state["n"] + add
-            slow = jnp.where(tot > 0, state["slow"] * state["n"] / jnp.where(tot > 0, tot, 1.0), 0.0)
-            new = state | {"n": tot, "slow": slow}
+            new = state | {"n": state["n"] + add, "slow": mix(state["n"], state["slow"], add, fresh(add))}
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
             new, _ = self._place(state, rec)
@@ -287,6 +300,8 @@ class Model:
         sh = jnp.broadcast_to(share[..., None, None], n.shape)
         moved = self._take(n, sh, hsh) if whole else n * sh
         pool = moved.sum(-3)  # (..., T, K)
+        pool_s = mix(pool, (moved[..., None] * state["slow"]).sum(-4) / jnp.where(pool > 0, pool, 1.0)[..., None],
+                     jnp.zeros_like(pool), fresh(pool))
         n = n - moved
         remaining, rem_area = pool, gain.sum(-1)
         gives = []
@@ -301,8 +316,10 @@ class Model:
             rem_area = rem_area - gain[..., c]
         give = jnp.stack(gives, -3)
         top = jax.nn.one_hot(jnp.argmax(gain, -1), self.C, dtype=n.dtype)[..., :, None, None]
-        n = n + give + top * remaining[..., None, :, :]
-        return state | {"n": n, "frac": f_new}
+        arrive = give + top * remaining[..., None, :, :]
+        slow = mix(n, jnp.where((n > 0)[..., None], state["slow"], 0.0), arrive,
+                   jnp.broadcast_to(pool_s[..., None, :, :, :], arrive.shape + (SLOW_CLASSES,)))
+        return state | {"n": n + arrive, "frac": f_new, "slow": slow}
 
     # ---- one year --------------------------------------------------------------------------------
 
@@ -396,12 +413,26 @@ class Model:
         cfg = self.cfg
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
-        slow = jnp.where(rates.slow_growth(h, g, R, pe, cfg.stress_capped), state["slow"] + 1, 0.0)
+        is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)
+        bins = cfg.representation == "bins"
+        if bins:
+            s = state["slow"]
+            up = jnp.concatenate([jnp.zeros_like(s[..., :1]), s[..., :-2], s[..., -2:-1] + s[..., -1:]], -1)
+            slow = jnp.where(is_slow[..., None], up, s.sum(-1, keepdims=True) * fresh(n))
+        else:
+            slow = jnp.where(is_slow, state["slow"] + 1, 0.0)
         if cls is None:  # no count on stands that cannot hold trees
             on = (state["frac"] > 0) * (1 - self.treeless)
             slow = slow * on[(Ellipsis,) + (None,) * (slow.ndim - on.ndim)]
-        hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
-        p_die = 1 - jnp.exp(-hz)
+        if bins:  # hazard of the stressed share mixed with that of the rest
+            f_st = slow[..., -1]
+            z = jnp.zeros_like(n)
+            p0 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z}, pe) for m in self.mort))
+            p1 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe) for m in self.mort))
+            p_die = (1 - f_st) * p0 + f_st * p1
+        else:
+            hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
+            p_die = 1 - jnp.exp(-hz)
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
         hm = self._eh(ch, self._eshape(n)[1:], cls)
@@ -411,6 +442,14 @@ class Model:
         else:
             deaths = n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
+        if bins:  # deaths taken from each slow class in proportion to its expected losses
+            d1 = jnp.where(p_die > 0, deaths * f_st * p1 / jnp.where(p_die > 0, p_die, 1.0), 0.0)
+            rest = jnp.where((1 - f_st)[..., None] > 0, slow[..., :-1] / jnp.where(f_st < 1, 1 - f_st, 1.0)[..., None], 0.0)
+            c = slow * n[..., None]
+            c = jnp.concatenate([c[..., :-1] - (deaths - d1)[..., None] * rest, c[..., -1:] - d1[..., None]], -1)
+            c = jnp.maximum(c, 0.0)
+            ct = c.sum(-1, keepdims=True)
+            slow = jax.lax.optimization_barrier(jnp.where(ct > 0, c / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
         pd = get("disturbance", "patch_reset").fn(cfg.disturbance_interval) if cfg.disturbance_interval else 0.0
         if "scour" in f:  # independent events
@@ -428,7 +467,7 @@ class Model:
             n = n - killed
 
         if cfg.representation == "bins":
-            n, slow = self._advect(n, g, gcell, seed, year, cls, slow=jnp.where(n > 0, slow, 0.0))
+            n, slow = self._advect(n, g, gcell, seed, year, cls, slow=jnp.where((n > 0)[..., None], slow, 0.0))
             state = state | {"n": n, "slow": slow}
         else:
             hh = h
@@ -441,14 +480,15 @@ class Model:
         return state, seeds_t, floor, drv, deaths_t, area
 
     def _advect(self, n, g, gcell, seed, year, cls=None, slow=None):
-        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1. The slow-growth
-        count moves with the stems: each bin keeps the stem-weighted mean of what stays and what arrives.
+        """Upwind transfer of stems between fixed height bins; substeps keep Courant <= 1. The slow-year
+        distribution (..., K, A) moves with the stems: each bin mixes what stays with what arrives.
         Returns (n, slow)."""
         ns = self.bin_substeps
         phi = jnp.clip(g / ns / self.dh, 0, 1).at[..., -1].set(0.0)
         whole = self.cfg.number == "whole"
-        slow = jnp.zeros_like(n) if slow is None else slow
+        slow = jnp.zeros(n.shape + (SLOW_CLASSES,)) if slow is None else slow
         shift = lambda x: jnp.pad(x[..., :-1], [(0, 0)] * (x.ndim - 1) + [(1, 0)])  # noqa: E731
+        shift_k = lambda x: jnp.pad(x[..., :-1, :], [(0, 0)] * (x.ndim - 2) + [(1, 0), (0, 0)])  # noqa: E731
         for s in range(ns):
             if whole:
                 hg = self._eh(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-2:], cls)
@@ -456,8 +496,10 @@ class Model:
             else:
                 up = n * phi
             stay = n - up
-            n = stay + shift(up)
-            slow = jnp.where(n > 0, (stay * slow + shift(up * slow)) / jnp.where(n > 0, n, 1.0), 0.0)
+            arrive = shift(up)
+            slow = mix(stay, slow, arrive, jnp.where(arrive[..., None] > 0, shift_k(up[..., None] * slow)
+                                                     / jnp.where(arrive > 0, arrive, 1.0)[..., None], 0.0))
+            n = stay + arrive
         return n, slow
 
     def seed_density(self, seeds_t, area, tiled=None):
@@ -498,12 +540,12 @@ class Model:
             rec = rng.sround(exp_n, hr)
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
-            tot = n0 + rec
-            s0 = jnp.where(tot > 0, state["slow"][..., 0] * n0 / jnp.where(tot > 0, tot, 1.0), 0.0)
-            state = state | {"n": state["n"].at[..., 0].set(tot), "slow": state["slow"].at[..., 0].set(s0)}
+            s0 = mix(n0, state["slow"][..., 0, :], rec, fresh(rec))
+            state = state | {"n": state["n"].at[..., 0].set(n0 + rec), "slow": state["slow"].at[..., 0, :].set(s0)}
         else:
-            u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (), cls))
-            state, rec = self._place(state, rec, u)
+            hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
+            uu = rng.uniform(hp)
+            state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
         if cfg.soil == "tracked":
             cover = 1 - floor
             state = state | {"soil": state["soil"] + 0.3 + 0.7 * cover}
@@ -511,18 +553,24 @@ class Model:
             state = state | {"soil": soil}
         return state, rec
 
-    def _place(self, state, rec, u=None):
+    def _place(self, state, rec, u=None, order=None):
         """Put whole recruits into free tree slots. When they outnumber the slots, the slots are shared
-        among taxa by systematic sampling with the uniform u (..., C): each taxon gets the floor or ceiling
-        of its proportional share. Without u, recruits beyond the free slots are lost in taxon order."""
+        among taxa by systematic sampling with the uniform u (..., C), taxa taken in the random order given by
+        the uniforms order (..., C, T): each taxon gets the floor or ceiling of its proportional share.
+        Without u, recruits beyond the free slots are lost in taxon order."""
         free = state["n"] <= 0
         rank = jnp.cumsum(free, -1) - 1
         cum = jnp.cumsum(rec, -1)  # (..., C, T)
         if u is not None:
             n_fr = free.sum(-1, keepdims=True).astype(cum.dtype)
             tot = cum[..., -1:]
+            perm = jnp.argsort(order, -1)
+            rp = jnp.take_along_axis(rec, perm, -1)
             scale = jnp.where(tot > n_fr, n_fr / jnp.maximum(tot, 1.0), 1.0)
-            cum = jnp.where(tot > n_fr, jnp.floor(cum * scale + u[..., None]), cum)
+            cp = jnp.floor(jnp.cumsum(rp, -1) * scale + u[..., None])
+            got = jnp.diff(cp, axis=-1, prepend=jnp.zeros_like(cp[..., :1]))
+            got = jnp.take_along_axis(got, jnp.argsort(perm, -1), -1)
+            cum = jnp.where(tot > n_fr, jnp.cumsum(got, -1), cum)
         total = cum[..., -1:]
         t_of = (cum[..., None, :] <= rank[..., :, None]).sum(-1)
         new = free & (rank < total)

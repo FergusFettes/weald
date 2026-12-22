@@ -45,7 +45,8 @@ def test_plant_balances_the_ledger(rep):
     want = 5.0 * (~treeless) * (frac > 0)
     assert np.allclose(added[..., i], want) and added.sum() == added[..., i].sum()
     assert stems(st1) == pytest.approx(stems(st0) + added.sum(), abs=1e-9)
-    assert float(np.asarray(st1["slow"]).sum()) == 0
+    slow = np.asarray(st1["slow"])  # no slow-year history: counts 0, or bins' shares all in class 0
+    assert float((slow[..., 1:] if rep == "bins" else slow).sum()) == 0
     st2, _, _ = run.run(range(40, 41), state=st1)
     assert stems(st2) > 0
 
