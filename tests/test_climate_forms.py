@@ -57,8 +57,8 @@ def test_pigott_rule_sets_lime_seed_by_flowering_warmth():
     p = {k: jnp.asarray([v, v]) for k, v in dict(gdd_min=0.0, alpha_min=0.0, tcmin_est=-99.0, twmin_est=-99.0,
                                                  tcmin_surv=-99.0, wl_tol=1.0).items()} | {"tw_seed": jnp.asarray([0.0, 16.5])}
     ok = lambda tx: np.asarray(rates.degree_day_drought(env | {"tx_flower": jnp.asarray(tx)}, p)["seed_ok"])  # noqa: E731
-    assert ok(16.0)[0] == 1.0 and ok(16.0)[1] == pytest.approx(0.062)
-    assert ok(20.0)[1] == pytest.approx(0.786) and ok(30.0)[1] == 1.0
+    assert ok(16.0)[0] == 1.0 and ok(16.0)[1] == pytest.approx(0.063)
+    assert ok(20.0)[1] == pytest.approx(0.782) and ok(30.0)[1] == 1.0
 
 
 def test_pigott_rule_needs_tx_flower():

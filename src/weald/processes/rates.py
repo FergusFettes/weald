@@ -32,8 +32,8 @@ SEED_HALF = 1.0  # seeds per m2 at which establishment is 63 % seed-saturated; p
 # from HadCET; tools/lime_fertility.py. 0 below 10 C, 1 above 24 C.
 LIME_TX = (10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21,
            21.5, 22, 22.5, 23, 23.5, 24)
-LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.035, 0.062, 0.103, 0.162, 0.242, 0.340, 0.453,
-          0.571, 0.685, 0.786, 0.866, 0.923, 0.960, 0.981, 0.992, 0.997, 0.999, 1.000)
+LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.036, 0.063, 0.103, 0.162, 0.242, 0.339, 0.451,
+          0.568, 0.681, 0.782, 0.862, 0.920, 0.958, 0.980, 0.991, 0.996, 0.999, 1.000)
 GDD_K = 0.0013  # ForClim degree-day response
 FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
 FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior

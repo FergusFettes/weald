@@ -2,7 +2,7 @@
 
 Pigott & Huntley 1981 (New Phytol 87), pp. 829-834 and Paxman's appendix: pollen tubes need 30 degree-hours above
 19 C within 3 consecutive days of flowering; a day's degree-hours follow from its maximum by a cosine about a 15 C
-mean. Daily maxima about the monthly mean are taken as AR(1) with the spread and lag-1 correlation of daily Central
+mean. Daily maxima about the monthly mean are taken as AR(1) with the spread and lag-1 correlation (consecutive days) of daily Central
 England maxima in July and August 1961-1990 (HadCET); flowering lasts up to 2 weeks (p. 821), taken as 15 days.
 Prints the table weald.processes.rates.LIME_TX and LIME_P hold.
 
@@ -26,7 +26,8 @@ def main(path, days=15, n=200_000):
     d = d.set_index("Date")["Value"]
     d = d[(d > -90) & d.index.month.isin([7, 8]) & (d.index.year >= 1961) & (d.index.year <= 1990)]
     an = d - d.groupby([d.index.year, d.index.month]).transform("mean")
-    sd, rho = float(an.std()), float(np.corrcoef(an.values[:-1], an.values[1:])[0, 1])
+    nxt = (an.index[1:] - an.index[:-1]) == pd.Timedelta(days=1)  # consecutive days only, not 31 Aug -> 1 Jul
+    sd, rho = float(an.std()), float(np.corrcoef(an.values[:-1][nxt], an.values[1:][nxt])[0, 1])
     rng = np.random.default_rng(0)
     e = np.zeros((n, days))
     e[:, 0] = rng.normal(0, sd, n)
