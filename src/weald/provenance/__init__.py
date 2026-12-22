@@ -13,7 +13,7 @@ from ..ground import synthetic
 from ..processes import rates, water
 from ..processes.registry import REGISTRY
 
-STATUSES = ("as published", "adapted", "prior")
+STATUSES = ("measured", "published", "adapted", "fitted", "assumed", "borrowed")
 MODULES = {"rates": rates, "water": water, "synthetic": synthetic}
 COMPONENTS = (
     "rates.f_gdd", "rates.f_drought", "rates.establishment_gates", "rates.f_wet", "rates.f_base",
@@ -28,15 +28,31 @@ def records() -> dict:
     return yaml.safe_load((resources.files("weald.provenance") / "records.yaml").read_text())
 
 
-def module_constants() -> dict[str, float]:
-    """Scalar upper-case constants of the rate, water and synthetic-ground modules."""
+def trait_classes() -> dict:
+    """taxon -> trait -> {class, note}, for traits the libraries mark sourced."""
+    return yaml.safe_load((resources.files("weald.taxa") / "data" / "trait_classes.yaml").read_text())
+
+
+def _const_row(name, r, value):
+    """A constant's row; a value other than the one its record describes is assumed and uncited."""
+    rv = r.get("value", value)
+    same = (rv is None and value is None) or (rv is not None and value is not None and float(rv) == float(value))
+    if same:
+        return _row("constant", name, r, value)
+    return {"kind": "constant", "name": name, "value": value, "equation": r.get("equation", ""), "status": "assumed",
+            "cite": "", "how / why": f"this run uses {value}; the record describes {rv}", "range": r.get("range")}
+
+
+def module_constants(cfg=None) -> dict[str, float]:
+    """Scalar upper-case constants of the rate, water and synthetic-ground modules, and the config values with
+    records (cfg's, else the defaults)."""
     out = {}
     for name, mod in MODULES.items():
         for k, v in vars(mod).items():
             if k.isupper() and isinstance(v, (int, float)) and not isinstance(v, bool):
                 out[f"{name}.{k}"] = v
-    defaults = model_mod.Config()
-    out |= {f"config.{k}": getattr(defaults, k) for k in CONFIG_CONSTANTS}
+    cfg = cfg or model_mod.Config()
+    out |= {f"config.{k}": getattr(cfg, k) for k in CONFIG_CONSTANTS}
     return out
 
 
@@ -73,7 +89,8 @@ def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
     used |= {f"disturbance/{n}" for n, _ in _names(recipe.get("slots", {}).get("disturbance"))}
     rules = [_row("rule", k, rec["rules"][k]) for k in registered() if k in used]
     rules += [_row("component", k, rec["components"][k]) for k in COMPONENTS]
-    consts = [_row("constant", k, rec["constants"][k], v) for k, v in module_constants().items()]
+    consts = [_const_row(k, rec["constants"][k], v) for k, v in module_constants(cfg).items()]
+    classes = trait_classes()
     read = set(check(recipe, lib)["traits"]) | {"kdrtol"}
     if cfg.drought_scale == "forclim":
         read.discard("alpha_min")
@@ -82,7 +99,12 @@ def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
         for k, v in d.items():
             if k not in read:
                 continue
-            status = {"sourced": "as published", "derived": "adapted"}.get(v["method"], "prior")
+            if v["method"] == "sourced":
+                status = classes.get(t, {}).get(k, {}).get("class")
+                if status is None:
+                    raise KeyError(f"{t}.{k} is sourced but has no class in trait_classes.yaml")
+            else:
+                status = {"derived": "adapted"}.get(v["method"], "assumed")
             traits.append({"taxon": t, "trait": k, "value": v["value"], "unit": v.get("unit", ""),
                            "status": status, "cite": v.get("src", "")})
     rules, consts, traits = pd.DataFrame(rules), pd.DataFrame(consts), pd.DataFrame(traits)

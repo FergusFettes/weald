@@ -482,7 +482,7 @@ def prior_ranking(col: Collector, quick=False):
     rec = P.records()["constants"]
     rows = []
     for name, r in rec.items():
-        if r.get("status") != "prior" or "range" not in r:
+        if r.get("status") != "assumed" or "range" not in r:
             continue
         for end, value in zip(("low", "high"), r["range"]):
             with timer() as t, patched(name, value) as kw:
