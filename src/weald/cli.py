@@ -16,6 +16,7 @@ def main(argv=None):
     b.add_argument("--threads", type=int, default=4, help="XLA threads per worker")
     b.add_argument("--out")
     b.add_argument("--only", nargs="*", choices=["invariants", "convergence", "agreement"])
+    b.add_argument("--preset", help="a candidate from bench.common.PRESETS, applied under every runner")
     a = sub.add_parser("audit", help="check a recipe against the taxon library; list priors")
     a.add_argument("recipe", nargs="?", default="forclim-like")
     v = sub.add_parser("provenance", help="write rule, constant and trait provenance tables for a recipe")
@@ -23,8 +24,15 @@ def main(argv=None):
     v.add_argument("--out", default="out/provenance")
     args = ap.parse_args(argv)
     if args.cmd == "bench":
+        import os
+
+        from .bench.common import PRESETS
         from .bench.run import run
 
+        if args.preset:
+            if args.preset not in PRESETS:
+                raise SystemExit(f"--preset from {list(PRESETS)}")
+            os.environ["WEALD_PRESET"] = args.preset
         run(args.out, quick=args.quick, only=args.only, full=args.full, workers=args.workers, threads=args.threads)
     elif args.cmd == "audit":
         from .run import recipe as R

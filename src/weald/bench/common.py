@@ -3,6 +3,7 @@ synthetic sites."""
 
 from __future__ import annotations
 
+import os
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -72,8 +73,23 @@ def recipe(rep="bins", **kw):
     return rec
 
 
+# Candidate defaults, scored before any default changes. WEALD_PRESET=<name> applies one under every bench runner;
+# explicit arguments still win. Diameter growth needs individuals, so bins take only the parts they can run.
+PRESETS = {
+    # ForClim's diameter increment with Huber's light allometry; Bugmann 1994's foliage (eqs. 3.18-3.21) and light
+    # response by kLa (eqs. 3.22-3.24)
+    "candidate-1": dict(growth_state="diameter", allometry="light", canopy="forclim1994", light_curve="forclim1994"),
+}
+BINS_OK = ("canopy", "light_curve")
+
+
+def preset(rep, name=None):
+    p = PRESETS[name] if name else PRESETS.get(os.environ.get("WEALD_PRESET", ""), {})
+    return {k: v for k, v in p.items() if k in BINS_OK} if rep == "bins" else dict(p)
+
+
 def runner(rep, ground, lib=None, rec_kw=None, **cfg):
-    return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **cfg)
+    return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **(preset(rep) | cfg))
 
 
 # ForClim: "seeds of all species are always available" (huber2019projections ch. 3 p. 131, p. 177); weald's seed

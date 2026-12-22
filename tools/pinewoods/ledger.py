@@ -65,6 +65,10 @@ def main_run(a):
         kw["mortality_size"] = True
     if a.est_cap is not None:
         kw["est_cap"] = a.est_cap
+    if a.preset:
+        from weald.bench.common import preset
+        kw |= preset("individuals", a.preset)
+        a.growth_state, a.allometry = kw.get("growth_state", a.growth_state), kw.get("allometry", a.allometry)
     run = make(recipe("individuals"), ground(a.weather, a.ground, P, 150.0), chunk=1, **kw)
     names, hmax = run.lib.names, np.asarray(run.params["h_max"])
     moist = [c.name for c in run.classes].index("moist")
@@ -146,6 +150,7 @@ def main():
     ap.add_argument("--allometry", default="light", choices=("light", "taxon", "fixed"))
     ap.add_argument("--kla-source", default="shade_tol", choices=("shade_tol", "treepars2"))
     ap.add_argument("--mortality-size", action="store_true")
+    ap.add_argument("--preset", help="a candidate from weald.bench.common.PRESETS; overrides the growth flags")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     main_run(ap.parse_args())
 
