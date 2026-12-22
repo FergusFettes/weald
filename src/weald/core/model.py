@@ -74,6 +74,7 @@ class Config:
     wet_rule: str = "weald"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
+    wet_ramp: str = "season"  # adult hazard reaches WET_HAZARD when wet all season (season) or at twice the limit (double)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -582,10 +583,9 @@ class Model:
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
-        s = rates.wet_stress(wd, fd, self.cfg.wet_depth, p).astype(dtype)
-        over = jnp.clip(s - 1, 0, 1)
-        return {"est_ok": drv["est_ok"] * (s <= 1), "f_flood": jnp.ones(full, dtype),
-                "flood_hazard": rates.WET_HAZARD * over * self.cfg.wet_adults}
+        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp)
+        return {"est_ok": drv["est_ok"] * (s <= 1).astype(dtype), "f_flood": jnp.ones(full, dtype),
+                "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
 
     def _wetness(self, f, cls):
         """Per cell and class if the ground supplies it, else the class value."""

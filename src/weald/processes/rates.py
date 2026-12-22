@@ -491,12 +491,21 @@ def wet_limit_sat(wl_tol):
     return jnp.exp(jnp.interp(1 + 4 * wl_tol, sc, dd))
 
 
-def wet_stress(water_depth, flood_days, depth, p):
-    """water_depth (..., 12) m below the surface, flood_days (...): the worse of saturated days over the taxon's
-    saturation limit and flood days over its flood limit, (..., T)."""
+def wet_stress(water_depth, flood_days, depth, p, ramp="season"):
+    """water_depth (..., 12) m below the surface, flood_days (...). Returns (over, beyond), each (..., T): over > 1
+    where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
+    ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
+    double: at twice the limit."""
     a, b = WET_SEASON
-    sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)
-    return jnp.maximum(sat[..., None] / wet_limit_sat(p["wl_tol"]), flood_days[..., None] / p["flood_lim"])
+    sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
+    fd = flood_days[..., None]
+    ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
+    over = jnp.maximum(sat / ls, fd / lf)
+    if ramp == "double":
+        return over, jnp.clip(over - 1, 0, 1)
+    season = WET_DAYS * (b - a)
+    beyond = jnp.maximum((sat - ls) / jnp.maximum(season - ls, 1.0), (fd - lf) / jnp.maximum(365.0 - lf, 1.0))
+    return over, jnp.clip(beyond, 0, 1)
 
 
 @register("mortality", "flood_stress", traits=("wl_tol",), fields=("flood_days",),
