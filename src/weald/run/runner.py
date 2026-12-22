@@ -162,10 +162,10 @@ class Runner:
         return st, self._out(killed)
 
     def ground_table(self, state):
-        """The ground layer's last year by month: {kinds, field: (ny, nx, C, K, 12)} per ha of stand (fields in
-        ground_layer.FIELDS), and tree floor light (ny, nx, C)."""
+        """The ground layer's last year by month: {kinds, field: (ny, nx, C, K, 12)} per ha of stand for the fields
+        in cfg.ground_fields, and tree floor light (ny, nx, C)."""
         m = self._out(state["gl_month"])
-        out = {k: m[..., i] for i, k in enumerate(ground_layer.FIELDS)}
+        out = {k: m[..., i] for i, k in enumerate(self.cfg.ground_fields)}
         return out | {"kinds": list(self.model.gl_names), "floor": self._out(state["gl_floor"])}
 
     @_prec

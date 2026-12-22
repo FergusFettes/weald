@@ -35,10 +35,10 @@ def load(name: str = "ground4"):
     return names, arr, raw
 
 
-def init(lead, C, K):
+def init(lead, C, K, fields=FIELDS):
     z = jnp.zeros(tuple(lead) + (C, K))
     return {"gl_live": z, "gl_dead": z, "gl_age": z, "gl_ref": z, "gl_ref_age": z, "gl_here": z,
-            "gl_month": jnp.zeros(z.shape + (12, len(FIELDS))), "gl_floor": jnp.ones(tuple(lead) + (C,))}
+            "gl_month": jnp.zeros(z.shape + (12, len(fields))), "gl_floor": jnp.ones(tuple(lead) + (C,))}
 
 
 def site_factor(moisture, wetness, base_status, p):
@@ -65,7 +65,7 @@ def _older(age, stock, grew, warm):
     return (age + warm) * (1 - new) + 0.5 * warm * new
 
 
-def year(gs, tas, floor, site, on, p, u=None):
+def year(gs, tas, floor, site, on, p, u=None, fields=FIELDS):
     """Twelve months. gs: the gl_* state; tas (..., C|1, 12) air temperature, C; floor (..., C) tree floor light;
     site (..., C, K) from site_factor; on (..., C) 1 where the stand holds plants; u (..., C, K) uniforms for this
     year's arrivals (a kind absent from a stand arrives with chance arrive; none: all present). Returns (state,
@@ -106,7 +106,8 @@ def year(gs, tas, floor, site, on, p, u=None):
                           / jnp.maximum(p["life"], 1e-9), 0.0)
         dig_l = jnp.clip(p["digest_live"][:, m] + fresh, 0.0, 0.85) * jnp.ones_like(live)
         dig_d = p["digest_dead"][:, m] * jnp.ones_like(live)
-        rows.append(jnp.stack([live, dead, g, to_dead, decayed, lai, cover, height, dig_l, dig_d, age], -1))
+        row = dict(zip(FIELDS, (live, dead, g, to_dead, decayed, lai, cover, height, dig_l, dig_d, age)))
+        rows.append(jnp.stack([row[k] for k in fields], -1))
         est = est + jnp.prod(1 - p["est_block"] * cover, -1) / 12
     out = {"gl_live": live, "gl_dead": dead, "gl_age": age, "gl_ref": ref, "gl_ref_age": ref_age, "gl_here": here,
            "gl_month": jnp.stack(rows, -2), "gl_floor": floor}

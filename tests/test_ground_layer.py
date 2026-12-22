@@ -21,7 +21,7 @@ def test_off_adds_no_state():
 
 
 def test_mass_balances_month_by_month():
-    run, st, _ = _run(ground_layer="simple")
+    run, st, _ = _run(ground_layer="simple", ground_fields=ground_layer.FIELDS)
     g = run.ground_table(st)
     live, dead = g["live"], g["dead"]
     d_live = np.diff(live, axis=-1)
@@ -96,3 +96,9 @@ def test_a_kind_grows_only_once_it_has_arrived():
     assert (np.asarray(now["gl_live"]) > 0).all()
     later, _ = ground_layer.year(now, tas, floor, site, on, gl, jnp.ones((1, 1, K)))  # once here, it stays
     assert (np.asarray(later["gl_here"]) == 1).all()
+
+
+def test_month_table_keeps_only_the_chosen_fields():
+    run, st, _ = _run(2, ground_layer="simple")
+    assert st["gl_month"].shape[-1] == 4
+    assert set(run.ground_table(st)) == {"live", "dead", "cover", "height", "kinds", "floor"}

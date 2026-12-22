@@ -112,6 +112,7 @@ class Config:
     # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
     ground_layer: str = "off"
     ground_kinds: str = "ground4"
+    ground_fields: tuple = ("live", "dead", "cover", "height")  # kept by month for the last year (ground_layer.FIELDS)
 
 
 class Model:
@@ -232,7 +233,7 @@ class Model:
         return st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | self._gl_init(lead)
 
     def _gl_init(self, lead):
-        return ground_layer.init(lead, self.C, len(self.gl_names)) if self.cfg.ground_layer != "off" else {}
+        return ground_layer.init(lead, self.C, len(self.gl_names), self.cfg.ground_fields) if self.cfg.ground_layer != "off" else {}
 
     def _ground(self, state, f, floor, p, gcell, seed, year, cls=None):
         """The ground layer's year under this year's tree floor light. Returns (state, establishment factor (..., C))."""
@@ -244,7 +245,8 @@ class Model:
         on = (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
         gs = {k: state[k] for k in ground_layer.STATE}
         hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)
-        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu))
+        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu),
+                                       self.cfg.ground_fields)
         return state | gs, est
 
     # ---- helpers ---------------------------------------------------------------------------------
