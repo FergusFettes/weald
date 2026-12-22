@@ -96,7 +96,7 @@ def main():
             g = TileGround(store, box, wetness=wetness, habitats=habitats, fallbacks=fb)
             if a.bank_index is not None and "riverbank" in [c.name for c in g.classes]:
                 g._year()["aet_pet_tm"][..., [c.name for c in g.classes].index("riverbank")] = a.bank_index
-            used[f"{Path(store).name}/{habitats}/{wetness}"] = g.used
+            used[f"{Path(store).name}/{s.label}/{habitats}/{wetness}"] = g.used
             run = runner("bins", g, lib=lib, observe="stand", **SEED[seed])
             t0 = time.time()
             for k in range(a.seeds):
