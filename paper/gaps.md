@@ -81,6 +81,28 @@ Numbered as in `methods.md`.
 - **Settle:** extend wold's agreement test to the two-layer stores and the PET.
 - **Move:** none if the copies match; unknown otherwise.
 
+## GAP 10. Code that still assumes Britain or north-west Europe
+- **Unclear:** taxa and ground are data, but some code fixes values or curves that hold only in the region it was
+  built for.
+- **Matters:** a second taxon library or region would get wrong results without an error.
+- **Settle:** the fixes in the table; then a second library run against its own published patterns.
+- **Move:** unknown outside the tested range; nothing below changes a British run.
+
+| Thing | What breaks elsewhere | Fix | Size |
+|---|---|---|---|
+| Thornthwaite day length (`water.sunlight`): table 45–50 N | south of 44.5 N and the southern hemisphere: was clamped to 45 N, wrong PET; now refused. Held at 50 N poleward, as ForClim, so day length is too short in summer north of 50 N, Scotland included | day length from declination (FAO-56 eq. 25, 34), or the full Thornthwaite–Mather table | small |
+| Light column: `h_top` 46 m (bins), 48 layers of 1 m (`N_LAYERS`) | taxa taller than 46–48 m: bins cannot hold them; individuals above 48 m share the top layer and see no shade from each other. No error | size both from the library's largest `h_max`, or refuse a library that exceeds them | small |
+| Lime's seed-set curve (`LIME_P`, under `seed_warmth: pigott`) | applies to any taxon with `tw_seed > 0`; fitted on Central England daily temperatures (HadCET), July–August by name, so wrong months in the southern hemisphere | a per-taxon switch, and the warm months taken as the warmest two | small |
+| `tx_flower` and summer named as July–August (`contract.FIELDS`) | southern hemisphere | warmest two months | small |
+| Default library `british15` (`run/runner.make`, `cli.py`, `recipes/forclim-like.yaml`, bench) | a recipe without `taxa` silently gets British trees | require `taxa` outside the bench | small |
+| Base response on Ellenberg R (`ellenberg_r`, 1–9 from base status) | Ellenberg values exist for central European flora only | a base-tolerance trait on a neutral scale, Ellenberg as one source | medium |
+| Leaf habit: one `cast` per taxon, all year | evergreen against deciduous shading, and raingreen or drought-deciduous trees, are not distinguished; the drought index counts every month at or above 5.5 °C | a leaf-season factor on light and water demand | medium |
+| Thornthwaite PET (SyntheticGround default) | known to underestimate demand in arid and windy climates | supply PET from the ground (wold already does), or Penman–Monteith when radiation and wind exist | medium |
+| Soil water: 150 mm/m, no depth limit (GAP 2); 0.3 m top layer | soils of other texture; deep tropical or arid soils | `awc` per class from the ground | small, already a field |
+| Cold and warmth limits from monthly means (`tcmin_*`, `twmin_est`, 5.5 °C degree days) | climates where frost timing, not the coldest month, limits trees (late spring frost); tropical trees with no cold limit work only if their traits are set below any value | a frost-event driver from daily data | large |
+| Patterns and bench sites | British and Swiss ranges only | patterns per region with the library | medium |
+| Stand-replacing reset every 300 years (Huber's Swiss mosaic) | fire-driven or storm-driven regions | a disturbance regime from the ground | medium |
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |

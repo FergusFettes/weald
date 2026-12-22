@@ -1,14 +1,14 @@
-# weald: a forest dynamics library for British landscapes
+# weald: a forest dynamics library
 
 ## Introduction
 
 **Trees compete for light, and the winners decide what a wood becomes.** Forest models have followed this for fifty years. They grow many small patches of trees, slow each tree down for shade, cold and drought, let some die and let seedlings fill the gaps. weald belongs to that family, and takes most of its rules from one member of it, ForClim.
 
-**Those models share a weakness: it is hard to tell which rules matter.** Each has settled on one way to slow growth, one way to count trees and one measure of drought. A result may come from the forest or from the choice. weald keeps several choices side by side, runs them on the same ground and weather, and measures how far apart they land. It can follow every tree, or count trees in height classes, with the same rules for growth and death.
+**Those models share a weakness: it is hard to tell which rules matter.** Each has settled on one way to slow growth, one way to count trees and one measure of drought. A result may come from the forest or from the choice. weald keeps several choices side by side, runs them on the same ground and weather, and measures how far apart they land. It can follow every tree, or count trees in height classes, and both call the same rate functions for growth and death.
 
 **weald grows trees; it does not make the ground.** Soil, water and weather come in through one narrow interface, from simple made-up landscapes or from wold, a separate model of British ground. Either can be replaced without touching the trees.
 
-**It is meant for British woods, over decades to thousands of years.** That covers two uses: thinking about what a restored wood might become, and following Britain's forests since the last ice age. Animals and people are left out, though both shape real woods, and the model has places for them to act.
+**It is not tied to one country.** Trees are a table of traits, and ground is whatever comes through the interface, so other species and other soils are new data, not new code. So far it has been given only British trees and tested mostly on British ground, because that is where our questions are: what a restored wood might become, and how Britain's forests changed after the last ice age. Elsewhere it is untested. Animals and people are left out, though both shape real woods, and the model has places for them to act.
 
 **It cannot yet predict a real wood.** Over fifty years in 17 Scottish pinewoods it did no better than assuming nothing would change. In old forest, three quarters or more of its trunk area sits in trees that have reached a fixed largest width, so an assumed number sets how dense its forests become.
 
@@ -20,8 +20,11 @@ and trait tables are generated from weald's provenance records (`paper/tables/fo
 
 ## 1. Purpose and patterns
 
-**Purpose.** weald simulates which trees grow where in Britain, and how a wood's make-up changes over decades to
-centuries, given climate and ground. It answers questions of the form: on this ground, under this climate, which taxa
+**Purpose.** weald simulates which trees grow where, and how a wood's make-up changes over decades to centuries,
+given climate and ground. Taxa are a table of traits and ground arrives through an interface, so the model is not tied
+to a region. Its first taxon library is British (`british15`), its first real ground is wold's Britain, and the
+patterns below, mostly British, are the tests so far; outside them it is untested, and some code still assumes
+north-west Europe (GAP 10). It answers questions of the form: on this ground, under this climate, which taxa
 hold the canopy, at what basal area and stem density, and how does that change when climate, ground or seed supply
 change? It is a library rather than an application. One code path runs a single stand, a small designed landscape or a
 grid cut from a real one.
@@ -71,8 +74,9 @@ Patterns 1–6 are synthetic benchmarks; 7–8 use real ground and real stands.
 - **Trees.** Held in one of two representations, chosen per run:
   - *individuals*: a fixed number of slots per stand (default 256). Each slot holds one tree or is empty.
   - *bins*: stems counted per taxon in fixed height classes (default 40).
-- **Taxon.** Fifteen British taxa in the default library (`british15`): birch, pine, hazel, oak, elm, alder, lime,
-  ash, beech, willow, juniper, aspen, yew, holly and rowan. A taxon is a set of traits, not an entity with state.
+- **Taxon.** A set of traits, not an entity with state. Any library of taxa can be supplied. The default and so far
+  only library, `british15`, holds fifteen British taxa: birch, pine, hazel, oak, elm, alder, lime, ash, beech, willow,
+  juniper, aspen, yew, holly and rowan.
 - **Ground.** An external object that supplies fields through a three-call interface (section 6, section 7.16). It is
   not part of weald's state.
 
@@ -865,3 +869,5 @@ already bench variants. For example, with multiplicative combination, seven of t
 - **One growth curve per taxon.** No site productivity beyond the climate and soil filters.
 - **Size of a stand.** A 200 m² stand is cleared whole by one patch reset. Stand size changes what the reset means.
 - **Light.** Flat crowns in 1 m layers. No position, no side light.
+- **Region.** Taxa are data, but some code still assumes north-west Europe: day length, the 46 m light column, lime's
+  seed-set curve, Ellenberg units for base response, one leaf area all year (GAP 10).
