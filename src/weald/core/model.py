@@ -78,7 +78,7 @@ class Config:
     wet_adults: bool = True
     wet_seedlings: bool = True  # over the limit bars establishment
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
-    wet_days: str = "score_or_flood"  # saturated days a taxon stands: from wl_tol (score), or at least its flood_lim (score_or_flood)
+    wet_days: str = "score"  # saturated days a taxon stands: from wl_tol (score), or at least its flood_lim (score_or_flood: gives oak 97 days, elm 120)
     # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
