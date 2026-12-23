@@ -289,10 +289,24 @@ STORM_LIFT_H50 = 9.55  # m above the neighbours, half felled at STORM_LIFT_GUST
 STORM_LIFT_SIGMA = 0.345  # in log moment
 
 
-def storm_fall_lift(h, gust, h_nb=0.0):
-    """Chance a stem falls in a gust (m/s, 10 m, open ground), by its height above the neighbours' canopy."""
+# Anchorage: critical turning moment per kg of green stem, N m/kg (Nicoll et al. 2006, Can. J. For. Res. 36, Table 5,
+# rooting 40-80 cm). Soil groups: A freely draining mineral, B gleyed mineral, C peaty mineral, D deep peat (Table 1).
+CREG_SOIL = {"A": 1.0, "B": 110.6 / 162.0, "C": 126.0 / 162.0, "D": 156.7 / 162.0}  # Sitka spruce, the one species on all four
+CREG_A = {"pine": 146.4}  # Scots pine, 71 trees at 5 sites; no broadleaf was pulled
+CREG_BROADLEAF = 150.0  # assumed: within the conifers' 105-198 on soil A
+CREG_REF = (110.6 + 126.0) / 2  # Carron's crop: Sitka spruce on gley and peaty gley, 40-80 cm
+
+
+def creg(taxon, soil="A"):
+    """Anchorage relative to the lift rule's Carron crop."""
+    return CREG_A.get(taxon, CREG_BROADLEAF) * CREG_SOIL[soil] / CREG_REF
+
+
+def storm_fall_lift(h, gust, h_nb=0.0, creg=1.0):
+    """Chance a stem falls in a gust (m/s, 10 m, open ground), by its height above the neighbours' canopy and its anchorage
+    relative to Carron's crop (`creg`), which divides the moment."""
     he = jnp.maximum(h - h_nb, 1e-3)
-    z = (jnp.log(he) + 2 * jnp.log(jnp.maximum(gust, 1e-3) / STORM_LIFT_GUST) - math.log(STORM_LIFT_H50)) / STORM_LIFT_SIGMA
+    z = (jnp.log(he) + 2 * jnp.log(jnp.maximum(gust, 1e-3) / STORM_LIFT_GUST) - jnp.log(creg) - math.log(STORM_LIFT_H50)) / STORM_LIFT_SIGMA
     return jax.scipy.stats.norm.cdf(z)
 
 
