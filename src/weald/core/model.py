@@ -29,6 +29,8 @@ from .spatial import disperse, disperse_tiled, kernels
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH = 11, 12
 ENTRY_SIZES = 5
+ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
+MERGE_PASSES = 4
 ENTRY_Z = (-1.3998, -0.5315, 0.0, 0.5315, 1.3998)  # means of the standard normal's quintiles
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
@@ -74,6 +76,11 @@ class Config:
     # keeps its stems' quadratic-mean dbh and grows at it, and moves whole to the class holding its new mean, merging
     # there (geometric edges, narrow at the small end; an entry splits into ENTRY_SIZES sizes at sapling_dbh_sd)
     bin_move: str = "share"
+    # individuals only. 0: one stem per slot | k: each slot is a cohort with a stem count; an entry places k cohorts
+    # per taxon at the quantile means of sapling_dbh_sd (one under a floor darker than ENTRY_OPEN_FLOOR); deaths take
+    # stems from a cohort; when slots run short, cohorts of one taxon and one suppression state merge, nearest in
+    # relative dbh and least leaf area first
+    cohort_sizes: int = 0
     # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
     bin_axis: str = "dbh"
     d_top: float = 200.0
@@ -876,7 +883,7 @@ class Model:
         if cfg.representation == "bins":
             deaths = self._take(n, p_die, hm) if whole else n * p_die
         else:
-            deaths = n * (rng.uniform(hm) < p_die)
+            deaths = self._take(n, p_die, hm) if cfg.cohort_sizes else n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
         if bins:  # survivors, however many, keep the classes' expected surviving proportions
             keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
@@ -1065,9 +1072,12 @@ class Model:
         else:
             hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
             uu = rng.uniform(hp)
+            if cfg.cohort_sizes:
+                state, rec = self._place_cohorts(state, rec, floor, p, uu, gcell, seed, year, cls)
             was_free = state["n"] <= 0
-            state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
-            if cfg.sapling_dbh_sd > 0 and "d0" in state:
+            if not cfg.cohort_sizes:
+                state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
                 z = jax.scipy.special.ndtri(jnp.clip(u, 1e-12, 1 - 1e-12))
                 new = was_free & (state["n"] > 0)
@@ -1097,6 +1107,71 @@ class Model:
         d2 = (n * d ** 2 + jnp.einsum("...i,ik->...k", parts * d_in ** 2, oh)) / div
         return state | {"n": tot, "h": jnp.where(tot > 0, (n * h + add * rates.H0) / div, 0.0),
                         "d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0), "slow": mix(n, sl, add, fresh(add))}
+
+    def _merge(self, state, p, need):
+        """Free at least need (..., C) slots by merging cohort pairs: same taxon and suppression state, adjacent in dbh,
+        the smallest relative gap times pair leaf area first; disjoint pairs per pass. Stems, basal area kept."""
+        h, n, pe, _ = self._elements(state, p)
+        d = rates.stem_dbh(h, pe)
+        la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"])
+        for _ in range(MERGE_PASSES):
+            occ = n > 0
+            sup = state["slow"] > 0
+            key = jnp.where(occ, state["tx"] * 1e6 + sup * 1e5 + jnp.log(jnp.maximum(d, 1e-3)), jnp.inf)
+            o = jnp.argsort(key, -1)
+            g = lambda x: jnp.take_along_axis(x, o, -1)  # noqa: E731
+            so, st_, sd_, sh, sn, sl, ss = g(occ), g(state["tx"]), g(d), g(h), g(n), g(la), g(state["slow"])
+            nx = lambda x: jnp.concatenate([x[..., 1:], x[..., -1:]], -1)  # noqa: E731
+            ok = so & nx(so) & (st_ == nx(st_)) & ((ss > 0) == (nx(ss) > 0))
+            ok = ok.at[..., -1].set(False)
+            score = jnp.where(ok, jnp.log(jnp.maximum(nx(sd_), 1e-3) / jnp.maximum(sd_, 1e-3)) * (sl + nx(sl)), jnp.inf)
+            pv = jnp.concatenate([jnp.full_like(score[..., :1], jnp.inf), score[..., :-1]], -1)
+            cand = ok & (score < pv) & (score <= nx(score))
+            free = (n <= 0).sum(-1)
+            short = jnp.maximum(need - free, 0)
+            rk = jnp.argsort(jnp.argsort(jnp.where(cand, score, jnp.inf), -1), -1)
+            take = cand & (rk < short[..., None])
+            tn, tn2 = sn + nx(sn), nx(sn)
+            div = jnp.where(tn > 0, tn, 1.0)
+            dm = jnp.sqrt((sn * sd_ ** 2 + tn2 * nx(sd_) ** 2) / div)
+            hm = (sn * sh + tn2 * nx(sh)) / div
+            slm = (sn * ss + tn2 * nx(ss)) / div
+            gone = jnp.concatenate([jnp.zeros_like(take[..., :1]), take[..., :-1]], -1)
+            sn = jnp.where(take, tn, jnp.where(gone, 0.0, sn))
+            sh, sd_ = jnp.where(take, hm, sh), jnp.where(take, dm, sd_)
+            ss = jnp.where(take, slm, jnp.where(gone, 0.0, ss))
+            sl = jnp.where(take, sl + nx(sl), jnp.where(gone, 0.0, sl))
+            inv = jnp.argsort(o, -1)
+            b = lambda x: jnp.take_along_axis(x, inv, -1)  # noqa: E731
+            n, h, d, la = b(sn), b(sh), b(sd_), b(sl)
+            state = state | {"n": n, "h": jnp.where(n > 0, h, 0.0), "slow": b(ss)}
+            state = state | {"d0": jnp.where(n > 0, d - rates.dbh(h, pe["h_max"]), 0.0)}
+        return state
+
+    def _place_cohorts(self, state, rec, floor, p, uu, gcell, seed, year, cls=None):
+        """Recruits (..., C, T) as cohort_sizes cohorts per taxon at the quantile means of sapling_dbh_sd (all in
+        the middle one under a floor darker than ENTRY_OPEN_FLOOR); empty parts leave their slot free."""
+        cfg, k = self.cfg, self.cfg.cohort_sizes
+        z = jnp.asarray(np.array(ENTRY_Z if k == 5 else np.linspace(-1.28, 1.28, k) if k > 1 else [0.0]))
+        units = (rec >= 1) * float(k)
+        state = self._merge(state, p, units.sum(-1))
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
+        cum = jnp.floor(rec[..., None] * jnp.arange(k + 1) / k + u[..., None])
+        parts = jnp.diff(cum, axis=-1)
+        mid = jax.nn.one_hot(k // 2, k, dtype=rec.dtype) * rec[..., None]
+        parts = jnp.where((floor >= ENTRY_OPEN_FLOOR)[..., None, None], parts, mid)
+        was_free = state["n"] <= 0
+        state, _ = self._place(state, units, uu[..., 0], uu[..., 1:])
+        new = was_free & (state["n"] > 0)
+        oh = jax.nn.one_hot(state["tx"], self.T, dtype=rec.dtype) * new[..., None]
+        j = jnp.take_along_axis(jnp.cumsum(oh, -2), state["tx"][..., None], -1)[..., 0].astype(jnp.int32) - 1
+        j = jnp.clip(j, 0, k - 1)
+        per_slot = jnp.take_along_axis(parts, state["tx"][..., None], -2)  # (..., C, M, k)
+        cnt = jnp.take_along_axis(per_slot, j[..., None], -1)[..., 0]
+        n = jnp.where(new, cnt, state["n"])
+        d0 = jnp.where(new, self._d0_rec + cfg.sapling_dbh_sd * z[j], state["d0"])
+        placed = self._per_taxon(state | {"n": n}, jnp.where(new, cnt, 0.0))
+        return state | {"n": n, "d0": jnp.where(n > 0, d0, 0.0), "slow": jnp.where(new, 0.0, state["slow"])}, placed
 
     def _place(self, state, rec, u=None, order=None):
         """Put whole recruits into free tree slots. When they outnumber the slots, the slots are shared
