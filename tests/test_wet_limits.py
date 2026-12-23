@@ -5,6 +5,7 @@ import pytest
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
+from weald.taxa.library import load
 
 SITES = [{"t_mean": 9.0, "precip": 900.0}]
 
@@ -76,3 +77,20 @@ def test_old_rules_by_name():
     o, b = rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "season", "score")
     assert float(o[0, 0]) == pytest.approx(183.0 / float(rates.wet_limit_sat(jnp.asarray(0.725))))
     assert float(b[0, 0]) == 1.0
+
+
+def test_alder_own_limit_spares_it_a_season_saturated_and_the_table_rules_the_rest():
+    lib = load("british15")
+    sat_lim = lib.optional(["sat_lim"])["sat_lim"]
+    i = lib.names.index("alder")
+    assert sat_lim[i] == 183 and np.isnan(np.delete(sat_lim, i)).all()
+    p = {"wl_tol": jnp.asarray(lib.value("wl_tol")), "flood_lim": jnp.asarray(lib.value("flood_lim")), "sat_lim": jnp.asarray(sat_lim)}
+    wd = jnp.zeros((1, 12))
+    over, beyond = (np.asarray(x)[0] for x in rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", "direct"))
+    assert over[i] <= 1 and beyond[i] == 0.0  # seedlings settle and grown trees live
+    o_score, b_score = (np.asarray(x)[0] for x in rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", "score"))
+    assert o_score[i] > 1
+    np.testing.assert_array_equal(np.delete(over, i), np.delete(o_score, i))
+    np.testing.assert_array_equal(np.delete(beyond, i), np.delete(b_score, i))
+    _, flooded = rates.wet_stress(wd, jnp.full(1, 365.0), 0.3, p, "months", "direct")
+    assert float(np.asarray(flooded)[0, i]) == 1.0  # standing water all year still kills

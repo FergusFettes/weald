@@ -53,7 +53,7 @@ class Runner:
         self.chunk = chunk
         self.grid = ground.grid
         self.classes = classes_of(ground)
-        self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS), ground.grid.cell_m, lib.names, self.classes)
+        self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
         self.params = dict(self.model.params0)  # its own dict: an edit to it is checked against params0
         self._static = ground.static()
         gcell = self.grid.global_cells()
