@@ -114,6 +114,9 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    oak_measured: bool = False  # oak's light minimum, acorn crop and jay distance from rates.OAK_MEASURED
+    yew_measured: bool = True  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
+    browse_h: float = rates.BROWSE_H  # m: browsers' reach when the ground sends no browse_h
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
@@ -245,6 +248,17 @@ class Model:
             raise ValueError("h_max_set: library | huber2019")
         s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
         traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.oak_measured and "oak" in taxa:
+            i = list(taxa).index("oak")
+            traits = {k: np.array(v, float) if k in rates.OAK_MEASURED else v for k, v in traits.items()}
+            for k, v in rates.OAK_MEASURED.items():
+                traits[k][i] = v
+        if cfg.yew_measured and "yew" in taxa:
+            i, m = list(taxa).index("yew"), rates.YEW_MEASURED
+            traits = {k: np.array(v, float) if k in ("seed_m2", "maturity_yr") else v for k, v in traits.items()}
+            traits["seed_m2"][i] *= m["female"]
+            traits["maturity_yr"][i] = m["maturity_yr"]
+            traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], np.nan)
         if cfg.h_max_set == "huber2019":
             traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
@@ -843,6 +857,11 @@ class Model:
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
+        for k in ("browsed", "browse_lost"):
+            if k in f:
+                drv = drv | {k: jnp.broadcast_to(f[k], full).astype(state["frac"].dtype)}
+        if "browse_h" in f and ("browsed" in f or "browse_lost" in f):
+            drv = drv | {"browse_h": jnp.broadcast_to(f["browse_h"][..., None], full).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
@@ -894,6 +913,12 @@ class Model:
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
         else:
             is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)
+        reach = h < drv_e.get("browse_h", cfg.browse_h)
+        if "browse_lost" in drv_e:  # held down: growth browsed off after slowness is judged, so it is not starvation
+            keep = 1 - jnp.clip(drv_e["browse_lost"], 0, 1) * reach
+            g = g * keep
+            if cfg.growth_state == "diameter":
+                dd_d = dd_d * keep
         bins = cfg.representation == "bins"
         if bins:
             s = state["slow"]
@@ -914,6 +939,8 @@ class Model:
         else:
             hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
             p_die = 1 - jnp.exp(-hz)
+        if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
+            p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * reach)
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
         hm = self._eh(ch, self._eshape(n)[1:], cls)

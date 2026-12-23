@@ -86,10 +86,10 @@ def _diameter_params(tr):
     for src, kla in (("", 9.0 - 8.0 * tr["shade_tol"]), ("_tp", tr["kligha"])):
         s_min, s_e1 = slope_coefs(kla)
         out |= {f"s_min{src}": s_min, f"s_e1{src}": s_e1,
-                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min),
+                f"kg_g1{src}": kg_g1(h_max, s_min, tr.get("kg_peak_obs")), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min),
                 f"kg_g1_listed{src}": kg_g1(h_max, s_min, tr.get("kg_peak"))}
     fixed = np.full_like(h_max, ALLOM_S)
-    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed),
+    return out | {"kg_g1_fixed": kg_g1(h_max, fixed, tr.get("kg_peak_obs")), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed),
                   "kg_g1_listed_fixed": kg_g1(h_max, fixed, tr.get("kg_peak"))}
 
 
@@ -181,6 +181,15 @@ D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
 DD_TOP = 4.0  # dbh increment, cm/yr, that diameter classes' substeps are built for
 KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
 KG_TALL = 30.0
+# Measured in place of the library's value, by Config.yew_measured. female: share of trees that seed (seed_m2 times it);
+# kg_peak: peak dbh increment, cm/yr, for kG. thomas2010 (synthesis of thomas2003 Biological Flora): UK yews about 45 %
+# female; first viable seed at 30-35 yr in the open (70-120 in dense stands); young rings 0.13-2.54 mm a year.
+YEW_MEASURED = {"female": 0.45, "maturity_yr": 30.0, "kg_peak": 0.51}
+# ligot2013 Table 1 (review): young-seedling light minimum oak 10 %, beech 2-5 % (library beech lc 0.04 within it);
+# worrell1991 (FC Occasional Paper 31): 50-80 acorns/m2 over whole woods in good years (upper bound of the mean);
+# pons2007 (jays, Q. ilex/suber): mean caching distance 68.6 m.
+OAK_MEASURED = {"lc": 0.10, "seed_m2": 65.0, "disp_m": 68.6}
+BROWSE_H = 2.0  # m: browsers' reach, the default of Config.browse_h; prior (red deer)
 KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
 # huber2019projections ch. 3 App. S1 Table S1 (pp. 176-177): kHMax1 (m) and the peak dbh increment its kG1 assumes
 # (* 10 mm/yr ring width -> 2 cm/yr dbh, ** 5 mm -> 1 cm). Oak is Q. robur; willow, juniper, holly and cherry are absent.
