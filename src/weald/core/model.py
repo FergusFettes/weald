@@ -1121,9 +1121,10 @@ class Model:
         for _ in range(MERGE_PASSES):
             occ = n > 0
             sup = state["slow"] > 0
-            key = jnp.where(occ, state["tx"] * 1e6 + sup * 1e5 + jnp.log(jnp.maximum(d, 1e-3)), jnp.inf)
-            o = jnp.argsort(key, -1)
             g = lambda x: jnp.take_along_axis(x, o, -1)  # noqa: E731
+            o = jnp.argsort(d, -1)  # lexsort: dbh within suppression state within taxon, empty slots last
+            o = jnp.take_along_axis(o, jnp.argsort(g(sup), -1, stable=True), -1)
+            o = jnp.take_along_axis(o, jnp.argsort(g(jnp.where(occ, state["tx"], self.T)), -1, stable=True), -1)
             so, st_, sd_, sh, sn, sl, ss = g(occ), g(state["tx"]), g(d), g(h), g(n), g(la), g(state["slow"])
             nx = lambda x: jnp.concatenate([x[..., 1:], x[..., -1:]], -1)  # noqa: E731
             ok = so & nx(so) & (st_ == nx(st_)) & ((ss > 0) == (nx(ss) > 0))
@@ -1153,28 +1154,28 @@ class Model:
         return state
 
     def _place_cohorts(self, state, rec, floor, p, uu, gcell, seed, year, cls=None):
-        """Recruits (..., C, T) as cohort_sizes cohorts per taxon at the quantile means of sapling_dbh_sd (all in
-        the middle one under a floor darker than ENTRY_OPEN_FLOOR); empty parts leave their slot free."""
+        """Recruits (..., C, T) as up to cohort_sizes cohorts per taxon (one under a floor darker than
+        ENTRY_OPEN_FLOOR). Each taxon's stems are split over the slots it is granted, at the quantile midpoints of a
+        normal of sd sapling_dbh_sd; parts that come to no stems leave their slot free."""
         cfg, k = self.cfg, self.cfg.cohort_sizes
-        z = jax.scipy.special.ndtri((jnp.arange(k) + 0.5) / k)  # the normal's quantile midpoints
-        units = (rec >= 1) * float(k)
+        units = (rec >= 1) * jnp.where((floor >= ENTRY_OPEN_FLOOR)[..., None], float(k), 1.0)
+        units = jnp.minimum(units, jnp.floor(rec))
         state = self._merge(state, p, units.sum(-1))
         u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
-        cum = jnp.floor(rec[..., None] * jnp.arange(k + 1) / k + u[..., None])
-        parts = jnp.diff(cum, axis=-1)
-        mid = jax.nn.one_hot(k // 2, k, dtype=rec.dtype) * rec[..., None]
-        parts = jnp.where((floor >= ENTRY_OPEN_FLOOR)[..., None, None], parts, mid)
         was_free = state["n"] <= 0
         state, _ = self._place(state, units, uu[..., 0], uu[..., 1:])
         new = was_free & (state["n"] > 0)
         oh = jax.nn.one_hot(state["tx"], self.T, dtype=rec.dtype) * new[..., None]
-        j = jnp.take_along_axis(jnp.cumsum(oh, -2), state["tx"][..., None], -1)[..., 0].astype(jnp.int32) - 1
-        j = jnp.clip(j, 0, k - 1)
-        per_slot = jnp.take_along_axis(parts, state["tx"][..., None], -2)  # (..., C, M, k)
-        cnt = jnp.take_along_axis(per_slot, j[..., None], -1)[..., 0]
+        granted = oh.sum(-2)  # (..., C, T)
+        at = lambda x: jnp.take_along_axis(x, state["tx"], -1)  # noqa: E731  per-taxon (..., C, T) to slots
+        j = jnp.take_along_axis(jnp.cumsum(oh, -2), state["tx"][..., None], -1)[..., 0] - 1
+        gs, rs, us = at(granted), at(rec), at(u)
+        gsafe = jnp.maximum(gs, 1.0)
+        cnt = jnp.floor(rs * (j + 1) / gsafe + us) - jnp.floor(rs * j / gsafe + us)
+        z = jax.scipy.special.ndtri(jnp.clip((j + 0.5) / gsafe, 1e-6, 1 - 1e-6))
         n = jnp.where(new, cnt, state["n"])
-        d0 = jnp.where(new, self._d0_rec + cfg.sapling_dbh_sd * z[j], state["d0"])
-        placed = self._per_taxon(state | {"n": n}, jnp.where(new, cnt, 0.0))
+        d0 = jnp.where(new, self._d0_rec + cfg.sapling_dbh_sd * z, state["d0"])
+        placed = self._per_taxon(state, jnp.where(new, cnt, 0.0))
         return state | {"n": n, "d0": jnp.where(n > 0, d0, 0.0), "slow": jnp.where(new, 0.0, state["slow"])}, placed
 
     def _place(self, state, rec, u=None, order=None):

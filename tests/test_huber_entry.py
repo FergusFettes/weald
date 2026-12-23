@@ -56,3 +56,17 @@ def test_sapling_dbh_noise_splits_a_single_cohort():
         d = np.asarray(rates.stem_dbh(h, pe))[np.asarray(n) > 0]
         out[sd] = len(np.unique(d.round(6)))
     assert out[0.0] <= 15 < 50 < out[0.1]
+
+
+def test_cohort_entry_plants_every_stem_due_when_slots_run_short():
+    g = SyntheticGround.sites(SITE, patches=4)
+    lib = load("british15").subset(["oak", "ash", "beech"])
+    out = {}
+    for slots in (16, 1024):
+        run = runner("individuals", g, lib=lib, seed_rain=1.0, establishment="huber2019_shared", slots=slots,
+                     cohort_sizes=20, sapling_dbh_sd=0.1, disturbance_interval=None)
+        st, raw, _ = run.run(range(40), seed=3)
+        rec = np.asarray(raw)[..., RAW.index("recruits")]
+        first = int(np.argmax(rec.reshape(40, -1).sum(1) > 0))
+        out[slots] = rec[first].sum(), first
+    assert out[16][1] == out[1024][1] and out[16][0] == out[1024][0] > 0
