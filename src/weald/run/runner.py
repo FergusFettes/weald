@@ -247,6 +247,7 @@ class Runner:
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est")
+    STAND = ("n", "slow", "h", "tx", "d0", "d")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""

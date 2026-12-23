@@ -28,6 +28,8 @@ from .spatial import disperse, disperse_tiled, kernels
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH = 11, 12
+ENTRY_SIZES = 5
+ENTRY_Z = (-1.3998, -0.5315, 0.0, 0.5315, 1.3998)  # means of the standard normal's quintiles
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -68,6 +70,10 @@ class Config:
     # first (upwind: a share of each class moves) | minmod | superbee (second order, slope-limited: the share follows
     # where in the class the stems sit, from the neighbours; less spread from the arithmetic)
     bin_order: str = "first"
+    # dbh classes only. share: a share of each class moves to the next, at the class centre's dbh | mean: each class
+    # keeps its stems' quadratic-mean dbh and grows at it, and moves whole to the class holding its new mean, merging
+    # there (geometric edges, narrow at the small end; an entry splits into ENTRY_SIZES sizes at sapling_dbh_sd)
+    bin_move: str = "share"
     # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
     bin_axis: str = "dbh"
     d_top: float = 200.0
@@ -177,6 +183,8 @@ class Model:
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
         if cfg.bin_flux not in ("centre", "face"):
             raise ValueError("bin_flux: centre | face")
+        if cfg.bin_move not in ("share", "mean") or (cfg.bin_move == "mean" and cfg.bin_axis != "dbh"):
+            raise ValueError("bin_move: share | mean (mean needs dbh classes)")
         if cfg.bin_order not in ("first", "minmod", "superbee"):
             raise ValueError("bin_order: first | minmod | superbee")
         if cfg.canopy not in rates.CANOPIES:
@@ -196,6 +204,7 @@ class Model:
         if cfg.bin_axis not in ("height", "dbh"):
             raise ValueError("bin_axis: height | dbh")
         self.dbh_bins = cfg.representation == "bins" and cfg.bin_axis == "dbh"
+        self.mean_bins = False
         self.fixed_h = cfg.representation == "bins" and not self.dbh_bins
         if self.dbh_bins != (cfg.representation == "bins" and cfg.growth_state == "diameter"):
             raise ValueError("bins grow by diameter on diameter classes only: growth_state diameter with bin_axis dbh")
@@ -236,6 +245,12 @@ class Model:
             self.dx = (cfg.d_top - rates.D_REC) / (cfg.n_bins - 0.5)
             self.d_bins = jnp.asarray(rates.D_REC + self.dx * np.arange(cfg.n_bins))
             self.bin_substeps = max(1, int(np.ceil(rates.DD_TOP / self.dx)))
+            self.mean_bins = cfg.bin_move == "mean"
+            if self.mean_bins:
+                lo = max(rates.D_REC - 4 * max(cfg.sapling_dbh_sd, 0.05), 0.5)
+                self.d_edges = np.geomspace(lo, cfg.d_top, cfg.n_bins + 1)
+                self.d_edges[-1] = np.inf
+                self.d_bins = jnp.asarray(np.sqrt(self.d_edges[:-1] * np.r_[self.d_edges[1:-1], cfg.d_top]))
         elif cfg.representation == "bins":
             # bin 0 is centred on H0, so recruits grow from the height they enter at
             self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
@@ -265,6 +280,9 @@ class Model:
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
             st = st | {"h": z} if self.dbh_bins else st
             return st | self._gl_init(lead)
+            if self.dbh_bins:
+                st = st | {"h": z}
+            return st | {"d": z} if self.mean_bins else st
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -322,7 +340,8 @@ class Model:
             pe = {k: v[:, None] for k, v in p.items()}
             if self.dbh_bins:  # empty classes take the open-grown curve, so face rates read sensible neighbours
                 h = jnp.where(state["n"] > 0, state["h"], self._h_ref(pe))
-                pe = pe | {"d0": self.d_bins - rates.dbh(h, pe["h_max"])}
+                d = jnp.where(state["n"] > 0, state["d"], self.d_bins) if self.mean_bins else self.d_bins
+                pe = pe | {"d0": d - rates.dbh(h, pe["h_max"])}
             else:
                 h = jnp.broadcast_to(self.h_bins, state["n"].shape)
             return h, state["n"], pe, lambda d: d[..., None]
@@ -610,13 +629,19 @@ class Model:
             raise ValueError("a planted dbh needs individuals or diameter classes")
         if self.dbh_bins:
             d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
-            k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
+            if self.mean_bins:
+                k = int(np.clip(np.searchsorted(self.d_edges, d, side="right") - 1, 0, self.cfg.n_bins - 1))
+            else:
+                k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
             if self.cfg.number == "whole":
                 add = jnp.floor(add)
             tot = state["n"] + add
             h = jnp.where(tot > 0, (state["n"] * state["h"] + add * height) / jnp.where(tot > 0, tot, 1.0), 0.0)
             new = state | {"n": tot, "h": h, "slow": mix(state["n"], state["slow"], add, fresh(add))}
+            if self.mean_bins:
+                d2 = (state["n"] * state["d"] ** 2 + add * d ** 2) / jnp.where(tot > 0, tot, 1.0)
+                new = new | {"d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0)}
         elif self.cfg.representation == "bins":
             k = int(np.clip(np.searchsorted(np.asarray(self.h_bins) + self.dh / 2, height), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
@@ -675,6 +700,10 @@ class Model:
             tot = n + arrive
             h = (n * state["h"] + arrive * ph[..., None, :, :]) / jnp.where(tot > 0, tot, 1.0)
             new = new | {"h": jnp.where(tot > 0, h, 0.0)}
+            if self.mean_bins:
+                pd2 = (moved * state["d"] ** 2).sum(-3) / jnp.where(pool > 0, pool, 1.0)
+                d2 = (n * state["d"] ** 2 + arrive * pd2[..., None, :, :]) / jnp.where(tot > 0, tot, 1.0)
+                new = new | {"d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0)}
         return new
 
     # ---- one year --------------------------------------------------------------------------------
@@ -870,7 +899,19 @@ class Model:
             deaths = deaths + killed
             n = n - killed
 
-        if self.dbh_bins:  # every stem gains f_h dD at the rate it crosses classes; crossers take their height along
+        if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
+            hg = jnp.minimum(h + fh * dd_d, pe["h_max"])
+            dg = d_now + dd_d
+            dest = jnp.clip(jnp.searchsorted(jnp.asarray(self.d_edges), dg, side="right") - 1, 0, cfg.n_bins - 1)
+            oh = jax.nn.one_hot(dest, cfg.n_bins, dtype=n.dtype)  # (..., K, K')
+            mv = lambda x: jnp.einsum("...k,...kj->...j", x, oh)  # noqa: E731
+            n_new = mv(n)
+            div = jnp.where(n_new > 0, n_new, 1.0)
+            s_new = jnp.einsum("...ka,...kj->...ja", n[..., None] * jnp.where((n > 0)[..., None], slow, 0.0), oh)
+            state = state | {"n": n_new, "slow": jnp.where((n_new > 0)[..., None], s_new / div[..., None], 0.0),
+                             "h": jnp.where(n_new > 0, mv(n * hg) / div, 0.0),
+                             "d": jnp.where(n_new > 0, jnp.sqrt(mv(n * dg ** 2) / div), 0.0)}
+        elif self.dbh_bins:  # every stem gains f_h dD at the rate it crosses classes; crossers take their height along
             v = dd_d
             if cfg.bin_flux == "face":
                 ns = self.bin_substeps
@@ -1011,9 +1052,13 @@ class Model:
             rec = rng.sround(exp_n, hr)
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
+            s_keep = state["slow"][..., 0, :]
             s0 = mix(n0, state["slow"][..., 0, :], rec, fresh(rec))
             state = state | {"n": state["n"].at[..., 0].set(n0 + rec), "slow": state["slow"].at[..., 0, :].set(s0)}
-            if self.dbh_bins:
+            if self.mean_bins:  # undo the class-0 add, then enter ENTRY_SIZES sizes at sapling_dbh_sd
+                state = state | {"n": state["n"].at[..., 0].set(n0), "slow": state["slow"].at[..., 0, :].set(s_keep)}
+                state = self._enter_sizes(state, rec, gcell, seed, year, cls)
+            elif self.dbh_bins:
                 tot = n0 + rec
                 h0 = (n0 * state["h"][..., 0] + rec * rates.H0) / jnp.where(tot > 0, tot, 1.0)
                 state = state | {"h": state["h"].at[..., 0].set(jnp.where(tot > 0, h0, 0.0))}
@@ -1033,6 +1078,25 @@ class Model:
         else:
             state = state | {"soil": soil}
         return state, rec
+
+    def _enter_sizes(self, state, rec, gcell, seed, year, cls=None):
+        """Recruits (..., C, T) into mean classes as ENTRY_SIZES equal parts at the quantile means of a normal of sd
+        sapling_dbh_sd about D_REC, height H0; whole stems split by a shared random offset, so none are lost."""
+        cfg, k = self.cfg, ENTRY_SIZES
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
+        cum = jnp.floor(rec[..., None] * jnp.arange(k + 1) / k + (u[..., None] if cfg.number == "whole" else 0.0))
+        parts = jnp.diff(cum, axis=-1) if cfg.number == "whole" else jnp.broadcast_to(rec[..., None] / k, rec.shape + (k,))
+        d_in = rates.D_REC + cfg.sapling_dbh_sd * jnp.asarray(ENTRY_Z)
+        dest = np.clip(np.searchsorted(self.d_edges, np.asarray(rates.D_REC + cfg.sapling_dbh_sd * np.asarray(ENTRY_Z)),
+                                       side="right") - 1, 0, cfg.n_bins - 1)
+        oh = jnp.asarray(np.eye(cfg.n_bins)[dest])  # (k, K)
+        add = jnp.einsum("...i,ik->...k", parts, oh)
+        n, h, d, sl = state["n"], state["h"], state["d"], state["slow"]
+        tot = n + add
+        div = jnp.where(tot > 0, tot, 1.0)
+        d2 = (n * d ** 2 + jnp.einsum("...i,ik->...k", parts * d_in ** 2, oh)) / div
+        return state | {"n": tot, "h": jnp.where(tot > 0, (n * h + add * rates.H0) / div, 0.0),
+                        "d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0), "slow": mix(n, sl, add, fresh(add))}
 
     def _place(self, state, rec, u=None, order=None):
         """Put whole recruits into free tree slots. When they outnumber the slots, the slots are shared
