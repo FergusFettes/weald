@@ -57,6 +57,7 @@ def run(level, data):
                 note="baseline: the best single share for every class, fitted to the test itself, so generous")
 
 
+PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 70 knots" in the parkland zone
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
@@ -73,10 +74,26 @@ def _gales(data):
         if name == "mid":
             out["stands_pct"] = [round(100 * float(x), 1) for x in pk]
     ca = list(csv.DictReader(open(data.file("carron1968_stands.csv"))))
+    ca_all = list(csv.DictReader(open(data.file("carron1968.csv"))))
     h, n, dbh = (np.array([float(r[k]) for r in ca]) for k in ("height_mid_m", "trees_ha", "mean_dbh_cm"))
     D = np.sqrt(1e4 / n)
     pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce"), rates.anchorage(h, dbh, rates.CREG_REF))
     out["carron_pct"] = [round(100 * float(x), 1) for x in pk]
+    nb = float(np.mean([(float(r["height_lo_m"]) + float(r["height_hi_m"])) / 2 for r in ca_all]))
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce"), rates.anchorage(h, dbh, rates.CREG_REF))
+    out["carron_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
+    h7, n7, d7 = (np.array([float(r[k]) for r in st]) for k in ("top_height_m", "trees_ha", "mean_dbh_cm"))
+    D7, nb7 = np.sqrt(1e4 / n7), float(np.mean(h7))
+    for name, u in (("lo", BAND[0] / 1.8), ("mid", GUST / 1.7), ("hi", BAND[1] / 1.6)):
+        pk = rates.gales_fall(rates.stand_moment(h7, D7, D7, h7 / 3, u * rates.shelter(h7, nb7), "pine"), rates.anchorage(h7, d7, rates.CREG_A["pine"]))
+        out[f"stands_shelter_{name}"] = float(np.mean(np.abs(100 * np.asarray(pk) - seen)))
+        if name == "mid":
+            out["stands_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
+    out["park36_pct"] = {}
+    for k, (hh, d, b, dep) in PARK_SIZE.items():
+        tx = "pine" if k == "scots_pine" else k
+        cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
+        out["park36_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, PARK_GUST, tx), rates.anchorage(hh, d, cr))), 1)
     out["park_pct"] = {}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k

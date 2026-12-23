@@ -354,6 +354,22 @@ def anchorage(h, dbh_cm, creg_nm_kg):
     return creg_nm_kg * GREEN_DENSITY * STEM_FORM * math.pi / 4 * (dbh_cm / 100) ** 2 * h
 
 
+def _canopy_cap():
+    r = RAUPACH
+    q = math.sqrt(r["cd1"] * r["lam_max"])
+    d = 1 - (1 - math.exp(-q)) / q
+    return d, (1 - d) * math.exp(-VON_KARMAN / math.sqrt(r["cs"] + r["cr"] * r["lam_max"]) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+
+
+def shelter(h, h_nb):
+    """Share of the wind speed a crown of height h meets under neighbours of canopy height h_nb: the log profile over a
+    closed canopy (Raupach at its cap), 0 below d + z0, 1 at or above the neighbours."""
+    d, z0 = _canopy_cap()
+    nb = jnp.maximum(h_nb, 1e-3)
+    s = jnp.log(jnp.maximum((h - d * nb) / (z0 * nb), 1.0)) / math.log((1 - d) / z0)
+    return jnp.where(h >= h_nb, 1.0, jnp.clip(s, 0.0, 1.0))
+
+
 def gales_fall(moment, anchor):
     return jax.scipy.stats.norm.cdf(jnp.log(moment / anchor) / GALES_SIGMA)
 
