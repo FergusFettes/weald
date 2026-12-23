@@ -49,3 +49,30 @@ def test_full_hazard_when_drowned_all_season_for_any_taxon():
     np.testing.assert_allclose(np.asarray(beyond), 1.0)
     _, b2 = rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "double")
     assert float(b2[0, 1]) < 0.5  # alder cannot reach twice its limit within one season
+
+
+def test_months_ramp_spares_grown_alder_and_still_bars_its_seedlings():
+    p = {"wl_tol": jnp.asarray([0.0, 0.725, 0.85]), "flood_lim": jnp.asarray([3.5, 180.0, 190.0])}  # beech-, alder-, willow-like
+    wd = jnp.zeros((1, 12))
+    over, beyond = rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", "score_or_flood")
+    over, beyond = np.asarray(over)[0], np.asarray(beyond)[0]
+    assert over[1] > 1 and beyond[1] < 0.05  # alder cannot sprout on ground wet all season, but grown alder hardly dies
+    assert over[2] <= 1 and beyond[2] == 0.0
+    assert beyond[0] > 0.9
+    _, flooded = rates.wet_stress(wd, jnp.full(1, 365.0), 0.3, p, "months", "score_or_flood")
+    assert float(flooded[0, 1]) == 1.0  # a year under standing water: alder at full hazard, as under beaver ponds
+
+
+def test_the_slope_is_the_same_for_every_taxon():
+    p = {"wl_tol": jnp.asarray([0.0, 0.5]), "flood_lim": jnp.asarray([3.5, 30.0])}
+    _, b = rates.wet_stress(jnp.full((1, 12), 9.0), jnp.asarray([3.5 + 61.0]), 0.3, p, "months", "score")
+    _, c = rates.wet_stress(jnp.full((1, 12), 9.0), jnp.asarray([30.0 + 61.0]), 0.3, p, "months", "score")
+    assert float(b[0, 0]) == pytest.approx(float(c[0, 1]))
+
+
+def test_old_rules_by_name():
+    p = {"wl_tol": jnp.asarray([0.725]), "flood_lim": jnp.asarray([180.0])}
+    wd = jnp.zeros((1, 12))
+    o, b = rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "season", "score")
+    assert float(o[0, 0]) == pytest.approx(183.0 / float(rates.wet_limit_sat(jnp.asarray(0.725))))
+    assert float(b[0, 0]) == 1.0

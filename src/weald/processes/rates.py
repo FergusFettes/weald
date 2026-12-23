@@ -53,6 +53,7 @@ WL_SCORE_DAYS = ((1, 3.0), (2, 10.5), (3, 30.0), (4, 183.0), (5, 365.0))
 WET_SEASON = (3, 9)  # April to September, the season of the scale and of dister1983
 WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
 WET_HAZARD = 0.24  # hazard a year at full wet stress: boczon2009 alder under beaver ponds, 81% dead in 7 years; ramp prior
+WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slope for every taxon (alder past its 180 flood days to a flooded year)
 # bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
 N_K1 = (-0.016, -0.022, -0.016)
 N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr
@@ -613,16 +614,21 @@ def wet_limit_sat(wl_tol):
     return jnp.exp(jnp.interp(1 + 4 * wl_tol, sc, dd))
 
 
-def wet_stress(water_depth, flood_days, depth, p, ramp="season"):
+def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
     """water_depth (..., 12) m below the surface, flood_days (...). Returns (over, beyond), each (..., T): over > 1
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
-    double: at twice the limit."""
+    double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
+    days score: the saturation limit from wl_tol alone; score_or_flood: at least flood_lim."""
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
+    if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
+        ls = jnp.maximum(ls, lf)
     over = jnp.maximum(sat / ls, fd / lf)
+    if ramp == "months":
+        return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
     if ramp == "double":
         return over, jnp.clip(over - 1, 0, 1)
     season = WET_DAYS * (b - a)

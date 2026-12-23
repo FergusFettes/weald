@@ -77,7 +77,8 @@ class Config:
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
     wet_seedlings: bool = True  # over the limit bars establishment
-    wet_ramp: str = "season"  # adult hazard reaches WET_HAZARD when wet all season (season) or at twice the limit (double)
+    wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
+    wet_days: str = "score_or_flood"  # saturated days a taxon stands: from wl_tol (score), or at least its flood_lim (score_or_flood)
     # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
@@ -707,7 +708,7 @@ class Model:
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
-        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp)
+        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)
         return {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
                 "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
 
