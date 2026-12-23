@@ -1,1 +1,2 @@
 {"id": "4.5b", "date": "2026-12-23", "commit": "1febd93", "rule": "lift", "value": 13.94, "baseline": 26.08, "passed": true, "parts": {"lift_41": 12.36, "lift_51": 24.15, "quine": 36.65}, "note": "prediction (30-45, FAIL) was wrong: it used a narrower step than the fitted one"}
+{"id": "4.5b", "date": "2026-12-23", "commit": "cee53f9", "rule": "lift + anchorage (pine, soil A)", "value": 13.38, "baseline": 26.08, "passed": true, "parts": {"lift": 13.94, "quine": 36.65}, "note": "prediction 11-16 held"}
