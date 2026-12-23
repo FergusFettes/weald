@@ -89,6 +89,10 @@ taxa:
         value: 8
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Acer pseudoplatanus p. 334'
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Acer pseudoplatanus'
         method: sourced
       max_age:
         value: 550
@@ -327,6 +331,10 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Carpinus betulus like hazel p. 335'
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Carpinus betulus'
         method: sourced
       max_age:
         value: 220
@@ -567,6 +575,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983 (wild cherry lost 52% in the 1999 Rhine flood, FOWARA Tab. C-6)'
         method: prior
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Prunus avium 6, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 100
         unit: yr
@@ -806,6 +819,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Malus sylvestris 6, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 100
         unit: yr

@@ -92,6 +92,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Betula pendula'
+        method: sourced
       max_age:
         value: 220
         unit: yr
@@ -332,6 +337,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 7-40 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Pinus silvestris'
+        method: sourced
       max_age:
         value: 760
         unit: yr
@@ -571,6 +581,10 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Corylus avellana p. 335'
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Corylus avellana'
         method: sourced
       max_age:
         value: 600
@@ -812,6 +826,10 @@ taxa:
         value: 97
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331'
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Quercus robur'
         method: sourced
       max_age:
         value: 1060
@@ -1053,6 +1071,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 3
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Ulmus scabra'
+        method: sourced
       max_age:
         value: 480
         unit: yr
@@ -1293,6 +1316,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Alnus glutinosa'
+        method: sourced
       max_age:
         value: 240
         unit: yr
@@ -1533,6 +1561,10 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335'
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Tilia cordata'
         method: sourced
       max_age:
         value: 940
@@ -1773,6 +1805,10 @@ taxa:
         value: 37.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333'
+      ntol:
+        value: 3
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Fraxinus excelsior'
         method: sourced
       max_age:
         value: 350
@@ -2015,6 +2051,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 2-8 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Fagus silvatica'
+        method: sourced
       max_age:
         value: 430
         unit: yr
@@ -2254,6 +2295,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as downy birch and aspen (FNR 15-60); Salix caprea not listed'
         method: prior
+      ntol:
+        value: 3
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Salix caprea 7, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 170
         unit: yr
@@ -2494,6 +2540,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Juniperus communis 3, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 300
         unit: yr
@@ -2734,6 +2785,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 15-60 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Populus tremula'
+        method: sourced
       max_age:
         value: 140
         unit: yr
@@ -2973,6 +3029,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Taxus baccata'
+        method: sourced
       max_age:
         value: 2110
         unit: yr
@@ -3212,6 +3273,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      ntol:
+        value: 2
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Ilex aquifolium 5, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)'
+        method: sourced
       max_age:
         value: 300
         unit: yr
@@ -3453,6 +3519,11 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'bugmann1994ecology Tab. A-9 kNTol: Sorbus aucuparia'
+        method: sourced
       max_age:
         value: 150
         unit: yr

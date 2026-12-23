@@ -20,6 +20,7 @@ alder:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -102,6 +103,7 @@ ash:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -187,6 +189,7 @@ aspen:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -276,6 +279,7 @@ beech:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -370,6 +374,7 @@ birch:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -464,6 +469,7 @@ elm:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -548,6 +554,7 @@ hazel:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -610,6 +617,8 @@ hazel:
     class: published
     note: ForClim 1994 shade tolerance class
 holly:
+  ntol:
+    class: published
   ellenberg_r:
     class: published
   maturity_yr:
@@ -625,6 +634,8 @@ holly:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 juniper:
+  ntol:
+    class: published
   a_adult:
     class: adapted
     note: yield-table crown area weighted over adult tenure (tree-theory 09)
@@ -664,6 +675,7 @@ lime:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -756,6 +768,7 @@ oak:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -850,6 +863,7 @@ pine:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -934,6 +948,7 @@ rowan:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -994,6 +1009,7 @@ white_willow:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -1050,6 +1066,8 @@ white_willow:
     class: published
     note: ForClim 1994 shade tolerance class
 willow:
+  ntol:
+    class: published
   disp_m:
     class: borrowed
     note: S. alba value
@@ -1106,6 +1124,7 @@ yew:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -1172,6 +1191,7 @@ sycamore:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -1247,6 +1267,7 @@ hornbeam:
   kddmin:
     class: published
   flood_lim:
+  ntol:
     class: published
   kddmin94:
     class: published
@@ -1289,6 +1310,8 @@ hornbeam:
     class: published
     note: ForClim 1994 shade tolerance class
 cherry:
+  ntol:
+    class: published
   shade_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
@@ -1311,6 +1334,8 @@ cherry:
     class: published
     note: ForClim foliage allometry by leaf type
 crab_apple:
+  ntol:
+    class: published
   shade_tol:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1

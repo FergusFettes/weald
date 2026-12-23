@@ -113,6 +113,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "wetness[class]": ("0-1", "slow", "class"),
     "swc_top": ("mm", "climate", "class, month"),
     "water_depth": ("m", "climate", "class, month"),
+    "n_avail": ("kg N/ha/yr", "soil", "class"),
     "swc_sub": ("mm", "climate", "class, month"),
     "t_cold": ("degC", "climate", ""),
     "t_warm": ("degC", "climate", ""),
@@ -127,6 +128,8 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "tx_flower": ("degC", "climate", ""),  # optional: mean daily maximum of July and August, for seed_warmth="pigott"  # optional multiplier on establishment, taxa in library order
     "soil_maturity": ("yr", "slow", ""),
     "canopy_loss": ("fraction", "climate", ""),
+    "gust": ("m/s", "climate", "class"),  # optional: the year's strongest 3-s gust at 10 m over open ground, for storms
+    "gust_50": ("m/s", "slow", "class"),  # optional: the place's 50-year gust, for storm_adapt
 }
 
 # Fields each ownership choice needs from the ground when the variable is supplied.

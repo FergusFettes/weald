@@ -20,7 +20,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "n_avail")
 
 
 def _u32(x):
@@ -80,7 +80,15 @@ class Runner:
             keep.add("tx_flower")
         if "fire" not in self.cfg.disturbance:
             keep -= {"burned", "fire_intensity"}
+        if "storm" not in self.cfg.disturbance:
+            keep -= {"gust", "gust_50"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        C, nd = self.model.C, 1 + len(self.grid.shape)
+        for k in ("gust", "gust_50"):  # per cell, or per stand with a class axis of 1 or C
+            if k in out:
+                v = out[k]
+                v = v[..., None] if v.ndim == nd else v
+                out[k] = np.broadcast_to(v, v.shape[:nd] + (C,)).copy()
         if "burned" in out:
             if "fire_intensity" not in out:
                 raise ValueError("burned needs fire_intensity (kW/m) per cell")
@@ -153,6 +161,15 @@ class Runner:
         return st, self._out(removed)
 
     @_prec
+    def blow(self, state, gust, seed=0, year=0, gust_50=None):
+        """A storm between years: the year's strongest gust per cell (ny, nx), m/s (and the place's 50-year gust, for
+        quine's storm_adapt). The rule and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
+        cells = lambda x: jnp.asarray(np.broadcast_to(np.asarray(x, float), self.grid.shape))  # noqa: E731
+        g50 = None if gust_50 is None else cells(gust_50)
+        st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year))
+        return st, self._out(felled)
+
+    @_prec
     def burn(self, state, burned, intensity, seed=0, year=0):
         """A fire lit between years: burned share per cell (ny, nx) or per cell and class (ny, nx, C), intensity
         kW/m per cell (ny, nx). The curve and draws of disturbance="fire". Returns (state, stems killed (ny, nx, C, T))."""
@@ -160,6 +177,20 @@ class Runner:
         kw = jnp.asarray(np.broadcast_to(np.asarray(intensity, float), self.grid.shape))
         st, killed = self.model.burn(state, share, kw, self.params, self.gcell, _u32(seed), _u32(year))
         return st, self._out(killed)
+
+    def ground_table(self, state):
+        """The ground layer's last year by month: {kinds, field: (ny, nx, C, K, 12)} per ha of stand for the fields
+        in cfg.ground_fields, and tree floor light (ny, nx, C)."""
+        m = self._out(state["gl_month"])
+        out = {k: m[..., i] for i, k in enumerate(self.cfg.ground_fields)}
+        return out | {"kinds": list(self.model.gl_names), "floor": self._out(state["gl_floor"])}
+
+    @_prec
+    def set_ground(self, state, live, dead):
+        """Closing live and dead per cell and kind (ny, nx, K), kg DM/ha of cell, after grazing: the truth. Each
+        cell's amounts are shared among its stands by what each held."""
+        tl = lambda x: jnp.asarray(tile(np.asarray(x, float), *self.cfg.tiles) if self.cfg.tiles else np.asarray(x, float))  # noqa: E731
+        return self.model.set_ground(state, tl(live), tl(dead))
 
     @_prec
     def below(self, state, height: float):
@@ -187,7 +218,8 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "water_depth"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx", "d0")
+    STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
+             "gl_floor")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""
