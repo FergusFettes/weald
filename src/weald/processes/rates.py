@@ -310,6 +310,54 @@ def storm_fall_lift(h, gust, h_nb=0.0, creg=1.0):
     return jax.scipy.stats.norm.cdf(z)
 
 
+# Storm rule "gales": the turning moment of ForestGALES 2.5 (technical appendix, Eqs. 5-12; secondhand for Gardiner et al.
+# 2000 and Raupach 1994) against Nicoll's anchorage (Creg x stem weight). Stand trees take the stand form, wind as the
+# hourly mean at 10 m; open-grown trees take direct drag on the crown in the gust.
+VON_KARMAN, AIR = 0.4, 1.226
+RAUPACH = dict(cd1=7.5, cs=0.003, cr=0.3, cw=2.0, lam_max=0.6)
+DRAG_CN = {"pine": (3.07, 0.75), "spruce": (2.35, 0.51)}  # CD = C u^-n, u held to 10-25 m/s; broadleaves take pine's (assumed)
+F_CW = 1.1  # extra moment of the leaning crown's weight; assumed
+STEM_FORM = 0.45  # stem volume / (dbh basal area x height); assumed, 0.35-0.55
+GREEN_DENSITY = 900.0  # kg/m3; ForestGALES 2.5 p. 52: typically 850-1000
+GALES_SIGMA = 0.25  # spread of anchorage between trees in log; nicoll2006anchorage Fig. 3 read by eye, 0.2-0.35
+OPEN_Z0 = 0.03  # m, roughness of open grassland; assumed
+
+
+def _drag(u, taxon="pine"):
+    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    return c * jnp.clip(u, 10.0, 25.0) ** -n
+
+
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
+    """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane)."""
+    r = RAUPACH
+    u = u10
+    for _ in range(4):  # porosity depends on the wind, the wind on the roughness
+        lam = jnp.minimum(2 * (crown_breadth / 2) * crown_depth * _drag(u, taxon) / spacing**2, r["lam_max"])
+        q = jnp.sqrt(r["cd1"] * lam)
+        d = h * (1 - (1 - jnp.exp(-q)) / q)
+        z0 = (h - d) * jnp.exp(-VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+        u = u10 * jnp.log((h - d) / z0) / jnp.log(10.0 / z0)
+    gust = 1.0611 * jnp.log(spacing / h) + 4.2  # Eq. 6 at the edge term's base (x = 0), gfadj 1
+    return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / jnp.log(10.0 / z0)) ** 2
+
+
+def open_moment(h, crown_breadth, crown_depth, gust, taxon="pine"):
+    """Turning moment, N m, of a gust (m/s, 10 m, open ground) on a lone tree's rhomboid crown at its centre."""
+    zc = h - crown_depth / 2
+    u = gust * jnp.log(zc / OPEN_Z0) / math.log(10.0 / OPEN_Z0)
+    return F_CW * 0.5 * AIR * _drag(u, taxon) * (crown_breadth * crown_depth / 2) * u**2 * zc
+
+
+def anchorage(h, dbh_cm, creg_nm_kg):
+    """Critical turning moment, N m: Creg x green stem weight."""
+    return creg_nm_kg * GREEN_DENSITY * STEM_FORM * math.pi / 4 * (dbh_cm / 100) ** 2 * h
+
+
+def gales_fall(moment, anchor):
+    return jax.scipy.stats.norm.cdf(jnp.log(moment / anchor) / GALES_SIGMA)
+
+
 def fire_death(h, p, kw):
     """Chance that a tree dies of a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
     F kw^0.667 against the crown, and bark from dbh."""

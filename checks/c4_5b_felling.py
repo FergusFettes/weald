@@ -20,7 +20,10 @@ CHECK = dict(
              "and peaty soil): 11-16 points, no better than stage 1 within this test's resolution. "
              "Parkland (Bulletin 87 Tables 6-7, uprooting only: oak 6.1 %, beech 14.5 %, pine at most 15 % (all damage)): "
              "open-grown, so height above neighbours is full height, which is hard on the rule. With weald's sizes (0.9 h_max) "
-             "and 2a anchorage: oak 85-98 %, beech 95-100 %, pine 85-98 %; at 22 m all three 55-80 %. Far too high: FAIL",
+             "and 2a anchorage: oak 85-98 %, beech 95-100 %, pine 85-98 %; at 22 m all three 55-80 %. Far too high: FAIL. "
+             "Stage 3, gales load side (after scratch ratios, before this code): 1987 stands from Booklet 34 tables, mean wind 45/1.7: "
+             "12-22 points; Carron (build) 85-99 % at every height, missing its step; parkland (build, sizes assumed) oak 20-40 %, "
+             "beech 70-85 %, pine 40-60 %, too high",
     levels=["quick", "standard", "full"], minutes=1,
 )
 GUST, BAND = 45.0, (41.0, 51.0)
@@ -42,8 +45,37 @@ def run(level, data):
     parkland = {k: {"seen_root_pct": round(100 * float(r["root_failures"]) / float(r["trees"]), 1) if r["root_failures"] else None,
                     "at_0.9_hmax": round(100 * float(rates.storm_fall_lift(0.9 * hm[tx[k]], GUST, creg=rates.creg(tx[k]))), 1),
                     "at_22m": round(100 * float(rates.storm_fall_lift(22.0, GUST, creg=rates.creg(tx[k]))), 1)} for k, r in park.items()}
+    gales = _gales(data)
     v = lift[GUST]
     return dict(value=v, unit="mean error, points of area", baseline=base, passed=v < base, n=len(seen),
                 parts={"lift_41": lift[BAND[0]], "lift_51": lift[BAND[1]], "quine": quine, "anchored": anchored,
-                       "parkland": parkland, "lift_pct": [round(100 * float(x), 1) for x in rates.storm_fall_lift(h, GUST)]},
+                       "parkland": parkland, "gales": gales, "lift_pct": [round(100 * float(x), 1) for x in rates.storm_fall_lift(h, GUST)]},
                 note="baseline: the best single share for every class, fitted to the test itself, so generous")
+
+
+PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
+
+
+def _gales(data):
+    """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
+    out = {}
+    st = list(csv.DictReader(open(data.file("storm1987_pine_stands.csv"))))
+    h, n, dbh = (np.array([float(r[k]) for r in st]) for k in ("top_height_m", "trees_ha", "mean_dbh_cm"))
+    seen = np.array([float(r["area_blown_pct"]) for r in st])
+    D = np.sqrt(1e4 / n)
+    for name, u in (("lo", BAND[0] / 1.8), ("mid", GUST / 1.7), ("hi", BAND[1] / 1.6)):
+        pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, u, "pine"), rates.anchorage(h, dbh, rates.CREG_A["pine"]))
+        out[f"stands_{name}"] = float(np.mean(np.abs(100 * np.asarray(pk) - seen)))
+        if name == "mid":
+            out["stands_pct"] = [round(100 * float(x), 1) for x in pk]
+    ca = list(csv.DictReader(open(data.file("carron1968_stands.csv"))))
+    h, n, dbh = (np.array([float(r[k]) for r in ca]) for k in ("height_mid_m", "trees_ha", "mean_dbh_cm"))
+    D = np.sqrt(1e4 / n)
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce"), rates.anchorage(h, dbh, rates.CREG_REF))
+    out["carron_pct"] = [round(100 * float(x), 1) for x in pk]
+    out["park_pct"] = {}
+    for k, (hh, d, b, dep) in PARK_SIZE.items():
+        tx = "pine" if k == "scots_pine" else k
+        cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
+        out["park_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, GUST, tx), rates.anchorage(hh, d, cr))), 1)
+    return out

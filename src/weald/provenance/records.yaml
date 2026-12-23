@@ -236,6 +236,15 @@ constants:
   rates.CREG_A: {value: 146.4, cite: "nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6", status: published}
   rates.CREG_BROADLEAF: {value: 150.0, status: assumed, range: [105.0, 198.0], why: "no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A"}
   rates.CREG_REF: {value: 118.3, cite: "nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley's crop (FC Bulletin 45)", status: adapted}
+  rates.VON_KARMAN: {value: 0.4, cite: "ForestGALES 2.5 manual technical appendix p. 53", status: published}
+  rates.AIR: {value: 1.226, status: published, cite: "air density at sea level, 15 C"}
+  rates.RAUPACH: {value: "cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6", cite: "ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)", status: published}
+  rates.DRAG_CN: {value: "pine 3.07/0.75, spruce 2.35/0.51", cite: "ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's", status: adapted}
+  rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], why: "leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given"}
+  rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], why: "between a cone (0.33) and a paraboloid (0.5)"}
+  rates.GREEN_DENSITY: {value: 900.0, cite: "ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3", status: published}
+  rates.GALES_SIGMA: {value: 0.25, cite: "nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye", status: adapted, range: [0.2, 0.35]}
+  rates.OPEN_Z0: {value: 0.03, status: assumed, range: [0.01, 0.1], why: "open grassland roughness"}
   rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
   rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}
   rates.EST94_PATCH: {value: 833.3, cite: "bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)", status: published}
