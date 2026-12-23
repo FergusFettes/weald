@@ -15,12 +15,12 @@ from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
 from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
 from ..observe import table as obs
-from ..processes import ground_layer, rates
+from ..processes import rates
 from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "n_avail")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "n_avail")
 
 
 def _u32(x):
@@ -80,7 +80,15 @@ class Runner:
             keep.add("tx_flower")
         if "fire" not in self.cfg.disturbance:
             keep -= {"burned", "fire_intensity"}
+        if "storm" not in self.cfg.disturbance:
+            keep -= {"gust", "gust_50"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        C, nd = self.model.C, 1 + len(self.grid.shape)
+        for k in ("gust", "gust_50"):  # per cell, or per stand with a class axis of 1 or C
+            if k in out:
+                v = out[k]
+                v = v[..., None] if v.ndim == nd else v
+                out[k] = np.broadcast_to(v, v.shape[:nd] + (C,)).copy()
         if "burned" in out:
             if "fire_intensity" not in out:
                 raise ValueError("burned needs fire_intensity (kW/m) per cell")
@@ -151,6 +159,15 @@ class Runner:
         st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year),
                                        None if heights is None else tuple(float(x) for x in heights))
         return st, self._out(removed)
+
+    @_prec
+    def blow(self, state, gust, seed=0, year=0, gust_50=None):
+        """A storm between years: the year's strongest gust per cell (ny, nx), m/s (and the place's 50-year gust, for
+        quine's storm_adapt). The rule and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
+        cells = lambda x: jnp.asarray(np.broadcast_to(np.asarray(x, float), self.grid.shape))  # noqa: E731
+        g50 = None if gust_50 is None else cells(gust_50)
+        st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year))
+        return st, self._out(felled)
 
     @_prec
     def burn(self, state, burned, intensity, seed=0, year=0):

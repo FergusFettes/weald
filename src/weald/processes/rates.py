@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 import jax
+import jax.scipy.stats
 import jax.numpy as jnp
 import numpy as np
 
@@ -264,6 +265,121 @@ CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (pali
 # Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
 # (via palimpsest models/burnt.py; not read by weald)
 RR = (-1.466, 1.91, -0.1775, -5.41)
+
+# Storms: a year's strongest gust (m/s, 10 m, open ground) fells trees above a start gust (Quine et al. 1995, FC Bulletin
+# 114 p. 13: damage likely above 30 m/s, widespread above 40). The start may rise with the place's 50-year gust
+# (storm_adapt; the bulletin's "adaptive growth of trees", p. 14, gives no number).
+STORM_START = 30.0
+STORM_SPAN = 10.0
+STORM_P = 0.05  # share of fully exposed stems felled at start + span; prior
+STORM_REF50 = 37.8  # 50-year gust, central England: log-interpolated from 35 m/s at 20 yr and 40 at 100 (p. 13)
+STORM_H = (5.0, 20.0)  # stems shorter than the first height are sheltered; taller than the second fully exposed; prior
+
+
+def storm_fall(h, gust, gust_50=None, adapt=0.0):
+    """Chance a stem falls this year: STORM_P ((g - 30) / STORM_SPAN)^2 for the judged gust g = gust 30 / start, drag
+    going with speed squared; start = 30 (gust_50 / STORM_REF50)^adapt, floored at 30; times the height share."""
+    start = STORM_START
+    if gust_50 is not None and adapt:
+        start = jnp.maximum(STORM_START * (gust_50 / STORM_REF50) ** adapt, STORM_START)
+    x = jnp.maximum(gust * STORM_START / start - STORM_START, 0.0) / STORM_SPAN
+    lo, hi = STORM_H
+    return jnp.minimum(STORM_P * x**2, 1.0) * jnp.clip((h - lo) / (hi - lo), 0.0, 1.0)
+
+
+# Storm rule "lift": the gust's turning moment goes as gust^2 x height above the neighbours; a stem falls when it beats a
+# critical moment spread lognormally between stems. Shape only from Carron Valley 1968 (FC Bulletin 45, Table 10: crop area
+# windthrown by height, both soils averaged, classes to 12 m), at its gust (Table 1: 79 kn mean, gust ratio 1.4-1.5, p. 4).
+STORM_LIFT_GUST = 55.0  # m/s; 50-61 by the bulletin's numbers
+STORM_LIFT_H50 = 9.55  # m above the neighbours, half felled at STORM_LIFT_GUST
+STORM_LIFT_SIGMA = 0.345  # in log moment
+
+
+# Anchorage: critical turning moment per kg of green stem, N m/kg (Nicoll et al. 2006, Can. J. For. Res. 36, Table 5,
+# rooting 40-80 cm). Soil groups: A freely draining mineral, B gleyed mineral, C peaty mineral, D deep peat (Table 1).
+CREG_SOIL = {"A": 1.0, "B": 110.6 / 162.0, "C": 126.0 / 162.0, "D": 156.7 / 162.0}  # Sitka spruce, the one species on all four
+CREG_A = {"pine": 146.4}  # Scots pine, 71 trees at 5 sites; no broadleaf was pulled
+CREG_BROADLEAF = 150.0  # assumed: within the conifers' 105-198 on soil A
+CREG_REF = (110.6 + 126.0) / 2  # Carron's crop: Sitka spruce on gley and peaty gley, 40-80 cm
+
+
+def creg(taxon, soil="A"):
+    """Anchorage relative to the lift rule's Carron crop."""
+    return CREG_A.get(taxon, CREG_BROADLEAF) * CREG_SOIL[soil] / CREG_REF
+
+
+def storm_fall_lift(h, gust, h_nb=0.0, creg=1.0):
+    """Chance a stem falls in a gust (m/s, 10 m, open ground), by its height above the neighbours' canopy and its anchorage
+    relative to Carron's crop (`creg`), which divides the moment."""
+    he = jnp.maximum(h - h_nb, 1e-3)
+    z = (jnp.log(he) + 2 * jnp.log(jnp.maximum(gust, 1e-3) / STORM_LIFT_GUST) - jnp.log(creg) - math.log(STORM_LIFT_H50)) / STORM_LIFT_SIGMA
+    return jax.scipy.stats.norm.cdf(z)
+
+
+# Storm rule "gales": the turning moment of ForestGALES 2.5 (technical appendix, Eqs. 5-12; secondhand for Gardiner et al.
+# 2000 and Raupach 1994) against Nicoll's anchorage (Creg x stem weight). Stand trees take the stand form, wind as the
+# hourly mean at 10 m; open-grown trees take direct drag on the crown in the gust.
+VON_KARMAN, AIR = 0.4, 1.226
+RAUPACH = dict(cd1=7.5, cs=0.003, cr=0.3, cw=2.0, lam_max=0.6)
+DRAG_CN = {"pine": (3.07, 0.75), "spruce": (2.35, 0.51)}  # CD = C u^-n, u held to 10-25 m/s; broadleaves take pine's (assumed)
+F_CW = 1.1  # extra moment of the leaning crown's weight; assumed
+STEM_FORM = 0.45  # stem volume / (dbh basal area x height); assumed, 0.35-0.55
+GREEN_DENSITY = 900.0  # kg/m3; ForestGALES 2.5 p. 52: typically 850-1000
+GALES_SIGMA = 0.25  # spread of anchorage between trees in log; nicoll2006anchorage Fig. 3 read by eye, 0.2-0.35
+OPEN_Z0 = 0.03  # m, roughness of open grassland; assumed
+GUST_MEAN = 1.7  # gust / hourly mean wind; FC Bulletin 87 p. 5: 1.6-1.8 in the 1987 storm
+GALES_H_MIN = 2.0  # m; shorter stems are not felled; assumed
+
+
+def _drag(u, taxon="pine"):
+    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    return c * jnp.clip(u, 10.0, 25.0) ** -n
+
+
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
+    """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane)."""
+    r = RAUPACH
+    u = u10
+    for _ in range(4):  # porosity depends on the wind, the wind on the roughness
+        lam = jnp.minimum(2 * (crown_breadth / 2) * crown_depth * _drag(u, taxon) / spacing**2, r["lam_max"])
+        q = jnp.sqrt(r["cd1"] * lam)
+        d = h * (1 - (1 - jnp.exp(-q)) / q)
+        z0 = (h - d) * jnp.exp(-VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+        u = u10 * jnp.log((h - d) / z0) / jnp.log(10.0 / z0)
+    gust = 1.0611 * jnp.log(spacing / h) + 4.2  # Eq. 6 at the edge term's base (x = 0), gfadj 1
+    return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / jnp.log(10.0 / z0)) ** 2
+
+
+def open_moment(h, crown_breadth, crown_depth, gust, taxon="pine"):
+    """Turning moment, N m, of a gust (m/s, 10 m, open ground) on a lone tree's rhomboid crown at its centre."""
+    zc = h - crown_depth / 2
+    u = gust * jnp.log(zc / OPEN_Z0) / math.log(10.0 / OPEN_Z0)
+    return F_CW * 0.5 * AIR * _drag(u, taxon) * (crown_breadth * crown_depth / 2) * u**2 * zc
+
+
+def anchorage(h, dbh_cm, creg_nm_kg):
+    """Critical turning moment, N m: Creg x green stem weight."""
+    return creg_nm_kg * GREEN_DENSITY * STEM_FORM * math.pi / 4 * (dbh_cm / 100) ** 2 * h
+
+
+def _canopy_cap():
+    r = RAUPACH
+    q = math.sqrt(r["cd1"] * r["lam_max"])
+    d = 1 - (1 - math.exp(-q)) / q
+    return d, (1 - d) * math.exp(-VON_KARMAN / math.sqrt(r["cs"] + r["cr"] * r["lam_max"]) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+
+
+def shelter(h, h_nb):
+    """Share of the wind speed a crown of height h meets under neighbours of canopy height h_nb: the log profile over a
+    closed canopy (Raupach at its cap), 0 below d + z0, 1 at or above the neighbours."""
+    d, z0 = _canopy_cap()
+    nb = jnp.maximum(h_nb, 1e-3)
+    s = jnp.log(jnp.maximum((h - d * nb) / (z0 * nb), 1.0)) / math.log((1 - d) / z0)
+    return jnp.where(h >= h_nb, 1.0, jnp.clip(s, 0.0, 1.0))
+
+
+def gales_fall(moment, anchor):
+    return jax.scipy.stats.norm.cdf(jnp.log(moment / anchor) / GALES_SIGMA)
 
 
 def fire_death(h, p, kw):
