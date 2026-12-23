@@ -29,6 +29,7 @@ A_CLGF = 4 / 3  # crown length growth factor slope (Didion et al. 2009 eq. 5)
 ALLOM_S = 1.2  # initial slope of height on dbh, m per cm (ForClim form); prior
 X_MAX = 0.9  # height share of h_max at which dbh stops growing; prior
 STRESS_P = 0.368  # ForClim slow-growth stress mortality, a yearly probability (1 % survive 10 yr)
+STRESS_P_MEASURED = 0.049  # marano2026 (GMD 19:1121): ForClim's slow-growth death overstates beech mortality 7-8x; 0.368/7.5
 STRESS_HAZARD = -math.log1p(-STRESS_P)  # the same as a hazard, 0.459 /yr
 STRESS_AS = ("probability", "hazard")
 STRESS_R = 0.1  # growth reduction factor below which growth counts as slow
