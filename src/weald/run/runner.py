@@ -15,7 +15,7 @@ from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
 from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
 from ..observe import table as obs
-from ..processes import rates
+from ..processes import ground_layer, rates
 from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
@@ -63,6 +63,7 @@ class Runner:
         self._scan_c = {}
         self._layouts = {}
         self._hist = {}
+        self._gm = {}
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -186,6 +187,29 @@ class Runner:
         return out | {"kinds": list(self.model.gl_names), "floor": self._out(state["gl_floor"])}
 
     @_prec
+    def ground_month(self, state, m: int, year: int, seed=0, tas_m=None):
+        """Month m (0 = January) of the ground layer of every stand, under last year's tree floor light; arrivals at
+        m = 0. Call months 0-11 in order, then step the tree year, with cfg.ground_step = "months". tas_m: the
+        month's air temperature per cell (ny, nx), C, else the ground's. Returns (state, {kinds, field: (ny, nx, C, K)}
+        per ha of stand for every ground_layer.FIELDS)."""
+        if self.cfg.ground_layer == "off" or self.cfg.ground_step != "months":
+            raise ValueError('ground_month needs ground_layer on and ground_step="months"')
+        if getattr(self, "_gm_f", (None,))[0] != year:  # once a year, leaving the running means to the tree year
+            hist = {k: dict(v) for k, v in self._hist.items()}
+            self._gm_f = (year, {k: v[0] for k, v in self.forcing(range(year, year + 1)).items()})
+            self._hist = hist
+        f = dict(self._gm_f[1])
+        if tas_m is not None:
+            t = np.asarray(tas_m, float)
+            t = tile(t, *self.cfg.tiles) if self.cfg.tiles else t
+            f["tas"] = f["tas"].at[..., m].set(jnp.broadcast_to(jnp.asarray(t), f["tas"].shape[:-1]))
+        if m not in self._gm:
+            self._gm[m] = jax.jit(lambda st, ff, p, s, y: self.model.ground_month(st, ff, m, p, self.gcell, s, y))
+        st, row = self._gm[m](state, f, self.params, _u32(seed), _u32(year))
+        row = self._out(row)
+        return st, {"kinds": list(self.model.gl_names)} | {k: row[..., i] for i, k in enumerate(ground_layer.FIELDS)}
+
+    @_prec
     def set_ground(self, state, live, dead):
         """Closing live and dead per cell and kind (ny, nx, K), kg DM/ha of cell, after grazing: the truth. Each
         cell's amounts are shared among its stands by what each held."""
@@ -219,7 +243,7 @@ class Runner:
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
-             "gl_floor")
+             "gl_floor", "gl_est")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""

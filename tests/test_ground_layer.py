@@ -112,3 +112,29 @@ def test_poor_soil_holds_grass_back_more_than_heather():
     f = np.asarray(rates.f_nitrogen(jnp.asarray(40.0), jnp.asarray(gp["ntol"])))
     k = list(k)
     assert f[k.index("grass")] < f[k.index("dwarf_shrub")]
+
+
+def test_twelve_months_are_the_year():
+    run, st, _ = _run(ground_layer="simple", ground_step="months", ground_fields=ground_layer.FIELDS)
+    f = {k: v[0] for k, v in run.forcing(range(12, 13)).items()}
+    p = run.model.live(run.params)
+    by_year, est = run.model._ground(st, f, st["gl_floor"], p, run.gcell, jnp.uint32(1), jnp.uint32(12))
+    by_month = st
+    for m in range(12):
+        by_month, table = run.ground_month(by_month, m, 12, seed=1)
+    for k in ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_here", "gl_month"):
+        np.testing.assert_allclose(np.asarray(by_month[k]), np.asarray(by_year[k]), rtol=1e-12, atol=0)
+    np.testing.assert_allclose(np.asarray(by_month["gl_est"]), np.asarray(est), rtol=1e-12)
+    assert set(table) == {"kinds", *ground_layer.FIELDS}
+
+
+def test_months_then_the_tree_year():
+    run, st, _ = _run(ground_layer="simple", ground_step="months")
+    for y in (12, 13):
+        for m in range(12):
+            st, table = run.ground_month(st, m, y, seed=1)
+        st = run.set_ground(st, *(np.asarray(table[k]).mean(-2) * 0.5 for k in ("live", "dead")))
+        st, raw, _ = run.run(range(y, y + 1), seed=1, state=st)
+    assert np.isfinite(np.asarray(st["gl_live"])).all() and float(np.asarray(st["gl_live"]).sum()) > 0
+    with pytest.raises(ValueError):
+        _run(1, ground_layer="simple")[0].ground_month(st, 0, 14)
