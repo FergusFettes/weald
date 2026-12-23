@@ -457,7 +457,7 @@ class Model:
         top, k = self._canopy(h, n)
         nb = jnp.maximum(top, f["h_nb"]) if "h_nb" in f else top
         nb = stand(nb)
-        spacing = stand(jnp.sqrt(self.cell_area * state["frac"] / jnp.maximum(k, 1.0)))
+        spacing = stand(jnp.sqrt(jnp.maximum(self.cell_area * state["frac"], 1.0) / jnp.maximum(k, 1.0)))
         hs = jnp.maximum(h, rates.GALES_H_MIN)
         b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
         depth = rates.CROWN_FRAC * hs
@@ -465,18 +465,22 @@ class Model:
         m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
         soil = stand(jnp.asarray(f["creg_soil"])) if "creg_soil" in f else 1.0
         anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
-        return jnp.where(h >= rates.GALES_H_MIN, rates.gales_fall(m, anchor), 0.0)
+        return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), rates.gales_fall(m, anchor), 0.0)
 
-    def neighbour_canopy(self, state, p):
-        """Mean canopy height of each cell's eight neighbours (..., ny, nx, 1), edges repeated; a plain grid only."""
+    def neighbour_canopy(self, state, p, lay=None):
+        """Mean canopy height of each cell's eight neighbours, edges repeated; a plain grid only. Dense state gives
+        (..., ny, nx, 1); a compact state with its Layout gives (S, 1)."""
         h, n, _, _ = self._elements(state, p)
         top, _ = self._canopy(h, n)
-        frac = state["frac"]
-        cell = (top * frac).sum(-1) / jnp.maximum(frac.sum(-1), 1e-9)
+        w = state["frac"] if lay is None else lay.area
+        if lay is not None:
+            top = lay(top)
+        cell = (top * w).sum(-1) / jnp.maximum(w.sum(-1), 1e-9)
         pad = jnp.pad(cell, [(0, 0)] * (cell.ndim - 2) + [(1, 1), (1, 1)], mode="edge")
         ny, nx = cell.shape[-2:]
         tot = sum(pad[..., 1 + dy:1 + dy + ny, 1 + dx:1 + dx + nx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
-        return (tot / 8.0)[..., None]
+        nb = (tot / 8.0)[..., None]
+        return nb if lay is None else lay.gather(jnp.broadcast_to(nb, w.shape))
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""
@@ -946,6 +950,9 @@ class Model:
             raw = jax.lax.optimization_barrier(raw)
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
+    def _sheltered(self, f):
+        return self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f and not self.cfg.tiles
+
     def step(self, state, f, year, p, seed, gcell):
         p = self.live(p)
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
@@ -956,7 +963,7 @@ class Model:
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
-        if self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f and not self.cfg.tiles:
+        if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
@@ -972,6 +979,8 @@ class Model:
         must not change; draws are keyed by each stand's cell and class, so results equal step()'s."""
         p = self.live(p)
         cls = lay.cls
+        if self._sheltered(f):
+            f = f | {"h_nb": self.neighbour_canopy(state, p, lay)}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
         rain = self.cfg.seed_rain

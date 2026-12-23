@@ -72,3 +72,30 @@ def test_lift_rule_fells_in_a_storm(rep, rule):
     raw = np.asarray(stormy.run(range(80), seed=1)[1])
     i = RAW.index("deaths")
     assert raw[-1, ..., i].sum() > none[-1, ..., i].sum()
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_gales_compact_equals_dense_in_a_storm_year(rep):
+    g = _Gusty(SyntheticGround.landform("island", n=12), lambda y: 45.0 if y == 24 else 20.0)
+    out = [runner(rep, g, compact=c, seed_rain=1.0, disturbance="storm").run(range(25), seed=3) for c in (False, True)]
+    (sa, ra, _), (sb, rb, _) = out
+    assert np.isfinite(np.asarray(ra)).all()
+    assert np.array_equal(np.asarray(ra), np.asarray(rb))
+    for k in sa:
+        assert np.array_equal(np.asarray(sa[k]), np.asarray(sb[k])), k
+
+
+@pytest.mark.parametrize("compact", [False, True])
+def test_gales_low_cell_beside_a_tall_one_loses_less(compact):
+    g = _Gusty(SyntheticGround.sites([{}, {}], patches=1), lambda y: 45.0)
+    lost = []
+    for tall in (0.0, 200.0):
+        run = runner("bins", g, seed_rain=0.0, disturbance="storm", number="expected", disturbance_interval=None,
+                     compact=compact)
+        st = run.init_state(0)
+        shape = g.grid.shape
+        st, _ = run.plant(st, "beech", np.array([tall, 0.0]).reshape(shape), 30.0)
+        st, _ = run.plant(st, "beech", np.array([0.0, 200.0]).reshape(shape), 16.0)
+        raw = np.asarray(run.run(range(1), state=st, seed=1)[1])
+        lost.append(raw[0].reshape(2, -1, len(RAW))[1, :, RAW.index("deaths")].sum())
+    assert lost[1] < lost[0]
