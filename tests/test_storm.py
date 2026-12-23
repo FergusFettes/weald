@@ -99,3 +99,15 @@ def test_gales_low_cell_beside_a_tall_one_loses_less(compact):
         raw = np.asarray(run.run(range(1), state=st, seed=1)[1])
         lost.append(raw[0].reshape(2, -1, len(RAW))[1, :, RAW.index("deaths")].sum())
     assert lost[1] < lost[0]
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_blow_call_fells_what_it_reports(rep):
+    run = runner(rep, SyntheticGround.sites([{}, {}], patches=1), disturbance="storm", disturbance_interval=None)
+    st = run.init_state(0)
+    st, _ = run.plant(st, "pine", 50.0, 25.0)
+    calm, none = run.blow(st, 0.0)
+    assert float(np.asarray(none).sum()) == 0.0
+    st2, felled = run.blow(st, 50.0, seed=1, year=3)
+    lost = float(np.asarray(st["n"]).sum() - np.asarray(st2["n"]).sum())
+    assert float(np.asarray(felled).sum()) == pytest.approx(lost) and lost > 0

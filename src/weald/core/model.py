@@ -482,6 +482,12 @@ class Model:
         nb = (tot / 8.0)[..., None]
         return nb if lay is None else lay.gather(jnp.broadcast_to(nb, w.shape))
 
+    def blow(self, state, gust, gust_50, p, gcell, seed, year):
+        """A storm between years (dense state): the rule and draws of disturbance="storm", with neighbour shelter."""
+        p = self.live(p)
+        f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.storm_rule == "gales" and not self.cfg.tiles else {}
+        return self._blow(state, gust, gust_50, p, gcell, seed, year, f=f)
+
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""
         return self._burn(state, burned, kw, self.live(p), gcell, seed, year)

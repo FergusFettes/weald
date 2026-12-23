@@ -161,6 +161,15 @@ class Runner:
         return st, self._out(removed)
 
     @_prec
+    def blow(self, state, gust, seed=0, year=0, gust_50=None):
+        """A storm between years: the year's strongest gust per cell (ny, nx), m/s (and the place's 50-year gust, for
+        quine's storm_adapt). The rule and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
+        cells = lambda x: jnp.asarray(np.broadcast_to(np.asarray(x, float), self.grid.shape))  # noqa: E731
+        g50 = None if gust_50 is None else cells(gust_50)
+        st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year))
+        return st, self._out(felled)
+
+    @_prec
     def burn(self, state, burned, intensity, seed=0, year=0):
         """A fire lit between years: burned share per cell (ny, nx) or per cell and class (ny, nx, C), intensity
         kW/m per cell (ny, nx). The curve and draws of disturbance="fire". Returns (state, stems killed (ny, nx, C, T))."""
