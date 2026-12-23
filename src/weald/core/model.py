@@ -115,7 +115,7 @@ class Config:
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
     oak_measured: bool = False  # oak's light minimum, acorn crop and jay distance from rates.OAK_MEASURED
-    yew_measured: bool = False  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
+    yew_measured: bool = True  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
