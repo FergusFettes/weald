@@ -48,6 +48,15 @@ RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled")
 CAUSES = ("felled",)
 
 
+def _limiter(kind, a, b):
+    """Limited slope of the stems across a class (stems per class), from the differences ahead and behind."""
+    same = (a * b) > 0
+    if kind == "minmod":
+        return jnp.where(same, jnp.sign(a) * jnp.minimum(jnp.abs(a), jnp.abs(b)), 0.0)
+    s1 = jnp.sign(a) * jnp.maximum(jnp.minimum(2 * jnp.abs(a), jnp.abs(b)), jnp.minimum(jnp.abs(a), 2 * jnp.abs(b)))
+    return jnp.where(same, s1, 0.0)
+
+
 @dataclass(frozen=True)
 class Config:
     representation: str = "bins"  # bins | individuals
@@ -56,6 +65,9 @@ class Config:
     n_bins: int = 40
     # stems leaving a class: centre (the class centre's growth rate) | face (traced back from the upper face)
     bin_flux: str = "face"
+    # first (upwind: a share of each class moves) | minmod | superbee (second order, slope-limited: the share follows
+    # where in the class the stems sit, from the neighbours; less spread from the arithmetic)
+    bin_order: str = "first"
     # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
     bin_axis: str = "dbh"
     d_top: float = 200.0
@@ -165,6 +177,8 @@ class Model:
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
         if cfg.bin_flux not in ("centre", "face"):
             raise ValueError("bin_flux: centre | face")
+        if cfg.bin_order not in ("first", "minmod", "superbee"):
+            raise ValueError("bin_order: first | minmod | superbee")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.light_curve not in ("weald", "forclim1994"):
@@ -923,11 +937,18 @@ class Model:
         shift = lambda x: jnp.pad(x[..., :-1], [(0, 0)] * (x.ndim - 1) + [(1, 0)])  # noqa: E731
         shift_k = lambda x: jnp.pad(x[..., :-1, :], [(0, 0)] * (x.ndim - 2) + [(1, 0), (0, 0)])  # noqa: E731
         for s in range(ns):
+            share = jnp.broadcast_to(phi, n.shape)
+            if self.cfg.bin_order != "first":
+                ahead = jnp.pad(n[..., 1:], [(0, 0)] * (n.ndim - 1) + [(0, 1)]) - n
+                behind = n - shift(n)
+                lim = _limiter(self.cfg.bin_order, ahead, behind)
+                up_x = jnp.clip(share * n + 0.5 * share * (1 - share) * lim, 0.0, n)
+                share = jnp.where(n > 0, up_x / jnp.where(n > 0, n, 1.0), 0.0) * (phi > 0)
             if whole:
                 hg = self._eh(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-2:], cls)
-                up = self._take(n, jnp.broadcast_to(phi, n.shape), hg)
+                up = self._take(n, share, hg)
             else:
-                up = n * phi
+                up = n * share
             stay = n - up
             arrive = shift(up)
             slow = mix(stay, slow, arrive, jnp.where(arrive[..., None] > 0, shift_k(up[..., None] * slow)
