@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 
 import jax
+import jax.scipy.stats
 import jax.numpy as jnp
 import numpy as np
 
@@ -278,6 +279,21 @@ def storm_fall(h, gust, gust_50=None, adapt=0.0):
     x = jnp.maximum(gust * STORM_START / start - STORM_START, 0.0) / STORM_SPAN
     lo, hi = STORM_H
     return jnp.minimum(STORM_P * x**2, 1.0) * jnp.clip((h - lo) / (hi - lo), 0.0, 1.0)
+
+
+# Storm rule "lift": the gust's turning moment goes as gust^2 x height above the neighbours; a stem falls when it beats a
+# critical moment spread lognormally between stems. Shape only from Carron Valley 1968 (FC Bulletin 45, Table 10: crop area
+# windthrown by height, both soils averaged, classes to 12 m), at its gust (Table 1: 79 kn mean, gust ratio 1.4-1.5, p. 4).
+STORM_LIFT_GUST = 55.0  # m/s; 50-61 by the bulletin's numbers
+STORM_LIFT_H50 = 9.55  # m above the neighbours, half felled at STORM_LIFT_GUST
+STORM_LIFT_SIGMA = 0.345  # in log moment
+
+
+def storm_fall_lift(h, gust, h_nb=0.0):
+    """Chance a stem falls in a gust (m/s, 10 m, open ground), by its height above the neighbours' canopy."""
+    he = jnp.maximum(h - h_nb, 1e-3)
+    z = (jnp.log(he) + 2 * jnp.log(jnp.maximum(gust, 1e-3) / STORM_LIFT_GUST) - math.log(STORM_LIFT_H50)) / STORM_LIFT_SIGMA
+    return jax.scipy.stats.norm.cdf(z)
 
 
 def fire_death(h, p, kw):

@@ -50,3 +50,12 @@ def test_storm_fells_trees_and_calm_years_change_nothing(rep):
     raw = np.asarray(stormy.run(range(80), seed=1)[1])
     i = RAW.index("deaths")
     assert raw[-1, ..., i].sum() > np.asarray(none)[-1, ..., i].sum()
+
+
+def test_lift_half_at_reference_and_rises_with_height_and_gust():
+    from weald.processes import rates
+    h = jnp.array([5.0, rates.STORM_LIFT_H50, 20.0])
+    p = rates.storm_fall_lift(h, rates.STORM_LIFT_GUST)
+    assert abs(float(p[1]) - 0.5) < 1e-6 and float(p[0]) < 0.5 < float(p[2])
+    assert float(rates.storm_fall_lift(h[0], 60.0)) > float(rates.storm_fall_lift(h[0], 40.0))
+    assert float(rates.storm_fall_lift(10.0, 50.0, h_nb=10.0)) < 1e-3

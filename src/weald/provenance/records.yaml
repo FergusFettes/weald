@@ -229,6 +229,9 @@ constants:
   rates.STORM_SPAN: {value: 10.0, cite: "Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only)", status: adapted, how: "the step from likely to widespread taken as the span of the quadratic"}
   rates.STORM_P: {value: 0.05, status: assumed, why: "share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987", range: [0.02, 0.2]}
   rates.STORM_REF50: {value: 37.8, cite: "Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr", status: adapted, how: "interpolated in log return period"}
+  rates.STORM_LIFT_GUST: {value: 55.0, cite: "FC Bulletin 45 (1968 storm) Table 1: Carron Valley 79 kn computed mean at 05:00; gust/mean 1.4-1.5 (p. 4) (storm_rule lift only)", status: adapted, range: [50.0, 61.0], how: "mean times 1.45, with the bulletin's note that computed means ran above measured"}
+  rates.STORM_LIFT_H50: {value: 9.55, cite: "FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only)", status: fitted, how: "least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems"}
+  rates.STORM_LIFT_SIGMA: {value: 0.345, cite: "FC Bulletin 45 Table 10 (storm_rule lift only)", status: fitted, how: "fitted with STORM_LIFT_H50"}
   rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
   rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}
   rates.EST94_PATCH: {value: 833.3, cite: "bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)", status: published}

@@ -83,6 +83,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
+    storm_rule: str = "quine"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
@@ -418,7 +419,10 @@ class Model:
         shape = state["frac"].shape
         stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
         g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
-        pk = rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)
+        if self.cfg.storm_rule == "lift":
+            pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)))
+        else:
+            pk = rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)
         hh = self._eh(rng.cell_hash(gcell, seed, year, P_STORM), self._eshape(n)[1:], cls)
         if bins:
             gone = self._take(n, pk, hh) if self.cfg.number == "whole" else n * pk
