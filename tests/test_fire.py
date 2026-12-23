@@ -62,8 +62,3 @@ def test_burn_call_equals_expected_kill():
     want = float((n * 0.5 * rates.fire_death(h, pe, 500.0)).sum())
     assert float(killed.sum()) == pytest.approx(want, rel=1e-9)
     assert float(np.asarray(st2["n"]).sum()) == pytest.approx(float(np.asarray(st["n"]).sum()) - want, rel=1e-9)
-
-
-def test_storm_is_not_built():
-    with pytest.raises(ValueError):
-        runner("bins", SyntheticGround.sites([{}], patches=1), disturbance="storm")
