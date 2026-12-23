@@ -140,6 +140,11 @@ taxa:
         unit: degC d above 5.5 C
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Acer pseudoplatanus'
         method: sourced
+      kddmin94:
+        value: 898
+        unit: degC d above 5.5 C (ForClim 1994 sum)
+        src: 'bugmann1994ecology Tab. 3.10 p. 84: Acer pseudoplatanus; on ForClim 1994 degree days (eq. 3.72)'
+        method: sourced
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -367,6 +372,11 @@ taxa:
         value: 950
         unit: degC d above 5.5 C
         src: 'huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Carpinus betulus'
+        method: sourced
+      kddmin94:
+        value: 898
+        unit: degC d above 5.5 C (ForClim 1994 sum)
+        src: 'bugmann1994ecology Tab. 3.10 p. 84: Carpinus betulus; on ForClim 1994 degree days (eq. 3.72)'
         method: sourced
       kdrtol:
         value: 0.16
@@ -597,6 +607,11 @@ taxa:
         unit: degC d above 5.5 C
         src: 'prior: as british15 ash'
         method: prior
+      kddmin94:
+        value: 850
+        unit: degC d above 5.5 C (ForClim 1994 sum)
+        src: 'prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over'
+        method: prior
       kdrtol:
         value: 0.25
         unit: 1 - AET/PET
@@ -825,6 +840,11 @@ taxa:
         value: 500
         unit: degC d above 5.5 C
         src: 'prior: as british15 rowan'
+        method: prior
+      kddmin94:
+        value: 500
+        unit: degC d above 5.5 C (ForClim 1994 sum)
+        src: 'prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over'
         method: prior
       kdrtol:
         value: 0.25

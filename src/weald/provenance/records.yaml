@@ -270,6 +270,7 @@ constants:
   water.TM_CW: {value: 120.0, cite: "huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20)", status: published, range: [50.0, 200.0]}
   water.TM_ICPT: {value: 0.3, cite: "huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4)", status: published, range: [0.2, 0.4]}
   water.TM_DTT: {value: 5.5, cite: "huber2019projections ch. 2 p. 90 (k = 5.5 C)", status: published}
+  water.DD_DAYS: {value: 30.5, cite: "bugmann1994ecology eq. 3.72 (kDays 30.5 d per month)", status: published}
   water.T_SNOW: {value: -1.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
   water.T_RAIN: {value: 3.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
   water.MELT_ALPHA: {value: 0.5, cite: "huber2019projections ch. 2 eq. 6 p. 90", status: adapted, how: "melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)"}

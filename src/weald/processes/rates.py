@@ -107,6 +107,7 @@ def bind(tr: dict) -> dict:
         "ellenberg_r": tr["ellenberg_r"],
         "kdrtol": tr["kdrtol"],
         "kddmin": tr["kddmin"],
+        "kddmin94": tr["kddmin94"],
         **{k: tr[k] for k in CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS + B94_TRAITS},
     }
 
@@ -145,6 +146,7 @@ BOUND_TRAITS = (
     "ellenberg_r",
     "kdrtol",
     "kddmin",
+    "kddmin94",
 ) + CANOPY_TRAITS + FIRE_TRAITS + WARM_TRAITS + B94_TRAITS
 
 
