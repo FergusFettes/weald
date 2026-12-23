@@ -73,7 +73,7 @@ class Config:
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
     # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
-    wet_rule: str = "weald"
+    wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
     wet_seedlings: bool = True  # over the limit bars establishment
