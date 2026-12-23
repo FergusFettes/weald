@@ -85,6 +85,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance App. A (Acer pseudoplatanus 1.1)
         method: sourced
+      flood_lim:
+        value: 8
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Acer pseudoplatanus p. 334'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -322,6 +327,11 @@ taxa:
         value: 0.162
         unit: 0..1
         src: niinemets2006tolerance App. A (Carpinus betulus 1.65)
+        method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Carpinus betulus like hazel p. 335'
         method: sourced
       ntol:
         value: 2
@@ -562,6 +572,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance App. A (Prunus avium 1.19)
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983 (wild cherry lost 52% in the 1999 Rhine flood, FOWARA Tab. C-6)'
+        method: prior
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -801,6 +816,11 @@ taxa:
         unit: 0..1
         src: niinemets2006tolerance App. A (Malus sylvestris 1.68)
         method: sourced
+      flood_lim:
+        value: 3.5
+        unit: flood days a year
+        src: 'prior: as the least tolerant of dister1983'
+        method: prior
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3

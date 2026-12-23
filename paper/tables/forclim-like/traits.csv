@@ -11,6 +11,7 @@ birch,d_max,100.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 k
 birch,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Betula pendula) kligha
 birch,lc,0.4,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 birch,wl_tol,0.33,0..1,adapted,"niinemets2006tolerance (pendula, pubescens mean)"
+birch,flood_lim,23.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)"
 birch,max_age,220.0,yr,published,treemig2022template
 birch,maturity_yr,15.0,yr,published,evans1988regeneration
 birch,canopy_yr,30.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -53,6 +54,7 @@ pine,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kD
 pine,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Pinus sylvestris) kligha
 pine,lc,0.35,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 pine,wl_tol,0.41,0..1,adapted,niinemets2006tolerance
+pine,flood_lim,23.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 7-40 d, mid taken (secondhand, read by the wold search agent)"
 pine,max_age,760.0,yr,published,treemig2022template
 pine,maturity_yr,15.0,yr,assumed,prior
 pine,canopy_yr,45.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -95,6 +97,7 @@ hazel,d_max,50.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kD
 hazel,kligha,6.0,1 tolerant..9 intolerant,published,treemig2022template (Corylus avellana) kligha
 hazel,lc,0.2,fraction of open light,published,treemig2022template
 hazel,wl_tol,0.17,0..1,adapted,niinemets2006tolerance
+hazel,flood_lim,3.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Corylus avellana p. 335"
 hazel,max_age,600.0,yr,assumed,"600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)"
 hazel,maturity_yr,10.0,yr,assumed,prior
 hazel,canopy_yr,10.0,yr,assumed,prior
@@ -137,6 +140,7 @@ oak,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDM
 oak,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Quercus robur) kligha
 oak,lc,0.2,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 oak,wl_tol,0.13,0..1,adapted,"niinemets2006tolerance (robur, petraea mean)"
+oak,flood_lim,97.0,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331"
 oak,max_age,1060.0,yr,published,treemig2022template (robur)
 oak,maturity_yr,40.0,yr,published,evans1988regeneration
 oak,canopy_yr,40.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -179,6 +183,7 @@ elm,d_max,300.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDM
 elm,kligha,3.0,1 tolerant..9 intolerant,published,treemig2022template (Ulmus glabra) kligha
 elm,lc,0.075,fraction of open light,published,treemig2022template
 elm,wl_tol,0.26,0..1,adapted,niinemets2006tolerance
+elm,flood_lim,120.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)"
 elm,max_age,480.0,yr,published,treemig2022template
 elm,maturity_yr,13.0,yr,published,thomas2018ulmus
 elm,canopy_yr,40.0,yr,borrowed,"fcbk034 beech tables, which FC applies to elm"
@@ -221,6 +226,7 @@ alder,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 k
 alder,kligha,5.0,1 tolerant..9 intolerant,published,treemig2022template (Alnus glutinosa) kligha
 alder,lc,0.15,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 alder,wl_tol,0.73,0..1,adapted,niinemets2006tolerance
+alder,flood_lim,180.0,flood days a year,assumed,"prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)"
 alder,max_age,240.0,yr,published,treemig2022template
 alder,maturity_yr,15.0,yr,published,evans1988regeneration
 alder,canopy_yr,30.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -263,6 +269,7 @@ lime,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kD
 lime,kligha,5.0,1 tolerant..9 intolerant,published,treemig2022template (Tilia cordata) kligha
 lime,lc,0.075,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 lime,wl_tol,0.21,0..1,adapted,niinemets2006tolerance
+lime,flood_lim,3.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335"
 lime,max_age,940.0,yr,published,treemig2022template
 lime,maturity_yr,30.0,yr,published,evans1988regeneration
 lime,canopy_yr,35.0,yr,adapted,dejaegere2016tilia Fig 1 (seed origin; stool 25)
@@ -305,6 +312,7 @@ ash,d_max,250.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDM
 ash,kligha,6.0,1 tolerant..9 intolerant,published,treemig2022template (Fraxinus excelsior) kligha
 ash,lc,0.075,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 ash,wl_tol,0.43,0..1,adapted,niinemets2006tolerance
+ash,flood_lim,37.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333"
 ash,max_age,350.0,yr,published,treemig2022template
 ash,maturity_yr,25.0,yr,published,evans1988regeneration
 ash,canopy_yr,28.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -347,6 +355,7 @@ beech,d_max,250.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 k
 beech,kligha,1.0,1 tolerant..9 intolerant,published,treemig2022template (Fagus sylvatica) kligha
 beech,lc,0.04,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 beech,wl_tol,0.01,0..1,adapted,niinemets2006tolerance
+beech,flood_lim,5.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 2-8 d, mid taken (secondhand, read by the wold search agent)"
 beech,max_age,430.0,yr,published,treemig2022template
 beech,maturity_yr,50.0,yr,published,evans1988regeneration
 beech,canopy_yr,40.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
@@ -389,6 +398,7 @@ willow,d_max,67.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve;
 willow,kligha,6.68,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
 willow,lc,0.3,fraction of open light,assumed,"prior (S. alba comparison only, treemig2022template)"
 willow,wl_tol,0.46,0..1,adapted,niinemets2006tolerance (S. caprea)
+willow,flood_lim,37.0,flood days a year,assumed,prior: as downy birch and aspen (FNR 15-60); Salix caprea not listed
 willow,max_age,170.0,yr,borrowed,treemig2022template (S. alba)
 willow,maturity_yr,5.0,yr,assumed,prior
 willow,canopy_yr,8.0,yr,assumed,prior
@@ -431,6 +441,7 @@ juniper,d_max,29.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve
 juniper,kligha,7.56,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
 juniper,lc,0.4,fraction of open light,assumed,prior
 juniper,wl_tol,0.27,0..1,adapted,niinemets2006tolerance
+juniper,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
 juniper,max_age,300.0,yr,assumed,prior
 juniper,maturity_yr,6.0,yr,adapted,Defra seed strategy (6+ yr)
 juniper,canopy_yr,15.0,yr,assumed,prior
@@ -473,6 +484,7 @@ aspen,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 k
 aspen,kligha,7.0,1 tolerant..9 intolerant,published,treemig2022template (Populus tremula) kligha
 aspen,lc,0.2,fraction of open light,published,treemig2022template
 aspen,wl_tol,0.27,0..1,adapted,niinemets2006tolerance
+aspen,flood_lim,37.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 15-60 d, mid taken (secondhand, read by the wold search agent)"
 aspen,max_age,140.0,yr,published,treemig2022template
 aspen,maturity_yr,10.0,yr,adapted,Defra seed strategy (10+ yr)
 aspen,canopy_yr,20.0,yr,assumed,prior
@@ -515,6 +527,7 @@ yew,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDM
 yew,kligha,3.0,1 tolerant..9 intolerant,published,treemig2022template (Taxus baccata) kligha
 yew,lc,0.075,fraction of open light,published,treemig2022template
 yew,wl_tol,0.08,0..1,adapted,niinemets2006tolerance
+yew,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
 yew,max_age,2110.0,yr,published,treemig2022template
 yew,maturity_yr,20.0,yr,adapted,Defra seed strategy (20+ yr)
 yew,canopy_yr,40.0,yr,assumed,prior
@@ -557,6 +570,7 @@ holly,d_max,73.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve; 
 holly,kligha,3.24,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
 holly,lc,0.075,fraction of open light,assumed,prior
 holly,wl_tol,0.1,0..1,adapted,niinemets2006tolerance
+holly,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
 holly,max_age,300.0,yr,assumed,prior
 holly,maturity_yr,5.0,yr,adapted,Defra seed strategy (5+ yr)
 holly,canopy_yr,20.0,yr,assumed,prior
@@ -599,6 +613,7 @@ rowan,d_max,100.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 k
 rowan,kligha,7.0,1 tolerant..9 intolerant,published,treemig2022template (Sorbus aucuparia) kligha
 rowan,lc,0.15,fraction of open light,assumed,prior
 rowan,wl_tol,0.1,0..1,assumed,prior
+rowan,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
 rowan,max_age,150.0,yr,published,10.1007/s00442-012-2502-x upper limit
 rowan,maturity_yr,15.0,yr,published,European Atlas of Forest Tree Species Sorbus aucuparia
 rowan,canopy_yr,35.0,yr,assumed,prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint

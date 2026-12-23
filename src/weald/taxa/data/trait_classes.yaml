@@ -19,6 +19,8 @@ alder:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -100,6 +102,8 @@ ash:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -185,6 +189,8 @@ aspen:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -274,6 +280,8 @@ beech:
     class: adapted
     note: ForClim kDDMin on a 5.5 C base taken as gdd5
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -369,6 +377,8 @@ birch:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -463,6 +473,8 @@ elm:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -546,6 +558,8 @@ hazel:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -667,6 +681,8 @@ lime:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -758,6 +774,8 @@ oak:
   gdd5min_est:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -853,6 +871,8 @@ pine:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -937,6 +957,8 @@ rowan:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -996,6 +1018,8 @@ white_willow:
   disp_m:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -1111,6 +1135,8 @@ yew:
     class: published
   kddmin:
     class: published
+  flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -1176,6 +1202,8 @@ sycamore:
     class: adapted
     note: TreeMig maxseed divided by a_adult
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published
@@ -1251,6 +1279,8 @@ hornbeam:
   h_max:
     class: published
   kddmin:
+    class: published
+  flood_lim:
     class: published
   ntol:
     class: published

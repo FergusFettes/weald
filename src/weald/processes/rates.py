@@ -48,6 +48,12 @@ LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.036
 GDD_K = 0.0013  # ForClim degree-day response
 FLOOD_FULL = 60.0  # flood days a year at which an intolerant taxon takes full flood stress; prior
 FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
+# wet_rule "limits": niinemets2006tolerance's waterlogging scale defines its classes by days of the growing season
+WL_SCORE_DAYS = ((1, 3.0), (2, 10.5), (3, 30.0), (4, 183.0), (5, 365.0))
+WET_SEASON = (3, 9)  # April to September, the season of the scale and of dister1983
+WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
+WET_HAZARD = 0.24  # hazard a year at full wet stress: boczon2009 alder under beaver ponds, 81% dead in 7 years; ramp prior
+WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slope for every taxon (alder past its 180 flood days to a flooded year)
 # bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
 N_K1 = (-0.016, -0.022, -0.016)
 N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr
@@ -104,6 +110,7 @@ def bind(tr: dict) -> dict:
         "twmin_est": tr["twmin_est"],
         "tw_seed": tr["tw_seed"],
         "wl_tol": tr["wl_tol"],
+        "flood_lim": tr["flood_lim"],
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -144,6 +151,7 @@ BOUND_TRAITS = (
     "twmin_est",
     "tw_seed",
     "wl_tol",
+    "flood_lim",
     "ntol",
     "seed_m2",
     "est_max",
@@ -599,6 +607,33 @@ def slow_growth_forclim(R, drv, p):
     return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
 
 
+def wet_limit_sat(wl_tol):
+    """Days of growing-season saturation a taxon stands: its waterlogging score (1 + 4 wl_tol) through
+    WL_SCORE_DAYS, interpolated in log days."""
+    sc, dd = (jnp.asarray([a for a, _ in WL_SCORE_DAYS], float), jnp.log(jnp.asarray([b for _, b in WL_SCORE_DAYS])))
+    return jnp.exp(jnp.interp(1 + 4 * wl_tol, sc, dd))
+
+
+def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
+    """water_depth (..., 12) m below the surface, flood_days (...). Returns (over, beyond), each (..., T): over > 1
+    where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
+    ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
+    double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
+    days score: the saturation limit from wl_tol alone; score_or_flood: at least flood_lim."""
+    a, b = WET_SEASON
+    sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
+    fd = flood_days[..., None]
+    ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
+    if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
+        ls = jnp.maximum(ls, lf)
+    over = jnp.maximum(sat / ls, fd / lf)
+    if ramp == "months":
+        return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
+    if ramp == "double":
+        return over, jnp.clip(over - 1, 0, 1)
+    season = WET_DAYS * (b - a)
+    beyond = jnp.maximum((sat - ls) / jnp.maximum(season - ls, 1.0), (fd - lf) / jnp.maximum(365.0 - lf, 1.0))
+    return over, jnp.clip(beyond, 0, 1)
 def f_nitrogen(n_avail, ntol):
     """bugmann1994ecology eq. 3.27: max(1 - exp(kN1 (AvN - kN2)), 0) for kNTol class 1-3; n_avail (...),
     ntol (T,) -> (..., T)."""

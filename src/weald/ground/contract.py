@@ -112,6 +112,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "scour[class]": ("1/yr", "slow", "class"),
     "wetness[class]": ("0-1", "slow", "class"),
     "swc_top": ("mm", "climate", "class, month"),
+    "water_depth": ("m", "climate", "class, month"),
     "n_avail": ("kg N/ha/yr", "soil", "class"),
     "swc_sub": ("mm", "climate", "class, month"),
     "t_cold": ("degC", "climate", ""),
