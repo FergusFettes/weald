@@ -20,7 +20,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "n_avail")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "n_avail", "browse_h")
 
 
 def _u32(x):
@@ -74,7 +74,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost"}
         if self.cfg.seed_warmth == "pigott":
             if "tx_flower" not in f:
                 raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')
@@ -85,7 +85,7 @@ class Runner:
             keep -= {"gust", "gust_50"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         C, nd = self.model.C, 1 + len(self.grid.shape)
-        for k in ("gust", "gust_50"):  # per cell, or per stand with a class axis of 1 or C
+        for k in ("gust", "gust_50", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
             if k in out:
                 v = out[k]
                 v = v[..., None] if v.ndim == nd else v
@@ -244,7 +244,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "water_depth"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d")
 
