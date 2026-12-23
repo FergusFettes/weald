@@ -292,6 +292,9 @@ constants:
   water.T_SNOW: {value: -1.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
   water.T_RAIN: {value: 3.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
   water.MELT_ALPHA: {value: 0.5, cite: "huber2019projections ch. 2 eq. 6 p. 90", status: adapted, how: "melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)"}
+  water.MELT_OPEN: {value: 3.51, cite: "Kuusisto 1980, Nordic Hydrology 11(5) 235-242, abstract (secondhand, via wold)", status: published, how: "mm per degree-day over 0 C in the open"}
+  water.MELT_SHADE: {value: 1.6, cite: "Kuusisto 1980 abstract (secondhand, via wold): 0.16 mm less a degree-day per tenth of canopy cover", status: published}
+  water.DAY_SPREAD: {value: 2.7, cite: "wold: sd of daily central England temperature about the monthly mean, Nov-Feb, 1961 on (secondhand)", status: measured}
   water.CLAT_LAT0: {value: 45, cite: "pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried)", status: published}
   water.GROW_T: {value: 5.0, cite: "lpjguess30 soilwater.cpp (awcont over days above 5 C)", status: published}
   synthetic.MONTH_DAYS: {value: 30.4375, status: assumed, why: "calendar"}

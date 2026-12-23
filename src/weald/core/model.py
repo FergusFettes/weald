@@ -85,6 +85,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
+    melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     storm_rule: str = "gales"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
@@ -613,7 +614,7 @@ class Model:
                     tm = f["aet_pet_tm"]
                 else:  # tracked water: this year alone, from a full bucket
                     two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]
-                    tm = water.forclim_bucket(*two, water.AWC_PER_M * depth, years=1, xp=jnp)
+                    tm = water.forclim_bucket(*two, water.AWC_PER_M * depth, years=1, xp=jnp, melt=self.cfg.melt)
                 swi = jnp.broadcast_to(tm[..., None], depth.shape + (self.T,))
             else:
                 raise ValueError(f"unknown drought_index {di!r}")

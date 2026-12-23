@@ -10,6 +10,8 @@ index reads the stores at the start of each month, before its rain.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 AWC_PER_M = 150.0  # mm of available water per m of soil; a prior (loam)
@@ -89,6 +91,29 @@ def forclim_degree_days(tas, xp=np):
     return (xp.maximum(tas - TM_DTT, 0.0) * DD_DAYS + xp.interp(tas, t, c)).sum(-1)
 T_SNOW, T_RAIN = -1.0, 3.0  # all snow at or below, all rain at or above, C
 MELT_ALPHA = 0.5  # snowmelt coefficient, mm per degree-day
+MELT_RULES = ("forclim", "degree_days")
+MELT_OPEN, MELT_SHADE = 3.51, 1.6  # mm per degree-day over 0 C in the open, and less per unit canopy cover
+DAY_SPREAD = 2.7  # C, daily means round the month's mean
+
+
+def _erfc(x, xp):
+    if xp is np:
+        return np.vectorize(math.erfc, otypes=[float])(x)
+    import jax.scipy.special
+
+    return jax.scipy.special.erfc(x)
+
+
+def thaw(t, canopy=0.0, rule="forclim", xp=np):
+    """Snow a month at mean temperature t can melt, mm. forclim: MELT_ALPHA over T_SNOW on the month's mean, all of it
+    from TM_DTT. degree_days: a measured rate over 0 C on days spread normally round the month's mean."""
+    if rule == "forclim":
+        return xp.where(t < TM_DTT, xp.maximum(MELT_ALPHA * (t - T_SNOW) * 30.5, 0.0), xp.inf) + 0.0 * canopy
+    if rule != "degree_days":
+        raise ValueError(f"unknown melt rule {rule!r}; choose from {MELT_RULES}")
+    z = t / DAY_SPREAD
+    warm = DAY_SPREAD * xp.exp(-(z**2) / 2) / math.sqrt(2 * math.pi) + DAY_SPREAD * z * _erfc(-z / math.sqrt(2), xp) / 2
+    return (MELT_OPEN - MELT_SHADE * canopy) * xp.maximum(warm, 0.0) * 30.5
 MONTH_LEN = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], float)
 # Thornthwaite & Mather sunlight correction lp by month (days and day length), 45-50 N, from LINKAGES
 # SUBROUTINE MOIST (Pastor & Post 1985 ORNL/TM-9519 p. 77); ForClim holds lp constant poleward of 50 N
@@ -122,7 +147,7 @@ def thornthwaite(tas, lat, xp=np):
     return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
 
 
-def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np):
+def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim"):
     """ForClim's one-layer monthly bucket. pr, pet, tas: (..., years, 12) for the previous and this year;
     kbs: (...) bucket size, mm. Starts full, carries the store and the snow pack across years (Bugmann 1996:
     the previous December's moisture starts the year) and returns this year's 1 - uDrAn as an index:
@@ -136,11 +161,11 @@ def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np):
             pi = TM_ICPT * p
             frac_snow = xp.clip((T_RAIN - t) / (T_RAIN - T_SNOW), 0.0, 1.0)
             psnow = (p - pi) * frac_snow
-            melt = xp.where(t < TM_DTT, xp.minimum(xp.maximum(MELT_ALPHA * (t - T_SNOW) * 30.5, 0.0), snow), snow)
-            snow = snow + psnow - melt
+            melted = xp.minimum(thaw(t, 0.0, melt, xp), snow)
+            snow = snow + psnow - melted
             d = xp.maximum(pt - pi, 0.0)
             e = xp.minimum(TM_CW * w / xp.maximum(kbs, 1e-9), d)
-            w = xp.clip(w + p - pi - psnow + melt - e, 0.0, kbs)
+            w = xp.clip(w + p - pi - psnow + melted - e, 0.0, kbs)
             on = t >= TM_DTT
             e_sum, d_sum = e_sum + e * on, d_sum + d * on
     return xp.where(d_sum > 0, e_sum / xp.maximum(d_sum, 1e-9), 1.0)

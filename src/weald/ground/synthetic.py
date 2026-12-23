@@ -82,6 +82,7 @@ class SyntheticGround:
     class_overrides: dict = field(default_factory=dict)  # field -> (ny, nx, classes)
     lat: float = 52.0  # degrees north, for Thornthwaite day length
     pet: str = "thornthwaite"  # thornthwaite | degree (PET_PER_DEG x T, the v0-v0.3 prior)
+    melt: str = "forclim"  # snowmelt in the ForClim bucket: forclim | degree_days (water.thaw)
 
     def __post_init__(self):
         s = self.grid.shape
@@ -133,7 +134,7 @@ class SyntheticGround:
             d |= cf | {"swc_top": w1, "swc_sub": w2}
             prev = self._climate(y - 1)
             two = [np.stack([a, b], -2)[..., None, :, :] for a, b in zip(prev, (tas, pr, pet))]  # (..., 1, 2, 12)
-            d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], water.AWC_PER_M * cf["soil_depth"])
+            d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], water.AWC_PER_M * cf["soil_depth"], melt=self.melt)
             d |= {
                 "tas": tas,
                 "pr": np.array(pr),
