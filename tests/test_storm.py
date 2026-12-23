@@ -111,3 +111,14 @@ def test_blow_call_fells_what_it_reports(rep):
     st2, felled = run.blow(st, 50.0, seed=1, year=3)
     lost = float(np.asarray(st["n"]).sum() - np.asarray(st2["n"]).sum())
     assert float(np.asarray(felled).sum()) == pytest.approx(lost) and lost > 0
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_felled_is_a_part_of_deaths_and_zero_without_storms(rep):
+    g = SyntheticGround.sites([{}], patches=4)
+    f, d = RAW.index("felled"), RAW.index("deaths")
+    calm = np.asarray(runner(rep, g, seed_rain=1.0, disturbance="none").run(range(60), seed=1)[1])
+    assert (calm[..., f] == 0).all()
+    raw = np.asarray(runner(rep, _Gusty(g, lambda y: 45.0 if y == 59 else 0.0), seed_rain=1.0, disturbance="storm").run(range(60), seed=1)[1])
+    assert (raw[..., f] <= raw[..., d] + 1e-9).all() and raw[-1, ..., f].sum() > 0
+    assert np.array_equal(raw[..., :d + 1][:-1], calm[..., :d + 1][:-1])

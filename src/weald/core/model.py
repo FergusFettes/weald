@@ -41,7 +41,9 @@ def mix(n_a, s_a, n_b, s_b):
 def fresh(n):
     """All stems at 0 slow years."""
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths")
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled")
+# Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order.
+CAUSES = ("felled",)
 
 
 @dataclass(frozen=True)
@@ -687,14 +689,15 @@ class Model:
 
     def phase_a(self, state, f, p, year, seed, gcell, cls=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
-        (..., C, T), the stand floor light and drivers, and raw observations so far."""
+        (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
-        burnt = 0.0
+        burnt, causes = 0.0, {}
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
         if "storm" in cfg.disturbance and "gust" in f:
             state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
+            causes["felled"] = blown
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         if cfg.mortality_size:
@@ -793,7 +796,7 @@ class Model:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths) + burnt
-        return state, seeds_t, floor, drv, deaths_t, area
+        return state, seeds_t, floor, drv, {"deaths": deaths_t} | causes, area
 
     @staticmethod
     def _outflow(g, dx, dt):
@@ -938,7 +941,8 @@ class Model:
         )
 
     def observe(self, state, p, rec, deaths, area, dense=None):
-        """Raw sums per (..., C, T, len(RAW)) and stand area (..., C)."""
+        """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
+        by cause (CAUSES; a cause missing is zero)."""
         h, n, pe, _ = self._elements(state, p)
         cols = [
             self._per_taxon(state, n),
@@ -947,8 +951,8 @@ class Model:
             self._max_per_taxon(state, jnp.where(n > 0, h, 0.0)),
             self._per_taxon(state, n * rates.crown_area(h, pe)),
             rec,
-            deaths,
-        ]
+            deaths["deaths"],
+        ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
         raw = jnp.stack(cols, -1)
         if dense is not None:
             raw, area = dense(raw), dense.area
