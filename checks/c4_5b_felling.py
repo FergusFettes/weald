@@ -24,7 +24,10 @@ CHECK = dict(
              "Stage 3, gales load side (after scratch ratios, before this code): 1987 stands from Booklet 34 tables, mean wind 45/1.7: "
              "12-22 points; Carron (build) 85-99 % at every height, missing its step; parkland (build, sizes assumed) oak 20-40 %, "
              "beech 70-85 %, pine 40-60 %, too high. 1987 stands looked at 3 times before stage 4 (lift, anchored, gales); "
-             "stage 4 is chosen on Carron and parkland alone",
+             "stage 4 is chosen on Carron and parkland alone. Stage 4 expected (shelter: neighbours are the forest's mean crop "
+             "height, every class equal, applied alike to Carron and 1987; parkland gust 36 m/s, Bulletin 97 p. 90): Carron step "
+             "present (0 % to 6.75 m, about 90 % above 8 m); parkland oak 1-5 %, beech 10-25 %; 1987 stands 17-22 points, "
+             "the young classes sheltered to 0 %: misses the 13.9 mark, so lift stays for stands",
     levels=["quick", "standard", "full"], minutes=1,
 )
 GUST, BAND = 45.0, (41.0, 51.0)
