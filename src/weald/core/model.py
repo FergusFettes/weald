@@ -114,6 +114,7 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    yew_measured: bool = False  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
@@ -242,6 +243,12 @@ class Model:
             raise ValueError("h_max_set: library | huber2019")
         s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
         traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.yew_measured and "yew" in taxa:
+            i, m = list(taxa).index("yew"), rates.YEW_MEASURED
+            traits = {k: np.array(v, float) if k in ("seed_m2", "maturity_yr") else v for k, v in traits.items()}
+            traits["seed_m2"][i] *= m["female"]
+            traits["maturity_yr"][i] = m["maturity_yr"]
+            traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], np.nan)
         if cfg.h_max_set == "huber2019":
             traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
