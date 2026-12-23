@@ -70,3 +70,14 @@ def test_cohort_entry_plants_every_stem_due_when_slots_run_short():
         first = int(np.argmax(rec.reshape(40, -1).sum(1) > 0))
         out[slots] = rec[first].sum(), first
     assert out[16][1] == out[1024][1] and out[16][0] == out[1024][0] > 0
+
+
+def test_cohort_plant_puts_all_stems_in_one_slot():
+    g = SyntheticGround.sites(SITE, patches=2)
+    run = runner("individuals", g, lib=load("british15").subset(["pine", "oak"]), slots=8, cohort_sizes=20,
+                 est_cap=0.0)
+    st = run.init_state(0)
+    st, a = run.plant(st, "pine", np.full(g.grid.shape, 500.0), height=15.0, dbh=20.0)
+    st, b = run.plant(st, "oak", np.full(g.grid.shape, 30.0), height=15.0, dbh=20.0)
+    cells = g.grid.shape[0] * g.grid.shape[1]
+    assert np.asarray(a).sum() == 500 * cells and np.asarray(b).sum() == 30 * cells

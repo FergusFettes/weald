@@ -669,8 +669,15 @@ class Model:
             new = state | {"n": state["n"] + add, "slow": mix(state["n"], state["slow"], add, fresh(add))}
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
-            new, _ = self._place(state, rec)
-            put = (new["n"] > 0) & (state["n"] <= 0)
+            if self.cfg.cohort_sizes > 0:  # all the cell's stems as one cohort in one slot
+                units = (rec >= 1).astype(rec.dtype)
+                state = self._merge(state, self.params0, units.sum(-1))
+                new, _ = self._place(state, units)
+                put = (new["n"] > 0) & (state["n"] <= 0)
+                new = new | {"n": jnp.where(put, jnp.floor(stems)[..., None], new["n"])}
+            else:
+                new, _ = self._place(state, rec)
+                put = (new["n"] > 0) & (state["n"] <= 0)
             new = new | {"h": jnp.where(put, height, new["h"])}
             if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
