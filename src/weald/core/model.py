@@ -132,6 +132,9 @@ class Config:
     ground_layer: str = "off"
     ground_kinds: str = "ground4"
     ground_fields: tuple = ("live", "dead", "cover", "height")  # kept by month for the last year (ground_layer.FIELDS)
+    # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
+    # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
+    ground_step: str = "year"
 
 
 class Model:
@@ -257,6 +260,29 @@ class Model:
 
     def _ground(self, state, f, floor, p, gcell, seed, year, cls=None):
         """The ground layer's year under this year's tree floor light. Returns (state, establishment factor (..., C))."""
+        site, on = self._ground_site(state, f, floor, p, cls)
+        gs = {k: state[k] for k in ground_layer.STATE}
+        hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)
+        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu),
+                                       self.cfg.ground_fields)
+        return state | gs, est
+
+    def ground_month(self, state, f, m, p, gcell, seed, year):
+        """Month m (0 = January, a Python int) of the ground layer under last year's floor light (gl_floor); arrivals
+        at m = 0. Returns (state, row (..., C, K, len(ground_layer.FIELDS)) per ha of stand)."""
+        p = self.live(p)
+        floor = state["gl_floor"]
+        site, on = self._ground_site(state, f, floor, p)
+        gs = {k: state[k] for k in ground_layer.STATE}
+        if m == 0:
+            hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), None)
+            gs = gs | {"gl_here": ground_layer.arrive(gs, self.gl, rng.uniform(hu)), "gl_est": jnp.zeros_like(gs["gl_est"])}
+        gs, row, e = ground_layer.month(gs, m, f["tas"][..., None, m], floor, site, on, self.gl)
+        keep = jnp.stack([row[..., ground_layer.FIELDS.index(k)] for k in self.cfg.ground_fields], -1)
+        gs = gs | {"gl_month": gs["gl_month"].at[..., m, :].set(keep), "gl_est": gs["gl_est"] + e}
+        return state | gs, row
+
+    def _ground_site(self, state, f, floor, p, cls=None):
         env = self._env(f, state, -jnp.log(jnp.maximum(floor, 1e-30)), p, cls)
         moisture = jnp.broadcast_to(env["moisture"], floor.shape + (self.T,)).mean(-1)[..., None]
         wet = jnp.broadcast_to(env["wetness"], floor.shape + (1,))
@@ -264,12 +290,7 @@ class Model:
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
         if self.cfg.fertility == "forclim1994":
             site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), floor.shape), self.gl["ntol"])
-        on = (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
-        gs = {k: state[k] for k in ground_layer.STATE}
-        hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)
-        gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu),
-                                       self.cfg.ground_fields)
-        return state | gs, est
+        return site, (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
 
     # ---- helpers ---------------------------------------------------------------------------------
 
@@ -1042,7 +1063,9 @@ class Model:
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
-        if self.cfg.ground_layer != "off":
+        if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
+            state, est = state | {"gl_floor": floor}, state["gl_est"]
+        elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, gcell, seed, year)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
         rain = self.cfg.seed_rain
@@ -1061,7 +1084,9 @@ class Model:
             f = f | {"h_nb": self.neighbour_canopy(state, p, lay)}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
         est = None
-        if self.cfg.ground_layer != "off":
+        if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
+            state, est = state | {"gl_floor": floor}, state["gl_est"]
+        elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
         rain = self.cfg.seed_rain
