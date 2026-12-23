@@ -1152,7 +1152,7 @@ class Model:
         """Recruits (..., C, T) as cohort_sizes cohorts per taxon at the quantile means of sapling_dbh_sd (all in
         the middle one under a floor darker than ENTRY_OPEN_FLOOR); empty parts leave their slot free."""
         cfg, k = self.cfg, self.cfg.cohort_sizes
-        z = jnp.asarray(np.array(ENTRY_Z if k == 5 else np.linspace(-1.28, 1.28, k) if k > 1 else [0.0]))
+        z = jax.scipy.special.ndtri((jnp.arange(k) + 0.5) / k)  # the normal's quantile midpoints
         units = (rec >= 1) * float(k)
         state = self._merge(state, p, units.sum(-1))
         u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
