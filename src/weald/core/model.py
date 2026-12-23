@@ -111,6 +111,10 @@ class Config:
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
+    # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
+    # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
+    stress_p: float | None = rates.STRESS_P_MEASURED
+    stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -842,7 +846,12 @@ class Model:
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
-        if cfg.stress_as == "hazard":
+        if cfg.stress_p is not None:
+            hz = -float(np.log1p(-cfg.stress_p))
+            if cfg.stress_p_sapling is not None:
+                hz = jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, -float(np.log1p(-cfg.stress_p_sapling)), hz)
+            drv_e = drv_e | {"stress_hazard": hz}
+        elif cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve)
