@@ -114,6 +114,7 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    oak_measured: bool = False  # oak's light minimum, acorn crop and jay distance from rates.OAK_MEASURED
     yew_measured: bool = False  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
@@ -243,6 +244,11 @@ class Model:
             raise ValueError("h_max_set: library | huber2019")
         s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
         traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.oak_measured and "oak" in taxa:
+            i = list(taxa).index("oak")
+            traits = {k: np.array(v, float) if k in rates.OAK_MEASURED else v for k, v in traits.items()}
+            for k, v in rates.OAK_MEASURED.items():
+                traits[k][i] = v
         if cfg.yew_measured and "yew" in taxa:
             i, m = list(taxa).index("yew"), rates.YEW_MEASURED
             traits = {k: np.array(v, float) if k in ("seed_m2", "maturity_yr") else v for k, v in traits.items()}

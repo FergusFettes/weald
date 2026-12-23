@@ -185,6 +185,10 @@ KG_TALL = 30.0
 # kg_peak: peak dbh increment, cm/yr, for kG. thomas2010 (synthesis of thomas2003 Biological Flora): UK yews about 45 %
 # female; first viable seed at 30-35 yr in the open (70-120 in dense stands); young rings 0.13-2.54 mm a year.
 YEW_MEASURED = {"female": 0.45, "maturity_yr": 30.0, "kg_peak": 0.51}
+# ligot2013 Table 1 (review): young-seedling light minimum oak 10 %, beech 2-5 % (library beech lc 0.04 within it);
+# worrell1991 (FC Occasional Paper 31): 50-80 acorns/m2 over whole woods in good years (upper bound of the mean);
+# pons2007 (jays, Q. ilex/suber): mean caching distance 68.6 m.
+OAK_MEASURED = {"lc": 0.10, "seed_m2": 65.0, "disp_m": 68.6}
 KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
 # huber2019projections ch. 3 App. S1 Table S1 (pp. 176-177): kHMax1 (m) and the peak dbh increment its kG1 assumes
 # (* 10 mm/yr ring width -> 2 cm/yr dbh, ** 5 mm -> 1 cm). Oak is Q. robur; willow, juniper, holly and cherry are absent.
