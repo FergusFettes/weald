@@ -114,6 +114,7 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
@@ -833,7 +834,10 @@ class Model:
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
         if cfg.stress_p is not None:
-            drv_e = drv_e | {"stress_hazard": -float(np.log1p(-cfg.stress_p))}
+            hz = -float(np.log1p(-cfg.stress_p))
+            if cfg.stress_p_sapling is not None:
+                hz = jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, -float(np.log1p(-cfg.stress_p_sapling)), hz)
+            drv_e = drv_e | {"stress_hazard": hz}
         elif cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
