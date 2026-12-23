@@ -98,6 +98,10 @@ class Config:
     gdd_scale: str = "forclim1994"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
+    # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
+    # days, drought and wetness, as bugmann1994ecology eq. 3.28)
+    fertility: str = "none"
+    n_avail: float = 100.0  # kg N/ha/yr where the ground gives none (bugmann1994ecology p. 102 assumed 100)
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
     # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
     wet_rule: str = "limits"
@@ -808,7 +812,7 @@ class Model:
         if cfg.wet_rule == "limits":
             drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
         if cfg.fertility == "forclim1994":
-            n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
+            n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.establishment.startswith("huber2019"):
