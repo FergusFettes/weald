@@ -110,9 +110,6 @@ class Config:
     wet_seedlings: bool = True  # over the limit bars establishment
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
-    # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
-    # days, drought and wetness, as bugmann1994ecology eq. 3.28)
-    fertility: str = "none"
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
@@ -348,7 +345,7 @@ class Model:
         base = jnp.broadcast_to(env["base_status"], floor.shape + (1,))
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
         if self.cfg.fertility == "forclim1994":
-            site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), floor.shape), self.gl["ntol"])
+            site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", self.cfg.n_avail), floor.shape), self.gl["ntol"])
         return site, (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
 
     # ---- helpers ---------------------------------------------------------------------------------
