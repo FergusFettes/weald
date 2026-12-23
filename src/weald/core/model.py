@@ -115,6 +115,7 @@ class Config:
     fertility: str = "none"
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
+    reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
@@ -907,6 +908,8 @@ class Model:
                 killed = n * (rng.uniform(hd) < pd)[ix]
             else:
                 killed = n * pd[ix]
+            if cfg.reset_spares_below > 0:
+                killed = killed * (h >= cfg.reset_spares_below)
             deaths = deaths + killed
             n = n - killed
 
