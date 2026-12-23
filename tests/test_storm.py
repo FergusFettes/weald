@@ -60,3 +60,14 @@ def test_lift_half_at_reference_and_rises_with_height_and_gust():
     assert abs(float(p[1]) - 0.5) < 1e-6 and float(p[0]) < 0.5 < float(p[2])
     assert float(rates.storm_fall_lift(h[0], 60.0)) > float(rates.storm_fall_lift(h[0], 40.0))
     assert float(rates.storm_fall_lift(10.0, 50.0, h_nb=10.0)) < 1e-3
+
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_lift_rule_fells_in_a_storm(rep):
+    g = SyntheticGround.sites([{}], patches=4)
+    none = np.asarray(runner(rep, g, seed_rain=1.0, disturbance="none").run(range(80), seed=1)[1])
+    stormy = runner(rep, _Gusty(g, lambda y: 45.0 if y == 79 else 25.0), seed_rain=1.0, disturbance="storm", storm_rule="lift")
+    raw = np.asarray(stormy.run(range(80), seed=1)[1])
+    i = RAW.index("deaths")
+    assert raw[-1, ..., i].sum() > none[-1, ..., i].sum()

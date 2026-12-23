@@ -169,6 +169,7 @@ class Model:
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
         self._d0_rec = rates.D_REC - float(rates.dbh(jnp.asarray(rates.H0), 1.0 + rates.H0)) if cfg.growth_state == "diameter" else 0.0
         # parameters that the config derives from another, every step, so the source is the one live knob
@@ -410,7 +411,8 @@ class Model:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
         return new, self._per_taxon(state, gone)
 
-    def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None):
+    def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None, f=None):
+        f = f or {}
         """The year's strongest gust per stand (..., C) or cell (...): each stem falls with rates.storm_fall. Returns
         (state, stems felled (..., C, T))."""
         h, n, pe, _ = self._elements(state, p)
@@ -420,7 +422,8 @@ class Model:
         stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
         g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
         if self.cfg.storm_rule == "lift":
-            pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)))
+            soil = jnp.asarray(f["creg_soil"]) if "creg_soil" in f else 1.0  # wold's soil group factor, rates.CREG_SOIL
+            pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)), creg=pe["creg"] * (stand(soil) if jnp.ndim(soil) else soil))
         else:
             pk = rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)
         hh = self._eh(rng.cell_hash(gcell, seed, year, P_STORM), self._eshape(n)[1:], cls)
@@ -642,7 +645,7 @@ class Model:
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
         if "storm" in cfg.disturbance and "gust" in f:
-            state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls)
+            state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
