@@ -83,9 +83,11 @@ def _diameter_params(tr):
     for src, kla in (("", 9.0 - 8.0 * tr["shade_tol"]), ("_tp", tr["kligha"])):
         s_min, s_e1 = slope_coefs(kla)
         out |= {f"s_min{src}": s_min, f"s_e1{src}": s_e1,
-                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min)}
+                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min),
+                f"kg_g1_listed{src}": kg_g1(h_max, s_min, tr.get("kg_peak"))}
     fixed = np.full_like(h_max, ALLOM_S)
-    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed)}
+    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed),
+                  "kg_g1_listed_fixed": kg_g1(h_max, fixed, tr.get("kg_peak"))}
 
 
 def bind(tr: dict) -> dict:
@@ -176,7 +178,12 @@ D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
 DD_TOP = 4.0  # dbh increment, cm/yr, that diameter classes' substeps are built for
 KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
 KG_TALL = 30.0
-KG_RULES = ("g1", "canopy")
+KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
+# huber2019projections ch. 3 App. S1 Table S1 (pp. 176-177): kHMax1 (m) and the peak dbh increment its kG1 assumes
+# (* 10 mm/yr ring width -> 2 cm/yr dbh, ** 5 mm -> 1 cm). Oak is Q. robur; willow, juniper, holly and cherry are absent.
+HUBER_S1 = {"birch": (30, 2), "pine": (48, 2), "hazel": (15, 1), "oak": (52, 2), "elm": (43, 2), "alder": (40, 2),
+            "lime": (40, 2), "ash": (42, 2), "beech": (52, 2), "aspen": (42, 2), "yew": (22, 1), "rowan": (27, 1),
+            "sycamore": (40, 2), "hornbeam": (35, 2)}
 ALLOMETRIES = ("light", "taxon", "fixed")  # gS from light (eq. 3) | kSMin per taxon | ALLOM_S for all
 SIZE_MORT = (0.1, 2.3)  # background probability 0.1 (dbh / d_max)^2.3 (huber2019projections ch. 3 App. S1 eq. 10 p. 186)
 
@@ -207,10 +214,11 @@ def _grow_np(h_max, kg, g_s, years):
     return np.array(ds), np.array(hs)
 
 
-def kg_g1(h_max, g_s):
+def kg_g1(h_max, g_s, peak=None):
     """kG whose optimum peak increment is KG_PEAK by height group: the maximum over D of the rate at kG = 1 along the
     constant-gS height curve from (D_REC, H0), H = H0 + (h_max - H0)(1 - exp(-gS (D - D_REC) / (h_max - H0)))."""
-    peak = KG_PEAK[1] * (h_max >= KG_TALL) + KG_PEAK[0] * (h_max < KG_TALL)
+    by_h = KG_PEAK[1] * (h_max >= KG_TALL) + KG_PEAK[0] * (h_max < KG_TALL)
+    peak = by_h if peak is None else np.where(np.isfinite(peak), peak, by_h)
     d = np.linspace(D_REC, 600.0, 60000)[:, None]
     h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
     fh = g_s * (1 - (h - H0) / (h_max - H0))
@@ -433,6 +441,51 @@ def forclim94_recruits(floor_L, est_ok, p):
     thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
     n = jnp.floor(EST94_NR * EST94_PATCH + 0.5)
     return EST94_P * (n + 1) / 2 / EST94_PATCH * (floor_L >= thres) * est_ok
+
+
+# huber2019projections ch. 3 App. S1 pp. 179-181, Figs. S3-S4: alternative establishment (option E3)
+KTRMAX = 30000.0  # trees/ha with dbh >= 0.77 cm, a standing ceiling (Brang et al. 2015 storm areas, 10-20 yr)
+HUBER_DR = (0.1, 0.5)  # site drought index: no cut at 0.1, full cut at 0.5
+HUBER_DD = 1225.0  # site degree days above which warmth does not cut the total
+HUBER_EF_RAMP = {"dr": 0.08, "wit": 1.0, "dd": 256.0, "light": 0.5}  # continuous flags: one class from the threshold
+
+
+def huber_flags(env, p, full, dtype):
+    """Continuous establishment flags without light, and the site's drought index and degree days, (..., C, T)."""
+    r = HUBER_EF_RAMP
+    b = lambda x: jnp.broadcast_to(x, full).astype(dtype)
+    smef = jnp.clip((env["moisture"] - p["alpha_min"]) / r["dr"], 0, 1)
+    wtef = jnp.clip((env["t_cold"] - p["tcmin_est"]) / r["wit"], 0, 1)
+    if "t_cold_year" in env:
+        wtef = jnp.minimum(wtef, jnp.clip((p["tcmax_est"] - env["t_cold_year"]) / r["wit"], 0, 1))
+    ddef = jnp.clip((env["gdd5"] - p["gdd_min"]) / r["dd"], 0, 1)
+    return {"ef_huber": b(jnp.minimum(jnp.minimum(smef, wtef), ddef)), "dr_site": b(1 - env["moisture"]),
+            "dd_site": b(env["gdd5"])}
+
+
+def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, whole=True, weighted=False):
+    """Saplings per stand and taxon this year, (..., C, T). One event a year with chance EST94_P; the room is
+    KTRMAX on the stand's area, cut by the site's drought and degree days and by the best listed taxon's weakest
+    continuous flag (option b2), less the stems standing; the count is uniform in [1, room] (its mean when not
+    whole). Only taxa with seed arriving are listed. Shares are equal among them (c1), or when weighted by seed_sat,
+    whose maximum then also scales the total."""
+    kly = p["kly94"]
+    thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+    fl = floor[..., None]
+    listed = drv["est_ok"] * (fl >= thres) * (seed_sat > 0)
+    ef = jnp.minimum(drv["ef_huber"], jnp.clip((fl - thres) / HUBER_EF_RAMP["light"], 0, 1)) * listed
+    lo, hi = HUBER_DR
+    dr = drv["dr_site"].mean(-1)
+    site = (1 - jnp.clip((dr - lo) / (hi - lo), 0, 1)) * jnp.clip(drv["dd_site"].mean(-1) / HUBER_DD, 0, 1)
+    w = listed * seed_sat if weighted else listed
+    total_w = w.sum(-1)
+    scale = w.max(-1) if weighted else 1.0
+    room = jnp.maximum(KTRMAX * area / 1e4 * site * ef.max(-1) * scale - standing, 0.0)
+    if whole:
+        n = (u_event < EST94_P) * (room >= 1) * (1 + u_count * (room - 1))
+    else:
+        n = EST94_P * (room >= 1) * (1 + room) / 2
+    return n[..., None] * w / jnp.maximum(total_w, 1e-30)[..., None]
 
 
 def light_response(L, lc):

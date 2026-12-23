@@ -89,7 +89,21 @@ PRESETS = {
     # ForClim 1994's degree-day sum with Huber 2019's revised kDDMin, the alternative to Bugmann's own limits
     "dd-huber": dict(gdd_scale="forclim1994_sum"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
+    # huber2019projections ch. 3 option E3: one sapling total per stand (kTrMax) shared among the taxa that pass
+    "candidate-5": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1),
+    "candidate-5-seeded": dict(establishment="huber2019_seeded", sapling_dbh_sd=0.1),
+    # candidate-5 with light outside the root, Bugmann's nitrogen at wold's middle supply (its middles run 60-120;
+    # low and high a factor of 3 apart), and cohorts in place of bins
+    **{f"joint{s}": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, combine="geometric_light_outside",
+                         fertility="forclim1994", n_avail=n, cohort_sizes=20, slots=256)
+       for s, n in (("", 90.0), ("-low", 52.0), ("-high", 156.0))},
+    # candidate-5 as cohorts (32 slots: palimpsest's Lakes test), alone and with Huber's Table S1 growth groups,
+    # with and without his kHMax1 heights
+    **{name: dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, cohort_sizes=20, slots=32, **kw)
+       for name, kw in (("candidate-5-cohorts", {}), ("candidate-6-groups", dict(kg_rule="g1_listed")),
+                        ("candidate-6", dict(kg_rule="g1_listed", h_max_set="huber2019")))},
 }
+AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
               "weald-height": dict(bin_axis="height", bin_flux="centre")}
 
@@ -101,6 +115,13 @@ def preset(rep, name=None):
 
 
 def runner(rep, ground, lib=None, rec_kw=None, **cfg):
+    drop = [t for t in os.environ.get("WEALD_DROP", "").split(",") if t]  # bench without these taxa
+    if drop:
+        lib = lib or load_taxa("british15")
+        lib = lib.subset([n for n in lib.names if n not in drop])
+    if rep == "bins" and os.environ.get("WEALD_PRESET", "") in AS_INDIVIDUALS:
+        rep = "individuals"
+        cfg = {k: v for k, v in cfg.items() if k not in ("n_bins", "number", "bin_flux", "bin_axis", "bin_order")}
     return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **(preset(rep) | cfg))
 
 

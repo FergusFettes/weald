@@ -98,9 +98,9 @@ taxa:
         src: 'bugmann1994ecology Tab. A-9 kNTol: Betula pendula'
         method: sourced
       max_age:
-        value: 220
+        value: 150
         unit: yr
-        src: treemig2022template
+        src: 'gill2022betula (Gill & Davy 2022, UEA eprint 85188: about 100 yr) and Future Trees Trust birch page (70-100, at most 150); read by a helper. ForClim kAMax is the greatest age, so the upper figure'
         method: sourced
       maturity_yr:
         value: 15

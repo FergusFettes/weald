@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 
 import jax
 import jax.numpy as jnp
+import jax.scipy.special
 import numpy as np
 
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
@@ -26,6 +27,11 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+P_EST_EVENT, P_SAPLING_DBH = 11, 12
+ENTRY_SIZES = 5
+ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
+MERGE_PASSES = 4
+ENTRY_Z = (-1.3998, -0.5315, 0.0, 0.5315, 1.3998)  # means of the standard normal's quintiles
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -46,6 +52,15 @@ RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled")
 CAUSES = ("felled",)
 
 
+def _limiter(kind, a, b):
+    """Limited slope of the stems across a class (stems per class), from the differences ahead and behind."""
+    same = (a * b) > 0
+    if kind == "minmod":
+        return jnp.where(same, jnp.sign(a) * jnp.minimum(jnp.abs(a), jnp.abs(b)), 0.0)
+    s1 = jnp.sign(a) * jnp.maximum(jnp.minimum(2 * jnp.abs(a), jnp.abs(b)), jnp.minimum(jnp.abs(a), 2 * jnp.abs(b)))
+    return jnp.where(same, s1, 0.0)
+
+
 @dataclass(frozen=True)
 class Config:
     representation: str = "bins"  # bins | individuals
@@ -54,6 +69,18 @@ class Config:
     n_bins: int = 40
     # stems leaving a class: centre (the class centre's growth rate) | face (traced back from the upper face)
     bin_flux: str = "face"
+    # first (upwind: a share of each class moves) | minmod | superbee (second order, slope-limited: the share follows
+    # where in the class the stems sit, from the neighbours; less spread from the arithmetic)
+    bin_order: str = "first"
+    # dbh classes only. share: a share of each class moves to the next, at the class centre's dbh | mean: each class
+    # keeps its stems' quadratic-mean dbh and grows at it, and moves whole to the class holding its new mean, merging
+    # there (geometric edges, narrow at the small end; an entry splits into ENTRY_SIZES sizes at sapling_dbh_sd)
+    bin_move: str = "share"
+    # individuals only. 0: one stem per slot | k: each slot is a cohort with a stem count; an entry places k cohorts
+    # per taxon at the quantile means of sapling_dbh_sd (one under a floor darker than ENTRY_OPEN_FLOOR); deaths take
+    # stems from a cohort; when slots run short, cohorts of one taxon and one suppression state merge, nearest in
+    # relative dbh and least leaf area first
+    cohort_sizes: int = 0
     # what classes divide: height (h_top) | dbh (d_top, cm; each class carries its stems' mean height)
     bin_axis: str = "dbh"
     d_top: float = 200.0
@@ -71,6 +98,10 @@ class Config:
     gdd_scale: str = "forclim1994"
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
+    # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
+    # days, drought and wetness, as bugmann1994ecology eq. 3.28)
+    fertility: str = "none"
+    n_avail: float = 100.0  # kg N/ha/yr where the ground gives none (bugmann1994ecology p. 102 assumed 100)
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
     # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
     wet_rule: str = "limits"
@@ -79,11 +110,9 @@ class Config:
     wet_seedlings: bool = True  # over the limit bars establishment
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
-    # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
-    # days, drought and wetness, as bugmann1994ecology eq. 3.28)
-    fertility: str = "none"
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
+    reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
@@ -106,7 +135,13 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
+    # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
+    # shared among the taxa that pass; huber2019projections ch. 3 option E3) | huber2019_seeded (shares and total
+    # by weald's seed term)
     establishment: str = "forclim1994_seeded"
+    # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
+    # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
+    sapling_dbh_sd: float = 0.0
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -124,7 +159,8 @@ class Config:
     dbh_growth: str = "allometric"
     growth_state: str = "diameter"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
-    kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr)
+    kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
+    h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
     mortality_size: bool = False  # background 0.1 (dbh / d_max)^2.3 in place of ln(100) / max_age
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
@@ -157,12 +193,16 @@ class Model:
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
         if cfg.bin_flux not in ("centre", "face"):
             raise ValueError("bin_flux: centre | face")
+        if cfg.bin_move not in ("share", "mean") or (cfg.bin_move == "mean" and cfg.bin_axis != "dbh"):
+            raise ValueError("bin_move: share | mean (mean needs dbh classes)")
+        if cfg.bin_order not in ("first", "minmod", "superbee"):
+            raise ValueError("bin_order: first | minmod | superbee")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.light_curve not in ("weald", "forclim1994"):
             raise ValueError("light_curve: weald | forclim1994")
-        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded"):
-            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded")
+        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded"):
+            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if cfg.mortality_size and cfg.representation == "bins":
@@ -174,6 +214,7 @@ class Model:
         if cfg.bin_axis not in ("height", "dbh"):
             raise ValueError("bin_axis: height | dbh")
         self.dbh_bins = cfg.representation == "bins" and cfg.bin_axis == "dbh"
+        self.mean_bins = False
         self.fixed_h = cfg.representation == "bins" and not self.dbh_bins
         if self.dbh_bins != (cfg.representation == "bins" and cfg.growth_state == "diameter"):
             raise ValueError("bins grow by diameter on diameter classes only: growth_state diameter with bin_axis dbh")
@@ -193,6 +234,12 @@ class Model:
         self.C = len(self.classes)
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
+        if cfg.h_max_set not in ("library", "huber2019"):
+            raise ValueError("h_max_set: library | huber2019")
+        s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
+        traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.h_max_set == "huber2019":
+            traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
@@ -214,6 +261,12 @@ class Model:
             self.dx = (cfg.d_top - rates.D_REC) / (cfg.n_bins - 0.5)
             self.d_bins = jnp.asarray(rates.D_REC + self.dx * np.arange(cfg.n_bins))
             self.bin_substeps = max(1, int(np.ceil(rates.DD_TOP / self.dx)))
+            self.mean_bins = cfg.bin_move == "mean"
+            if self.mean_bins:
+                lo = max(rates.D_REC - 4 * max(cfg.sapling_dbh_sd, 0.05), 0.5)
+                self.d_edges = np.geomspace(lo, cfg.d_top, cfg.n_bins + 1)
+                self.d_edges[-1] = np.inf
+                self.d_bins = jnp.asarray(np.sqrt(self.d_edges[:-1] * np.r_[self.d_edges[1:-1], cfg.d_top]))
         elif cfg.representation == "bins":
             # bin 0 is centred on H0, so recruits grow from the height they enter at
             self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
@@ -243,6 +296,9 @@ class Model:
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
             st = st | {"h": z} if self.dbh_bins else st
             return st | self._gl_init(lead)
+            if self.dbh_bins:
+                st = st | {"h": z}
+            return st | {"d": z} if self.mean_bins else st
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -289,7 +345,7 @@ class Model:
         base = jnp.broadcast_to(env["base_status"], floor.shape + (1,))
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
         if self.cfg.fertility == "forclim1994":
-            site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), floor.shape), self.gl["ntol"])
+            site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", self.cfg.n_avail), floor.shape), self.gl["ntol"])
         return site, (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
 
     # ---- helpers ---------------------------------------------------------------------------------
@@ -300,7 +356,8 @@ class Model:
             pe = {k: v[:, None] for k, v in p.items()}
             if self.dbh_bins:  # empty classes take the open-grown curve, so face rates read sensible neighbours
                 h = jnp.where(state["n"] > 0, state["h"], self._h_ref(pe))
-                pe = pe | {"d0": self.d_bins - rates.dbh(h, pe["h_max"])}
+                d = jnp.where(state["n"] > 0, state["d"], self.d_bins) if self.mean_bins else self.d_bins
+                pe = pe | {"d0": d - rates.dbh(h, pe["h_max"])}
             else:
                 h = jnp.broadcast_to(self.h_bins, state["n"].shape)
             return h, state["n"], pe, lambda d: d[..., None]
@@ -588,13 +645,19 @@ class Model:
             raise ValueError("a planted dbh needs individuals or diameter classes")
         if self.dbh_bins:
             d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
-            k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
+            if self.mean_bins:
+                k = int(np.clip(np.searchsorted(self.d_edges, d, side="right") - 1, 0, self.cfg.n_bins - 1))
+            else:
+                k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
             if self.cfg.number == "whole":
                 add = jnp.floor(add)
             tot = state["n"] + add
             h = jnp.where(tot > 0, (state["n"] * state["h"] + add * height) / jnp.where(tot > 0, tot, 1.0), 0.0)
             new = state | {"n": tot, "h": h, "slow": mix(state["n"], state["slow"], add, fresh(add))}
+            if self.mean_bins:
+                d2 = (state["n"] * state["d"] ** 2 + add * d ** 2) / jnp.where(tot > 0, tot, 1.0)
+                new = new | {"d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0)}
         elif self.cfg.representation == "bins":
             k = int(np.clip(np.searchsorted(np.asarray(self.h_bins) + self.dh / 2, height), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
@@ -603,8 +666,15 @@ class Model:
             new = state | {"n": state["n"] + add, "slow": mix(state["n"], state["slow"], add, fresh(add))}
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
-            new, _ = self._place(state, rec)
-            put = (new["n"] > 0) & (state["n"] <= 0)
+            if self.cfg.cohort_sizes > 0:  # all the cell's stems as one cohort in one slot
+                units = (rec >= 1).astype(rec.dtype)
+                state = self._merge(state, self.params0, units.sum(-1))
+                new, _ = self._place(state, units)
+                put = (new["n"] > 0) & (state["n"] <= 0)
+                new = new | {"n": jnp.where(put, jnp.floor(stems)[..., None], new["n"])}
+            else:
+                new, _ = self._place(state, rec)
+                put = (new["n"] > 0) & (state["n"] <= 0)
             new = new | {"h": jnp.where(put, height, new["h"])}
             if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
@@ -653,6 +723,10 @@ class Model:
             tot = n + arrive
             h = (n * state["h"] + arrive * ph[..., None, :, :]) / jnp.where(tot > 0, tot, 1.0)
             new = new | {"h": jnp.where(tot > 0, h, 0.0)}
+            if self.mean_bins:
+                pd2 = (moved * state["d"] ** 2).sum(-3) / jnp.where(pool > 0, pool, 1.0)
+                d2 = (n * state["d"] ** 2 + arrive * pd2[..., None, :, :]) / jnp.where(tot > 0, tot, 1.0)
+                new = new | {"d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0)}
         return new
 
     # ---- one year --------------------------------------------------------------------------------
@@ -750,9 +824,11 @@ class Model:
         if cfg.wet_rule == "limits":
             drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
         if cfg.fertility == "forclim1994":
-            n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
+            n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
+        if cfg.establishment.startswith("huber2019"):
+            drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
         if cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
@@ -823,7 +899,7 @@ class Model:
         if cfg.representation == "bins":
             deaths = self._take(n, p_die, hm) if whole else n * p_die
         else:
-            deaths = n * (rng.uniform(hm) < p_die)
+            deaths = self._take(n, p_die, hm) if cfg.cohort_sizes else n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
         if bins:  # survivors, however many, keep the classes' expected surviving proportions
             keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
@@ -843,10 +919,24 @@ class Model:
                 killed = n * (rng.uniform(hd) < pd)[ix]
             else:
                 killed = n * pd[ix]
+            if cfg.reset_spares_below > 0:
+                killed = killed * (h >= cfg.reset_spares_below)
             deaths = deaths + killed
             n = n - killed
 
-        if self.dbh_bins:  # every stem gains f_h dD at the rate it crosses classes; crossers take their height along
+        if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
+            hg = jnp.minimum(h + fh * dd_d, pe["h_max"])
+            dg = d_now + dd_d
+            dest = jnp.clip(jnp.searchsorted(jnp.asarray(self.d_edges), dg, side="right") - 1, 0, cfg.n_bins - 1)
+            oh = jax.nn.one_hot(dest, cfg.n_bins, dtype=n.dtype)  # (..., K, K')
+            mv = lambda x: jnp.einsum("...k,...kj->...j", x, oh)  # noqa: E731
+            n_new = mv(n)
+            div = jnp.where(n_new > 0, n_new, 1.0)
+            s_new = jnp.einsum("...ka,...kj->...ja", n[..., None] * jnp.where((n > 0)[..., None], slow, 0.0), oh)
+            state = state | {"n": n_new, "slow": jnp.where((n_new > 0)[..., None], s_new / div[..., None], 0.0),
+                             "h": jnp.where(n_new > 0, mv(n * hg) / div, 0.0),
+                             "d": jnp.where(n_new > 0, jnp.sqrt(mv(n * dg ** 2) / div), 0.0)}
+        elif self.dbh_bins:  # every stem gains f_h dD at the rate it crosses classes; crossers take their height along
             v = dd_d
             if cfg.bin_flux == "face":
                 ns = self.bin_substeps
@@ -913,11 +1003,18 @@ class Model:
         shift = lambda x: jnp.pad(x[..., :-1], [(0, 0)] * (x.ndim - 1) + [(1, 0)])  # noqa: E731
         shift_k = lambda x: jnp.pad(x[..., :-1, :], [(0, 0)] * (x.ndim - 2) + [(1, 0), (0, 0)])  # noqa: E731
         for s in range(ns):
+            share = jnp.broadcast_to(phi, n.shape)
+            if self.cfg.bin_order != "first":
+                ahead = jnp.pad(n[..., 1:], [(0, 0)] * (n.ndim - 1) + [(0, 1)]) - n
+                behind = n - shift(n)
+                lim = _limiter(self.cfg.bin_order, ahead, behind)
+                up_x = jnp.clip(share * n + 0.5 * share * (1 - share) * lim, 0.0, n)
+                share = jnp.where(n > 0, up_x / jnp.where(n > 0, n, 1.0), 0.0) * (phi > 0)
             if whole:
                 hg = self._eh(rng.cell_hash(gcell, seed, year, P_GROW + 10 * s), n.shape[-2:], cls)
-                up = self._take(n, jnp.broadcast_to(phi, n.shape), hg)
+                up = self._take(n, share, hg)
             else:
-                up = n * phi
+                up = n * share
             stay = n - up
             arrive = shift(up)
             slow = mix(stay, slow, arrive, jnp.where(arrive[..., None] > 0, shift_k(up[..., None] * slow)
@@ -951,7 +1048,14 @@ class Model:
             soil = state["soil"]
         else:
             soil = jnp.broadcast_to(f["soil_maturity"][..., None], state["soil"].shape)
-        if cfg.establishment.startswith("forclim1994"):
+        if cfg.establishment.startswith("huber2019"):
+            ev = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_EST_EVENT), (2,), cls))
+            standing = state["n"].sum(-1) if cfg.representation != "bins" else state["n"].sum((-1, -2))
+            sd = -jnp.expm1(-dens / rates.SEED_HALF)
+            n_new = rates.huber_recruits(floor, drv, p, area, standing, sd, ev[..., 0], ev[..., 1],
+                                         cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
+            rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
+        elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
                 rate = rate * -jnp.expm1(-dens / rates.SEED_HALF)
@@ -973,22 +1077,120 @@ class Model:
             rec = rng.sround(exp_n, hr)
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
+            s_keep = state["slow"][..., 0, :]
             s0 = mix(n0, state["slow"][..., 0, :], rec, fresh(rec))
             state = state | {"n": state["n"].at[..., 0].set(n0 + rec), "slow": state["slow"].at[..., 0, :].set(s0)}
-            if self.dbh_bins:
+            if self.mean_bins:  # undo the class-0 add, then enter ENTRY_SIZES sizes at sapling_dbh_sd
+                state = state | {"n": state["n"].at[..., 0].set(n0), "slow": state["slow"].at[..., 0, :].set(s_keep)}
+                state = self._enter_sizes(state, rec, gcell, seed, year, cls)
+            elif self.dbh_bins:
                 tot = n0 + rec
                 h0 = (n0 * state["h"][..., 0] + rec * rates.H0) / jnp.where(tot > 0, tot, 1.0)
                 state = state | {"h": state["h"].at[..., 0].set(jnp.where(tot > 0, h0, 0.0))}
         else:
             hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
             uu = rng.uniform(hp)
-            state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if cfg.cohort_sizes:
+                state, rec = self._place_cohorts(state, rec, floor, p, uu, gcell, seed, year, cls)
+            was_free = state["n"] <= 0
+            if not cfg.cohort_sizes:
+                state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
+                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
+                z = jax.scipy.special.ndtri(jnp.clip(u, 1e-12, 1 - 1e-12))
+                new = was_free & (state["n"] > 0)
+                state = state | {"d0": state["d0"] + jnp.where(new, cfg.sapling_dbh_sd * z, 0.0)}
         if cfg.soil == "tracked":
             cover = 1 - floor
             state = state | {"soil": state["soil"] + 0.3 + 0.7 * cover}
         else:
             state = state | {"soil": soil}
         return state, rec
+
+    def _enter_sizes(self, state, rec, gcell, seed, year, cls=None):
+        """Recruits (..., C, T) into mean classes as ENTRY_SIZES equal parts at the quantile means of a normal of sd
+        sapling_dbh_sd about D_REC, height H0; whole stems split by a shared random offset, so none are lost."""
+        cfg, k = self.cfg, ENTRY_SIZES
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
+        cum = jnp.floor(rec[..., None] * jnp.arange(k + 1) / k + (u[..., None] if cfg.number == "whole" else 0.0))
+        parts = jnp.diff(cum, axis=-1) if cfg.number == "whole" else jnp.broadcast_to(rec[..., None] / k, rec.shape + (k,))
+        d_in = rates.D_REC + cfg.sapling_dbh_sd * jnp.asarray(ENTRY_Z)
+        dest = np.clip(np.searchsorted(self.d_edges, np.asarray(rates.D_REC + cfg.sapling_dbh_sd * np.asarray(ENTRY_Z)),
+                                       side="right") - 1, 0, cfg.n_bins - 1)
+        oh = jnp.asarray(np.eye(cfg.n_bins)[dest])  # (k, K)
+        add = jnp.einsum("...i,ik->...k", parts, oh)
+        n, h, d, sl = state["n"], state["h"], state["d"], state["slow"]
+        tot = n + add
+        div = jnp.where(tot > 0, tot, 1.0)
+        d2 = (n * d ** 2 + jnp.einsum("...i,ik->...k", parts * d_in ** 2, oh)) / div
+        return state | {"n": tot, "h": jnp.where(tot > 0, (n * h + add * rates.H0) / div, 0.0),
+                        "d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0), "slow": mix(n, sl, add, fresh(add))}
+
+    def _merge(self, state, p, need):
+        """Free at least need (..., C) slots by merging cohort pairs: same taxon and suppression state, adjacent in dbh,
+        the smallest relative gap times pair leaf area first; disjoint pairs per pass. Stems, basal area kept."""
+        h, n, pe, _ = self._elements(state, p)
+        d = rates.stem_dbh(h, pe)
+        la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"])
+        for _ in range(MERGE_PASSES):
+            occ = n > 0
+            sup = state["slow"] > 0
+            g = lambda x: jnp.take_along_axis(x, o, -1)  # noqa: E731
+            o = jnp.argsort(d, -1)  # lexsort: dbh within suppression state within taxon, empty slots last
+            o = jnp.take_along_axis(o, jnp.argsort(g(sup), -1, stable=True), -1)
+            o = jnp.take_along_axis(o, jnp.argsort(g(jnp.where(occ, state["tx"], self.T)), -1, stable=True), -1)
+            so, st_, sd_, sh, sn, sl, ss = g(occ), g(state["tx"]), g(d), g(h), g(n), g(la), g(state["slow"])
+            nx = lambda x: jnp.concatenate([x[..., 1:], x[..., -1:]], -1)  # noqa: E731
+            ok = so & nx(so) & (st_ == nx(st_)) & ((ss > 0) == (nx(ss) > 0))
+            ok = ok.at[..., -1].set(False)
+            score = jnp.where(ok, jnp.log(jnp.maximum(nx(sd_), 1e-3) / jnp.maximum(sd_, 1e-3)) * (sl + nx(sl)), jnp.inf)
+            pv = jnp.concatenate([jnp.full_like(score[..., :1], jnp.inf), score[..., :-1]], -1)
+            cand = ok & (score < pv) & (score <= nx(score))
+            free = (n <= 0).sum(-1)
+            short = jnp.maximum(need - free, 0)
+            rk = jnp.argsort(jnp.argsort(jnp.where(cand, score, jnp.inf), -1), -1)
+            take = cand & (rk < short[..., None])
+            tn, tn2 = sn + nx(sn), nx(sn)
+            div = jnp.where(tn > 0, tn, 1.0)
+            dm = jnp.sqrt((sn * sd_ ** 2 + tn2 * nx(sd_) ** 2) / div)
+            hm = (sn * sh + tn2 * nx(sh)) / div
+            slm = (sn * ss + tn2 * nx(ss)) / div
+            gone = jnp.concatenate([jnp.zeros_like(take[..., :1]), take[..., :-1]], -1)
+            sn = jnp.where(take, tn, jnp.where(gone, 0.0, sn))
+            sh, sd_ = jnp.where(take, hm, sh), jnp.where(take, dm, sd_)
+            ss = jnp.where(take, slm, jnp.where(gone, 0.0, ss))
+            sl = jnp.where(take, sl + nx(sl), jnp.where(gone, 0.0, sl))
+            inv = jnp.argsort(o, -1)
+            b = lambda x: jnp.take_along_axis(x, inv, -1)  # noqa: E731
+            n, h, d, la = b(sn), b(sh), b(sd_), b(sl)
+            state = state | {"n": n, "h": jnp.where(n > 0, h, 0.0), "slow": b(ss)}
+            state = state | {"d0": jnp.where(n > 0, d - rates.dbh(h, pe["h_max"]), 0.0)}
+        return state
+
+    def _place_cohorts(self, state, rec, floor, p, uu, gcell, seed, year, cls=None):
+        """Recruits (..., C, T) as up to cohort_sizes cohorts per taxon (one under a floor darker than
+        ENTRY_OPEN_FLOOR). Each taxon's stems are split over the slots it is granted, at the quantile midpoints of a
+        normal of sd sapling_dbh_sd; parts that come to no stems leave their slot free."""
+        cfg, k = self.cfg, self.cfg.cohort_sizes
+        units = (rec >= 1) * jnp.where((floor >= ENTRY_OPEN_FLOOR)[..., None], float(k), 1.0)
+        units = jnp.minimum(units, jnp.floor(rec))
+        state = self._merge(state, p, units.sum(-1))
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (self.T,), cls))
+        was_free = state["n"] <= 0
+        state, _ = self._place(state, units, uu[..., 0], uu[..., 1:])
+        new = was_free & (state["n"] > 0)
+        oh = jax.nn.one_hot(state["tx"], self.T, dtype=rec.dtype) * new[..., None]
+        granted = oh.sum(-2)  # (..., C, T)
+        at = lambda x: jnp.take_along_axis(x, state["tx"], -1)  # noqa: E731  per-taxon (..., C, T) to slots
+        j = jnp.take_along_axis(jnp.cumsum(oh, -2), state["tx"][..., None], -1)[..., 0] - 1
+        gs, rs, us = at(granted), at(rec), at(u)
+        gsafe = jnp.maximum(gs, 1.0)
+        cnt = jnp.floor(rs * (j + 1) / gsafe + us) - jnp.floor(rs * j / gsafe + us)
+        z = jax.scipy.special.ndtri(jnp.clip((j + 0.5) / gsafe, 1e-6, 1 - 1e-6))
+        n = jnp.where(new, cnt, state["n"])
+        d0 = jnp.where(new, self._d0_rec + cfg.sapling_dbh_sd * z, state["d0"])
+        placed = self._per_taxon(state, jnp.where(new, cnt, 0.0))
+        return state | {"n": n, "d0": jnp.where(n > 0, d0, 0.0), "slow": jnp.where(new, 0.0, state["slow"])}, placed
 
     def _place(self, state, rec, u=None, order=None):
         """Put whole recruits into free tree slots. When they outnumber the slots, the slots are shared
