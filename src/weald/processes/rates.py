@@ -111,6 +111,7 @@ def bind(tr: dict) -> dict:
         "tw_seed": tr["tw_seed"],
         "wl_tol": tr["wl_tol"],
         "flood_lim": tr["flood_lim"],
+        "sat_lim": tr.get("sat_lim", np.full_like(h_max, np.nan)),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -125,6 +126,7 @@ def bind(tr: dict) -> dict:
     }
 
 
+OPTIONAL_TRAITS = ("sat_lim",)  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -619,11 +621,14 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
     double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
-    days score: the saturation limit from wl_tol alone; score_or_flood: at least flood_lim."""
+    days score: the saturation limit from wl_tol alone; direct: sat_lim where a taxon has one; score_or_flood: at
+    least flood_lim."""
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
+    if days == "direct":  # a taxon's own evidence outranks the score table
+        ls = jnp.where(jnp.isnan(p["sat_lim"]), ls, p["sat_lim"])
     if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
         ls = jnp.maximum(ls, lf)
     over = jnp.maximum(sat / ls, fd / lf)

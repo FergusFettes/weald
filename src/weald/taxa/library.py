@@ -38,6 +38,10 @@ class Library:
     def arrays(self, traits) -> dict[str, np.ndarray]:
         return {k: self.value(k) for k in traits}
 
+    def optional(self, traits) -> dict[str, np.ndarray]:
+        """Traits only some taxa carry: NaN where a taxon has none."""
+        return {k: np.array([t[k]["value"] if k in t else np.nan for t in self.taxa.values()], float) for k in traits}
+
 
 def load(name_or_path: str = "british15") -> Library:
     """A library by name or path; "a+b" merges libraries in order, trait by trait, so a later

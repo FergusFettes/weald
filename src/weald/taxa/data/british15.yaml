@@ -1318,6 +1318,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      sat_lim:
+        value: 183
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'iremonger1988 (abstract read): seedlings lived two seasons in saturated soil; anadonrosell2022 (abstract read): grown alder lives on permanently waterlogged peat, rings 35 % narrower; boczon2009: dies under standing water all year (that is flood_lim, not this)'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
