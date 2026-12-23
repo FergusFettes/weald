@@ -41,3 +41,18 @@ def test_no_seed_no_share():
     n = rates.huber_recruits(jnp.ones(1), drv, p, jnp.full(1, 900.0), jnp.zeros(1), jnp.asarray([[0.5, 0.0]]),
                              jnp.zeros(1), jnp.full(1, 0.5), whole=False)
     assert float(n[0, 1]) == 0.0 and float(n[0, 0]) > 0
+
+
+def test_sapling_dbh_noise_splits_a_single_cohort():
+    from weald.core.model import RAW  # noqa: F401
+    from weald.processes import rates
+    g = SyntheticGround.sites(SITE, patches=2)
+    out = {}
+    for sd in (0.0, 0.1):
+        run = runner("individuals", g, lib=load("british15").subset(["pine"]), seed_rain=1.0,
+                     establishment="huber2019_shared", disturbance_interval=None, sapling_dbh_sd=sd)
+        st, *_ = run.run(range(15), seed=1)
+        h, n, pe, _ = run.model._elements(st, run.model.live(run.params))
+        d = np.asarray(rates.stem_dbh(h, pe))[np.asarray(n) > 0]
+        out[sd] = len(np.unique(d.round(6)))
+    assert out[0.0] <= 15 < 50 < out[0.1]

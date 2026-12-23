@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 
 import jax
 import jax.numpy as jnp
+import jax.scipy.special
 import numpy as np
 
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
@@ -26,7 +27,7 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-P_EST_EVENT = 11
+P_EST_EVENT, P_SAPLING_DBH = 11, 12
 # Bins hold, per bin, the share of stems with 0, 1, ..., SLOW_YEARS or more consecutive slow years.
 SLOW_CLASSES = rates.SLOW_YEARS + 1
 
@@ -111,6 +112,9 @@ class Config:
     # shared among the taxa that pass; huber2019projections ch. 3 option E3) | huber2019_seeded (shares and total
     # by weald's seed term)
     establishment: str = "forclim1994_seeded"
+    # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
+    # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
+    sapling_dbh_sd: float = 0.0
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -995,7 +999,13 @@ class Model:
         else:
             hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
             uu = rng.uniform(hp)
+            was_free = state["n"] <= 0
             state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if cfg.sapling_dbh_sd > 0 and "d0" in state:
+                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
+                z = jax.scipy.special.ndtri(jnp.clip(u, 1e-12, 1 - 1e-12))
+                new = was_free & (state["n"] > 0)
+                state = state | {"d0": state["d0"] + jnp.where(new, cfg.sapling_dbh_sd * z, 0.0)}
         if cfg.soil == "tracked":
             cover = 1 - floor
             state = state | {"soil": state["soil"] + 0.3 + 0.7 * cover}

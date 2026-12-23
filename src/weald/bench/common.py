@@ -90,8 +90,8 @@ PRESETS = {
     "dd-huber": dict(gdd_scale="forclim1994_sum"),
     "face-flux": dict(bin_flux="face"),  # bins' transfer traced from each class's upper face
     # huber2019projections ch. 3 option E3: one sapling total per stand (kTrMax) shared among the taxa that pass
-    "candidate-5": dict(establishment="huber2019_shared"),
-    "candidate-5-seeded": dict(establishment="huber2019_seeded"),
+    "candidate-5": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1),
+    "candidate-5-seeded": dict(establishment="huber2019_seeded", sapling_dbh_sd=0.1),
 }
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
               "weald-height": dict(bin_axis="height", bin_flux="centre")}
