@@ -963,7 +963,7 @@ class Model:
             sd = -jnp.expm1(-dens / rates.SEED_HALF)
             n_new = rates.huber_recruits(floor, drv, p, area, standing, sd, ev[..., 0], ev[..., 1],
                                          cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
-            rate = n_new / jnp.maximum(area, 1e-9)[..., None]
+            rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
