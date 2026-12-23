@@ -72,11 +72,13 @@ class Config:
     mortality: tuple[str, ...] = ("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress")
     stress_capped: str = "exempt"  # trees past the dbh cap and the 0.03 cm/yr test: exempt | apply
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
-    # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
+    # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills) |
+    # graded (rates.wet_room: the share of roots under water slows growth and establishment; no bars)
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
-    wet_seedlings: bool = True  # over the limit bars establishment
+    wet_seedlings: bool = True
+    wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots  # over the limit bars establishment
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
     # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
@@ -728,6 +730,10 @@ class Model:
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         if cfg.wet_rule == "limits":
             drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
+        elif cfg.wet_rule == "graded":
+            wd = f.get("water_depth")
+            wd = jnp.full(full[:-1] + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, full[:-1] + (12,))
+            drv = drv | {"f_wet": rates.wet_room(wd, p, cfg.wet_winter).astype(state["frac"].dtype), "f_flood": jnp.ones(full, state["frac"].dtype)}
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
