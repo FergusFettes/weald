@@ -11,7 +11,7 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 CHECK = dict(
-    id="4.5b", mark="better than gust alone", data=["checks/data/storm1987_*.csv", "checks/data/carron1968.csv"],
+    id="4.5b", mark="better than gust alone; for the load side with shelter (stage 4): 1987 stands no worse than lift's 13.9, parkland oak and beech each under 30 %, and a height step at Carron (under 6.5 m below 15 %, above 7.5 m over 30 %); then Lothar once", data=["checks/data/storm1987_*.csv", "checks/data/carron1968.csv"],
     licence="figures quoted from Forestry Commission Bulletins 45 and 87 and Booklet 34 (Crown copyright)",
     kind="open",
     expected="lift (Carron step, stands as exposed): too steep, about 0 % at 6 m and 95-100 % from 15 m; mean error 30-45 points, "
@@ -23,7 +23,8 @@ CHECK = dict(
              "and 2a anchorage: oak 85-98 %, beech 95-100 %, pine 85-98 %; at 22 m all three 55-80 %. Far too high: FAIL. "
              "Stage 3, gales load side (after scratch ratios, before this code): 1987 stands from Booklet 34 tables, mean wind 45/1.7: "
              "12-22 points; Carron (build) 85-99 % at every height, missing its step; parkland (build, sizes assumed) oak 20-40 %, "
-             "beech 70-85 %, pine 40-60 %, too high",
+             "beech 70-85 %, pine 40-60 %, too high. 1987 stands looked at 3 times before stage 4 (lift, anchored, gales); "
+             "stage 4 is chosen on Carron and parkland alone",
     levels=["quick", "standard", "full"], minutes=1,
 )
 GUST, BAND = 45.0, (41.0, 51.0)
