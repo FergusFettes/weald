@@ -103,3 +103,12 @@ def test_graded_wet_slows_by_the_share_of_roots_under_water():
     np.testing.assert_allclose(f(0.4), 1 - 0.966**40 * np.array([1.0, 0.27]))
     assert (f(9.0) > 0.999).all()
     assert (f(0.4, 0.25) < f(0.4)).all()  # winter water adds at its weight
+
+
+def test_wet_outside_the_combine_rule_slows_growth_in_full():
+    one = jnp.ones(2)
+    drv = {"f_gdd": one, "f_drought": one, "f_wet": jnp.asarray([0.25, 1.0])}
+    p = {"r": one, "h_max": jnp.full(2, 30.0), "lc": jnp.zeros(2)}
+    _, inside = rates.optimum_times_reduction(jnp.full(2, 10.0), jnp.ones(2), drv, p, "square_root")
+    _, outside = rates.optimum_times_reduction(jnp.full(2, 10.0), jnp.ones(2), drv, p, "square_root", wet="outside")
+    np.testing.assert_allclose(outside / inside, [0.5, 1.0], rtol=1e-6)

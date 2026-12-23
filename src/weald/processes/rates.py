@@ -569,15 +569,17 @@ def combine(fs, how: str):
     "waterlogging; logistic height curve bound to canopy_yr",
     options={"combine": tuple(COMBINE_SRC)},
 )
-def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald"):
+def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet="inside"):
     """Returns (dh/dt, growth reduction factor R). light: weald (light_response at lc) | forclim1994 (eq. 3.24 by
-    kla94, which can exceed 1 in full light for light-demanders, as printed)."""
+    kla94, which can exceed 1 in full light for light-demanders, as printed). wet: inside the combine rule, or
+    outside it, multiplying R in full (roots under water lost as light is)."""
     f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
-    other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]] + ([drv["f_n"]] if "f_n" in drv else [])
+    other = [drv["f_gdd"], drv["f_drought"]] + ([drv["f_wet"]] if wet == "inside" else []) + ([drv["f_n"]] if "f_n" in drv else [])
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))
     else:
         R = combine([f_light] + other, how)
+    R = R if wet == "inside" else R * drv["f_wet"]
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
 
