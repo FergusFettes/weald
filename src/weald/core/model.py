@@ -83,7 +83,7 @@ class Config:
     off: frozenset = field(default_factory=frozenset)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
-    storm_rule: str = "quine"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step)
+    storm_rule: str = "quine"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
@@ -412,16 +412,18 @@ class Model:
         return new, self._per_taxon(state, gone)
 
     def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None, f=None):
-        f = f or {}
-        """The year's strongest gust per stand (..., C) or cell (...): each stem falls with rates.storm_fall. Returns
+        """The year's strongest gust per stand (..., C) or cell (...): each stem falls with the storm rule. Returns
         (state, stems felled (..., C, T))."""
+        f = f or {}
         h, n, pe, _ = self._elements(state, p)
         bins = self.cfg.representation == "bins"
         tail = (None, None) if bins else (None,)
         shape = state["frac"].shape
         stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
         g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
-        if self.cfg.storm_rule == "lift":
+        if self.cfg.storm_rule == "gales":
+            pk = self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand)
+        elif self.cfg.storm_rule == "lift":
             soil = jnp.asarray(f["creg_soil"]) if "creg_soil" in f else 1.0  # wold's soil group factor, rates.CREG_SOIL
             pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)), creg=pe["creg"] * (stand(soil) if jnp.ndim(soil) else soil))
         else:
@@ -439,6 +441,42 @@ class Model:
             if "d0" in state:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
         return new, self._per_taxon(state, gone)
+
+    def _canopy(self, h, n):
+        """Per stand (..., C): mean height and stem count of the canopy layer (stems at least half the tallest)."""
+        axes = (-2, -1) if self.cfg.representation == "bins" else (-1,)
+        live = n > 0
+        top = jnp.max(jnp.where(live, h, 0.0), axis=axes, keepdims=True)
+        w = n * (live & (h >= 0.5 * top))
+        k = w.sum(axes)
+        return (w * h).sum(axes) / jnp.maximum(k, 1e-9), k
+
+    def _gales(self, state, h, n, pe, gust, f, stand):
+        """Chance each stem falls: ForestGALES' moment, the lesser of its canopy share and open drag on its crown, in the
+        wind left by shelter under the taller of its own canopy and the neighbouring cells', against Nicoll's anchorage."""
+        top, k = self._canopy(h, n)
+        nb = jnp.maximum(top, f["h_nb"]) if "h_nb" in f else top
+        nb = stand(nb)
+        spacing = stand(jnp.sqrt(self.cell_area * state["frac"] / jnp.maximum(k, 1.0)))
+        hs = jnp.maximum(h, rates.GALES_H_MIN)
+        b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
+        depth = rates.CROWN_FRAC * hs
+        g = gust * rates.shelter(hs, nb)
+        m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
+        soil = stand(jnp.asarray(f["creg_soil"])) if "creg_soil" in f else 1.0
+        anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
+        return jnp.where(h >= rates.GALES_H_MIN, rates.gales_fall(m, anchor), 0.0)
+
+    def neighbour_canopy(self, state, p):
+        """Mean canopy height of each cell's eight neighbours (..., ny, nx, 1), edges repeated; a plain grid only."""
+        h, n, _, _ = self._elements(state, p)
+        top, _ = self._canopy(h, n)
+        frac = state["frac"]
+        cell = (top * frac).sum(-1) / jnp.maximum(frac.sum(-1), 1e-9)
+        pad = jnp.pad(cell, [(0, 0)] * (cell.ndim - 2) + [(1, 1), (1, 1)], mode="edge")
+        ny, nx = cell.shape[-2:]
+        tot = sum(pad[..., 1 + dy:1 + dy + ny, 1 + dx:1 + dx + nx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+        return (tot / 8.0)[..., None]
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""
@@ -918,6 +956,8 @@ class Model:
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
+        if self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f and not self.cfg.tiles:
+            f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
         rain = self.cfg.seed_rain

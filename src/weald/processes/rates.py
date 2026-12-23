@@ -321,6 +321,8 @@ STEM_FORM = 0.45  # stem volume / (dbh basal area x height); assumed, 0.35-0.55
 GREEN_DENSITY = 900.0  # kg/m3; ForestGALES 2.5 p. 52: typically 850-1000
 GALES_SIGMA = 0.25  # spread of anchorage between trees in log; nicoll2006anchorage Fig. 3 read by eye, 0.2-0.35
 OPEN_Z0 = 0.03  # m, roughness of open grassland; assumed
+GUST_MEAN = 1.7  # gust / hourly mean wind; FC Bulletin 87 p. 5: 1.6-1.8 in the 1987 storm
+GALES_H_MIN = 2.0  # m; shorter stems are not felled; assumed
 
 
 def _drag(u, taxon="pine"):

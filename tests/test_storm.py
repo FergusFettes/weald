@@ -64,10 +64,11 @@ def test_lift_half_at_reference_and_rises_with_height_and_gust():
 
 
 @pytest.mark.parametrize("rep", ["bins", "individuals"])
-def test_lift_rule_fells_in_a_storm(rep):
+@pytest.mark.parametrize("rule", ["lift", "gales"])
+def test_lift_rule_fells_in_a_storm(rep, rule):
     g = SyntheticGround.sites([{}], patches=4)
     none = np.asarray(runner(rep, g, seed_rain=1.0, disturbance="none").run(range(80), seed=1)[1])
-    stormy = runner(rep, _Gusty(g, lambda y: 45.0 if y == 79 else 25.0), seed_rain=1.0, disturbance="storm", storm_rule="lift")
+    stormy = runner(rep, _Gusty(g, lambda y: 45.0 if y == 79 else 25.0), seed_rain=1.0, disturbance="storm", storm_rule=rule)
     raw = np.asarray(stormy.run(range(80), seed=1)[1])
     i = RAW.index("deaths")
     assert raw[-1, ..., i].sum() > none[-1, ..., i].sum()

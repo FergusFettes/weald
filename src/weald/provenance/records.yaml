@@ -245,6 +245,8 @@ constants:
   rates.GREEN_DENSITY: {value: 900.0, cite: "ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3", status: published}
   rates.GALES_SIGMA: {value: 0.25, cite: "nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye", status: adapted, range: [0.2, 0.35]}
   rates.OPEN_Z0: {value: 0.03, status: assumed, range: [0.01, 0.1], why: "open grassland roughness"}
+  rates.GUST_MEAN: {value: 1.7, cite: "FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm)", status: published, range: [1.4, 2.0]}
+  rates.GALES_H_MIN: {value: 2.0, status: assumed, why: "saplings bend rather than uproot; below it the moment equations lose meaning"}
   rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
   rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}
   rates.EST94_PATCH: {value: 833.3, cite: "bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)", status: published}
