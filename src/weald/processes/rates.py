@@ -181,6 +181,7 @@ D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
 DD_TOP = 4.0  # dbh increment, cm/yr, that diameter classes' substeps are built for
 KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
 KG_TALL = 30.0
+BROWSE_H = 2.0  # m: browsers' reach, the default of Config.browse_h; prior (red deer)
 KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
 # huber2019projections ch. 3 App. S1 Table S1 (pp. 176-177): kHMax1 (m) and the peak dbh increment its kG1 assumes
 # (* 10 mm/yr ring width -> 2 cm/yr dbh, ** 5 mm -> 1 cm). Oak is Q. robur; willow, juniper, holly and cherry are absent.

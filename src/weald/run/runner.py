@@ -74,7 +74,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed"}
         if self.cfg.seed_warmth == "pigott":
             if "tx_flower" not in f:
                 raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')
@@ -244,7 +244,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "water_depth"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d")
 

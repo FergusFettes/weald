@@ -126,6 +126,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "pet": ("mm", "climate", "month"),
     "est_scale": ("1", "climate", "class, taxon"),
     "tx_flower": ("degC", "climate", ""),  # optional: mean daily maximum of July and August, for seed_warmth="pigott"  # optional multiplier on establishment, taxa in library order
+    "browsed": ("1/yr", "climate", "class, taxon"),  # optional: share of stems below browse_h killed by browsing this year, taxa in library order
     "soil_maturity": ("yr", "slow", ""),
     "canopy_loss": ("fraction", "climate", ""),
     "gust": ("m/s", "climate", "class"),  # optional: the year's strongest 3-s gust at 10 m over open ground, for storms

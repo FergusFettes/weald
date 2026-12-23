@@ -114,6 +114,7 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    browse_h: float = rates.BROWSE_H  # m: the ground's "browsed" share applies to stems below it
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
@@ -843,6 +844,8 @@ class Model:
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
+        if "browsed" in f:
+            drv = drv | {"browsed": jnp.broadcast_to(f["browsed"], full).astype(state["frac"].dtype)}
         drv_e = {k: gather(v) for k, v in drv.items()}
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
@@ -914,6 +917,8 @@ class Model:
         else:
             hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
             p_die = 1 - jnp.exp(-hz)
+        if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
+            p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * (h < cfg.browse_h))
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
         hm = self._eh(ch, self._eshape(n)[1:], cls)
