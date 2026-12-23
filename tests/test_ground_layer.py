@@ -138,3 +138,15 @@ def test_months_then_the_tree_year():
     assert np.isfinite(np.asarray(st["gl_live"])).all() and float(np.asarray(st["gl_live"]).sum()) > 0
     with pytest.raises(ValueError):
         _run(1, ground_layer="simple")[0].ground_month(st, 0, 14)
+
+
+def test_a_poor_month_slows_grazed_and_ungrazed_alike():
+    run, st, _ = _run(ground_layer="simple", ground_step="months")
+    st1, t1 = run.ground_month(st, 0, 12, seed=1)
+    for m in range(1, 6):
+        st1, t1 = run.ground_month(st1, m, 12, seed=1)
+    st2, t2 = run.ground_month(st1, 6, 12, seed=1, much=1.0)
+    st3, t3 = run.ground_month(st1, 6, 12, seed=1, much=0.5)
+    g = np.asarray(t2["growth"])
+    np.testing.assert_allclose(np.asarray(t3["growth"])[g > 0], 0.5 * g[g > 0], rtol=1e-9)
+    assert float(np.asarray(st3["gl_ref"]).sum()) < float(np.asarray(st2["gl_ref"]).sum())

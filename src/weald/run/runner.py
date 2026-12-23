@@ -187,10 +187,11 @@ class Runner:
         return out | {"kinds": list(self.model.gl_names), "floor": self._out(state["gl_floor"])}
 
     @_prec
-    def ground_month(self, state, m: int, year: int, seed=0, tas_m=None):
+    def ground_month(self, state, m: int, year: int, seed=0, tas_m=None, much=1.0):
         """Month m (0 = January) of the ground layer of every stand, under last year's tree floor light; arrivals at
         m = 0. Call months 0-11 in order, then step the tree year, with cfg.ground_step = "months". tas_m: the
-        month's air temperature per cell (ny, nx), C, else the ground's. Returns (state, {kinds, field: (ny, nx, C, K)}
+        month's air temperature per cell (ny, nx), C, else the ground's. much: a factor on the month's growth per cell (ny, nx) or
+        one number, on the ungrazed reference too. Returns (state, {kinds, field: (ny, nx, C, K)}
         per ha of stand for every ground_layer.FIELDS)."""
         if self.cfg.ground_layer == "off" or self.cfg.ground_step != "months":
             raise ValueError('ground_month needs ground_layer on and ground_step="months"')
@@ -204,8 +205,10 @@ class Runner:
             t = tile(t, *self.cfg.tiles) if self.cfg.tiles else t
             f["tas"] = f["tas"].at[..., m].set(jnp.broadcast_to(jnp.asarray(t), f["tas"].shape[:-1]))
         if m not in self._gm:
-            self._gm[m] = jax.jit(lambda st, ff, p, s, y: self.model.ground_month(st, ff, m, p, self.gcell, s, y))
-        st, row = self._gm[m](state, f, self.params, _u32(seed), _u32(year))
+            self._gm[m] = jax.jit(lambda st, ff, p, s, y, k: self.model.ground_month(st, ff, m, p, self.gcell, s, y, k))
+        k = np.broadcast_to(np.asarray(much, float), self.grid.shape)
+        k = jnp.asarray(tile(k, *self.cfg.tiles) if self.cfg.tiles else k)[..., None, None]
+        st, row = self._gm[m](state, f, self.params, _u32(seed), _u32(year), k)
         row = self._out(row)
         return st, {"kinds": list(self.model.gl_names)} | {k: row[..., i] for i, k in enumerate(ground_layer.FIELDS)}
 

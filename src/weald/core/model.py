@@ -267,7 +267,7 @@ class Model:
                                        self.cfg.ground_fields)
         return state | gs, est
 
-    def ground_month(self, state, f, m, p, gcell, seed, year):
+    def ground_month(self, state, f, m, p, gcell, seed, year, much=1.0):
         """Month m (0 = January, a Python int) of the ground layer under last year's floor light (gl_floor); arrivals
         at m = 0. Returns (state, row (..., C, K, len(ground_layer.FIELDS)) per ha of stand)."""
         p = self.live(p)
@@ -277,7 +277,7 @@ class Model:
         if m == 0:
             hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), None)
             gs = gs | {"gl_here": ground_layer.arrive(gs, self.gl, rng.uniform(hu)), "gl_est": jnp.zeros_like(gs["gl_est"])}
-        gs, row, e = ground_layer.month(gs, m, f["tas"][..., None, m], floor, site, on, self.gl)
+        gs, row, e = ground_layer.month(gs, m, f["tas"][..., None, m], floor, site, on, self.gl, much=much)
         keep = jnp.stack([row[..., ground_layer.FIELDS.index(k)] for k in self.cfg.ground_fields], -1)
         gs = gs | {"gl_month": gs["gl_month"].at[..., m, :].set(keep), "gl_est": gs["gl_est"] + e}
         return state | gs, row

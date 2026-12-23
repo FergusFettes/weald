@@ -72,16 +72,16 @@ def arrive(gs, p, u=None):
     return jnp.ones_like(gs["gl_live"]) if u is None else jnp.maximum(gs["gl_here"], (u < p["arrive"]).astype(gs["gl_live"].dtype))
 
 
-def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS):
+def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS, much=1.0):
     """Month m (0 = January) under air temperature tas_m (..., C|1), C. Arguments as year(); gs["gl_here"] holds this
-    year's arrivals. Returns (state, row (..., C, K, len(fields)), the month's establishment term (..., C))."""
+    year's arrivals. much: a factor on the month's growth, grazed and ungrazed alike. Returns (state, row (..., C, K, len(fields)), the month's establishment term (..., C))."""
     live, dead, age, ref, ref_age, here = (gs[k] for k in ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here"))
     # [j, k]: j shades k. Taller kinds shade fully; kinds of the same height share light by leaf area
     K = live.shape[-1]
     taller = (p["tier"][:, None] > p["tier"][None, :]).astype(live.dtype)
     same = ((p["tier"][:, None] == p["tier"][None, :]) & ~jnp.eye(K, dtype=bool)).astype(live.dtype)
     above = taller + 0.5 * same
-    pot = p["g"] * site * on[..., None] * here
+    pot = p["g"] * site * on[..., None] * here * much
     warm = jnp.maximum(tas_m, 0.0)[..., None] * jnp.asarray(MONTH_DAYS)[m]
     grow, loss = (jnp.asarray(p[k])[:, m] for k in ("grow", "loss"))
 
