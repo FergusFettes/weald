@@ -79,6 +79,7 @@ class Config:
     wet_adults: bool = True
     wet_seedlings: bool = True  # over the limit bars establishment
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
+    wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
@@ -734,7 +735,9 @@ class Model:
         elif cfg.wet_rule == "graded":
             wd = f.get("water_depth")
             wd = jnp.full(full[:-1] + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, full[:-1] + (12,))
-            drv = drv | {"f_wet": rates.wet_room(wd, p, cfg.wet_winter).astype(state["frac"].dtype), "f_flood": jnp.ones(full, state["frac"].dtype)}
+            f_wet = rates.wet_room(wd, p, cfg.wet_winter).astype(state["frac"].dtype)
+            drv = drv | {"f_wet": f_wet, "f_flood": jnp.ones(full, state["frac"].dtype),
+                         "flood_hazard": rates.WET_HAZARD * (1 - f_wet) * cfg.wet_death}
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", rates.N_AVAIL), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
