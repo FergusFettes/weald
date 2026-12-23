@@ -115,6 +115,10 @@ def preset(rep, name=None):
 
 
 def runner(rep, ground, lib=None, rec_kw=None, **cfg):
+    drop = [t for t in os.environ.get("WEALD_DROP", "").split(",") if t]  # bench without these taxa
+    if drop:
+        lib = lib or load_taxa("british15")
+        lib = lib.subset([n for n in lib.names if n not in drop])
     if rep == "bins" and os.environ.get("WEALD_PRESET", "") in AS_INDIVIDUALS:
         rep = "individuals"
         cfg = {k: v for k, v in cfg.items() if k not in ("n_bins", "number", "bin_flux", "bin_axis", "bin_order")}
