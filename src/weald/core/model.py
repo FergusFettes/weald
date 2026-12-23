@@ -27,7 +27,7 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-P_EST_EVENT, P_SAPLING_DBH = 11, 12
+P_EST_EVENT, P_SAPLING_DBH, P_SPREAD = 11, 12, 13
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -126,6 +126,9 @@ class Config:
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
     disturbance: str = "reset"
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
+    # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
+    # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
+    storm_spread: float = 0.0
     storm_rule: str = "gales"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
@@ -547,7 +550,11 @@ class Model:
         stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
         g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
         if self.cfg.storm_rule == "gales":
-            pk = self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand)
+            z = None
+            if self.cfg.storm_spread > 0:
+                hz = self._eh(rng.cell_hash(gcell, seed, year, P_SPREAD), (), cls)
+                z = jax.scipy.special.ndtri(jnp.clip(rng.uniform(hz), 1e-12, 1 - 1e-12))[(Ellipsis,) + tail]
+            pk = self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand, z)
         elif self.cfg.storm_rule == "lift":
             soil = jnp.asarray(f["creg_soil"]) if "creg_soil" in f else 1.0  # wold's soil group factor, rates.CREG_SOIL
             pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)), creg=pe["creg"] * (stand(soil) if jnp.ndim(soil) else soil))
@@ -576,7 +583,7 @@ class Model:
         k = w.sum(axes)
         return (w * h).sum(axes) / jnp.maximum(k, 1e-9), k
 
-    def _gales(self, state, h, n, pe, gust, f, stand):
+    def _gales(self, state, h, n, pe, gust, f, stand, z=None):
         """Chance each stem falls: ForestGALES' moment, the lesser of its canopy share and open drag on its crown, in the
         wind left by shelter under the taller of its own canopy and the neighbouring cells', against Nicoll's anchorage."""
         top, k = self._canopy(h, n)
@@ -590,7 +597,13 @@ class Model:
         m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
         soil = stand(jnp.asarray(f["creg_soil"])) if "creg_soil" in f else 1.0
         anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
-        return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), rates.gales_fall(m, anchor), 0.0)
+        if z is None:
+            fall = rates.gales_fall(m, anchor)
+        else:
+            sp = self.cfg.storm_spread
+            tree = jnp.sqrt(jnp.maximum(rates.GALES_SIGMA**2 - sp**2, 1e-6))
+            fall = jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
+        return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), fall, 0.0)
 
     def neighbour_canopy(self, state, p, lay=None):
         """Mean canopy height of each cell's eight neighbours, edges repeated; a plain grid only. Dense state gives
