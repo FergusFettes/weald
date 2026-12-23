@@ -89,6 +89,7 @@ taxa:
         value: 8
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Acer pseudoplatanus p. 334'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -331,6 +332,7 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Carpinus betulus like hazel p. 335'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3

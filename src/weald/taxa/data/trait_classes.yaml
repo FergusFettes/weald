@@ -20,6 +20,7 @@ alder:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -103,6 +104,7 @@ ash:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -189,6 +191,7 @@ aspen:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -279,6 +282,7 @@ beech:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -374,6 +378,7 @@ birch:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -469,6 +474,7 @@ elm:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -554,6 +560,7 @@ hazel:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -675,6 +682,7 @@ lime:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -768,6 +776,7 @@ oak:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -863,6 +872,7 @@ pine:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -948,6 +958,7 @@ rowan:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -1009,6 +1020,7 @@ white_willow:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -1124,6 +1136,7 @@ yew:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -1191,6 +1204,7 @@ sycamore:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:
@@ -1267,6 +1281,7 @@ hornbeam:
   kddmin:
     class: published
   flood_lim:
+    class: published
   ntol:
     class: published
   kddmin94:

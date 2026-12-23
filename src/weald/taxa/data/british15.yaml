@@ -581,6 +581,7 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Corylus avellana p. 335'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -826,6 +827,7 @@ taxa:
         value: 97
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331'
+        method: sourced
       ntol:
         value: 1
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1561,6 +1563,7 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1805,6 +1808,7 @@ taxa:
         value: 37.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333'
+        method: sourced
       ntol:
         value: 3
         unit: kNTol class 1 (tolerant of low N) to 3
