@@ -114,6 +114,7 @@ class Config:
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
     stress_p: float | None = rates.STRESS_P_MEASURED
+    crowns_measured: bool = False  # adult crown areas from rates.CROWNS_MEASURED
     oak_measured: bool = False  # oak's light minimum, acorn crop and jay distance from rates.OAK_MEASURED
     yew_measured: bool = True  # yew's female share, first seed and peak growth from rates.YEW_MEASURED
     browse_h: float = rates.BROWSE_H  # m: browsers' reach when the ground sends no browse_h
@@ -248,6 +249,11 @@ class Model:
             raise ValueError("h_max_set: library | huber2019")
         s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
         traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.crowns_measured:
+            traits = dict(traits) | {"a_adult": np.array(traits["a_adult"], float)}
+            for t, v in rates.CROWNS_MEASURED.items():
+                if t in taxa:
+                    traits["a_adult"][list(taxa).index(t)] = v
         if cfg.oak_measured and "oak" in taxa:
             i = list(taxa).index("oak")
             traits = {k: np.array(v, float) if k in rates.OAK_MEASURED else v for k, v in traits.items()}

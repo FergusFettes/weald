@@ -188,6 +188,10 @@ YEW_MEASURED = {"female": 0.45, "maturity_yr": 30.0, "kg_peak": 0.51}
 # ligot2013 Table 1 (review): young-seedling light minimum oak 10 %, beech 2-5 % (library beech lc 0.04 within it);
 # worrell1991 (FC Occasional Paper 31): 50-80 acorns/m2 over whole woods in good years (upper bound of the mean);
 # pons2007 (jays, Q. ilex/suber): mean caching distance 68.6 m.
+# Adult crown area (m2) at d_ref from pretzsch2014 L1 (via huber2019projections ch. 3 Table S4) for the taxa it fits itself;
+# tallo2022 (Jucker et al., CC-BY 4.0) agrees within a factor of 1.5 for all but birch, elm and yew.
+CROWNS_MEASURED = {"birch": 35.0, "pine": 39.0, "hazel": 16.0, "oak": 81.0, "elm": 77.0, "alder": 36.0, "lime": 84.0,
+                   "ash": 77.0, "beech": 96.0, "aspen": 59.0, "yew": 17.0, "rowan": 19.0}
 OAK_MEASURED = {"lc": 0.10, "seed_m2": 65.0, "disp_m": 68.6}
 BROWSE_H = 2.0  # m: browsers' reach, the default of Config.browse_h; prior (red deer)
 KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
