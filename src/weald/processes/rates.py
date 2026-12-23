@@ -83,9 +83,11 @@ def _diameter_params(tr):
     for src, kla in (("", 9.0 - 8.0 * tr["shade_tol"]), ("_tp", tr["kligha"])):
         s_min, s_e1 = slope_coefs(kla)
         out |= {f"s_min{src}": s_min, f"s_e1{src}": s_e1,
-                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min)}
+                f"kg_g1{src}": kg_g1(h_max, s_min), f"kg_canopy{src}": kg_canopy(h_max, tr["canopy_yr"], s_min),
+                f"kg_g1_listed{src}": kg_g1(h_max, s_min, tr.get("kg_peak"))}
     fixed = np.full_like(h_max, ALLOM_S)
-    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed)}
+    return out | {"kg_g1_fixed": kg_g1(h_max, fixed), "kg_canopy_fixed": kg_canopy(h_max, tr["canopy_yr"], fixed),
+                  "kg_g1_listed_fixed": kg_g1(h_max, fixed, tr.get("kg_peak"))}
 
 
 def bind(tr: dict) -> dict:
@@ -176,7 +178,12 @@ D_REC = 1.27  # recruit dbh, cm, at H0 (ForClim)
 DD_TOP = 4.0  # dbh increment, cm/yr, that diameter classes' substeps are built for
 KG_PEAK = (1.0, 2.0)  # optimum peak dbh increment, cm/yr, for h_max below / at least KG_TALL (huber2019projections ch. 3 p. 136)
 KG_TALL = 30.0
-KG_RULES = ("g1", "canopy")
+KG_RULES = ("g1", "canopy", "g1_listed")  # g1_listed: Table S1's own group per species, else the h_max rule
+# huber2019projections ch. 3 App. S1 Table S1 (pp. 176-177): kHMax1 (m) and the peak dbh increment its kG1 assumes
+# (* 10 mm/yr ring width -> 2 cm/yr dbh, ** 5 mm -> 1 cm). Oak is Q. robur; willow, juniper, holly and cherry are absent.
+HUBER_S1 = {"birch": (30, 2), "pine": (48, 2), "hazel": (15, 1), "oak": (52, 2), "elm": (43, 2), "alder": (40, 2),
+            "lime": (40, 2), "ash": (42, 2), "beech": (52, 2), "aspen": (42, 2), "yew": (22, 1), "rowan": (27, 1),
+            "sycamore": (40, 2), "hornbeam": (35, 2)}
 ALLOMETRIES = ("light", "taxon", "fixed")  # gS from light (eq. 3) | kSMin per taxon | ALLOM_S for all
 SIZE_MORT = (0.1, 2.3)  # background probability 0.1 (dbh / d_max)^2.3 (huber2019projections ch. 3 App. S1 eq. 10 p. 186)
 
@@ -207,10 +214,11 @@ def _grow_np(h_max, kg, g_s, years):
     return np.array(ds), np.array(hs)
 
 
-def kg_g1(h_max, g_s):
+def kg_g1(h_max, g_s, peak=None):
     """kG whose optimum peak increment is KG_PEAK by height group: the maximum over D of the rate at kG = 1 along the
     constant-gS height curve from (D_REC, H0), H = H0 + (h_max - H0)(1 - exp(-gS (D - D_REC) / (h_max - H0)))."""
-    peak = KG_PEAK[1] * (h_max >= KG_TALL) + KG_PEAK[0] * (h_max < KG_TALL)
+    by_h = KG_PEAK[1] * (h_max >= KG_TALL) + KG_PEAK[0] * (h_max < KG_TALL)
+    peak = by_h if peak is None else np.where(np.isfinite(peak), peak, by_h)
     d = np.linspace(D_REC, 600.0, 60000)[:, None]
     h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
     fh = g_s * (1 - (h - H0) / (h_max - H0))

@@ -97,8 +97,13 @@ PRESETS = {
     **{f"joint{s}": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, combine="geometric_light_outside",
                          fertility="forclim1994", n_avail=n, cohort_sizes=20, slots=256)
        for s, n in (("", 90.0), ("-low", 52.0), ("-high", 156.0))},
+    # candidate-5 as cohorts (32 slots: palimpsest's Lakes test), alone and with Huber's Table S1 growth groups,
+    # with and without his kHMax1 heights
+    **{name: dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, cohort_sizes=20, slots=32, **kw)
+       for name, kw in (("candidate-5-cohorts", {}), ("candidate-6-groups", dict(kg_rule="g1_listed")),
+                        ("candidate-6", dict(kg_rule="g1_listed", h_max_set="huber2019")))},
 }
-AS_INDIVIDUALS = ("joint", "joint-low", "joint-high")  # presets whose bins runs are cohorts
+AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
               "weald-height": dict(bin_axis="height", bin_flux="centre")}
 

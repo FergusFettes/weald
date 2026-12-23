@@ -162,7 +162,8 @@ class Config:
     dbh_growth: str = "allometric"
     growth_state: str = "diameter"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
-    kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr)
+    kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
+    h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
     mortality_size: bool = False  # background 0.1 (dbh / d_max)^2.3 in place of ln(100) / max_age
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
@@ -236,6 +237,12 @@ class Model:
         self.C = len(self.classes)
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
+        if cfg.h_max_set not in ("library", "huber2019"):
+            raise ValueError("h_max_set: library | huber2019")
+        s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
+        traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
+        if cfg.h_max_set == "huber2019":
+            traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
