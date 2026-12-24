@@ -138,3 +138,16 @@ def test_yearly_ground_needs_chunk_1():
     with pytest.raises(ValueError, match="chunk=1"):
         runner("individuals", g)
     runner("individuals", g, chunk=1)
+
+
+def test_plant_keeps_a_slender_measured_dbh():
+    from weald.processes import rates
+    run, st = grown("individuals", growth_state="height", mortality_size=False)
+    st0, _ = run.clear(st, 1.0)
+    i = run.lib.names.index("pine")
+    h = 15.0
+    slender = 0.6 * float(rates.dbh(np.asarray(h), float(run.model.params0["h_max"][i])))  # thinner than the allometry
+    st1, added = run.plant(st0, "pine", 1.0, height=h, dbh=slender)
+    hh, n, pe, _ = run.model._elements(st1, run.model.live(run.params))
+    planted = np.asarray(n) > 0
+    assert added.sum() > 0 and np.allclose(np.asarray(rates.stem_dbh(hh, pe))[planted], slender)

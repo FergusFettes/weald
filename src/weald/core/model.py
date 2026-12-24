@@ -814,7 +814,9 @@ class Model:
             new = new | {"h": jnp.where(put, height, new["h"])}
             if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
-                d0 = 0.0 if dbh is None else max(float(dbh) - float(rates.dbh(jnp.asarray(height), h_max)), 0.0)
+                if dbh is not None and float(dbh) < 0:
+                    raise ValueError("a planted dbh is a size, not below 0 cm")
+                d0 = 0.0 if dbh is None else float(dbh) - float(rates.dbh(jnp.asarray(height), h_max))  # slender stems below 0
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
         return new, self._per_taxon(new, new["n"]) - before
 
