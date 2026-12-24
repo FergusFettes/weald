@@ -1,0 +1,21 @@
+# Every check there should be. A file c<card>_<number>_<name>.py in this folder answers one; how to write one is in checks/README.md of wold.
+# Cards score what trees alone answer for (docs/what-weald-answers-for.md). Coupled diagnostics, pollen among them, are palimpsest's.
+1:
+  title: Growth of closed stands
+  checks:
+    "1.1": {title: "Top height by age, FC Booklet 34, told apart from mean height", for: TJ}
+    "1.2": {title: "Mean diameter by age, FC Booklet 34", for: TJ}
+2:
+  title: Structure and deaths in reserves
+  checks:
+    "2.1": {title: "Stems per hectare, unmanaged reserves", for: TJ}
+    "2.2": {title: "Quadratic mean diameter, unmanaged reserves", for: TJ}
+    "2.3": {title: "Share of stems 4 to 20 cm, unmanaged reserves", for: TJ}
+3:
+  title: Fifty years' change
+  checks:
+    "3.1": {title: "Basal area change in the 17 open Scottish pinewoods", for: TJ}
+4:
+  title: Storms
+  checks:
+    "4.5b": {title: "Felling in one storm: 1987 pine stands, Carron 1968, parkland", for: TJ}

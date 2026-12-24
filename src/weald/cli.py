@@ -1,4 +1,4 @@
-"""weald command line: bench, audit, provenance."""
+"""weald command line: bench, audit, provenance, cards."""
 
 from __future__ import annotations
 
@@ -19,10 +19,22 @@ def main(argv=None):
     b.add_argument("--preset", help="a candidate from bench.common.PRESETS, applied under every runner")
     a = sub.add_parser("audit", help="check a recipe against the taxon library; list priors")
     a.add_argument("recipe", nargs="?", default="forclim-like")
+    k = sub.add_parser("cards", help="run the checks and print the scorecards")
+    k.add_argument("only", nargs="*", help="cards or checks, such as 2 or 2.1; all if left out")
+    k.add_argument("--checks", default="checks")
+    k.add_argument("--slow", action="store_true", help="run those over a minute too")
+    k.add_argument("--no-save", action="store_true")
     v = sub.add_parser("provenance", help="write rule, constant and trait provenance tables for a recipe")
     v.add_argument("--recipe", default="forclim-like")
     v.add_argument("--out", default="out/provenance")
     args = ap.parse_args(argv)
+    if args.cmd == "cards":
+        import sys
+        from pathlib import Path
+
+        from .cards import cards
+
+        sys.exit(cards(Path(args.checks).resolve(), args.only, args.slow, not args.no_save))
     if args.cmd == "bench":
         import os
 
