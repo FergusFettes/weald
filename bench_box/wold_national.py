@@ -88,7 +88,10 @@ class Part:
                 seed[i] += np.einsum("yxe,te->yxt", self.edge, (start - y <= edge_bp).astype("f4"))
         if self.seed_add is not None:
             seed += self.seed_add
-        if self.edge is not None or self.seed_add is not None:
+        if rain_from is not None:  # seed everywhere, each taxon from its earlier continental edge date
+            for i, y in enumerate(years):
+                seed[i] += arm["rain_after_edge"] * (start - y <= rain_from).astype("f4")
+        if self.edge is not None or self.seed_add is not None or rain_from is not None:
             f["seed_in"] = seed
         tick("fields cut and handed (wold to weald)", t)
         return f
@@ -100,6 +103,11 @@ class Part:
 
 
 lib = load("british15").subset(["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "juniper", "aspen", "yew", "holly"])
+rain_from = None
+if arm.get("rain_after_edge"):
+    e = json.loads(Path(arm["rain_edges"]).read_text())
+    w = dict(zip(e["taxa"], e["south_east_bp"]))
+    rain_from = np.array([max(w.get(t, [-1e9, -1e9])) for t in lib.names], "f4")
 if edge_mask is not None:
     edge_bp = np.array([when.get(t, [-1e9, -1e9]) for t in lib.names], "f4")  # (T, 2): south and east dates, years BP
 
