@@ -11,8 +11,9 @@
     "2.1": {title: "Stems per hectare from 7 cm, unmanaged reserves", for: TJ}
     "2.2": {title: "Quadratic mean diameter, unmanaged reserves", for: TJ}
     "2.3": {title: "Share of stems 7 to 20 cm, unmanaged reserves", for: TJ}
-    "2.4": {title: "Stems at the reserve's own Dq, against a Reineke line", for: TJ}
-    "2.5": {title: "Share of stems 7 to 20 cm at the reserve's own Dq", for: TJ}
+    "2.4": {title: "Stems at the reserve's own Dq, against a Reineke line", for: TJ, void: "read during establishment from bare ground; weald's closed stands never reach the reserves' Dq, so 2.6 asks the size-free question"}
+    "2.5": {title: "Share of stems 7 to 20 cm at the reserve's own Dq", for: TJ, void: "the same reading as 2.4"}
+    "2.6": {title: "Stand density index (Reineke), unmanaged reserves", for: TJ}
 3:
   title: Fifty years' change
   checks:
