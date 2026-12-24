@@ -621,7 +621,7 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
     pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
     w = n * leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) * L
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
-    eps = p["gb_eps"] * GB_SCALE * jnp.clip(1 - GB_FALL * h / p["h_max"], 0.0, 1.0)
+    eps = p["gb_eps"] * p.get("gb_scale", GB_SCALE) * jnp.clip(1 - p.get("gb_fall", GB_FALL) * h / p["h_max"], 0.0, 1.0)
     s = jnp.clip(caught * eps / jnp.maximum(pot, 1e-15), 0.0, 1.0)
     return s
 
@@ -1003,8 +1003,8 @@ def growth_table(R, drv, p):
     for i in range(len(x) - 1):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
-    size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -GROWTH_DEATH_SIZE
-    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * GROWTH_DEATH_SCALE * size * (drv["dbh"] >= GROWTH_DEATH_D)
+    size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -p.get("gd_size", GROWTH_DEATH_SIZE)
+    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * p.get("gd_scale", GROWTH_DEATH_SCALE) * size * (drv["dbh"] >= GROWTH_DEATH_D)
 
 
 def wet_limit_sat(wl_tol):
