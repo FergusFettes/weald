@@ -2,9 +2,9 @@
 from 7 cm at 100 and 150 against the 25 building reserves (beech, oak) and unthinned pine's 56.5. args: kind d b e a k seed."""
 import json, sys, numpy as np
 from weald.processes import rates
-kind = sys.argv[1]
-d, b, e, a, k = (float(x) for x in sys.argv[2:7]); seed = int(sys.argv[7])
-rates.GROWTH_DEATH_SCALE, rates.GROWTH_DEATH_SIZE, rates.GB_SCALE, rates.GB_FALL = d, b, e, a
+import jax.numpy as jnp
+kind, seed = sys.argv[1], int(sys.argv[2])
+SETS = [tuple(float(x) for x in t.split(":")) for t in sys.argv[3:]]  # d:b:e:a:k
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.taxa.library import load
@@ -18,21 +18,25 @@ g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "f
 r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
            number="whole", growth_budget="light", est_light="score", establishment="counted_seed", seeds_per_tree=((kind, float(per)),),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
-r.params = {**r.params, "seed_m2": r.params["seed_m2"] * 0, "s_e1": r.params["s_e1"] * k}
+base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2
-ha, p = K * A / 1e4, m.live(r.params)
-st, y, out = None, 0, {}
-for t in (100, 150):
-    st, _, _ = r.run(range(y, t), state=st, seed=seed); y = t
-    hh, nn, q, _ = m._elements(st, p)
-    dd = np.asarray(rates.stem_dbh(hh, q)).ravel(); nn = np.broadcast_to(np.asarray(nn), np.shape(rates.stem_dbh(hh, q))).ravel()
-    big = dd >= 7
-    out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
-N, BA = out[150]
-if kind in MARK:
-    loss = np.log(max(BA, 1e-3) / MARK[kind][0]) ** 2 + np.log(max(N, 1) / MARK[kind][1]) ** 2
-elif kind == "pine":
-    loss = max(0.0, np.log(max(BA, 1e-3) / 56.5)) ** 2
-else:
-    loss = 0.0
-print(json.dumps({"kind": kind, "d": d, "b": b, "e": e, "a": a, "k": k, "seed": seed, "loss": float(loss), "at": out}), flush=True)
+ha = K * A / 1e4
+for d, b, e, a, k in SETS:
+  full = lambda v: jnp.full_like(base["s_e1"], v)  # noqa: E731
+  r.params = {**base, "seed_m2": base["seed_m2"] * 0, "s_e1": base["s_e1"] * k, "gb_scale": full(e), "gb_fall": full(a), "gd_scale": full(d), "gd_size": full(b)}
+  p = m.live(r.params)
+  st, y, out = None, 0, {}
+  for t in (100, 150):
+      st, _, _ = r.run(range(y, t), state=st, seed=seed); y = t
+      hh, nn, q, _ = m._elements(st, p)
+      dd = np.asarray(rates.stem_dbh(hh, q)).ravel(); nn = np.broadcast_to(np.asarray(nn), np.shape(rates.stem_dbh(hh, q))).ravel()
+      big = dd >= 7
+      out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
+  N, BA = out[150]
+  if kind in MARK:
+      loss = np.log(max(BA, 1e-3) / MARK[kind][0]) ** 2 + np.log(max(N, 1) / MARK[kind][1]) ** 2
+  elif kind == "pine":
+      loss = max(0.0, np.log(max(BA, 1e-3) / 56.5)) ** 2
+  else:
+      loss = 0.0
+  print(json.dumps({"kind": kind, "d": d, "b": b, "e": e, "a": a, "k": k, "seed": seed, "loss": float(loss), "at": out}), flush=True)
