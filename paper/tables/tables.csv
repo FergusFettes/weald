@@ -37,6 +37,10 @@ processes.rates.SPROUT_STUMPS,"share of cut stumps that sprout in a standing woo
 processes.rates.SPROUT_BY_D,"oak's share of stumps that sprout by stump diameter, cm; stump diameter taken as dbh",adapted,"matula2012 Fig. 1a by eye (sessile oak 85, 78, 66, 50, 36 % at stumps of 2-80 cm), times 0.62/0.68 for large trees left standing (same paper); via librarian stumps-1.md",source,in the code
 processes.rates.SAPLING_LIGHT,"saplings' growth as a share of open growth at 5, 10, 20 and 50 % light, the light counted as open, and whether the row is height or for its size",published,"librarian sapling-growth-by-light-1.md: wright1998, gaudio2011, petritan2009, ligot2013, kunstler2005, stancioiu2006; shade scores niinemets2006tolerance Appendix A",secondhand,in the code
 processes.rates.K_LIGHT,"each fitted taxon's shade score and k: fit, low, high",adapted,fitted from SAPLING_LIGHT by _k_sets,source,in the code
+processes.rates.LOWEST_LIGHT,"lowest light where barely living saplings about 2 m tall were found, %",published,"evstigneev2018 Table 1 via librarian light-by-tree-1.md, 2 m column",secondhand,in the code
+processes.rates.GROWTH_AT_LOWEST,"height growth at that lowest light, 2 m saplings, cm a year",published,"evstigneev2018, evstigneev2019 via librarian elm-in-shade-1.md",secondhand,in the code
+processes.rates.SHADE_CURVES,each tree's hazard at 5 % light and its fall to 10 %,adapted,"from SHADE_DEAD, each tree alone",source,in the code
+processes.rates.SHADE_SCORE,shade scores of the trees with a measured death curve,published,niinemets2006tolerance Appendix A,source,in the code
 processes.rates.SAPLING_L,the lights of SAPLING_LIGHT,published,librarian sapling-growth-by-light-1.md,secondhand,in the code
 processes.rates.SHADE_DEAD,saplings dead in 3 years at 5 % and 10 % light,adapted,petritan2007 p. 406 via librarian light-by-tree-1.md,source,in the code
 processes.rates.SCORE_LIGHT,shade score and the low edge of its light band,adapted,"janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5",source,in the code

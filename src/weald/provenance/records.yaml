@@ -56,7 +56,7 @@ rules:
     read: source
     how: 'option mortality_size (individuals, off): the yearly probability 0.1 (dbh / d_max)^2.3 replaces it (huber2019projections ch. 3 App. S1 eq. 10 p. 186)'
   mortality/shade_light:
-    code: [processes.rates.shade_light]
+    code: [processes.rates.shade_light, processes.rates.death_kin]
     equation: 'saplings (dbh < SAPLING_D): hazard SHADE_H5 exp(-(L - 0.05) / SHADE_S) at the crown''s light'
     status: adapted
     cite: petritan2007 p. 406 via librarian light-by-tree-1.md section 3 (rates from a fitted growth-death model, not counts)
@@ -401,8 +401,8 @@ rules:
     read: secondhand
     how: Config.browse low | middle | high, browse_choice scottish | hainich; the forcing gives deer and may give grass_round
   Growth in shade, saturating:
-    code: [processes.rates.k_light_of, processes.rates._k_fit, processes.rates._k_sets]
-    equation: 'f_light = f94(1) L (1 + k) / (L + k); k least squares to each SAPLING_LIGHT row, geometric mean of height and for-its-size rows (low, high: least and most over all rows); others take the k of the fitted taxon nearest in shade score'
+    code: [processes.rates.k_light_of, processes.rates._k_fit, processes.rates._k_sets, processes.rates.shade_kin, processes.rates._nearest]
+    equation: 'f_light = f94(1) L (1 + k) / (L + k); k least squares to each SAPLING_LIGHT row, geometric mean of height and for-its-size rows (low, high: least and most over all rows); others take the k of the fitted tree nearest in GROWTH_AT_LOWEST, else LOWEST_LIGHT, else shade score'
     status: adapted
     cite: librarian sapling-growth-by-light-1.md (wright1998 no stopping light above 0.24 %)
     read: source
@@ -743,6 +743,10 @@ tables:     # lookup tables and names in the modules
   processes.rates.SPROUT_BY_D: {status: adapted, cite: 'matula2012 Fig. 1a by eye (sessile oak 85, 78, 66, 50, 36 % at stumps of 2-80 cm), times 0.62/0.68 for large trees left standing (same paper); via librarian stumps-1.md', read: source, what: 'oak''s share of stumps that sprout by stump diameter, cm; stump diameter taken as dbh'}
   processes.rates.SAPLING_LIGHT: {status: published, cite: 'librarian sapling-growth-by-light-1.md: wright1998, gaudio2011, petritan2009, ligot2013, kunstler2005, stancioiu2006; shade scores niinemets2006tolerance Appendix A', read: secondhand, what: 'saplings'' growth as a share of open growth at 5, 10, 20 and 50 % light, the light counted as open, and whether the row is height or for its size'}
   processes.rates.K_LIGHT: {status: adapted, cite: 'fitted from SAPLING_LIGHT by _k_sets', read: source, what: 'each fitted taxon''s shade score and k: fit, low, high'}
+  processes.rates.LOWEST_LIGHT: {status: published, cite: 'evstigneev2018 Table 1 via librarian light-by-tree-1.md, 2 m column', read: secondhand, what: 'lowest light where barely living saplings about 2 m tall were found, %'}
+  processes.rates.GROWTH_AT_LOWEST: {status: published, cite: 'evstigneev2018, evstigneev2019 via librarian elm-in-shade-1.md', read: secondhand, what: 'height growth at that lowest light, 2 m saplings, cm a year'}
+  processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
+  processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}

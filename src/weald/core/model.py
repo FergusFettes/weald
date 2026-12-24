@@ -179,7 +179,9 @@ class Config:
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
-    k_light: str = "fit"  # saturating: fit | low | high, each taxon's k from rates.SAPLING_LIGHT
+    k_light: str = "fit"  # saturating: fit | low | high, each taxon's k from rates.SAPLING_LIGHT by rates.shade_kin
+    k_light_over: tuple = ()  # (taxon, k) pairs replacing the k shade_kin gives
+    shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
     # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
@@ -340,7 +342,13 @@ class Model:
             self.browse_choice = jnp.asarray([table.get(t, 1.0) for t in self.taxa], float)
         if cfg.light_curve == "saturating":
             k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
+            over = dict(cfg.k_light_over)
+            k = np.array([over.get(t, kk) for t, kk in zip(self.taxa, k)])
             self.params0["k_light"] = jnp.asarray(k, float)
+        if cfg.shade_death == "kin":
+            kin = rates.death_kin(list(self.taxa), np.asarray(self.params0["shade_score"], float))
+            self.params0["shade_h5"] = jnp.asarray([rates.SHADE_CURVES[a][0] for a, _ in kin], float)
+            self.params0["shade_s"] = jnp.asarray([rates.SHADE_CURVES[a][1] for a, _ in kin], float)
         if cfg.est_light == "score":
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])
         elif cfg.est_light != "kly94":

@@ -601,10 +601,37 @@ def _k_sets():
 K_LIGHT = _k_sets()
 
 
+# Saplings about 2 m tall in eastern European woods (evstigneev2018 Table 1, evstigneev2019; via librarian light-by-tree-1.md
+# and elm-in-shade-1.md): lowest light where barely living plants were found, %, and height growth at that light, cm a year.
+LOWEST_LIGHT = {"pine": 13.9, "birch": 9.6, "aspen": 6.6, "willow": 6.4, "oak": 4.5, "hornbeam": 1.5, "ash": 0.9, "lime": 0.8, "elm": 0.7}
+GROWTH_AT_LOWEST = {"birch": 20, "oak": 14, "elm": 15, "hornbeam": 9, "ash": 8, "lime": 8}
+
+
+def _nearest(t, table, among):
+    pool = [a for a in among if a in table]
+    return min(pool, key=lambda a: abs(table[a] - table[t])) if t in table and pool else None
+
+
+def shade_kin(names, scores):
+    """For each taxon, (the fitted tree whose k it takes, how chosen): its own fit; else the tree nearest in height growth
+    at the lowest light; else nearest in lowest light; else nearest in shade score."""
+    sc = dict(zip(names, scores))
+    out = []
+    for t in names:
+        if t in K_LIGHT:
+            out.append((t, "fitted"))
+        elif (a := _nearest(t, GROWTH_AT_LOWEST, K_LIGHT)) is not None:
+            out.append((a, "growth at lowest light"))
+        elif (a := _nearest(t, LOWEST_LIGHT, K_LIGHT)) is not None:
+            out.append((a, "lowest light"))
+        else:
+            out.append((min(K_LIGHT, key=lambda a: abs(K_LIGHT[a][0] - sc[t])), "shade score"))
+    return out
+
+
 def k_light_of(names, scores, which="fit"):
-    """k for each taxon: fitted (fit | low | high), else that of the fitted taxon nearest in shade score."""
-    return np.array([K_LIGHT[t][1][which] if t in K_LIGHT else min(K_LIGHT.values(), key=lambda r: abs(r[0] - s_))[1][which]
-                     for t, s_ in zip(names, scores)])
+    """k for each taxon by shade_kin: fit | low | high of the tree it takes."""
+    return np.array([K_LIGHT[a][1][which] for a, _ in shade_kin(names, scores)])
 
 
 def light_response_94(L, kla):
@@ -967,11 +994,29 @@ _h = {t: (-math.log1p(-a) / 3, -math.log1p(-b) / 3) for t, (a, b) in SHADE_DEAD.
 SHADE_H5 = math.exp(sum(math.log(a) for a, _ in _h.values()) / len(_h))
 SHADE_L5 = 0.05
 SHADE_S = sum(SHADE_L5 / math.log(a / b) for a, b in _h.values()) / len(_h)
+SHADE_CURVES = {t: (a, SHADE_L5 / math.log(a / b)) for t, (a, b) in _h.items()}  # each tree's (hazard at 5 %, fall)
+SHADE_SCORE = {"beech": 4.56, "ash": 2.66}  # niinemets2006tolerance; sycamore not in the table at hand
+
+
+def death_kin(names, scores):
+    """For each taxon, (the tree whose death curve it takes, how chosen): its own; else nearest in lowest light; else
+    nearest in shade score."""
+    sc = dict(zip(names, scores))
+    out = []
+    for t in names:
+        if t in SHADE_CURVES:
+            out.append((t, "measured"))
+        elif (a := _nearest(t, LOWEST_LIGHT, SHADE_CURVES)) is not None:
+            out.append((a, "lowest light"))
+        else:
+            out.append((min(SHADE_SCORE, key=lambda a: abs(SHADE_SCORE[a] - sc[t])), "shade score"))
+    return out
 
 
 @register("mortality", "shade_light", src="petritan2007 via SHADE_DEAD: hazard by light at the crown")
 def shade_light(R, drv, p):
-    return SHADE_H5 * jnp.exp(-(drv["light"] - SHADE_L5) / SHADE_S) + 0 * R
+    h5, sl = p.get("shade_h5", SHADE_H5), p.get("shade_s", SHADE_S)
+    return h5 * jnp.exp(-(drv["light"] - SHADE_L5) / sl) + 0 * R
 
 
 @register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")
