@@ -44,13 +44,14 @@ def _prec(method):
 
 class Runner:
     @_prec
-    def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10):
+    def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10, hold: bool = False):
         if getattr(ground, "yearly", False) and chunk != 1:
             raise ValueError(f"{type(ground).__name__} exchanges fields every year: use chunk=1, not {chunk}")
         self.cfg = cfg
         self.lib = lib
         self.ground = ground
         self.chunk = chunk
+        self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
         self.grid = ground.grid
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
@@ -68,6 +69,8 @@ class Runner:
     # ---- fields ----------------------------------------------------------------------------------
 
     def forcing(self, years: range) -> dict:
+        if self.hold:
+            years = range(years.start, years.start + 1)
         f = self.ground.forcing(years)
         keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":
@@ -236,6 +239,10 @@ class Runner:
     # ---- stepping --------------------------------------------------------------------------------
 
     def _scan_impl(self, state, f, years, p, seed):
+        if self.hold:
+            f0 = jax.tree.map(lambda v: v[0], f)
+            return jax.lax.scan(lambda st, y: self.model.step(st, f0, y, p, seed, self.gcell), state, years)
+
         def body(st, xs):
             fy, y = xs
             return self.model.step(st, fy, y, p, seed, self.gcell)
@@ -278,7 +285,7 @@ class Runner:
         out = {k: lay.gather(st[k]) for k in self.STAND if k in st}
         return out | {"frac": lay.gather(st["frac"]), "soil": lay.gather(st["soil"])}
 
-    def _expand_state(self, dense, st, lay, f):
+    def _expand_state(self, dense, st, lay, f, n_years):
         out = dict(dense)
         for k in list(self.STAND) + ["soil"]:
             if k not in st:
@@ -291,15 +298,19 @@ class Runner:
         idle[lay.flat] = False
         idle = jnp.asarray(idle.reshape(lay.lead + (lay.C,)))
         soil = dense["soil"]
-        for y in range(f["site_fraction"].shape[0]):
+        for y in range(n_years):
             if self.cfg.soil == "tracked":
                 soil = jnp.where(idle, soil + 0.3 + 0.7 * 0.0, soil)
             else:
-                soil = jnp.where(idle, jnp.broadcast_to(f["soil_maturity"][y][..., None], soil.shape), soil)
+                soil = jnp.where(idle, jnp.broadcast_to(f["soil_maturity"][min(y, len(f["soil_maturity"]) - 1)][..., None], soil.shape), soil)
         out["soil"] = jnp.where(idle, soil, out["soil"])
         return out
 
     def _scan_compact_impl(self, state, f, years, p, seed, lay):
+        if self.hold:
+            f0 = jax.tree.map(lambda v: v[0], f)
+            return jax.lax.scan(lambda st, y: self.model.step_compact(st, f0, y, p, seed, lay), state, years)
+
         def body(st, xs):
             fy, y = xs
             return self.model.step_compact(st, fy, y, p, seed, lay)
@@ -325,11 +336,11 @@ class Runner:
         if batch:
             sc = jax.vmap(lambda s: self._compact_state(s, lay))(state)
             sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
-            state = jax.vmap(lambda d, s: self._expand_state(d, s, lay, f))(state, sc)
+            state = jax.vmap(lambda d, s: self._expand_state(d, s, lay, f, len(yrs)))(state, sc)
         else:
             sc = self._compact_state(state, lay)
             sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
-            state = self._expand_state(state, sc, lay, f)
+            state = self._expand_state(state, sc, lay, f, len(yrs))
         return state, obs_
 
     def _batch_fn(self, p):
@@ -452,7 +463,7 @@ def load_state(path: Path, h_bins=None):
     return {k: jnp.asarray(d[k]) for k in d.files if k != GEOMETRY}
 
 
-def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, **overrides) -> Runner:
+def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, hold: bool = False, **overrides) -> Runner:
     from ..taxa.library import load as load_taxa
     from .recipe import check, to_config
 
@@ -463,7 +474,7 @@ def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 
         raise ValueError("recipe does not resolve: " + "; ".join(errors))
     index = cfg.drought_index if cfg.drivers == "degree_day_soil_water" and cfg.est_gate == "index" else None
     check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(0, 1))
-    return Runner(cfg, lib, ground, chunk)
+    return Runner(cfg, lib, ground, chunk, hold)
 
 
 __all__ = ["Runner", "make", "to_table", "save", "load_state", "Config", "replace"]
