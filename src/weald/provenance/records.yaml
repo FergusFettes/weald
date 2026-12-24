@@ -393,6 +393,13 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Browsing by a held herd:
+    code: [core.model.Model.deer]
+    equation: 'each cell, per ha of land: offer from stems by tree and size and last year''s recruits x SEEDLING_YEARS; browse.taken from deer, offer, crowns, grass under crowns, open grass and its 5 km mean; split among trees by choice; effect gives browsed, browse_lost and est_scale for every stand of the cell'
+    status: borrowed
+    cite: wights browse.py (c1d4ab5), its sources in wights docs/deer-and-trees.md; held to wights' cases
+    read: secondhand
+    how: Config.browse low | middle | high, browse_choice scottish | hainich; the forcing gives deer and may give grass_round
   Growth in shade, saturating:
     code: [processes.rates.k_light_of, processes.rates._k_fit, processes.rates._k_sets]
     equation: 'f_light = f94(1) L (1 + k) / (L + k); k least squares to each SAPLING_LIGHT row, geometric mean of height and for-its-size rows (low, high: least and most over all rows); others take the k of the fitted taxon nearest in shade score'

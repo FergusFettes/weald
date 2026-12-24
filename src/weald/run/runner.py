@@ -82,6 +82,10 @@ class Runner:
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
         keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seed_in"}
+        if self.cfg.browse != "off":
+            if "deer" not in f:
+                raise ValueError("browse needs deer (per km2 of land) from the ground")
+            keep |= {"deer", "grass_round"}
         if self.cfg.seed_warmth == "pigott":
             if "tx_flower" not in f:
                 raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')
@@ -294,8 +298,8 @@ class Runner:
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""
-        if not self.cfg.compact or self.cfg.number != "whole" or "site_fraction" not in f:
-            return None
+        if not self.cfg.compact or self.cfg.number != "whole" or "site_fraction" not in f or self.cfg.browse != "off":
+            return None  # browsing sums a cell's stands, which compact stepping takes apart
         frac = np.asarray(frac)
         if not np.array_equal(np.asarray(f["site_fraction"]), np.broadcast_to(frac, f["site_fraction"].shape)):
             return None

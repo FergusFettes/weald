@@ -29,3 +29,41 @@ def test_copy_answers_wights_cases(xp):
     got = answers({k: xp.asarray(v) for k, v in IN.items()}, xp)  # weald runs jax in float64
     for k in (k[4:] for k in Z.files if k.startswith("out_")):
         np.testing.assert_allclose(np.asarray(got[k]), Z["out_" + k], rtol=1e-9, atol=1e-12, err_msg=k)
+
+
+class _Deer:
+    def __init__(self, inner, deer):
+        self.inner, self.grid, self.classes, self.deer = inner, inner.grid, inner.classes, deer
+
+    def static(self):
+        return self.inner.static()
+
+    def forcing(self, years):
+        return self.inner.forcing(years) | {"deer": np.full((len(years),) + tuple(self.grid.shape), float(self.deer))}
+
+    def accept(self, year, fields):
+        pass
+
+
+def _run(deer, **kw):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["oak", "birch", "rowan"])
+    g = SyntheticGround.sites([{"t_mean": 9.5, "precip": 750}], patches=2)
+    r = runner("bins", _Deer(g, deer) if deer is not None else g, lib=lib, seed_rain=1.0, n_bins=6, bin_move="mean", **kw)
+    st, o, _ = r.run(range(40), seed=1)
+    return r, st, np.asarray(o)
+
+
+def test_no_deer_is_no_browsing_and_deer_bite():
+    _, _, off = _run(None)
+    _, _, zero = _run(0.0, browse="middle")
+    np.testing.assert_array_equal(zero, off)
+    r, st, five = _run(5.0, browse="middle")
+    assert not np.array_equal(five, off)
+    f = {k: jnp.asarray(v[0]) for k, v in r.forcing(range(40, 41)).items()}
+    got = r.model.deer(st, f, r.model.live(r.model.params0))
+    assert float(got["eaten"].min()) > 0 and (got["eaten"] <= got["offered"] + 1e-9).all()
+    assert float(got["est_scale"].max()) < 1

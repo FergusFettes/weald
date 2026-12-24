@@ -20,7 +20,7 @@ import jax.scipy.special
 import numpy as np
 
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
-from ..processes import ground_layer, rates, water
+from ..processes import browse, ground_layer, rates, water
 from ..processes.registry import get
 from . import rng
 from .spatial import disperse, disperse_tiled, kernels, tile, untile
@@ -231,6 +231,10 @@ class Config:
     # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
     ground_layer: str = "off"
     ground_kinds: str = "ground4"
+    # deer browsing from a held herd (processes/browse.py, wights' rule): off | low | middle | high; the forcing gives deer
+    # (per km2 of land, per cell) and may give grass_round (open grass over the 5 km round; else the cell's own)
+    browse: str = "off"
+    browse_choice: str = "scottish"  # browse.SCOTTISH | HAINICH
     ground_fields: tuple = ("live", "dead", "cover", "height")  # kept by month for the last year (ground_layer.FIELDS)
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
@@ -327,6 +331,13 @@ class Model:
             raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        if cfg.browse != "off":
+            if cfg.browse not in browse.HELD or cfg.representation != "bins":
+                raise ValueError("browse: off | low | middle | high, with bins")
+            if cfg.ground_layer != "off" and not {"growth", "cover"} <= set(cfg.ground_fields):
+                raise ValueError("browse with a ground layer needs growth and cover in ground_fields")
+            table = browse.SCOTTISH if cfg.browse_choice == "scottish" else browse.HAINICH
+            self.browse_choice = jnp.asarray([table.get(t, 1.0) for t in self.taxa], float)
         if cfg.light_curve == "saturating":
             k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
             self.params0["k_light"] = jnp.asarray(k, float)
@@ -456,7 +467,7 @@ class Model:
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
             st = st | {"h": z} if self.dbh_bins else st
             st = st | {"d": z} if self.mean_bins else st
-            return st | self._gl_init(lead)
+            return st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -1539,6 +1550,8 @@ class Model:
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
+        if self.cfg.browse != "off":
+            f = f | self.deer(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
@@ -1553,7 +1566,48 @@ class Model:
         if "seed_in" in f:  # seed from outside the domain, per cell and taxon
             dens = dens + f["seed_in"][..., None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
+        if self.cfg.browse != "off":
+            state = state | {"rec_last": rec}
         return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t)
+
+    def deer(self, state, f, p):
+        """A year's browsing by a held herd on each cell, from the stands at the top of the year: wights' browse.taken,
+        split among trees, and its effect, the same for every stand of a cell. All per ha of land (water left out).
+        Returns forcing (..., C, T) browsed, browse_lost, est_scale, and per cell eaten, offered (kg/ha of land) and known."""
+        h, n, pe, _ = self._elements(state, p)
+        frac = state["frac"]
+        area = jnp.maximum(frac * self.cell_area, 1e-9)
+        land_c = frac * (1 - self.treeless)  # (..., C)
+        land = jnp.maximum(land_c.sum(-1), 1e-9)
+        per_ha = 1e4 / area[..., None]
+        d = rates.stem_dbh(h, pe)
+        seedlings = state["rec_last"] * browse.SEEDLING_YEARS * per_ha
+        on_c = browse.offer(n * per_ha[..., None], d, h, seedlings, self.cfg.browse_h, xp=jnp)  # (..., C, T)
+        on = (on_c * land_c[..., None]).sum(-2) / land[..., None]  # (..., T) per ha of land
+        crown_c = jnp.minimum(self._per_taxon(state, n * rates.crown_area(h, pe)).sum(-1) / area, 1.0)
+        crowns = (crown_c * land_c).sum(-1) / land
+        if self.cfg.ground_layer != "off":
+            fields, kinds = list(self.cfg.ground_fields), list(self.gl_names)
+            gm = state["gl_month"][..., kinds.index("grass"), :]  # (..., C, 12, F)
+            grown = gm[..., fields.index("growth")].sum(-1)
+            cover = gm[..., fields.index("cover")].mean(-1)
+            under = crown_c * land_c
+            floor = (grown * under).sum(-1) / jnp.maximum(under.sum(-1), 1e-9)
+            grass_c = cover * (1 - crown_c)
+        else:
+            wet = jnp.broadcast_to(self._wetness(f, None)[..., 0], frac.shape)
+            base = jnp.broadcast_to(f.get("base_status", 0.5), frac.shape)
+            floor = jnp.zeros_like(land)
+            grass_c = (1 - wet) * base * (1 - crown_c)
+        grass = (grass_c * land_c).sum(-1) / land
+        deer = jnp.broadcast_to(f["deer"], land.shape)
+        grass_round = f.get("grass_round", grass)
+        eaten = browse.taken(deer, on.sum(-1), crowns, floor, grass, grass_round, browse.HELD[self.cfg.browse], xp=jnp)
+        bitten = browse.split(eaten, on, self.browse_choice, xp=jnp)
+        eff = browse.effect(bitten, xp=jnp)
+        cell = lambda x: jnp.broadcast_to(x[..., None, :], frac.shape + (self.T,))  # noqa: E731
+        return {"browsed": cell(eff["browsed"]), "browse_lost": cell(eff["browse_lost"]), "est_scale": cell(eff["est_scale"]),
+                "eaten": eaten, "offered": on.sum(-1), "browse_known": browse.known(grass_round)}
 
     def step_compact(self, state, f, year, p, seed, lay):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
