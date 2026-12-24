@@ -221,8 +221,6 @@ class Model:
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
-        if cfg.mortality_size and cfg.representation == "bins":
-            raise ValueError("mortality_size needs individuals")
         if cfg.ground_layer not in ("off", "simple"):
             raise ValueError("ground_layer: off | simple")
         if cfg.ground_layer != "off" and cfg.drivers != "degree_day_soil_water":
