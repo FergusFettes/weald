@@ -389,10 +389,8 @@ class Model:
             z = jnp.zeros(lead + (C, T, self.cfg.n_bins))
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
             st = st | {"h": z} if self.dbh_bins else st
+            st = st | {"d": z} if self.mean_bins else st
             return st | self._gl_init(lead)
-            if self.dbh_bins:
-                st = st | {"h": z}
-            return st | {"d": z} if self.mean_bins else st
         M = self.cfg.slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
