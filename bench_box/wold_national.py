@@ -113,8 +113,8 @@ if edge_mask is not None:
 
 
 def make(b):
-    r = runner("bins", Part(g, b), lib=lib, n_bins=10, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method="fft",
-               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **arm.get("model", {}))
+    r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method="fft",
+               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10} | arm.get("model", {})))
     r.frames = True
     return r
 
