@@ -126,7 +126,7 @@ class Config:
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
-    very_poor: str = "off"
+    very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
     poor_peat_entry: tuple = ()  # ((taxon, share), ...) in place of the library's poor_peat_entry
     very_poor_unsuitable: float = 0.25  # ESC yield ratio for unsuitable taxa: under 0.5; low 0, middle 0.25, high 0.5

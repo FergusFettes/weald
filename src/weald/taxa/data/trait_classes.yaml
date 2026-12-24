@@ -1,6 +1,12 @@
 # Class of every sourced trait (measured, published, adapted, fitted, borrowed), reviewed by hand.
 # Traits the libraries mark prior are assumed and derived ones adapted; they are not listed here.
 alder:
+  poor_peat_entry:
+    class: adapted
+    note: "zehetmayr1954peat pp. 64-65: planted trials on Calluna peat, read as an entry share of 0"
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim_repeated:
     class: adapted
     note: "flag from the same sources as sat_lim: survival over more than one season"
@@ -89,6 +95,9 @@ alder:
     class: published
     note: ForClim 1994 shade tolerance class
 ash:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -182,6 +191,9 @@ ash:
     class: published
     note: ForClim 1994 shade tolerance class
 aspen:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -269,6 +281,9 @@ aspen:
     class: published
     note: ForClim 1994 shade tolerance class
 beech:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -366,6 +381,9 @@ beech:
     class: published
     note: ForClim 1994 shade tolerance class
 birch:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -465,6 +483,9 @@ birch:
     class: published
     note: ForClim 1994 shade tolerance class
 elm:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -557,6 +578,9 @@ elm:
     class: published
     note: ForClim 1994 shade tolerance class
 hazel:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -639,6 +663,9 @@ hazel:
     class: published
     note: ForClim 1994 shade tolerance class
 holly:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   ntol:
     class: published
   ellenberg_r:
@@ -656,6 +683,9 @@ holly:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 juniper:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   ntol:
     class: published
   a_adult:
@@ -676,6 +706,9 @@ juniper:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 lime:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -772,6 +805,9 @@ lime:
     class: published
     note: ForClim 1994 shade tolerance class
 oak:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -872,6 +908,12 @@ oak:
     class: published
     note: ForClim 1994 shade tolerance class
 pine:
+  poor_peat_entry:
+    class: adapted
+    note: "zehetmayr1954peat: grows freely on peat unless waterlogged, read as an entry share of 1"
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -966,6 +1008,9 @@ pine:
     class: published
     note: ForClim 1994 shade tolerance class
 rowan:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   sat_lim:
     class: adapted
     note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
@@ -1102,6 +1147,9 @@ white_willow:
     class: published
     note: ForClim 1994 shade tolerance class
 willow:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   ntol:
     class: published
   disp_m:
@@ -1147,6 +1195,9 @@ willow:
     class: published
     note: ForClim 1994 foliage group mean curve
 yew:
+  shade_score:
+    class: published
+    note: "niinemets2006tolerance Appendix A"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with

@@ -1,4 +1,5 @@
 taxon,trait,value,unit,status,cite
+birch,poor_peat_entry,0.5,establishment on Very Poor ground over elsewhere,assumed,assumed: zehetmayr1954peat calls birch's 'value in exposure and on poor peat ... very low' without a number; half
 birch,tcmin_est,-30.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
 birch,tcmin_surv,-30.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
 birch,twmin_est,10.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
@@ -20,6 +21,7 @@ birch,fol94_a1,0.08,kg cm^-a2,published,"bugmann1994ecology Tab. A-3 p. 202 (mea
 birch,fol94_a2,1.43,-,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data"
 birch,kla94,9.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Betula pendula
 birch,kly94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Betula pendula
+pine,poor_peat_entry,1.0,establishment on Very Poor ground over elsewhere,adapted,zehetmayr1954peat: 'Scots pine will grow on all types of peat provided that the exposure is not too severe and that the peat is not waterlogged'
 pine,tcmin_est,-30.0,degC,published,lpjguess2026europeins
 pine,tcmin_surv,-30.0,degC,published,lpjguess2026europeins
 pine,twmin_est,10.0,degC,published,lpjguess2026europeins
@@ -102,6 +104,7 @@ elm,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvat
 elm,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 elm,kla94,3.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra
 elm,kly94,4.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra
+alder,poor_peat_entry,0.0,establishment on Very Poor ground over elsewhere,adapted,"zehetmayr1954peat pp. 64-65: common alder on Calluna peat 'failed completely', 'no prospect of establishing alders on poor peat'"
 alder,tcmin_est,-25.0,degC,assumed,prior (not in lpjguess2026europeins)
 alder,tcmin_surv,-30.0,degC,assumed,prior (not in lpjguess2026europeins)
 alder,twmin_est,10.0,degC,assumed,prior (not in lpjguess2026europeins)

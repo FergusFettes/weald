@@ -32,3 +32,16 @@ def test_poor_peat_entry_can_be_set_by_config():
     p = runner("bins", g, lib=lib).model.params0["poor_peat_entry"]
     q = runner("bins", g, lib=lib, poor_peat_entry=(("birch", 1.0),)).model.params0["poor_peat_entry"]
     assert np.allclose(p, [0.0, 0.5, 1.0]) and np.allclose(q, [0.0, 1.0, 1.0])
+
+
+def test_default_bars_alder_on_bog_and_not_beside_the_line():
+    from weald.core.model import Config
+
+    assert Config().very_poor == "entry"
+    g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1200}], patches=2)
+    for base, alder in ((0.1, 0.0), (0.125, 1.0)):
+        g.class_overrides = {"base_status": np.full((1, 2, len(g.classes)), base)}
+        on = runner("bins", g, lib=LIB, number="expected", seed_rain=SEED_RAIN).run(range(0, 3))[1]
+        off = runner("bins", g, lib=LIB, number="expected", seed_rain=SEED_RAIN, very_poor="off").run(range(0, 3))[1]
+        r = [np.asarray(o)[..., RAW.index("recruits")].sum((0, 1, 2, 3)) for o in (on, off)]
+        np.testing.assert_allclose(r[0][0] / r[1][0], alder)
