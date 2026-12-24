@@ -34,7 +34,7 @@ rules:
     read: none
     how: two-layer bucket and rooting depth are weald's; see components water.two_layer, water.soil_water_index
   light/layered_beer_lambert:
-    code: [processes.rates.layered_beer_lambert, processes.rates.layer_of, core.model.Model._tau, core.model.Model._layer_sum, core.model.Model._light_at]
+    code: [processes.rates.layered_beer_lambert, processes.rates.layer_of, core.model.Model._tau, core.model.Model._layer_sum, core.model.Model._light_at, core.model.Model._light_obs]
     equation: L(z) = exp(-sum_{layers above z} tau_l), 1 m layers; tau = K_LATT kC2 kA1 dbh^kA2 / area (canopy forclim1994); growth light factor g1 + (kLa - 1)(g9 - g1)/8 (light_curve forclim1994)
     status: adapted
     cite: huber2019projections ch. 3 p. 145 (Lambert-Beer per canopy layer); bugmann1994ecology eqs. 3.18-3.24, Tab. A-3

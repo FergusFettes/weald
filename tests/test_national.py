@@ -86,7 +86,7 @@ def test_far_seed_needs_its_rate():
         National(lambda b: None, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech")
 
 
-def test_frames_carry_deaths_by_cause():
+def test_frames_carry_deaths_by_cause_and_light():
     from dataclasses import replace
 
     from weald.bench.common import runner
@@ -117,9 +117,12 @@ def test_frames_carry_deaths_by_cause():
             return {k: v[(slice(None),) + self.part] if np.ndim(v) >= 3 else v for k, v in g.forcing(years).items()}
 
     frames = []
-    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0), 4, 4, 2, 2, np.ones((4, 4), bool))
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0, observe_light=True), 4, 4, 2, 2, np.ones((4, 4), bool))
     nat.run(range(0, 60), 30, on_frame=lambda y, fr: frames.append(fr | {"lost": fr["lost"].copy(), "lost_sp": fr["lost_sp"].copy()}))
     fr = frames[-1]
     assert fr["lost"].shape == (len(CAUSES), 4, 4) and fr["lost_sp"].shape == (len(BY_SPECIES), 4, 4, 3)
     assert fr["lost"].sum() > 0
+    assert ((fr["floor"] > 0) & (fr["floor"] <= 1)).all() and ((fr["gap"] >= 0) & (fr["gap"] <= 1)).all()
+    lit_per_ca = fr["lit"].sum((0, 1)) / fr["ca"].sum((0, 1))
+    assert ((lit_per_ca > 0) & (lit_per_ca <= 1)).all()
     assert np.allclose(fr["lost_sp"].sum(-1), fr["lost"][[CAUSES.index(c) for c in BY_SPECIES]], rtol=1e-4)

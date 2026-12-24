@@ -53,7 +53,11 @@ CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
 CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets).
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds")
+# Light, with observe_light: "lit" crown area x the light at those crowns, per taxon (lit / ca: the light the taxon's
+# crowns get); "floor" stand area x floor light and "gap" stand area with GAP_LIGHT or more at GAP_H, both in the first
+# taxon's column only, so a sum over taxa is the stand's.
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "lit", "floor", "gap")
+GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
 
 
 def lc_by_rank(lc, shade_tol):
@@ -206,6 +210,7 @@ class Config:
     # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
     sprout_from: str = "age"
     sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
+    observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
@@ -1476,6 +1481,14 @@ class Model:
             placed,
         )
 
+    def _light_obs(self, state, h, n, pe, area):
+        light_mid, floor = get("light", "layered_beer_lambert").fn(self._tau(state, h, n, pe, area))
+        L = self._light_at(light_mid, h)
+        first = jax.nn.one_hot(0, self.T, dtype=floor.dtype)
+        open_at = (light_mid[..., rates.layer_of(jnp.asarray(GAP_H))] >= GAP_LIGHT).astype(floor.dtype)
+        return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
+                (area * open_at)[..., None] * first]
+
     def observe(self, state, p, rec, deaths, area, dense=None, seeds=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero)."""
@@ -1490,6 +1503,7 @@ class Model:
             deaths["deaths"],
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
         cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
+        cols += self._light_obs(state, h, n, pe, area) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
         raw = jnp.stack(cols, -1)
         if dense is not None:
             raw, area = dense(raw), dense.area

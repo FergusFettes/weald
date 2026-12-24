@@ -277,6 +277,9 @@ class National:
             stems = np.zeros((self.NY, self.NX, T), np.float32)
             lost = np.zeros((len(CAUSES), self.NY, self.NX), np.float32)  # stems lost a year by cause, period mean
             lost_sp = np.zeros((len(BY_SPECIES), self.NY, self.NX, T), np.float32)
+            lit = np.zeros((self.NY, self.NX, T), np.float32)  # with observe_light: crown area x light at the crowns
+            floor = np.zeros((self.NY, self.NX), np.float32)  # floor light, mean over the cell's stands
+            gap = np.zeros((self.NY, self.NX), np.float32)  # share of the cell's stand area open above GAP_H
             hmax = np.zeros((self.NY, self.NX), np.float32)
             pending = None
             for b, s in zip(self.bl, inflow):
@@ -296,7 +299,7 @@ class National:
                     st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
-                st, raw, _ = r.run(yrs, state=st)
+                st, raw, st_area = r.run(yrs, state=st)
                 st = jax.block_until_ready(st)
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
@@ -322,6 +325,11 @@ class National:
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
                 stems[sl] = a[..., RAW.index("stems")].sum(-2)
+                lit[sl] = a[..., RAW.index("lit")].sum(-2)
+                ar = np.asarray(st_area)[-1].sum(-1)
+                on = np.where(ar > 0, ar, 1.0)
+                floor[sl] = a[..., RAW.index("floor")].sum((-1, -2)) / on
+                gap[sl] = a[..., RAW.index("gap")].sum((-1, -2)) / on
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
                 self._tick("outputs", t)
             if pending is not None:
@@ -330,6 +338,6 @@ class National:
                 pending = None
                 self._tick("state to host", t)
             if on_frame is not None:
-                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp})
+                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap})
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)
