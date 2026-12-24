@@ -975,6 +975,9 @@ def slow_growth_forclim(R, drv, p):
 # Deaths a year in 100 by diameter growth (cm/yr: under 0.03, 0.03-0.1, 0.1-0.2, 0.2-0.3, 0.3-0.5, over 0.5), trees from 10 cm,
 # all causes, 25 building reserves of hulsmann2018 counted by the librarian (adult-death-by-growth-1.md). Missing cells take
 # the neighbouring step's value.
+GROWTH_DEATH_SCALE = 1.0  # the table's hazards times this, all kinds: to be fitted on the building reserves, 0.5-2
+GROWTH_DEATH_SIZE = 0.0  # and times (dbh / GROWTH_DEATH_REF)^-this: oak's rows by size give about 1; to be fitted, 0-1.2
+GROWTH_DEATH_REF = 20.0  # cm, about the table's middle size
 GROWTH_DEATH_D = 10.0  # cm: the table's smallest trees; below it slow_growth_forclim keeps its own rate
 GROWTH_DEATH_DD = (0.015, 0.065, 0.15, 0.25, 0.4, 0.6)  # the steps' middles; the outer two placed
 GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.8, 0.4, 0.2), "pine": (6.3, 3.2, 1.2, 0.3, 0.5, 0.3),
@@ -1000,7 +1003,8 @@ def growth_table(R, drv, p):
     for i in range(len(x) - 1):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
-    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * (drv["dbh"] >= GROWTH_DEATH_D)
+    size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -GROWTH_DEATH_SIZE
+    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * GROWTH_DEATH_SCALE * size * (drv["dbh"] >= GROWTH_DEATH_D)
 
 
 def wet_limit_sat(wl_tol):

@@ -1,5 +1,8 @@
 | name | value | status | read | source |
 |---|---|---|---|---|
+| rates.GROWTH_DEATH_SCALE | 1.0 | assumed | none | assumed:  |
+| rates.GROWTH_DEATH_SIZE | 0.0 | assumed | secondhand | assumed: librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm |
+| rates.GROWTH_DEATH_REF | 20.0 | assumed | none | assumed: the table's middle size, about |
 | rates.GB_SCALE | 1.0 | assumed | none | assumed:  |
 | rates.GB_FALL | 0.0 | assumed | secondhand | assumed: librarian stand-growth-light-1.md: pine at 95 years makes 0.70 of its wood at 26; beech 0.34 at 95 of 1 at 30 |
 | rates.GROWTH_DEATH_D | 10.0 | published | secondhand | hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm |

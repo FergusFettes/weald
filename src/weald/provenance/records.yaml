@@ -790,6 +790,9 @@ tables:     # lookup tables and names in the modules
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
+  rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: '', status: assumed, read: none, range: [0.5, 2.0]}
+  rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: assumed, read: secondhand, range: [0.0, 1.2]}
+  rates.GROWTH_DEATH_REF: {value: 20.0, cite: 'the table''s middle size, about', status: assumed, read: none}
   rates.GB_SCALE: {value: 1.0, cite: '', status: assumed, read: none, range: [0.6, 1.4]}
   rates.GB_FALL: {value: 0.0, cite: 'librarian stand-growth-light-1.md: pine at 95 years makes 0.70 of its wood at 26; beech 0.34 at 95 of 1 at 30', status: assumed, read: secondhand, range: [0.0, 0.7]}
   rates.GROWTH_DEATH_D: {value: 10.0, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table''s trees are from 10 cm', status: published, read: secondhand}
