@@ -781,7 +781,7 @@ These are on the main branch. Where they change 7.1–7.16, they win.
 - After 3 slow years, stems from 4 cm dbh die at `stress_p` = 0.049 a year (`rates.STRESS_P_MEASURED`).
   - Marano et al. 2026 (GMD 19:1121) found ForClim's 0.368 overstates the drought deaths of dominant beech (dbh > 40 cm) 7–8×; 0.049 = 0.368 / 7.5.
   - Every taxon borrows beech's factor.
-  - In Hülsmann et al. 2018's open reserve data (EnviDat doi:10.16904/envidat.27, ODbL), suppressed stems (< 0.3 mm/yr) die at 0.045 a year at 4–15 cm, so the value holds from 4 cm up.
+  - In Hülsmann et al. 2018's open reserve data (EnviDat doi:10.16904/envidat.27, ODbL), suppressed stems (< 0.3 mm/yr), counted from the 25 building reserves, die at 0.044 a year at 4–15 cm (0.031–0.056), 0.029 at 15–25, 0.016 at 25–40 and 0.009 over 40, so the value holds at 4–15 cm and overstates bigger stems. A third of these stems are beech.
 - Stems under 4 cm (`rates.SAPLING_D`, the reserves' inventory threshold) die at `stress_p_sapling` = 0.30. This is Dekker et al. 2009 (Eur J For Res 128:455, Fig. 3) for birch and Douglas fir saplings at 0.15 mm/yr; larch 0.27, Scots pine 0.09. Every taxon borrows 0.30.
 - **Old rule:** `stress_p=None` (0.368 by `stress_as`) and `stress_p_sapling=None`.
 
