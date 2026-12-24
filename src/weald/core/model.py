@@ -238,6 +238,9 @@ class Config:
     # (per km2 of land, per cell) and may give grass_round (open grass over the 5 km round; else the cell's own)
     browse: str = "off"
     browse_choice: str = "scottish"  # browse.SCOTTISH | HAINICH
+    # where the ground layer holds bramble: unseen (trees browsed as if it stood not there: the high end of what trees lose)
+    # | counted (browse.counted, then split over trees and bramble, its share taken off its live mass: the low end)
+    browse_bramble: str = "unseen"
     ground_fields: tuple = ("live", "dead", "cover", "height")  # kept by month for the last year (ground_layer.FIELDS)
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
@@ -339,6 +342,8 @@ class Model:
                 raise ValueError("browse: off | low | middle | high, with bins")
             if cfg.ground_layer != "off" and not {"growth", "cover"} <= set(cfg.ground_fields):
                 raise ValueError("browse with a ground layer needs growth and cover in ground_fields")
+            if cfg.browse_bramble not in ("unseen", "counted"):
+                raise ValueError("browse_bramble: unseen | counted")
             table = browse.SCOTTISH if cfg.browse_choice == "scottish" else browse.HAINICH
             self.browse_choice = jnp.asarray([table.get(t, 1.0) for t in self.taxa], float)
         if cfg.light_curve == "saturating":
@@ -1576,6 +1581,10 @@ class Model:
         deer = self.deer(state, f, p) if self.cfg.browse != "off" else None
         if deer is not None:
             f = f | {k: deer[k] for k in ("browsed", "browse_lost", "est_scale")}
+            if "bramble_bitten" in deer:
+                kb = list(self.gl_names).index("bramble")
+                live = state["gl_live"]
+                state = state | {"gl_live": live.at[..., kb].multiply(1 - deer["bramble_bitten"][..., None])}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
@@ -1626,12 +1635,22 @@ class Model:
         grass = (grass_c * land_c).sum(-1) / land
         deer = jnp.broadcast_to(f["deer"], land.shape)
         grass_round = f.get("grass_round", grass)
-        eaten = browse.taken(deer, on.sum(-1), crowns, floor, grass, grass_round, browse.HELD[self.cfg.browse], xp=jnp)
-        bitten = browse.split(eaten, on, self.browse_choice, xp=jnp)
+        out = {}
+        if self.cfg.browse_bramble == "counted" and self.cfg.ground_layer != "off" and "bramble" in self.gl_names:
+            kb = list(self.gl_names).index("bramble")
+            bram = (state["gl_live"][..., kb] * land_c).sum(-1) / land  # all of it within reach (under 1 m, balandier2013)
+            eaten = browse.taken(deer, browse.counted(on.sum(-1), bram, xp=jnp), crowns, floor, grass, grass_round,
+                                 browse.HELD[self.cfg.browse], xp=jnp)
+            both = browse.split(eaten, jnp.concatenate([on, bram[..., None]], -1),
+                                jnp.concatenate([self.browse_choice, jnp.ones(1)]), xp=jnp)
+            bitten, out = both[..., :-1], {"bramble_bitten": both[..., -1]}
+        else:
+            eaten = browse.taken(deer, on.sum(-1), crowns, floor, grass, grass_round, browse.HELD[self.cfg.browse], xp=jnp)
+            bitten = browse.split(eaten, on, self.browse_choice, xp=jnp)
         eff = browse.effect(bitten, xp=jnp)
         cell = lambda x: jnp.broadcast_to(x[..., None, :], frac.shape + (self.T,))  # noqa: E731
         return {"browsed": cell(eff["browsed"]), "browse_lost": cell(eff["browse_lost"]), "est_scale": cell(eff["est_scale"]),
-                "eaten": eaten, "offered": on.sum(-1), "grass": grass, "browse_known": browse.known(grass_round)}
+                "eaten": eaten, "offered": on.sum(-1), "grass": grass, "browse_known": browse.known(grass_round)} | out
 
     def step_compact(self, state, f, year, p, seed, lay):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions

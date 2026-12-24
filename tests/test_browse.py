@@ -1,4 +1,4 @@
-"""weald's copy of wights.browse (wights c1d4ab5) answers wights' own cases, in numpy and in jax."""
+"""weald's copy of wights.browse (wights 4bcebff) answers wights' own cases, in numpy and in jax."""
 from pathlib import Path
 
 import jax.numpy as jnp
@@ -14,7 +14,7 @@ TREES = [str(t) for t in Z["trees"]]
 
 def answers(z, xp):
     on = browse.offer(z["stems"], z["dbh"], z["height"], z["seedlings"], xp=xp)
-    out = {"known": browse.known(z["grass_round"]), "offer": on}
+    out = {"counted": browse.counted(z["trees"], z["bramble"], xp=xp), "known": browse.known(z["grass_round"]), "offer": on}
     for k, rule in browse.HELD.items():
         eaten = out[f"taken_{k}"] = browse.taken(z["deer"], on.sum(-1), z["crowns"], z["floor"], z["grass"], z["grass_round"], rule, xp=xp)
         out[f"square_{k}"] = eaten * z["land"]
@@ -67,3 +67,15 @@ def test_no_deer_is_no_browsing_and_deer_bite():
     got = r.model.deer(st, f, r.model.live(r.model.params0))
     assert float(got["eaten"].min()) > 0 and (got["eaten"] <= got["offered"] + 1e-9).all()
     assert float(got["est_scale"].max()) < 1
+
+
+def test_counted_bramble_takes_biting_off_the_trees_and_is_bitten_itself():
+    kw = dict(browse="middle", ground_layer="simple", ground_kinds="ground5", ground_fields=("live", "growth", "cover"))
+    r, st, _ = _run(5.0, **kw, browse_bramble="unseen")
+    f = {k: jnp.asarray(v[0]) for k, v in r.forcing(range(40, 41)).items()}
+    p = r.model.live(r.model.params0)
+    unseen = r.model.deer(st, f, p)
+    rc, _, _ = _run(5.0, **kw, browse_bramble="counted")
+    counted = rc.model.deer(st, f, p)
+    assert "bramble_bitten" in counted and float(counted["bramble_bitten"].min()) > 0
+    assert float(counted["browse_lost"].sum()) < float(unseen["browse_lost"].sum())
