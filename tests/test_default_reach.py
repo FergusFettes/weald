@@ -7,7 +7,10 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 HAS = {"sat_lim": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "root_beta": {"juniper", "pine", "yew"},
-       "sat_growth": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "sat_lim_repeated": {"alder"}}
+       "sat_growth": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "sat_lim_repeated": {"alder"},
+       "very_poor_esc": {"alder", "ash", "aspen", "beech", "birch", "elm", "hazel", "holly", "juniper", "lime", "oak", "pine", "rowan",
+                         "willow", "yew"},
+       "poor_peat_entry": {"alder", "birch", "pine"}}
 DEFAULT_SAT_LIMIT = {"alder"}  # taxa whose saturation limit under the default wet_days is their own sat_lim
 
 
