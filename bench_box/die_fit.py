@@ -12,12 +12,28 @@ COUNTED = {"oak": (13, 200), "pine": (77, 600), "birch": (3800, 900), "beech": (
 MARK = {"oak": (35.0, 532.0), "beech": (39.0, 526.0)}
 K = 20
 g = SyntheticGround.sites([{}] * K, patches=1)
+import os
 crop, per = COUNTED[kind]
-def forcing(years, read=g.forcing): return read(years) | {"seed_in": np.full((len(years), *g.grid.shape, 1), float(crop))}
+per = float(os.environ.get("SPT", per))
+GALE = os.environ.get("GALE")  # "x,y" BNG metres: wold's storms of today at that place, on level ground
+if GALE:
+    sys.path.insert(0, os.path.expanduser("src"))
+    from wold.engine import storm
+    gx, gy = (float(v) for v in GALE.split(","))
+    G50 = float(storm.fifty_year_gust(np.array([gx]), np.array([gy]), np.array([0.0]))[0])
+    GUSTS = storm.gust(G50, storm.rarity(int(os.environ.get("GSEED", "1")), 400))
+def forcing(years, read=g.forcing):
+    f = read(years) | {"seed_in": np.full((len(years), *g.grid.shape, 1), float(crop))}
+    if GALE:
+        yy = np.asarray(list(years))
+        C = np.shape(read(years[:1])["t_month"])[3] if False else 5
+        f |= {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (len(yy), *g.grid.shape, C)).copy(), "gust_50": np.full((len(yy), *g.grid.shape, C), G50)}
+    return f
 g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
 r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
            number="whole", growth_budget="light", est_light="score", establishment="counted_seed", seeds_per_tree=((kind, float(per)),),
-           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
+           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"),
+           **({"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
@@ -27,12 +43,14 @@ for d, b, e, a, k in SETS:
   p = m.live(r.params)
   st, y, out = None, 0, {}
   for t in (100, 150):
-      st, _, _ = r.run(range(y, t), state=st, seed=seed); y = t
+      st, raw, _ = r.run(range(y, t), state=st, seed=seed); y = t
+      from weald.run.runner import RAW
+      fel = float(np.asarray(raw)[..., RAW.index('felled')].sum() / ha) if 'felled' in RAW else -1
       hh, nn, q, _ = m._elements(st, p)
       dd = np.asarray(rates.stem_dbh(hh, q)).ravel(); nn = np.broadcast_to(np.asarray(nn), np.shape(rates.stem_dbh(hh, q))).ravel()
       big = dd >= 7
-      out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
-  N, BA = out[150]
+      out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1), round(fel))
+  N, BA = out[150][:2]
   if kind in MARK:
       loss = np.log(max(BA, 1e-3) / MARK[kind][0]) ** 2 + np.log(max(N, 1) / MARK[kind][1]) ** 2
   elif kind == "pine":
