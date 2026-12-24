@@ -63,3 +63,16 @@ def test_pack_round_trips_a_host_state():
     host = {k: np.asarray(v) for k, v in st.items()}
     back = unpack(pack(host))
     assert all(np.array_equal(host[k], back[k]) for k in host) and pack(pack(host)) is not None
+
+
+def test_a_loss_lies_on_a_land_cell_that_lost_the_tree():
+    from weald.run.events import square_events
+
+    ca0 = np.zeros((100, 100, 1)); ca0[:, :, 0] = 0.5
+    ca1 = ca0.copy(); ca1[:, 60:, 0] = 0.0  # the east loses it all: 60-99 drowned, nothing remains to hold the square
+    ca1[:, :60, 0] = 0.0
+    land1 = np.zeros((100, 100), bool); land1[:, :70] = True
+    rows = square_events([(200, ca0, np.ones((100, 100), bool)), (100, ca1, land1)], ["oak"], 0.0, 100_000.0)
+    gone = [r for r in rows if r["kind"] == "Tree gone"][0]
+    col = int(gone["east"] // 1000)
+    assert land1[0, col] and col < 70
