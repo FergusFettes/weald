@@ -8,7 +8,7 @@ line, in the worst 50 km band, and the worst taxon's own share difference, each 
 A band with trees in one run and none in the other is a full miss (100). Each run is scored with the joined run's bog squares
 in and out.
 
-uv run python bench_box/transect_score.py <joined run frames> <transect frames> [...]"""
+uv run python bench_box/transect_score.py <joined run frames> <transect frames> [...] [--on <narrower transect>]"""
 import json
 import sys
 from pathlib import Path
@@ -40,14 +40,21 @@ def bog_squares(F, taxa, frac=0.9, after=8500):
     return hits >= 0.5 * len(late)
 
 
-def score(full, tx, drop_bog=False):
+def score(full, tx, drop_bog=False, on=None):
+    """on: another transect's folder, to score this one cut to that one's window."""
     fm = np.load(Path(full) / "meta.npz")
     tm = np.load(Path(tx) / "meta.npz")
+    cut = None
+    if on is not None:
+        om = np.load(Path(on) / "meta.npz")
+        cy, cx = int((tm["north"] - om["north"]) // 1000), int((om["west"] - tm["west"]) // 1000)
+        cut = (slice(cy, cy + om["land"].shape[0]), slice(cx, cx + om["land"].shape[1]))
+        tm = om
     y0, x0 = int((fm["north"] - tm["north"]) // 1000), int((tm["west"] - fm["west"]) // 1000)
     land = tm["land"].copy()
     win = (slice(y0, y0 + land.shape[0]), slice(x0, x0 + land.shape[1]))
     _, F = load(full, win)
-    _, X = load(tx)
+    _, X = load(tx, cut)
     bps = sorted(set(F) & set(X), reverse=True)
     if drop_bog:
         land &= ~bog_squares(F, tm["taxa"])
@@ -60,7 +67,7 @@ def score(full, tx, drop_bog=False):
         if (a.sum() > 0) != (b.sum() > 0):
             return 100.0
         return 0.5 * np.abs(a - b).sum() * 100
-    line = float(np.mean([mix(share(F[b]), share(X[b])) for b in bps]))
+    line = float(np.mean([mix(share(F[b]), share(X[b])) for b in bps if F[b][land].sum() > 0 or X[b][land].sum() > 0]))
     worst_taxon = np.mean([np.abs(share(F[b]) - share(X[b])) for b in bps], 0) * 100
     by_band = []
     for e in edges:
@@ -89,6 +96,11 @@ def score(full, tx, drop_bog=False):
 
 
 if __name__ == "__main__":
-    for d in sys.argv[2:]:
+    args = sys.argv[2:]
+    on = None
+    if "--on" in args:
+        i = args.index("--on")
+        on, args = args[i + 1], args[:i] + args[i + 2:]
+    for d in args:
         for nb in (False, True):
-            print(json.dumps({"run": Path(d).name, "bog": "out" if nb else "in"} | score(sys.argv[1], d, nb)), flush=True)
+            print(json.dumps({"run": Path(d).name, "on": Path(on).name if on else None, "bog": "out" if nb else "in"} | score(sys.argv[1], d, nb, on)), flush=True)
