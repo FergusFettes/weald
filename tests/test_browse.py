@@ -60,7 +60,7 @@ def _run(deer, **kw):
 def test_no_deer_is_no_browsing_and_deer_bite():
     _, _, off = _run(None)
     _, _, zero = _run(0.0, browse="middle")
-    np.testing.assert_array_equal(zero, off)
+    np.testing.assert_array_equal(zero[..., :-4], off[..., :-4])  # the last four are browse readings
     r, st, five = _run(5.0, browse="middle")
     assert not np.array_equal(five, off)
     f = {k: jnp.asarray(v[0]) for k, v in r.forcing(range(40, 41)).items()}

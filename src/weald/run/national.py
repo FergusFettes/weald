@@ -17,6 +17,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from weald.core.model import CAUSES, RAW
+from weald.processes import browse
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
 
@@ -51,6 +52,16 @@ def far_kernel(family, a, b, cell_m, support_m, radius_km):
     r = np.hypot(yy, xx)
     f = logsech(r, a, b) if family == "logsech" else exppow(r, a, b)
     return np.where(r > support_m, f * cell_m**2, 0.0)
+
+
+GRASS_ROUND_KM = 5.0  # wights' browse.taken: open grass over the 5 x 5 km block centred on the square, weighted by land
+
+
+def grass_round(grass, land, cell_m, km=GRASS_ROUND_KM):
+    """Mean of grass over the km x km block centred on each cell, each cell weighted by its land share, cut at the edge."""
+    R = int(km * 1000 // cell_m) // 2
+    K = np.ones((2 * R + 1, 2 * R + 1))
+    return np.maximum(fftconv(grass * land, K), 0) / np.maximum(fftconv(land, K), 1e-9)
 
 
 def fftconv(P, K):
@@ -170,6 +181,8 @@ class National:
             raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
         self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
+        self.land = np.asarray(land, float)
+        self.grass = None  # open grass share per cell at the last period's end, for grass_round
         # block states between periods: sync (copied to the host), compact (only occupied stands copied), device (kept on the
         # accelerator), or overlap (copied
         # to the host in a thread while the next block steps, at most one copy pending)
@@ -281,6 +294,11 @@ class National:
             floor = np.zeros((self.NY, self.NX), np.float32)  # floor light, mean over the cell's stands
             gap = np.zeros((self.NY, self.NX), np.float32)  # share of the cell's stand area open above GAP_H
             hmax = np.zeros((self.NY, self.NX), np.float32)
+            browsing = self.bl[0].runner.cfg.browse != "off"
+            if browsing:  # yearly means over the period, per ha of land; bitten: share of growth within reach browsed off
+                eaten, offered = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX), np.float32)
+                grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
+                gr = None if self.grass is None else grass_round(self.grass, self.land, self.cell_m)
             pending = None
             for b, s in zip(self.bl, inflow):
                 r = b.runner
@@ -290,6 +308,8 @@ class National:
                     self.P[sl] = 0.0
                     continue
                 r.ground.seed_add = s
+                if browsing:
+                    r.ground.add_fields = {} if gr is None else {"grass_round": gr[sl]}
                 t = time.perf_counter()
                 if b.state is None or self.state_copy == "device":
                     st = b.state
@@ -331,13 +351,23 @@ class National:
                 floor[sl] = a[..., RAW.index("floor")].sum((-1, -2)) / on
                 gap[sl] = a[..., RAW.index("gap")].sum((-1, -2)) / on
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
+                if browsing:
+                    m = every_year.mean(0)
+                    eaten[sl], offered[sl] = m[..., 0, 0, RAW.index("eaten")], m[..., 0, 0, RAW.index("offered")]
+                    grass[sl], bitten[sl] = a[..., 0, 0, RAW.index("grass")], m[..., 0, :, RAW.index("bitten")]
                 self._tick("outputs", t)
             if pending is not None:
                 t = time.perf_counter()
                 pending[0].state = pending[1].result()
                 pending = None
                 self._tick("state to host", t)
+            frame = {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap}
+            if browsing:
+                self.grass = grass
+                used = grass_round(grass, self.land, self.cell_m) if gr is None else gr
+                frame |= {"eaten": eaten, "offered": offered, "grass": grass, "bitten": bitten, "grass_round": used,
+                          "browse_known": browse.known(used)}
             if on_frame is not None:
-                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap})
+                on_frame(yrs.stop, frame)
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)

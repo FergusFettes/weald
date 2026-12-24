@@ -126,3 +126,54 @@ def test_frames_carry_deaths_by_cause_and_light():
     lit_per_ca = fr["lit"].sum((0, 1)) / fr["ca"].sum((0, 1))
     assert ((lit_per_ca > 0) & (lit_per_ca <= 1)).all()
     assert np.allclose(fr["lost_sp"].sum(-1), fr["lost"][[CAUSES.index(c) for c in BY_SPECIES]], rtol=1e-4)
+
+
+def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
+    from dataclasses import replace
+
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National, grass_round
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak", "rowan"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=4)
+    seen = []
+
+    class Part:
+        def __init__(self, b):
+            self.part = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+            self.grid = replace(g.grid, ny=b.ny, nx=b.nx, land=np.ones((b.ny, b.nx), bool))
+            self.classes, self.seed_add, self.add_fields = g.classes, None, {}
+
+        def __getattr__(self, k):
+            return getattr(g, k)
+
+        def static(self):
+            return {k: v[self.part] for k, v in g.static().items()}
+
+        def forcing(self, years):
+            f = {k: v[(slice(None),) + self.part] if np.ndim(v) >= 3 else v for k, v in g.forcing(years).items()}
+            seen.append("grass_round" in self.add_fields)
+            n = (len(years),) + self.grid.shape
+            return f | {"deer": np.full(n, 5.0)} | {k: np.broadcast_to(v, n).copy() for k, v in self.add_fields.items()}
+
+    frames = []
+    make = lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0, browse="middle")  # noqa: E731
+    nat = National(make, 4, 4, 2, 2, np.ones((4, 4), bool))
+    nat.run(range(0, 40), 20, on_frame=lambda y, fr: frames.append(dict(fr)))
+    assert any(seen) and not all(seen)  # the first period has no round yet; the second is told it
+    fr = frames[-1]
+    assert (fr["eaten"] > 0).all() and (fr["eaten"] <= fr["offered"] + 1e-6).all()
+    assert fr["bitten"].shape == (4, 4, 3) and ((fr["bitten"] >= 0) & (fr["bitten"] <= 1)).all()
+    np.testing.assert_allclose(fr["grass_round"], grass_round(frames[0]["grass"], np.ones((4, 4)), 1000.0), rtol=1e-6)
+    assert fr["browse_known"].dtype == bool
+
+
+def test_grass_round_is_the_land_weighted_five_by_five_mean():
+    from weald.run.national import grass_round
+
+    grass, land = np.zeros((7, 7)), np.ones((7, 7))
+    grass[3, 3], land[0, 0] = 1.0, 0.0
+    gr = grass_round(grass, land, 1000.0)
+    assert np.isclose(gr[3, 3], 1 / 25) and np.isclose(gr[1, 1], 1 / 15) and gr[0, 6] < 1e-12

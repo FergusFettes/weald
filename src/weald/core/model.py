@@ -56,7 +56,8 @@ CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "shade_l
 # Light, with observe_light: "lit" crown area x the light at those crowns, per taxon (lit / ca: the light the taxon's
 # crowns get); "floor" stand area x floor light and "gap" stand area with GAP_LIGHT or more at GAP_H, both in the first
 # taxon's column only, so a sum over taxa is the stand's.
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "lit", "floor", "gap")
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "lit", "floor", "gap",
+       "eaten", "offered", "grass", "bitten")
 GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
 
 
@@ -1528,9 +1529,10 @@ class Model:
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
                 (area * open_at)[..., None] * first]
 
-    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
-        by cause (CAUSES; a cause missing is zero)."""
+        by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
+        first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
         h, n, pe, _ = self._elements(state, p)
         cols = [
             self._per_taxon(state, n),
@@ -1543,6 +1545,12 @@ class Model:
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
         cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
         cols += self._light_obs(state, h, n, pe, area) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
+        if deer is None:
+            cols += [jnp.zeros_like(rec)] * 4
+        else:
+            one = jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None] * jax.nn.one_hot(0, self.T, dtype=rec.dtype)
+            cols += [deer[k][..., None, None] * one for k in ("eaten", "offered", "grass")]
+            cols.append(deer["browse_lost"] * jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None])
         raw = jnp.stack(cols, -1)
         if dense is not None:
             raw, area = dense(raw), dense.area
@@ -1565,8 +1573,9 @@ class Model:
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
-        if self.cfg.browse != "off":
-            f = f | self.deer(state, f, p)
+        deer = self.deer(state, f, p) if self.cfg.browse != "off" else None
+        if deer is not None:
+            f = f | {k: deer[k] for k in ("browsed", "browse_lost", "est_scale")}
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
@@ -1581,9 +1590,9 @@ class Model:
         if "seed_in" in f:  # seed from outside the domain, per cell and taxon
             dens = dens + f["seed_in"][..., None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
-        if self.cfg.browse != "off":
+        if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t)
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer)
 
     def deer(self, state, f, p):
         """A year's browsing by a held herd on each cell, from the stands at the top of the year: wights' browse.taken,
@@ -1622,7 +1631,7 @@ class Model:
         eff = browse.effect(bitten, xp=jnp)
         cell = lambda x: jnp.broadcast_to(x[..., None, :], frac.shape + (self.T,))  # noqa: E731
         return {"browsed": cell(eff["browsed"]), "browse_lost": cell(eff["browse_lost"]), "est_scale": cell(eff["est_scale"]),
-                "eaten": eaten, "offered": on.sum(-1), "browse_known": browse.known(grass_round)}
+                "eaten": eaten, "offered": on.sum(-1), "grass": grass, "browse_known": browse.known(grass_round)}
 
     def step_compact(self, state, f, year, p, seed, lay):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
