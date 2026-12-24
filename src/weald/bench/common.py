@@ -104,7 +104,8 @@ PRESETS = {
                         ("candidate-6", dict(kg_rule="g1_listed", h_max_set="huber2019")))},
     # ForClim 1994 eq. 3.28: light times the cube root of the other growth factors
     "candidate-4": dict(combine="geometric_light_outside"),
-    "size-mortality": dict(mortality_size=True),  # Huber 2019 App. S1 eq. 10 background in place of ln(100) / max_age
+    "size-mortality": dict(mortality_size=True),  # the default since 24 Dec
+    "age-mortality": dict(mortality_size=False),  # ForClim background ln(100) / max_age, the default until 24 Dec
 }
 AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),

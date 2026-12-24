@@ -179,7 +179,7 @@ class Config:
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
     h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
-    mortality_size: bool = False  # background 0.1 (dbh / d_max)^2.3 in place of ln(100) / max_age
+    mortality_size: bool = True  # background 0.1 (dbh / d_max)^2.3 (huber2019projections App. S1 eq. 10); False: ln(100) / max_age (ForClim, age-mortality preset)
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
     # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
     ground_layer: str = "off"

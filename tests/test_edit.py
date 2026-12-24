@@ -73,7 +73,7 @@ def test_edit_seed_above_2_31(dtype):
 
 def test_plant_keeps_a_measured_dbh():
     from weald.processes import rates
-    run, st = grown("individuals", growth_state="height")  # d0 carries the excess past the cap under height growth
+    run, st = grown("individuals", growth_state="height", mortality_size=False)  # d0 carries the excess past the cap under height growth (size mortality carries it always)
     st0, _ = run.clear(st, 1.0)
     assert "d0" not in run.plant(st0, "pine", 1.0, height=20.0)[0]  # without a dbh, the old behaviour
     i = run.lib.names.index("pine")
