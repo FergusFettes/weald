@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pickle
 import time
 
 import jax
@@ -159,20 +160,43 @@ class National:
             out.append(s.astype(np.float32))
         return out
 
-    def run(self, years, period, on_frame=None):
-        """Run years (from 0) in periods; on_frame(year_end, {name: (NY, NX, ...) array}) after each period."""
+    def save(self, path, year):
+        """Everything a run needs to take up again at year."""
+        with open(path, "wb") as fh:
+            pickle.dump({"year": year, "P": self.P, "states": [b.state for b in self.bl], "seed": self.seed}, fh)
+
+    def load(self, path) -> int:
+        """Take up a saved run; returns the year to start from."""
+        with open(path, "rb") as fh:
+            d = pickle.load(fh)
+        if len(d["states"]) != len(self.bl) or d["seed"] != self.seed or d["P"].shape != self.P.shape:
+            raise ValueError(f"{path}: saved for another layout or seed")
+        self.P = d["P"]
+        for b, st in zip(self.bl, d["states"]):
+            b.state = st
+        return d["year"]
+
+    def run(self, years, period, on_frame=None, checkpoint=None, every=1000):
+        """Run years in periods; on_frame(year_end, {name: (NY, NX, ...) array}) after each period; the state is saved
+        to checkpoint each `every` years. Far founders are keyed by the period's index from year 0, so a run taken up
+        again draws as the unbroken one would."""
         self.period_len = period
         T = len(self.taxa)
-        for k, start in enumerate(range(years.start, years.stop, period)):
+        for start in range(years.start, years.stop, period):
             yrs = range(start, min(start + period, years.stop))
             t = time.perf_counter()
-            inflow = self._inflow(k)
+            inflow = self._inflow(start // period)
             self._tick("seed between blocks and far", t)
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
             hmax = np.zeros((self.NY, self.NX), np.float32)
             for b, s in zip(self.bl, inflow):
                 r = b.runner
+                sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+                frac = np.asarray(r.ground.forcing(range(start, start + 1))["site_fraction"][0])
+                if not ((frac > 0) & (np.asarray(r.model.treeless) == 0)).any():  # drowned: no stand to step
+                    self.P[sl] = 0.0
+                    continue
                 r.ground.seed_add = s
                 t = time.perf_counter()
                 st = None if b.state is None else jax.block_until_ready(jax.device_put(b.state))
@@ -187,7 +211,6 @@ class National:
                 self._tick("state to host", t)
                 t = time.perf_counter()
                 a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
-                sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
                 self.P[sl] = self._seeds_out(b, a)
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
@@ -195,3 +218,5 @@ class National:
                 self._tick("outputs", t)
             if on_frame is not None:
                 on_frame(yrs.stop, {"ba": ba, "ca": ca, "hmax": hmax, "far": self.far_mask})
+            if checkpoint is not None and yrs.stop % every == 0:
+                self.save(checkpoint, yrs.stop)
