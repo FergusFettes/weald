@@ -229,6 +229,10 @@ TOP_HEIGHT_STANDIN = {"lime": ("BE10", 40.0), "holly": ("BE10", 40.0), "yew": ("
                       "aspen": ("SAB12", 35.0), "rowan": ("SAB12", 35.0), "willow": ("SAB12", 35.0)}
 
 
+# cm: a multi-stemmed shrub's individual is its stool, its diameter the basal-area equivalent of the stool's stems. harmer2004
+# (FCIN 56) Table 3: neglected hazel stools at Herriard, 10-21 stems, 157-250 cm2 basal area at 30 cm by month of cut,
+# so 14-18 cm equivalent (largest 1029 cm2, 36 cm); stool age not given. Under Config.stool_size diameter growth stops here.
+STOOL_D = {"hazel": 17.8}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound

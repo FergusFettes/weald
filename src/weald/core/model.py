@@ -194,6 +194,7 @@ class Config:
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
     height_growth: str = "kg"
+    stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
     h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
@@ -316,6 +317,10 @@ class Model:
             self.params0["d_cap"] = jnp.asarray(rates.d_at_peak(hm, np.broadcast_to(s0, hm.shape)), float)
         elif cfg.height_growth != "kg":
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
+        if cfg.stool_size:
+            if cfg.growth_state != "diameter":
+                raise ValueError("stool_size needs growth_state='diameter'")
+            self.params0["d_stool"] = jnp.asarray([rates.STOOL_D.get(t, np.inf) for t in self.taxa], float)
         if cfg.mortality_form == "size_at_age":  # on the growth rule in force, never past the record size d_max
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
@@ -1001,6 +1006,8 @@ class Model:
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
+            if cfg.stool_size:  # a stool at full size is not a slow tree
+                dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
         else:
             is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)
         reach = h < drv_e.get("browse_h", cfg.browse_h)
