@@ -21,16 +21,21 @@ MONTH_DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 FIELDS = ("live", "dead", "growth", "to_dead", "decayed", "lai", "cover", "height", "digest_live", "digest_dead", "age")
 MONTHLY = ("grow", "loss", "decay", "digest_live", "digest_dead")
 SCALAR = ("g", "arrive", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "ntol", "sla", "stubble", "life", "fresh", "tier",
-          "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block")
+          "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block", "k_light", "light_open")
 STATE = ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month", "gl_floor", "gl_est")
 DATA = Path(__file__).resolve().parent.parent / "taxa" / "data"
 
 
+# Traits a kind may leave out: k_light 0 takes ForClim's curve by kla; else growth L'(1 + k)/(L' + k), L' = min(L / light_open, 1)
+OPTIONAL = {"k_light": 0.0, "light_open": 1.0}
+
+
 def load(name: str = "ground4"):
     """(kind names, {trait: array (K,) or (K, 12)}, raw records)."""
-    raw = yaml.safe_load((DATA / f"{name}.yaml").read_text())["kinds"]
+    doc = yaml.safe_load((DATA / f"{name}.yaml").read_text())
+    raw = (load(doc["base"])[2] if "base" in doc else {}) | doc["kinds"]
     names = list(raw)
-    arr = {k: np.array([float(raw[n][k]["value"]) for n in names]) for k in SCALAR}
+    arr = {k: np.array([float(raw[n].get(k, {"value": OPTIONAL.get(k)})["value"]) for n in names]) for k in SCALAR}
     arr |= {k: np.array([[float(v) for v in raw[n][k]["value"]] for n in names]) for k in MONTHLY}
     return names, arr, raw
 
@@ -89,7 +94,9 @@ def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS, much=1.0):
         lai = p["sla"] * stock / 1e4
         light = floor[..., None] * jnp.exp(-K_COVER * lai @ above)
         full = rates.light_response_94(jnp.ones_like(light), p["kla"])  # g is the yearly growth measured in full light
-        return lai, pot * grow * rates.light_response_94(light, p["kla"]) / full
+        x = jnp.minimum(light / p["light_open"], 1.0)
+        sat = x * (1 + p["k_light"]) / (x + jnp.maximum(p["k_light"], 1e-9))
+        return lai, pot * grow * jnp.where(p["k_light"] > 0, sat, rates.light_response_94(light, p["kla"]) / full)
 
     lai_r, g_r = grown(ref)
     lai, g = grown(live)

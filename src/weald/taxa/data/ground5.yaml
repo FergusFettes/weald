@@ -1,0 +1,29 @@
+# ground4 and bramble (Rubus fruticosus agg.). Sources via the librarian, reports/library/bramble-1.md, read at source there.
+base: ground4
+kinds:
+  bramble:
+    arrive: {value: 1.0, src: "harmer2005: on every plot after one summer once an oak wood was opened"}
+    g: {value: 2950, unit: kg DM/ha/yr, src: "kirby1976 via taylor2005 Table 1: Wytham ash plantation, the most measured, light unknown; stands for growth at light_open. Growth in full light not found"}
+    grow: {value: [0, 0, 0, 0.05, 0.15, 0.25, 0.25, 0.20, 0.10, 0, 0, 0], src: "prior: canes and leaves grow April to September"}
+    loss: {value: [0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083, 0.083], src: "taylor1980 Table 3: about half of July's leaves stand in March, (1 - 0.083)^8 = 0.5"}
+    decay: {value: [0.08, 0.08, 0.08, 0.15, 0.25, 0.25, 0.25, 0.25, 0.20, 0.10, 0.08, 0.08], src: "prior: the grass dead row"}
+    digest_live: {value: [0.48, 0.48, 0.49, 0.49, 0.49, 0.47, 0.47, 0.47, 0.46, 0.46, 0.46, 0.48], src: "tassone2025: leaves, apparent dry matter lost by season with goat rumen fluid; stems worse and not found"}
+    digest_dead: {value: [0.28, 0.27, 0.30, 0.30, 0.32, 0.32, 0.32, 0.30, 0.30, 0.28, 0.28, 0.25], src: "prior: the grass dead row"}
+    kla: {value: 1, src: "unused: k_light set"}
+    k_light: {value: 0.659, src: "balandier2013 Fig. 4: leaf area by light, least squares with the over-20 % class as the plateau (rms 0.09); leaf area stands for growth"}
+    light_open: {value: 0.2, src: "balandier2013 Fig. 4: gains little past 10-20 % light"}
+    alpha_min: {value: 0.6, src: "prior: the grass value; Ellenberg moisture 6 (PLANTATT)"}
+    wl_tol: {value: 0.3, src: prior}
+    wet_need: {value: 0, src: none}
+    ellenberg_r: {value: 6, src: "PLANTATT 2008 Ellenberg reaction 6"}
+    ntol: {value: 2, src: "PLANTATT 2008 Ellenberg N 6, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}
+    sla: {value: 9.1, unit: m2/kg, src: "harmer & willoughby 2007 (about 200 g/m2 standing at 55-70 % cover) with balandier2013's leaf area = (0.327 ln cover%)^2 at 62 %: 1.82 / 0.2; a sum from two places"}
+    stubble: {value: 0.2, unit: m2/m2, src: "prior: the canes stand"}
+    life: {value: 0, src: "none: the young-leaf rule is the grasses'"}
+    fresh: {value: 0, src: none}
+    tier: {value: 1.5, src: "balandier2013: over 40 cm at 5 % light, 60 past 20 %; above heather, below bracken"}
+    bulk_density: {value: 0.33, unit: kg/m3, src: "librarian's sum: about 200 g/m2 standing at 60 cm (harmer & willoughby 2007, balandier2013)"}
+    fine_fuel: {value: 0.5, src: prior}
+    burn_live: {value: 0.8, src: prior}
+    burn_dead: {value: 0.95, src: prior}
+    est_block: {value: 1.0, src: "balandier2013: light through exp(-1.457 LAI), 4 % at full cover, below every tree's entry bar but beech and yew; no separate penalty has support (librarian), so the covered share admits none"}
