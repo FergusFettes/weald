@@ -94,20 +94,33 @@ class LandsimGround:
     def _bp(self, year: int) -> int:
         return START_BP - year
 
+    def _read(self, bp: int):
+        try:
+            z = np.load(Path(self.caches) / f"{bp}.npz")
+            return {k: np.nan_to_num(z[k][self.sl].astype(np.float32)) for k in ("gdd5", "tc", "tw", "alpha")}
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+            return None
+
+    def _climate_at(self, c: int) -> dict:
+        """The century's cache, else a straight line between the nearest readable caches either side."""
+        have = sorted(int(p.stem) for p in Path(self.caches).glob("*.npz") if p.stem.isdigit())
+        if c in have and (x := self._read(c)) is not None:
+            return x
+        newer = [b for b in have if b < c][::-1]
+        a = next(((b, x) for b in sorted(b for b in have if b > c) if (x := self._read(b)) is not None), None)
+        n = next(((b, x) for b in newer if (x := self._read(b)) is not None), None)
+        if a is None or n is None:
+            if (a or n) is None:
+                raise FileNotFoundError(f"no readable climate cache in {self.caches}")
+            return (a or n)[1]
+        w = (a[0] - c) / (a[0] - n[0])
+        return {k: (1 - w) * a[1][k] + w * n[1][k] for k in a[1]}
+
     def _century(self, bp: int) -> dict:
         c = int(max(0, min(START_BP, (bp + 99) // 100 * 100)))  # the century at or before the year, in time
         if c not in self._cache:
             self._cache.clear()
-            have = sorted(int(p.stem) for p in Path(self.caches).glob("*.npz") if p.stem.isdigit())
-            for near in sorted(have, key=lambda b: (abs(b - c), -b)):  # the century's file, else the nearest readable
-                try:
-                    z = np.load(Path(self.caches) / f"{near}.npz")
-                    clim = {k: np.nan_to_num(z[k][self.sl].astype(np.float32)) for k in ("gdd5", "tc", "tw", "alpha")}
-                    break
-                except (OSError, ValueError, KeyError, zipfile.BadZipFile):
-                    continue
-            else:
-                raise FileNotFoundError(f"no readable climate cache in {self.caches}")
+            clim = self._climate_at(c)
             i = int(np.argmin(np.abs(self.bps - c)))
             r = {k: np.asarray(self.w[k][(i,) + self.sl]) for k in ("wetland_type", "open_water", "wet_fraction",
                                                                       "floodplain", "water_table_depth", "flood_months")}
