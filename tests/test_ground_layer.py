@@ -150,3 +150,17 @@ def test_a_poor_month_slows_grazed_and_ungrazed_alike():
     g = np.asarray(t2["growth"])
     np.testing.assert_allclose(np.asarray(t3["growth"])[g > 0], 0.5 * g[g > 0], rtol=1e-9)
     assert float(np.asarray(st3["gl_ref"]).sum()) < float(np.asarray(st2["gl_ref"]).sum())
+
+
+def test_full_light_grows_no_more_than_the_measured_potential():
+    """g is a measured yearly growth: a kind in full light, on a full site, with little leaf, grows g x its month share."""
+    gl = {k: jnp.asarray(v, float) for k, v in ground_layer.load()[1].items()}
+    K = len(gl["g"])
+    gs = ground_layer.init((1,), 1, K)
+    gs = gs | {"gl_here": jnp.ones_like(gs["gl_live"])}
+    site, floor, on = jnp.ones((1, 1, K)), jnp.ones((1, 1)), jnp.ones((1, 1))
+    m = 5
+    _, row, _ = ground_layer.month(gs, m, jnp.full((1, 1), 10.0), floor, site, on, gl)
+    grew = np.asarray(row[..., ground_layer.FIELDS.index("growth")]).ravel()
+    pot = np.asarray(gl["g"] * gl["grow"][:, m])
+    assert (grew <= pot * (1 + 1e-9)).all() and np.allclose(grew[pot > 0], pot[pot > 0], rtol=0.05)

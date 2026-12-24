@@ -88,7 +88,8 @@ def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS, much=1.0):
     def grown(stock):
         lai = p["sla"] * stock / 1e4
         light = floor[..., None] * jnp.exp(-K_COVER * lai @ above)
-        return lai, pot * grow * rates.light_response_94(light, p["kla"])
+        full = rates.light_response_94(jnp.ones_like(light), p["kla"])  # g is the yearly growth measured in full light
+        return lai, pot * grow * rates.light_response_94(light, p["kla"]) / full
 
     lai_r, g_r = grown(ref)
     lai, g = grown(live)
