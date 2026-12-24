@@ -15,4 +15,4 @@ Questions set aside while one chapter is open. Each line: what, where it stood, 
 - Unthinned maximum basal area source (Reineke, Pretzsch, no-thin tables, old natural stands) for the structure card.
 - Merge feat/hold-forcing; tell palimpsest the "national" preset.
 - palimpsest's four public calls (mail f027a7c2): stand heights and stems; full-light growth factor with its cold/dry/wet parts; open-grown height and dbh by year; the size axis per species. Keep steady: Runner.forcing/step/clear/blow/burn/plant, Model.live, Model.observe, RAW by name, water.TM_DTT.
-- Insch pine at year 2825 loses 20 % of basal area in 25 years under mortality_size after palimpsest's pin moved to 28d4b57 (palimpsest's note): find which commit moved it.
+- Insch pine at year 2825 loses 20 % of basal area in 25 years under mortality_size after palimpsest's pin moved to 28d4b57 (palimpsest's note): it is 3c7f894 (mortality_size on). Whether large pine should die that fast is for step 3, scored on the cards.
