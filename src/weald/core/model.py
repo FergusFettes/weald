@@ -179,7 +179,7 @@ class Config:
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
-    k_light_scale: float = 1.0  # saturating: a factor on every taxon's k, to try half and double
+    k_light: str = "fit"  # saturating: fit | low | high, each taxon's k from rates.SAPLING_LIGHT
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
     # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
@@ -328,7 +328,7 @@ class Model:
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         if cfg.light_curve == "saturating":
-            k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float)) * cfg.k_light_scale
+            k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
             self.params0["k_light"] = jnp.asarray(k, float)
         if cfg.est_light == "score":
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])

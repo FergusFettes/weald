@@ -60,6 +60,8 @@ constant,rates.GALES_SIGMA,0.25,,adapted,"nicoll2006anchorage Fig. 3, scatter of
 constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
 constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
 constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
+constant,rates.K_MAX,20.0,,assumed,numerical: the curve is near straight by here over 5-50 % light,,
+constant,rates.K_STEPS,4000.0,,assumed,numerical: grid for the k search,,
 constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only",,
 constant,rates.DROUGHT_HALF,0.75,,adapted,drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim),,
 constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source",,

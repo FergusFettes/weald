@@ -1,4 +1,6 @@
 name,value,status,read,source
+rates.K_MAX,20.0,assumed,none,assumed: numerical: the curve is near straight by here over 5-50 % light
+rates.K_STEPS,4000,assumed,none,assumed: numerical: grid for the k search
 rates.SHADE_H5,0.6632793806343267,adapted,source,geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406)
 rates.SHADE_S,0.023676586734377485,adapted,source,mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %)
 rates.SHADE_L5,0.05,published,source,"petritan2007 p. 406, the lower light given"

@@ -563,18 +563,47 @@ def basal_area(h, p):
     return jnp.pi * (stem_dbh(h, p) / 200.0) ** 2
 
 
-# Growth's half-saturation light, share = L (1 + k) / (L + k), set by eye on saplings' growth at 5-50 % light (librarian,
-# sapling-growth-by-light-1.md): birch and aspen 1 (paper birch, American aspen rings), ash and pine 0.4 (ash, sycamore
-# rings; Scots pine diameter), oak 0.12 (sessile oak height), beech 0.05 (beech per tree). Others take the k of the
-# measured tree nearest in shade score (niinemets2006tolerance), marked so.
-# (k, the tree's shade score in niinemets2006tolerance Appendix A; birch and oak means of two species)
-K_LIGHT = {"birch": (1.0, 1.94), "aspen": (1.0, 2.22), "ash": (0.4, 2.66), "pine": (0.4, 1.67), "oak": (0.12, 2.59),
-           "beech": (0.05, 4.56)}
+# Saplings' growth as a share of open growth at 5 / 10 / 20 / 50 % light (librarian, sapling-growth-by-light-1.md): (row, shares,
+# light counted as open). Height, length and for-its-size rows set k, since weald's curve scales height growth at a given size;
+# ring rows only widen the range. Shade score from niinemets2006tolerance Appendix A.
+SAPLING_LIGHT = {
+    "birch": (1.94, [("ring", (5, 11, 22, 55), 1.0, False), ("leader", (17, 34, 57, 86), 1.0, True)]),  # paper birch, wright1998
+    "aspen": (2.22, [("ring", (7, 15, 29, 63), 1.0, False), ("leader", (17, 35, 58, 86), 1.0, True)]),  # American aspen, wright1998
+    "pine": (1.67, [("diameter", (17, 26, 39, 66), 1.0, False), ("height", (27, 36, 49, 74), 1.0, True)]),  # gaudio2011
+    "ash": (2.66, [("ring", (12, 16, 27, 81), 0.6, False), ("length", (23, 29, 42, 89), 0.6, True)]),  # petritan2009
+    "oak": (2.59, [("tallest", (46, 66, 91, 100), 1.0, True), ("overtopped", (37, 49, 72, 98), 1.0, True),  # ligot2013
+                   ("downy, for its size", (35, 53, 72, 91), 1.0, True)]),  # kunstler2005
+    "beech": (4.56, [("ring", (20, 33, 63, 99), 0.6, False), ("length", (24, 34, 58, 97), 0.6, True),  # petritan2009
+                     ("for its size", (81, 90, 95, 99), 1.0, True), ("height", (56, 82, 98, 100), 1.0, True),  # kunstler2005, ligot2013
+                     ("height for its size", (57, 73, 92, 100), 1.0, True)]),  # stancioiu2006
+}
+SAPLING_L = (0.05, 0.10, 0.20, 0.50)
+K_MAX = 20.0  # k searched up to here: by 20 the curve is a straight line over 5-50 %
+K_STEPS = 4000
 
 
-def k_light_of(names, scores):
-    """k for each taxon: measured, else that of the measured taxon nearest in shade score."""
-    return np.array([K_LIGHT[t][0] if t in K_LIGHT else min(K_LIGHT.values(), key=lambda r: abs(r[1] - s_))[0]
+def _k_fit(shares, open_l):
+    ks = np.exp(np.linspace(np.log(1e-3), np.log(K_MAX), K_STEPS))
+    x = np.minimum(np.asarray(SAPLING_L) / open_l, 1.0)[:, None]
+    sse = ((x * (1 + ks) / (x + ks) - np.asarray(shares)[:, None] / 100) ** 2).sum(0)
+    return float(ks[np.argmin(sse)])
+
+
+def _k_sets():
+    out = {}
+    for t, (score, rows) in SAPLING_LIGHT.items():
+        k = [_k_fit(y, o) for _, y, o, _ in rows]
+        use = [kk for kk, (*_, h) in zip(k, rows) if h]
+        out[t] = (score, {"fit": float(np.exp(np.mean(np.log(use)))), "low": min(k), "high": max(k)})
+    return out
+
+
+K_LIGHT = _k_sets()
+
+
+def k_light_of(names, scores, which="fit"):
+    """k for each taxon: fitted (fit | low | high), else that of the fitted taxon nearest in shade score."""
+    return np.array([K_LIGHT[t][1][which] if t in K_LIGHT else min(K_LIGHT.values(), key=lambda r: abs(r[0] - s_))[1][which]
                      for t, s_ in zip(names, scores)])
 
 
