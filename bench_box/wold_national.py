@@ -38,7 +38,7 @@ m = load_manifest(store, "open")
 bounds = tuple(arm.get("bounds", m["bounds"]))
 g = MapGround(store, bounds)
 rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
-weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, g.at, start), years)
+weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, g.at, start, model=arm.get("air", "hadcm3")), years)
 g = MapGround(store, bounds, N, weather, 4, Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
               rivers=O / "rivers.npz", **arm.get("mapground", {}))
 west, north = m["bounds"][0], m["bounds"][3]
