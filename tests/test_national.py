@@ -51,3 +51,15 @@ def test_compact_copy_round_trips_a_state():
     assert {"h", "n"} <= c["led"] and len(c["idx"]) < np.prod(c["lead"])
     back = compact_put(c)
     assert all(np.array_equal(np.asarray(st[k]), np.asarray(back[k])) for k in st)
+
+
+def test_pack_round_trips_a_host_state():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import pack, unpack
+
+    g = SyntheticGround.sites([{}, {"wetness": 0.5}], patches=4)
+    st, _, _ = runner("bins", g, n_bins=10, dtype="float32", seed_rain=1.0).run(range(30))
+    host = {k: np.asarray(v) for k, v in st.items()}
+    back = unpack(pack(host))
+    assert all(np.array_equal(host[k], back[k]) for k in host) and pack(pack(host)) is not None

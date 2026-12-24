@@ -6,9 +6,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
 import time
+from pathlib import Path
 
 import jax
 import jax.numpy as jnp
@@ -94,6 +96,40 @@ def compact_get(st):
         else:
             out[k] = np.asarray(jax.device_get(v))
     return {"lead": lead, "idx": idx, "fields": out, "led": led}
+
+
+def pack(st):
+    """A host block state with only its occupied stands kept in each per-taxon field that is zero in every empty stand
+    (the form compact_get makes); a packed state is returned as it is."""
+    if st is None or "idx" in st:
+        return st
+    frac = np.asarray(st["frac"])
+    lead, empty = frac.shape, frac.reshape(-1) == 0
+    idx = np.flatnonzero(~empty)
+    out, led = {}, set()
+    for k, v in st.items():
+        v = np.asarray(v)
+        flat = v.reshape((empty.size,) + v.shape[len(lead):]) if v.ndim > len(lead) and v.shape[: len(lead)] == lead else None
+        if flat is not None and not flat[empty].any():
+            out[k], _ = flat[idx], led.add(k)
+        else:
+            out[k] = v
+    return {"lead": lead, "idx": idx, "fields": out, "led": led}
+
+
+def unpack(c):
+    """The dense host state from pack's form."""
+    if c is None or "idx" not in c:
+        return c
+    st = {}
+    for k, v in c["fields"].items():
+        if k in c["led"]:
+            dense = np.zeros((int(np.prod(c["lead"])),) + v.shape[1:], v.dtype)
+            dense[c["idx"]] = v
+            st[k] = dense.reshape(tuple(c["lead"]) + v.shape[1:])
+        else:
+            st[k] = v
+    return st
 
 
 def compact_put(c):
@@ -208,9 +244,11 @@ class National:
 
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
-        with open(path, "wb") as fh:
-            pickle.dump({"year": year, "P": self.P, "states": [b.state if self.state_copy == "compact" else jax.device_get(b.state) for b in self.bl],
-                         "seed": self.seed}, fh)
+        tmp = Path(str(path) + ".tmp")
+        with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
+            pickle.dump({"year": year, "P": self.P, "states": [pack(b.state if self.state_copy == "compact" else jax.device_get(b.state)) for b in self.bl],
+                         "seed": self.seed}, fh, protocol=5)
+        os.replace(tmp, path)
 
     def load(self, path) -> int:
         """Take up a saved run; returns the year to start from."""
@@ -220,7 +258,7 @@ class National:
             raise ValueError(f"{path}: saved for another layout or seed")
         self.P = d["P"]
         for b, st in zip(self.bl, d["states"]):
-            b.state = st
+            b.state = st if self.state_copy == "compact" else unpack(st)
         return d["year"]
 
     def run(self, years, period, on_frame=None, checkpoint=None, every=1000):
