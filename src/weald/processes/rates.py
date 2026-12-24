@@ -660,10 +660,10 @@ def k_light_of(names, scores, which="fit"):
         if t in K_LIGHT:
             out.append(K_LIGHT[t][1]["low" if which == "rows_low" else "high" if which == "rows_high" else "fit"])
             continue
-        which = "low" if which == "rows_low" else "high" if which == "rows_high" else which
+        end = "low" if which == "rows_low" else "high" if which == "rows_high" else which
         near = [K_LIGHT[a][1]["fit"] for a in K_LIGHT if abs(K_LIGHT[a][0] - s_) <= SCORE_BAND]
         nearest = K_LIGHT[min(K_LIGHT, key=lambda a: abs(K_LIGHT[a][0] - s_))][1]["fit"]
-        out.append({"fit": nearest, "low": min(near, default=nearest), "high": max(near, default=nearest)}[which])
+        out.append({"fit": nearest, "low": min(near, default=nearest), "high": max(near, default=nearest)}[end])
     return np.array(out)
 
 

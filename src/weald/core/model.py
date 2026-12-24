@@ -182,7 +182,7 @@ class Config:
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
-    k_light_over: tuple = ()  # (taxon, k) pairs replacing the k shade_kin gives
+    k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
@@ -354,6 +354,10 @@ class Model:
             over = dict(cfg.k_light_over)
             k = np.array([over.get(t, kk) for t, kk in zip(self.taxa, k)])
             self.params0["k_light"] = jnp.asarray(k, float)
+        if (cfg.leaf_stem != "off" or cfg.leaf_crown) and cfg.canopy not in ("forclim1994", "forclim2009"):
+            raise ValueError("leaf_stem and leaf_crown are read only by canopy forclim1994 (leaf_crown also forclim2009)")
+        if cfg.leaf_stem != "off" and cfg.canopy != "forclim1994":
+            raise ValueError("leaf_stem is read only by canopy forclim1994")
         if cfg.leaf_stem == "forrester2017":
             p0 = self.params0
             self.leaf_mends = rates.leaf_stem_mends(list(self.taxa), np.asarray(p0["fol_c2"]), np.asarray(p0["fol94_a1"]), np.asarray(p0["fol94_a2"]))

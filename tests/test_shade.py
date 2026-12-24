@@ -65,3 +65,9 @@ def test_leaf_stem_mends_only_lines_that_are_off_and_gives_the_measured_leaf():
     i = lib.names.index("pine")
     a1, a2 = m["pine"][:2]
     assert np.isclose(np.asarray(lib.value("fol_c2"))[i] * a1 * 20.0**a2 / 2, 1.010 * np.exp(-2.0650) * 20.0**1.7460)
+
+
+def test_rows_ends_hold_for_fitted_trees_after_a_kind_without_a_curve():
+    names, scores = ["hazel", "oak", "beech"], [3.53, 2.59, 4.56]
+    lo = rates.k_light_of(names, scores, "rows_low")
+    assert lo[1] == rates.K_LIGHT["oak"][1]["low"] and lo[2] == rates.K_LIGHT["beech"][1]["low"]
