@@ -7,7 +7,7 @@ base='"years": 11700, "N": 25, "start": 11700, "seed_rain": 0.0, "state_copy": "
 feed='"feed": {"frames": "/work/weald/bench_box/wn_full", "km": 5, "ca_min": 0.01}'
 arm() {  # label bounds feed?
   local a="{\"label\": \"$1\", $base, \"bounds\": $2${3:+, $feed}}"
-  WOLD_OUT=/work/wold-open/out-box WOLD_RAW_PATH=/work/wold-open/out-box/raw OMP_NUM_THREADS=4 NUMBA_NUM_THREADS=4 \
+  WOLD_OUT=/work/wold-open/out-box WOLD_RAW_PATH=/work/wold-open/out-box/raw OMP_NUM_THREADS=3 NUMBA_NUM_THREADS=3 \
     uv run --project /work/weald --no-sync --with-editable /work/wold-run-2ffed8c python -I /work/weald-tx/bench_box/wold_national.py "$a" \
     > /work/weald-tx/logs/$1.log 2>&1 &
 }
