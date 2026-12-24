@@ -70,7 +70,8 @@ class LandsimGround:
     edges: Path | None = None  # json of each taxon's south and east opening dates (BP); masks beside it, <name>_masks.npz
     taxa: tuple = ()  # the run's taxa, library order, for seed from the edges
     edge_seed: float = EDGE_SEED
-    seed_add: np.ndarray | None = None  # (ny, nx, T) seeds/m2/yr from outside the window (neighbour blocks, far tail)
+    seed_add: np.ndarray | None = None  # (ny, nx, T) seeds/m2/yr from outside the window, every year (far founders)
+    seed_near: np.ndarray | None = None  # (ny, nx, T) neighbour blocks' seed in a seed year, gated by the cell's own
     _cache: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self):
@@ -187,6 +188,8 @@ class LandsimGround:
                 d["seed_in"] += self.edge_seed * np.einsum("yxe,te->yxt", self.edge_mask, open_)
             if self.seed_add is not None:
                 d["seed_in"] += self.seed_add
+            if self.seed_near is not None:
+                d["seed_near"] = self.seed_near
             for k, v in d.items():
                 out.setdefault(k, []).append(np.asarray(v, np.float32))
         return {k: np.stack(v) for k, v in out.items()}

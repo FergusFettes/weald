@@ -52,11 +52,12 @@ def fresh(n):
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
 CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "shade_light": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
-# "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets).
+# "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
+# in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
 # Light, with observe_light: "lit" crown area x the light at those crowns, per taxon (lit / ca: the light the taxon's
 # crowns get); "floor" stand area x floor light and "gap" stand area with GAP_LIGHT or more at GAP_H, both in the first
 # taxon's column only, so a sum over taxa is the stand's.
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "lit", "floor", "gap",
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "could", "lit", "floor", "gap",
        "eaten", "offered", "grass", "bitten")
 GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
 
@@ -1105,6 +1106,7 @@ class Model:
             causes["felled"] = blown
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
+        could = get("seed", "per_crown_area").fn(h, drv_e | {"seed_ok": jnp.ones_like(drv_e["seed_ok"])}, pe) * n
         if cfg.mortality_size:
             a, k = rates.SIZE_MORT
             d_ref = pe["d_age"] if cfg.mortality_form == "size_at_age" else pe["d_max"]
@@ -1258,6 +1260,7 @@ class Model:
             if "d0" in state:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
+        could_t = self._per_taxon(state, could) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths) + burnt
         causes = causes | {c: self._per_taxon(state, v) for c, v in by_cause.items() if not isinstance(v, float)}
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
@@ -1267,7 +1270,7 @@ class Model:
                 is_i = (jnp.arange(self.T) == i)[:, None]  # bins: (..., T, K)
                 p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
             state = state | {"sprouts": (stumps * in_w * p_sp).sum(-1)}
-        return state, seeds_t, floor, drv, {"deaths": deaths_t} | causes, area
+        return state, seeds_t, floor, drv, {"deaths": deaths_t, "could": could_t} | causes, area
 
     @staticmethod
     def _outflow(g, dx, dt):
@@ -1539,7 +1542,7 @@ class Model:
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
                 (area * open_at)[..., None] * first]
 
-    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
         first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
@@ -1554,6 +1557,7 @@ class Model:
             deaths["deaths"],
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
         cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
+        cols.append(jnp.zeros_like(rec) if could is None else could)
         cols += self._light_obs(state, h, n, pe, area) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
         if deer is None:
             cols += [jnp.zeros_like(rec)] * 4
@@ -1603,10 +1607,12 @@ class Model:
         dens = dens + rain
         if "seed_in" in f:  # seed from outside the domain, per cell and taxon
             dens = dens + f["seed_in"][..., None, :]
+        if "seed_near" in f:  # neighbour blocks' seed, set only in years this cell's own climate lets it set
+            dens = dens + f["seed_near"][..., None, :] * drv["seed_ok"]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer)
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"])
 
     def deer(self, state, f, p):
         """A year's browsing by a held herd on each cell, from the stands at the top of the year: wights' browse.taken,
@@ -1677,8 +1683,10 @@ class Model:
         dens = dens + rain
         if "seed_in" in f:
             dens = dens + f["seed_in"][:, None, :]
+        if "seed_near" in f:
+            dens = dens + f["seed_near"][:, None, :] * drv["seed_ok"]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
-        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t)
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, could=deaths["could"])
 
 
 @jax.tree_util.register_pytree_node_class

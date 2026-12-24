@@ -16,7 +16,7 @@ class Strip:
 
     def __init__(self, L, W, T):
         self.g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 800}] * L, patches=W, cell_m=1000.0)
-        self.T, self.seed_add = T, None
+        self.T, self.seed_add, self.seed_near = T, None, None
 
     def __getattr__(self, k):
         return getattr(self.g, k)
@@ -27,7 +27,8 @@ class Strip:
         s[:, 0] = 1.0
         if self.seed_add is not None:
             s += self.seed_add
-        return f | {"seed_in": s}
+        near = {} if self.seed_near is None else {"seed_near": np.broadcast_to(self.seed_near, s.shape).copy()}
+        return f | {"seed_in": s} | near
 
 
 def speed(taxon, q, L=900, W=20, years=3000, period=100, kw=None):

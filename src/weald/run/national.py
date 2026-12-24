@@ -174,7 +174,7 @@ def blocks(NY, NX, by, bx, land):
 
 
 class National:
-    """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
+    """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
     def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync"):
         if far and far_q is None:
@@ -190,6 +190,8 @@ class National:
         self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
         for b in self.bl:
             b.runner = make(b)
+            if not hasattr(b.runner.ground, "seed_near"):
+                raise ValueError("the block's ground needs seed_near (neighbour blocks' seed, gated by the year)")
         r = self.bl[0].runner
         for b in self.bl[1:]:  # same shapes and settings: compile once (gcell and the layout are arguments)
             b.runner._scan, b.runner._scan_c, b.runner._scan_batch = r._scan, r._scan_c, r._scan_batch
@@ -206,7 +208,8 @@ class National:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
         T = len(self.taxa)
-        self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end
+        self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)
+        self.Pn = np.zeros((NY, NX, T))  # and what ripe crowns would set in a seed year (neighbours', gated where it lands)
         self.events = []
         self.timing = {}  # seconds by part, summed over the run
         for b in self.bl:
@@ -224,12 +227,12 @@ class National:
     def _tick(self, part, t0):
         self.timing[part] = self.timing.get(part, 0.0) + time.perf_counter() - t0
 
-    def _seeds_out(self, b, raw):
-        """Seeds per year leaving each cell of a block: the seed rule's own, from ripe crowns where seed sets."""
-        return raw[..., RAW.index("seeds")].sum(-2)  # (ny, nx, C, T) -> (ny, nx, T)
+    def _seeds_out(self, b, raw, what="seeds"):
+        """Seeds per year leaving each cell of a block: set (seeds), or what ripe crowns would set in a seed year (could)."""
+        return raw[..., RAW.index(what)].sum(-2)  # (ny, nx, C, T) -> (ny, nx, T)
 
     def _inflow(self, period):
-        """Per block, seeds/m2/yr arriving from outside it: local kernel across its edges and far founders."""
+        """Per block, seeds/m2/yr arriving from outside it: (far founders, local kernel across its edges as a seed year's)."""
         T = len(self.taxa)
         far_mask = np.zeros((self.NY, self.NX, T), bool)
         if self.far:
@@ -242,24 +245,25 @@ class National:
         self.far_mask = far_mask
         out = []
         for b in self.bl:
-            s = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * FOUNDER_SEED
+            far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * FOUNDER_SEED
+            s = np.zeros_like(far)
             if self.K is not None:
                 R = self.K.shape[-1] // 2
                 ys, xs = max(b.y0 - R, 0), max(b.x0 - R, 0)
                 ye, xe = min(b.y0 + b.ny + R, self.NY), min(b.x0 + b.nx + R, self.NX)
-                P = self.P[ys:ye, xs:xe].copy()
+                P = self.Pn[ys:ye, xs:xe].copy()
                 P[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] = 0  # only seed from outside the block
                 if P.any():
                     landed = np.stack([fftconv(P[..., t], self.K[t]) for t in range(T)], -1)
                     s = s + landed[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] / self.cell_m**2
-            out.append(s.astype(np.float32))
+            out.append((far, s.astype(np.float32)))
         return out
 
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
         tmp = Path(str(path) + ".tmp")
         with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
-            pickle.dump({"year": year, "P": self.P, "states": [pack(b.state if self.state_copy == "compact" else jax.device_get(b.state)) for b in self.bl],
+            pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [pack(b.state if self.state_copy == "compact" else jax.device_get(b.state)) for b in self.bl],
                          "seed": self.seed}, fh, protocol=5)
         os.replace(tmp, path)
 
@@ -269,7 +273,7 @@ class National:
             d = pickle.load(fh)
         if len(d["states"]) != len(self.bl) or d["seed"] != self.seed or d["P"].shape != self.P.shape:
             raise ValueError(f"{path}: saved for another layout or seed")
-        self.P = d["P"]
+        self.P, self.Pn = d["P"], d.get("Pn", d["P"])
         for b, st in zip(self.bl, d["states"]):
             b.state = st if self.state_copy == "compact" else unpack(st)
         return d["year"]
@@ -300,14 +304,14 @@ class National:
                 grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
                 gr = None if self.grass is None else grass_round(self.grass, self.land, self.cell_m)
             pending = None
-            for b, s in zip(self.bl, inflow):
+            for b, (far, s) in zip(self.bl, inflow):
                 r = b.runner
                 sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
                 frac = np.asarray(r.ground.forcing(range(start, start + 1))["site_fraction"][0])
                 if not ((frac > 0) & (np.asarray(r.model.treeless) == 0)).any():  # drowned: no stand to step
-                    self.P[sl] = 0.0
+                    self.P[sl] = self.Pn[sl] = 0.0
                     continue
-                r.ground.seed_add = s
+                r.ground.seed_add, r.ground.seed_near = far, s
                 if browsing:
                     r.ground.add_fields = {} if gr is None else {"grass_round": gr[sl]}
                 t = time.perf_counter()
@@ -341,7 +345,7 @@ class National:
                 dead = every_year[..., [RAW.index(c) for c in CAUSES]].mean(0).sum(-3)  # (ny, nx, T, cause)
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
-                self.P[sl] = self._seeds_out(b, a)
+                self.P[sl], self.Pn[sl] = self._seeds_out(b, a), self._seeds_out(b, a, "could")
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
                 stems[sl] = a[..., RAW.index("stems")].sum(-2)

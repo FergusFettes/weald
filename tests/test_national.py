@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 
 from weald.run.national import blocks, exppow, fftconv, logsech
@@ -102,7 +103,7 @@ def test_frames_carry_deaths_by_cause_and_light():
         def __init__(self, b):
             self.part = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
             self.grid = replace(g.grid, ny=b.ny, nx=b.nx, land=np.ones((b.ny, b.nx), bool))
-            self.classes, self.seed_add = g.classes, None
+            self.classes, self.seed_add, self.seed_near = g.classes, None, None
 
         def __getattr__(self, k):
             return getattr(g, k)
@@ -144,7 +145,7 @@ def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
         def __init__(self, b):
             self.part = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
             self.grid = replace(g.grid, ny=b.ny, nx=b.nx, land=np.ones((b.ny, b.nx), bool))
-            self.classes, self.seed_add, self.add_fields = g.classes, None, {}
+            self.classes, self.seed_add, self.seed_near, self.add_fields = g.classes, None, None, {}
 
         def __getattr__(self, k):
             return getattr(g, k)
@@ -177,3 +178,69 @@ def test_grass_round_is_the_land_weighted_five_by_five_mean():
     grass[3, 3], land[0, 0] = 1.0, 0.0
     gr = grass_round(grass, land, 1000.0)
     assert np.isclose(gr[3, 3], 1 / 25) and np.isclose(gr[1, 1], 1 / 15) and gr[0, 6] < 1e-12
+
+
+def _near_run(taxa, tw=None, near=50.0, into="seed_near", compact=False, years=5):
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(taxa)
+    g = SyntheticGround.sites([{"t_mean": 10.0, "precip": 800}], patches=2)
+
+    class Near:
+        def __getattr__(self, k):
+            return getattr(g, k)
+
+        def forcing(self, ys):
+            f = g.forcing(ys)
+            return f | {into: np.full((len(ys),) + g.grid.shape + (len(taxa),), near, np.float32)}
+
+    kw = dict(compact=True, number="whole") if compact else {}
+    r = runner("bins", Near(), lib=lib, seed_rain=0.0, n_bins=6, bin_move="mean", **kw)
+    if tw is not None:
+        r.params = r.params | {"tw_seed": r.params["tw_seed"] * 0 + tw}
+    _, o, _ = r.run(range(years), seed=1)
+    return np.asarray(o)[..., RAW.index("recruits")]
+
+
+@pytest.mark.parametrize("compact", [False, True])
+def test_neighbour_seed_lands_only_in_a_seed_year(compact):
+    assert _near_run(["lime"], 0.0, compact=compact).sum() > 0 and _near_run(["lime"], 1000.0, compact=compact).sum() == 0
+
+
+def test_neighbour_seed_alike_on_both_paths_and_as_seed_in_for_kinds_without_a_warmth_limit():
+    dense, comp = _near_run(["birch", "oak"]), _near_run(["birch", "oak"], compact=True)
+    np.testing.assert_allclose(dense, comp, rtol=1e-9)
+    np.testing.assert_allclose(dense, _near_run(["birch", "oak"], into="seed_in"), rtol=1e-6)
+
+
+def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_would_set():
+    from dataclasses import replace
+
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["lime"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=2)
+
+    class Part:
+        def __init__(self, b):
+            self.grid = replace(g.grid, ny=b.ny, nx=b.nx, land=np.ones((b.ny, b.nx), bool))
+            self.classes, self.seed_add, self.seed_near = g.classes, None, None
+
+        def __getattr__(self, k):
+            return getattr(g, k)
+
+    make = lambda b: runner("bins", Part(b), lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0)  # noqa: E731
+    nat = National(make, 8, 8, 4, 4, np.ones((8, 8), bool), far="logsech", far_q={"wind": 1e6, "jay": 1e6, "thrush": 1e6})
+    nat.period_len = 10
+    nat.Pn[:] = 0.0
+    nat.Pn[0, 0] = 1e6  # ripe crowns in a block's corner, in a year that set nothing
+    nat.P[:] = 0.0
+    inflow = nat._inflow(0)
+    assert all(not far.any() for far, _ in inflow)  # no founders from seed never set
+    assert any(near.any() for _, near in inflow[1:])  # neighbours still hear of the crop, to be gated where it lands

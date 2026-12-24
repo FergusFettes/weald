@@ -104,7 +104,7 @@ class Part:
     def __init__(self, g, b):
         self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
         self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
-        self.classes, self.seed_add = g.classes, None
+        self.classes, self.seed_add, self.seed_near = g.classes, None, None
         self.edge = None if edge_mask is None else edge_mask[self.part]
 
     def static(self):
@@ -120,6 +120,8 @@ class Part:
                 seed[i] += np.einsum("yxe,te->yxt", self.edge, (start - y <= edge_bp).astype("f4"))
         if self.seed_add is not None:
             seed += self.seed_add
+        if self.seed_near is not None:
+            f["seed_near"] = np.broadcast_to(self.seed_near, seed.shape).astype("f4")
         if feed is not None:
             for i, y in enumerate(years):
                 seed[i] += feed(start - y)[self.grid.y0 : self.grid.y0 + self.grid.ny, self.grid.x0 : self.grid.x0 + self.grid.nx]
