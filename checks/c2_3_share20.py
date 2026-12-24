@@ -11,7 +11,7 @@ COL = 2
 CHECK = dict(
     id="2.3", mark="median error under the baseline's", data=["checks/data/hulsmann2018_plots.csv", "checks/data/hulsmann2018_parts.csv"],
     licence="derived from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0: share-alike on the database, credit the authors",
-    kind="split", parts=["build", "test"],
+    kind="split", parts=["build"],  # test opens only on a named, frozen candidate, with the orchestrator's word
     expected="weald 0.05-0.25 against observed near 0.4; median absolute error 0.15-0.35, worse than the baseline (about 0.1); FAIL. Used twice: the pooled median of all 197 plots was read before this card (paper/gaps.md), and weald's "
              "SAPLING_D and STRESS_P_MEASURED come from the same trees.",
     levels=["standard"], minutes=2,

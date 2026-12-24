@@ -48,6 +48,39 @@ def grow(taxa, sites, seed=0):
     return [tuple(np.mean(acc[i], axis=0)) for i in range(len(sites))]
 
 
+def path(taxa, sites, seed=0, every=5):
+    """Per site, (years, stems, dq, share under 20 cm) from 7 cm, read every few years from bare ground to YEARS."""
+    g = SyntheticGround.sites(sites, patches=PATCHES, cell_m=CELL)
+    run = runner("bins", g, lib=load("british15").subset(list(taxa)), seed_rain=SEED_RAIN)
+    m = run.model
+    p = m.live(run.params)
+    st, y0, acc = run.init_state(), 0, [[] for _ in sites]
+    for y in range(every, YEARS + 1, every):
+        st, _, _ = run.run(range(y0, y), seed=seed, state=st)
+        y0 = y
+        h, n, q, _ = m._elements(st, p)
+        d = np.asarray(rates.stem_dbh(h, q))
+        n = np.broadcast_to(np.asarray(n), d.shape)
+        for i in range(len(sites)):
+            acc[i].append((y,) + stand(n[i].ravel(), d[i].ravel(), PATCHES * CELL * CELL / 1e4, 7.0))
+    return [np.array(a) for a in acc]
+
+
+def matched(data, part):
+    """Per plot: (plot row, year weald first reaches the plot's Dq, weald's stems there, its share under 20 cm there);
+    year None if it never does."""
+    by = defaultdict(list)
+    for r in plots(data, part):
+        by[r["taxa"]].append(r)
+    out = []
+    for taxa, rs in sorted(by.items()):
+        paths = path(taxa.split(";"), [{"t_mean": float(r["t_mean"]), "precip": float(r["precip"])} for r in rs])
+        for r, a in zip(rs, paths):
+            k = np.nonzero(a[:, 2] >= float(r["dq_cm"]))[0]
+            out.append((r, None, None, None) if not len(k) else (r, int(a[k[0], 0]), float(a[k[0], 1]), float(a[k[0], 3])))
+    return out
+
+
 def score(data, part):
     """Per plot: observed and weald's (stems, dq, share under 20 cm), from 7 cm."""
     ps = plots(data, part)
