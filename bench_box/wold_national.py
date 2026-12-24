@@ -1,5 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
-Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step).
+Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
+bounds [W, S, E, N] m for a window, feed {frames, km, ca_min} to seed its sides from a finished run's frames.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import json, os, sys, time
 from dataclasses import replace
@@ -52,6 +53,24 @@ if arm.get("edges"):
     east = coast & (easting[None, :] > 500_000) & (northing[:, None] < 390_000)
     edge_mask = np.stack([south, east], -1).astype("f4")
     when = dict(zip(e["taxa"], e["south_east_bp"]))
+feed = None
+if arm.get("feed"):  # sides fed from a finished run's frames: seed 1 (the coast's convention) within km of an occupied cell outside
+    from scipy.ndimage import maximum_filter
+    fd = arm["feed"]
+    fdir, fkm, fmin = Path(fd["frames"]), fd.get("km", 5), fd.get("ca_min", 0.01)
+    fmeta = np.load(fdir / "meta.npz")
+    inside = np.zeros(fmeta["land"].shape, bool)
+    inside[g.grid.y0 : g.grid.y0 + g.grid.ny, g.grid.x0 : g.grid.x0 + g.grid.nx] = True
+    fbps = sorted(int(p.stem.split("_")[1]) for p in fdir.glob("frame_*.npz"))
+    fcache = {}
+
+    def feed(bp):
+        f = min((b for b in fbps if b >= bp), default=fbps[-1])  # the last frame at or before this year
+        if f not in fcache:
+            fcache.clear()
+            occ = (np.load(fdir / f"frame_{f:05d}.npz")["ca"].astype("f4") > fmin) & ~inside[..., None]
+            fcache[f] = maximum_filter(occ, size=(2 * fkm + 1, 2 * fkm + 1, 1)).astype("f4")
+        return fcache[f]
 tick("wold build", t0)
 work = g._year if hasattr(g, "_year") else None
 
@@ -88,10 +107,13 @@ class Part:
                 seed[i] += np.einsum("yxe,te->yxt", self.edge, (start - y <= edge_bp).astype("f4"))
         if self.seed_add is not None:
             seed += self.seed_add
+        if feed is not None:
+            for i, y in enumerate(years):
+                seed[i] += feed(start - y)[self.grid.y0 : self.grid.y0 + self.grid.ny, self.grid.x0 : self.grid.x0 + self.grid.nx]
         if rain_from is not None:  # seed everywhere, each taxon from its earlier continental edge date
             for i, y in enumerate(years):
                 seed[i] += arm["rain_after_edge"] * (start - y <= rain_from).astype("f4")
-        if self.edge is not None or self.seed_add is not None or rain_from is not None:
+        if self.edge is not None or self.seed_add is not None or rain_from is not None or feed is not None:
             f["seed_in"] = seed
         tick("fields cut and handed (wold to weald)", t)
         return f
