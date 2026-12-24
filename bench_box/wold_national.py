@@ -50,6 +50,9 @@ if arm.get("probe"):  # the ground the trees would meet in the first year, then 
     poor = (fr * (base <= 0.12)).sum(-1)[land]
     print(json.dumps(dict(probe=True, land=int(land.sum()), poor_share_of_land=round(float(poor.sum() / fr.sum(-1)[land].sum()), 3),
                           squares_half_poor=int((poor >= 0.5 * fr.sum(-1)[land]).sum()), base_min=round(float(base.min()), 3))), flush=True)
+    if arm["probe"] != True:  # a path: keep the squares' poor share and the store's fields for scoring
+        np.savez(arm["probe"], poor=(fr * (base <= 0.12)).sum(-1) / np.maximum(fr.sum(-1), 1e-9), land=land,
+                 **{k: np.asarray(v) for k, v in g.fields.items() if np.ndim(v) == 2})
     sys.exit(0)
 edge_mask = edge_bp = None
 if arm.get("edges"):
