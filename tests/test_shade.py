@@ -89,7 +89,7 @@ def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
 
 def test_growth_table_death_falls_with_growth_and_is_nil_for_fast_trees():
     rows = rates.growth_death_rows(["oak"])
-    p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)} | {"mort_bg": jnp.asarray([0.01])}
+    p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)} | {"mort_bg": jnp.asarray([0.01]), "gd_scale": jnp.asarray([1.0]), "gd_size": jnp.asarray([0.0])}
     hz = rates.growth_table(None, {"dd": jnp.array([0.0, 0.15, 0.6, 1.0]), "dbh": jnp.full(4, 20.0)}, p)
     assert float(hz[0]) > float(hz[1]) > 0 and float(hz[2]) == 0.0 and float(hz[3]) == 0.0
     assert abs(float(hz[1]) - (-np.log1p(-0.024) - 0.01)) < 1e-9

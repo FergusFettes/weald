@@ -1,10 +1,10 @@
 name,value,status,read,source
 rates.CROP_CUT,0.5,published,source,"treemigdoc2025 (TreeMigDocu 2023): the crop is a most, halved for good and bad years"
-rates.GROWTH_DEATH_SCALE,1.0,fitted,secondhand,"fitted: death-fit-reserves (25 building reserves' stems and basal area, unthinned pine 56.5); flat, 0.5-1.4 all within 3 %"
-rates.GROWTH_DEATH_SIZE,1.2,fitted,secondhand,"fitted as GROWTH_DEATH_SCALE, at the range's top; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm"
+rates.GROWTH_DEATH_SCALE,2.0,fitted,secondhand,"fitted: closed-stand-joint (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth), at the range's top"
+rates.GROWTH_DEATH_SIZE,0.6,fitted,secondhand,"fitted: closed-stand-joint; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm"
 rates.GROWTH_DEATH_REF,20.0,assumed,none,"assumed: the table's middle size, about"
-rates.GB_SCALE,1.4,fitted,secondhand,"fitted: growth-fit-bk34 (Booklet 34 felled, oak pine beech) then death-fit-reserves (25 building reserves, unthinned pine); grzeszkiewicz2022, plaga2023 give 1"
-rates.GB_FALL,0.525,fitted,secondhand,"fitted as GB_SCALE, within the range librarian stand-growth-light-1.md gives (pine 0.70 at 95 of 26; beech 0.34 at 95 of 1 at 30)"
+rates.GB_SCALE,1.2,fitted,secondhand,"fitted: closed-stand-joint (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine); grzeszkiewicz2022, plaga2023 give 1"
+rates.GB_FALL,0.6,fitted,secondhand,"fitted: closed-stand-joint, within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer's sum)"
 rates.GROWTH_DEATH_D,10.0,published,secondhand,hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm
 rates.GB_SEASON,0.78,published,secondhand,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land"
 rates.GB_FORM,0.5,assumed,none,assumed: 
