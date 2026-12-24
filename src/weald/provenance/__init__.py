@@ -49,7 +49,7 @@ NOT_RULES = {
     "ground.parts": {"AREAS"},
     "ground.landsim": {"NY", "NX", "SEA"},
     "run.runner": {"CELL_FIELDS", "CLASS_FIELDS", "GEOMETRY"},
-    "run.national": {"PAD"},
+    "run.national": {"PAD", "BY_SPECIES"},
     "run.events": {"LETTERS"},
     "run.recipe": {"BUILT"},
 }  # fmt: skip

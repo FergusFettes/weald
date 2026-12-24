@@ -84,3 +84,42 @@ def test_far_seed_needs_its_rate():
     from weald.run.national import National
     with pytest.raises(ValueError, match="far_q"):
         National(lambda b: None, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech")
+
+
+def test_frames_carry_deaths_by_cause():
+    from dataclasses import replace
+
+    from weald.bench.common import runner
+    from weald.core.model import CAUSES
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import BY_SPECIES, National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak", "pine"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=4)
+
+    class Part:
+        def __init__(self, b):
+            self.part = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+            self.grid = replace(g.grid, ny=b.ny, nx=b.nx, land=np.ones((b.ny, b.nx), bool))
+            self.classes, self.seed_add = g.classes, None
+
+        def __getattr__(self, k):
+            return getattr(g, k)
+
+        def static(self):
+            return {k: v[self.part] for k, v in g.static().items()}
+
+        def class_fields(self):
+            return {k: v[self.part] for k, v in g.class_fields().items()}
+
+        def forcing(self, years):
+            return {k: v[(slice(None),) + self.part] if np.ndim(v) >= 3 else v for k, v in g.forcing(years).items()}
+
+    frames = []
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0), 4, 4, 2, 2, np.ones((4, 4), bool))
+    nat.run(range(0, 60), 30, on_frame=lambda y, fr: frames.append(fr | {"lost": fr["lost"].copy(), "lost_sp": fr["lost_sp"].copy()}))
+    fr = frames[-1]
+    assert fr["lost"].shape == (len(CAUSES), 4, 4) and fr["lost_sp"].shape == (len(BY_SPECIES), 4, 4, 3)
+    assert fr["lost"].sum() > 0
+    assert np.allclose(fr["lost_sp"].sum(-1), fr["lost"][[CAUSES.index(c) for c in BY_SPECIES]], rtol=1e-4)

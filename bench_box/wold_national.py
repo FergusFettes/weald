@@ -164,7 +164,7 @@ def on_frame(y, fr):
     if out is None or y % 100:
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / 100).astype(np.float16), ca=(fr["ca"] / 1e6).astype(np.float16),
-                        hmax=fr["hmax"].astype(np.float16), **({"stems": fr["stems"].astype(np.float32)} if "stems" in fr else {}), bp=start - y)
+                        hmax=fr["hmax"].astype(np.float16), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp") if k in fr}, bp=start - y)
     print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 

@@ -16,7 +16,9 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from weald.core.model import RAW
+from weald.core.model import CAUSES, RAW
+
+BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
 
 # Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech group kernels (a m, b), by dispersal mode; the group fit, not the
 # species'. Jay- and thrush-carried trees take the vertebrate (not rodent) group: a choice.
@@ -273,6 +275,8 @@ class National:
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
             stems = np.zeros((self.NY, self.NX, T), np.float32)
+            lost = np.zeros((len(CAUSES), self.NY, self.NX), np.float32)  # stems lost a year by cause, period mean
+            lost_sp = np.zeros((len(BY_SPECIES), self.NY, self.NX, T), np.float32)
             hmax = np.zeros((self.NY, self.NX), np.float32)
             pending = None
             for b, s in zip(self.bl, inflow):
@@ -309,7 +313,11 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
+                every_year = np.asarray(raw)
+                a = every_year[-1]  # (ny, nx, C, T, RAW)
+                dead = every_year[..., [RAW.index(c) for c in CAUSES]].mean(0).sum(-3)  # (ny, nx, T, cause)
+                lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
+                lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
                 self.P[sl] = self._seeds_out(b, a)
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
@@ -322,6 +330,6 @@ class National:
                 pending = None
                 self._tick("state to host", t)
             if on_frame is not None:
-                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask})
+                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp})
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)
