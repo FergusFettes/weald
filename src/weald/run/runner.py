@@ -347,8 +347,9 @@ class Runner:
         frac0 = state["frac"][0] if batch else state["frac"]
         lay = self._layout(frac0, f)
         if lay is None and self.hold and self.cfg.compact and len(yrs) > 1:  # classes move in the first year; the rest is compact
-            state, _ = self._chunk(state, f, range(yrs.start, yrs.start + 1), p, seed, batch)
-            return self._chunk(state, f, range(yrs.start + 1, yrs.stop), p, seed, batch)
+            state, first = self._chunk(state, f, range(yrs.start, yrs.start + 1), p, seed, batch)
+            state, rest = self._chunk(state, f, range(yrs.start + 1, yrs.stop), p, seed, batch)
+            return state, tuple(jnp.concatenate([a, b], axis=1 if batch else 0) for a, b in zip(first, rest))
         years = jnp.arange(yrs.start, yrs.stop)
         if lay is None:
             if batch:

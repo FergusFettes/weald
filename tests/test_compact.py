@@ -51,3 +51,16 @@ def test_float32_option():
     assert r32[1].dtype == np.float32 and r64[1].dtype == np.float64
     ba = 1  # RAW index of basal area
     assert np.allclose(r32[1][..., ba].sum(), r64[1][..., ba].sum(), rtol=1e-4)
+
+
+def test_hold_keeps_the_first_year_when_the_fractions_move():
+    import jax.numpy as jnp
+    from weald.bench.common import runner as _runner
+    from weald.run.runner import Runner
+    g = SyntheticGround.sites([{}, {}], patches=2)
+    base = _runner("bins", g, seed_rain=1.0, number="whole", compact=True)
+    run = Runner(base.cfg, base.lib, g, chunk=5, hold=True)
+    st = run.init_state(0)
+    st = st | {"frac": jnp.asarray(np.asarray(st["frac"])[..., ::-1].copy())}
+    _, raw, area = run.run(range(0, 10), state=st)
+    assert raw.shape[0] == 10 and area.shape[0] == 10
