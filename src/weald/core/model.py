@@ -127,6 +127,7 @@ class Config:
     fertility: str = "none"
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
     very_poor: str = "off"
+    poor_peat_entry: tuple = ()  # ((taxon, share), ...) in place of the library's poor_peat_entry
     very_poor_unsuitable: float = 0.25  # ESC yield ratio for unsuitable taxa: under 0.5; low 0, middle 0.25, high 0.5
     n_avail: float = 100.0  # kg N/ha/yr where the ground gives none (bugmann1994ecology p. 102 assumed 100)
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
@@ -324,6 +325,8 @@ class Model:
             raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
+            self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.height_growth == "top_height":
             if cfg.growth_state != "diameter":
