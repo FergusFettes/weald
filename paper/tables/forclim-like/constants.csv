@@ -66,6 +66,9 @@ constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a 
 constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
 constant,rates.VERY_POOR_BASE,0.12,,adapted,"wold sources/ground.py: peat 0.1, lowest bedrock 0.15",,
 constant,rates.ESC_SUITABLE,0.625,,adapted,"pyatt2001esc p. 34: suitable 0.5-0.75, the middle",,
+constant,rates.SHADE_H5,0.6632793806343267,,assumed,,this run uses 0.6632793806343267; the record describes 0.663,
+constant,rates.SHADE_L5,0.05,,published,"petritan2007 p. 406, the lower light given",,
+constant,rates.SHADE_S,0.023676586734377485,,assumed,,this run uses 0.023676586734377485; the record describes 0.0237,
 constant,water.AWC_PER_M,150.0,,assumed,,loam available water per m; no source read,"[100.0, 200.0]"
 constant,water.TOP_M,0.3,,assumed,,top layer depth; LPJ-GUESS uses 0.5 m,"[0.2, 0.5]"
 constant,water.TOP_DRAW,0.8,,assumed,,monthly draw limit of the top layer,"[0.5, 1.0]"

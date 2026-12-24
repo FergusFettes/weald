@@ -55,6 +55,13 @@ rules:
     cite: huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059
     read: source
     how: 'option mortality_size (individuals, off): the yearly probability 0.1 (dbh / d_max)^2.3 replaces it (huber2019projections ch. 3 App. S1 eq. 10 p. 186)'
+  mortality/shade_light:
+    code: [processes.rates.shade_light]
+    equation: 'saplings (dbh < SAPLING_D): hazard SHADE_H5 exp(-(L - 0.05) / SHADE_S) at the crown''s light'
+    status: adapted
+    cite: petritan2007 p. 406 via librarian light-by-tree-1.md section 3 (rates from a fitted growth-death model, not counts)
+    read: source
+    how: add shade_light to Config.mortality; one curve for every taxon, from beech, ash and sycamore
   mortality/slow_growth_forclim:
     code: [processes.rates.slow_growth_forclim, processes.rates.slow_growth, core.model.Model.stress_terms, core.model.mix, core.model.fresh]
     equation: 'yearly probability 0.368 (hazard -ln(1 - 0.368) = 0.459) once growth has been slow for 3 consecutive years; slow: dbh increment < 0.03 cm/yr or R < 0.1'
@@ -386,6 +393,13 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Growth in shade, saturating:
+    code: [processes.rates.k_light_of]
+    equation: 'f_light = f94(1) L (1 + k) / (L + k); k from K_LIGHT, else that of the measured taxon nearest in shade score'
+    status: assumed
+    cite: librarian sapling-growth-by-light-1.md (wright1998 no stopping light above 0.24 %; birch, aspen, ash, sycamore, pine, sessile oak, beech growth at 5-50 % light); k set by eye, not fitted
+    read: source
+    how: Config.light_curve saturating, Config.k_light_scale; full light as ForClim so open growth holds
   Entry light from the shade score:
     code: [processes.rates.score_bar]
     equation: 'floor light below which no sapling enters: the low edge of the shade score''s light band, log-linear between band edges (1: 50 %, 2: 25, 3: 10, 4: 5, 5: 2)'
@@ -720,9 +734,14 @@ tables:     # lookup tables and names in the modules
   run.national.TRAVEL: {status: assumed, cite: '', read: none, what: 'way of travel of each taxon, which names its far_q; the rest wind'}
   processes.rates.SPROUT_STUMPS: {status: adapted, cite: 'rydberg2000 Fig. 1c-d (Sweden, birch 87 % and aspen 24 % after three seasons with larger trees left); hytonen2019 (Finland, downy birch 73-91 % at 10-24 years); matula2012 (Czech, lime 320 of 321); harmer2004 (England, hazel 199 of 200 neglected stools); via librarian stumps-1.md, read at source', read: source, what: 'share of cut stumps that sprout in a standing wood, youngest age 5 (the youngest stands tested; no lower limit found), oldest ages and beech, ash, alder, holly, rowan, willow as SPROUT'}
   processes.rates.SPROUT_BY_D: {status: adapted, cite: 'matula2012 Fig. 1a by eye (sessile oak 85, 78, 66, 50, 36 % at stumps of 2-80 cm), times 0.62/0.68 for large trees left standing (same paper); via librarian stumps-1.md', read: source, what: 'oak''s share of stumps that sprout by stump diameter, cm; stump diameter taken as dbh'}
+  processes.rates.K_LIGHT: {status: assumed, cite: 'librarian sapling-growth-by-light-1.md, chosen by eye: birch, aspen 1; ash, pine 0.4; oak 0.12; beech 0.05', read: source, what: 'half-saturation light of sapling growth, and the tree''s shade score (niinemets2006tolerance) to give it to others'}
+  processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
+  rates.SHADE_H5: {value: 0.663, cite: 'geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406)', status: adapted, read: source}
+  rates.SHADE_S: {value: 0.0237, cite: 'mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %)', status: adapted, read: source}
+  rates.SHADE_L5: {value: 0.05, cite: 'petritan2007 p. 406, the lower light given', status: published, read: source}
   default_read: {processes.rates: none, processes.water: none, processes.ground_layer: none, core.model: none, core.spatial: none, ground.synthetic: none, ground.tiles: none, ground.landsim: none, ground.contract: none, ground.parts: none, ground.patched: none, run.runner: none, run.national: none, run.events: none, run.recipe: none, core.model.Config: none, ground.synthetic.SyntheticGround: none, ground.tiles.TileGround: none, ground.landsim.LandsimGround: none}
   rates.H0: {value: 1.3, cite: huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35), status: published, read: source}
   rates.LAYER_M: {value: 1.0, status: assumed, how: numerical resolution of the light profile, range: [0.5, 2.0], cite: '', read: none}

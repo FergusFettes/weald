@@ -50,7 +50,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "shade_light": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets).
 # Light, with observe_light: "lit" crown area x the light at those crowns, per taxon (lit / ca: the light the taxon's
@@ -178,7 +178,8 @@ class Config:
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
-    light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94)
+    light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
+    k_light_scale: float = 1.0  # saturating: a factor on every taxon's k, to try half and double
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
     # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
@@ -264,8 +265,8 @@ class Model:
             raise ValueError("bin_order: first | minmod | superbee")
         if cfg.canopy not in rates.CANOPIES:
             raise ValueError(f"canopy from {rates.CANOPIES}")
-        if cfg.light_curve not in ("weald", "forclim1994"):
-            raise ValueError("light_curve: weald | forclim1994")
+        if cfg.light_curve not in ("weald", "forclim1994", "saturating"):
+            raise ValueError("light_curve: weald | forclim1994 | saturating")
         if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded"):
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded")
         if cfg.disturbance not in rates.DISTURBANCES:
@@ -326,6 +327,9 @@ class Model:
             raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        if cfg.light_curve == "saturating":
+            k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float)) * cfg.k_light_scale
+            self.params0["k_light"] = jnp.asarray(k, float)
         if cfg.est_light == "score":
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])
         elif cfg.est_light != "kly94":
@@ -1102,6 +1106,7 @@ class Model:
         if cls is None:  # no count on stands that cannot hold trees
             on = (state["frac"] > 0) * (1 - self.treeless)
             slow = slow * on[(Ellipsis,) + (None,) * (slow.ndim - on.ndim)]
+        drv_e = drv_e | {"light": jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, L, 1.0)}  # shade_light: saplings, as measured
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)

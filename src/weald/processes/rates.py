@@ -563,6 +563,21 @@ def basal_area(h, p):
     return jnp.pi * (stem_dbh(h, p) / 200.0) ** 2
 
 
+# Growth's half-saturation light, share = L (1 + k) / (L + k), set by eye on saplings' growth at 5-50 % light (librarian,
+# sapling-growth-by-light-1.md): birch and aspen 1 (paper birch, American aspen rings), ash and pine 0.4 (ash, sycamore
+# rings; Scots pine diameter), oak 0.12 (sessile oak height), beech 0.05 (beech per tree). Others take the k of the
+# measured tree nearest in shade score (niinemets2006tolerance), marked so.
+# (k, the tree's shade score in niinemets2006tolerance Appendix A; birch and oak means of two species)
+K_LIGHT = {"birch": (1.0, 1.94), "aspen": (1.0, 2.22), "ash": (0.4, 2.66), "pine": (0.4, 1.67), "oak": (0.12, 2.59),
+           "beech": (0.05, 4.56)}
+
+
+def k_light_of(names, scores):
+    """k for each taxon: measured, else that of the measured taxon nearest in shade score."""
+    return np.array([K_LIGHT[t][0] if t in K_LIGHT else min(K_LIGHT.values(), key=lambda r: abs(r[1] - s_))[0]
+                     for t, s_ in zip(names, scores)])
+
+
 def light_response_94(L, kla):
     """ForClim's growth light factor, bugmann1994ecology eqs. 3.22-3.24: the shade-tolerant and -intolerant curves
     (zero at 0.05 and 0.08) mixed by kLa 1..9."""
@@ -784,7 +799,11 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet=
     """Returns (dh/dt, growth reduction factor R). light: weald (light_response at lc) | forclim1994 (eq. 3.24 by
     kla94, which can exceed 1 in full light for light-demanders, as printed). wet: inside the combine rule, or
     outside it, multiplying R in full (roots under water lost as light is)."""
-    f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
+    if light == "saturating":  # the shape below full light measured; full light as ForClim's, so open growth holds
+        k = p["k_light"]
+        f_light = light_response_94(jnp.ones_like(L), p["kla94"]) * L * (1 + k) / (L + k)
+    else:
+        f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
     other = [drv["f_gdd"], drv["f_drought"]] + ([drv["f_wet"]] if wet == "inside" else []) + ([drv["f_n"]] if "f_n" in drv else [])
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))
@@ -909,6 +928,21 @@ def f_nitrogen(n_avail, ntol):
           src="prior: hazard rises with flood days, less for waterlogging-tolerant taxa")
 def flood_stress(R, drv, p):
     return drv.get("flood_hazard", 0.0) + 0 * R
+
+
+# Petritan 2007 p. 406 (via librarian light-by-tree-1.md section 3): saplings about 15 years old dead in 3 years at 5 % / 10 %
+# light, beech 75 / 10 %, ash 85 / 20 %, sycamore 95 / 40 %, near none at 15 %. One curve for every taxon, h = H5 exp(-(L - 0.05)
+# / S): H5 the geometric mean of the three hazards at 5 %, S the mean of each tree's fall from 5 to 10 %.
+SHADE_DEAD = {"beech": (0.75, 0.10), "ash": (0.85, 0.20), "sycamore": (0.95, 0.40)}
+_h = {t: (-math.log1p(-a) / 3, -math.log1p(-b) / 3) for t, (a, b) in SHADE_DEAD.items()}
+SHADE_H5 = math.exp(sum(math.log(a) for a, _ in _h.values()) / len(_h))
+SHADE_L5 = 0.05
+SHADE_S = sum(SHADE_L5 / math.log(a / b) for a, b in _h.values()) / len(_h)
+
+
+@register("mortality", "shade_light", src="petritan2007 via SHADE_DEAD: hazard by light at the crown")
+def shade_light(R, drv, p):
+    return SHADE_H5 * jnp.exp(-(drv["light"] - SHADE_L5) / SHADE_S) + 0 * R
 
 
 @register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")
