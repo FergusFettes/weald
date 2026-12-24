@@ -73,10 +73,23 @@ def shift_add(Pp, K, ny, nx):
     return out
 
 
+def _even_size(n):
+    """The next even length with no factor over 7. At other lengths a graphics card's transform works kinds in pairs, and
+    about 1e-7 of one kind's seed lands as its partner's."""
+    while True:
+        m = n
+        for f in (2, 3, 5, 7):
+            while m % f == 0:
+                m //= f
+        if n % 2 == 0 and m == 1:
+            return n
+        n += 1
+
+
 def fft_add(Pp, K, ny, nx):
     """shift_add by FFT: the same sum, in rounding order of the transform; far cheaper for a wide kernel."""
     R = (K.shape[-1] - 1) // 2
-    sy, sx = Pp.shape[-3] + 2 * R, Pp.shape[-2] + 2 * R
+    sy, sx = (_even_size(n + 2 * R) for n in Pp.shape[-3:-1])
     Kf = jnp.fft.rfft2(jnp.asarray(np.moveaxis(K, 0, -1), Pp.dtype), s=(sy, sx), axes=(0, 1))
     full = jnp.fft.irfft2(jnp.fft.rfft2(Pp, s=(sy, sx), axes=(-3, -2)) * Kf, s=(sy, sx), axes=(-3, -2))
     return jnp.maximum(full[..., 2 * R : 2 * R + ny, 2 * R : 2 * R + nx, :], 0.0).astype(Pp.dtype)
