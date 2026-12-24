@@ -86,9 +86,9 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None, on_device=False):
         self.bl = blocks(NY, NX, by, bx, land)
-        self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
+        self.NY, self.NX, self.cell_m, self.seed, self.on_device = NY, NX, cell_m, seed, on_device  # on_device: block states stay on the accelerator between periods
         for b in self.bl:
             b.runner = make(b)
         r = self.bl[0].runner
@@ -163,7 +163,7 @@ class National:
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
         with open(path, "wb") as fh:
-            pickle.dump({"year": year, "P": self.P, "states": [b.state for b in self.bl], "seed": self.seed}, fh)
+            pickle.dump({"year": year, "P": self.P, "states": [jax.device_get(b.state) for b in self.bl], "seed": self.seed}, fh)
 
     def load(self, path) -> int:
         """Take up a saved run; returns the year to start from."""
@@ -199,7 +199,7 @@ class National:
                     continue
                 r.ground.seed_add = s
                 t = time.perf_counter()
-                st = None if b.state is None else jax.block_until_ready(jax.device_put(b.state))
+                st = None if b.state is None else (b.state if self.on_device else jax.block_until_ready(jax.device_put(b.state)))
                 self._tick("state to device", t)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, _ = r.run(yrs, state=st)
@@ -207,7 +207,7 @@ class National:
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
                 t = time.perf_counter()
-                b.state = jax.device_get(st)
+                b.state = st if self.on_device else jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
                 a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
