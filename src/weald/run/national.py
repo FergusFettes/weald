@@ -176,11 +176,12 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync"):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False):
         if far and far_q is None:
             raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
         self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
+        self.wrap_x = wrap_x  # neighbour seed leaving the west or east side comes in at the other
         self.land = np.asarray(land, float)
         self.grass = None  # open grass share per cell at the last period's end, for grass_round
         # block states between periods: sync (copied to the host), compact (only occupied stands copied), device (kept on the
@@ -249,10 +250,15 @@ class National:
             s = np.zeros_like(far)
             if self.K is not None:
                 R = self.K.shape[-1] // 2
-                ys, xs = max(b.y0 - R, 0), max(b.x0 - R, 0)
-                ye, xe = min(b.y0 + b.ny + R, self.NY), min(b.x0 + b.nx + R, self.NX)
-                P = self.Pn[ys:ye, xs:xe].copy()
-                P[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] = 0  # only seed from outside the block
+                ys, ye = max(b.y0 - R, 0), min(b.y0 + b.ny + R, self.NY)
+                if self.wrap_x:
+                    xs = b.x0 - R
+                    P = np.take(self.Pn[ys:ye], np.arange(xs, b.x0 + b.nx + R) % self.NX, axis=1)
+                    P[b.y0 - ys : b.y0 - ys + b.ny, R : R + b.nx] = 0  # the block's own copies across the seam stay: there they are outside
+                else:
+                    xs = max(b.x0 - R, 0)
+                    P = self.Pn[ys:ye, xs : min(b.x0 + b.nx + R, self.NX)].copy()
+                    P[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] = 0  # only seed from outside the block
                 if P.any():
                     landed = np.stack([fftconv(P[..., t], self.K[t]) for t in range(T)], -1)
                     s = s + landed[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] / self.cell_m**2

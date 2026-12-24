@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames.
+bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, sys, time
@@ -165,7 +165,7 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, far=False, state_copy=arm.get("state_copy", "sync"))
+nat = National(make, NY, NX, by, bx, g.grid.land, far=False, state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
 tick("weald build", t)
 def on_frame(y, fr):
     if out is None or y % 100:

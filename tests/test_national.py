@@ -244,3 +244,18 @@ def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_wo
     inflow = nat._inflow(0)
     assert all(not far.any() for far, _ in inflow)  # no founders from seed never set
     assert any(near.any() for _, near in inflow[1:])  # neighbours still hear of the crop, to be gated where it lands
+
+
+def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
+    from weald.run.national import National, blocks
+
+    def inflow(wrap):
+        nat = object.__new__(National)
+        nat.NY, nat.NX, nat.cell_m, nat.far, nat.wrap_x, nat.taxa = 6, 8, 1000.0, False, wrap, ["oak"]
+        nat.bl = blocks(6, 8, 6, 4, np.ones((6, 8), bool))
+        nat.K = np.ones((1, 3, 3))
+        nat.Pn = np.zeros((6, 8, 1))
+        nat.Pn[:, 7] = 1.0  # seed only in the east column, in the east block
+        return nat._inflow(0)[0][1][..., 0]  # the west block's neighbour seed
+
+    assert (inflow(False)[:, 0] == 0).all() and (inflow(True)[:, 0] > 0).all() and (abs(inflow(True)[:, 1:3]) < 1e-12).all()
