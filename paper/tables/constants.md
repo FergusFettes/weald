@@ -1,5 +1,6 @@
 | name | value | status | read | source |
 |---|---|---|---|---|
+| rates.CROP_CUT | 0.5 | published | source | treemigdoc2025 (TreeMigDocu 2023): the crop is a most, halved for good and bad years |
 | rates.GROWTH_DEATH_SCALE | 1.0 | fitted | secondhand | fitted: death-fit-reserves (25 building reserves' stems and basal area, unthinned pine 56.5); flat, 0.5-1.4 all within 3 % |
 | rates.GROWTH_DEATH_SIZE | 1.2 | fitted | secondhand | fitted as GROWTH_DEATH_SCALE, at the range's top; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm |
 | rates.GROWTH_DEATH_REF | 20.0 | assumed | none | assumed: the table's middle size, about |

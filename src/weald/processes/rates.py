@@ -987,6 +987,25 @@ GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "
                    "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam"}  # weald's guesses
 
 
+# counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young
+# tree of 1.3 m in open ground, and the counted crop a m2 of crown a year that goes with it. Kinds not found borrow, marked.
+SEEDS_PER_TREE = {"oak": 200.0, "pine": 600.0, "birch": 900.0, "hazel": 1000.0, "ash": 55.0}
+SEEDS_PER_TREE_AS = {"elm": "ash", "lime": "ash", "beech": "oak", "alder": "birch", "willow": "birch", "aspen": "birch",  # guesses
+                     "juniper": "hazel", "yew": "hazel", "holly": "hazel"}
+CROP_COUNTED = {"oak": 13.0, "hazel": 7.0, "pine": 77.0, "birch": 36000.0, "lime": 300.0}
+CROP_AS_IS = ("ash",)  # counted near TreeMig's own
+CROP_CUT = 0.5  # TreeMig's crop is a most; its half for good and bad years where no crop is counted (TreeMigDocu 2023)
+
+
+def seeds_per_tree(names, given=()):
+    g = dict(given)
+    return np.array([g.get(t, SEEDS_PER_TREE.get(t, SEEDS_PER_TREE.get(SEEDS_PER_TREE_AS.get(t, ""), np.nan))) for t in names], float)
+
+
+def counted_crop(names, seed_m2):
+    return np.array([CROP_COUNTED.get(t, s if t in CROP_AS_IS else s * CROP_CUT) for t, s in zip(names, np.asarray(seed_m2, float))])
+
+
 def growth_death_rows(names):
     """(T, 6) yearly death probabilities by growth step, per taxon."""
     return np.array([GROWTH_DEATH[t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]] for t in names], float) / 100

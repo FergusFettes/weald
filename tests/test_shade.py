@@ -117,3 +117,21 @@ def test_light_budget_reads_sunshine_by_cell_alike_on_every_class():
 
     same, dull = ba(rates.RSDS), ba(2.0)
     assert abs(same - ba(None)) < 1e-9 * max(same, 1) and dull < same
+
+
+def test_counted_seed_lets_in_one_young_tree_for_each_counted_handful_on_thin_seed():
+    assert rates.seeds_per_tree(["oak", "elm", "beech"]).tolist() == [200.0, 55.0, 200.0]
+    assert rates.seeds_per_tree(["oak"], (("oak", 700.0),)).tolist() == [700.0]
+    assert rates.counted_crop(["oak", "ash", "beech"], [275.0, 700.0, 290.0]).tolist() == [13.0, 700.0, 145.0]
+
+
+def test_counted_seed_runs_and_lets_trees_in():
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    r = runner("bins", SyntheticGround.sites([{}], patches=2), lib=load("british15").subset(["oak", "birch"]), seed_rain=5.0,
+               establishment="counted_seed")
+    o = np.asarray(r.run(range(15), seed=1)[1])
+    assert o[..., RAW.index("recruits")].sum() > 0
