@@ -1,4 +1,5 @@
 name,value,status,read,source
+rates.SCORE_BAND,1.0,assumed,source,"assumed: one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)"
 rates.K_MAX,20.0,assumed,none,assumed: numerical: the curve is near straight by here over 5-50 % light
 rates.K_STEPS,4000,assumed,none,assumed: numerical: grid for the k search
 rates.SHADE_H5,0.6632793806343267,adapted,source,geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406)

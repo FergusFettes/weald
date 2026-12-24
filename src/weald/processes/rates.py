@@ -573,6 +573,7 @@ SAPLING_LIGHT = {
     "ash": (2.66, [("ring", (12, 16, 27, 81), 0.6, False), ("length", (23, 29, 42, 89), 0.6, True)]),  # petritan2009
     "oak": (2.59, [("tallest", (46, 66, 91, 100), 1.0, True), ("overtopped", (37, 49, 72, 98), 1.0, True),  # ligot2013
                    ("downy, for its size", (35, 53, 72, 91), 1.0, True)]),  # kunstler2005
+    "sycamore": (3.73, [("ring", (21, 27, 43, 91), 0.6, False), ("length", (18, 25, 41, 92), 0.6, True)]),  # petritan2009
     "beech": (4.56, [("ring", (20, 33, 63, 99), 0.6, False), ("length", (24, 34, 58, 97), 0.6, True),  # petritan2009
                      ("for its size", (81, 90, 95, 99), 1.0, True), ("height", (56, 82, 98, 100), 1.0, True),  # kunstler2005, ligot2013
                      ("height for its size", (57, 73, 92, 100), 1.0, True)]),  # stancioiu2006
@@ -584,8 +585,9 @@ K_STEPS = 4000
 
 def _k_fit(shares, open_l):
     ks = np.exp(np.linspace(np.log(1e-3), np.log(K_MAX), K_STEPS))
-    x = np.minimum(np.asarray(SAPLING_L) / open_l, 1.0)[:, None]
-    sse = ((x * (1 + ks) / (x + ks) - np.asarray(shares)[:, None] / 100) ** 2).sum(0)
+    curve = lambda x: x * (1 + ks) / (x + ks)  # noqa: E731
+    rel = curve(np.asarray(SAPLING_L)[:, None]) / curve(min(open_l, 1.0))  # on full light's ruler, as k is used
+    sse = ((np.minimum(rel, 1.0) - np.asarray(shares)[:, None] / 100) ** 2).sum(0)
     return float(ks[np.argmin(sse)])
 
 
@@ -601,10 +603,10 @@ def _k_sets():
 K_LIGHT = _k_sets()
 
 
-# Saplings about 2 m tall in eastern European woods (evstigneev2018 Table 1, evstigneev2019; via librarian light-by-tree-1.md
-# and elm-in-shade-1.md): lowest light where barely living plants were found, %, and height growth at that light, cm a year.
+# Saplings about 2 m tall in eastern European woods (evstigneev2018 Table 1; via librarian light-by-tree-1.md): lowest light
+# where barely living plants were found, %.
 LOWEST_LIGHT = {"pine": 13.9, "birch": 9.6, "aspen": 6.6, "willow": 6.4, "oak": 4.5, "hornbeam": 1.5, "ash": 0.9, "lime": 0.8, "elm": 0.7}
-GROWTH_AT_LOWEST = {"birch": 20, "oak": 14, "elm": 15, "hornbeam": 9, "ash": 8, "lime": 8}
+SCORE_BAND = 1.0  # a kind without a curve of its own spans the fitted trees within one shade-score band of it
 
 
 def _nearest(t, table, among):
@@ -612,26 +614,19 @@ def _nearest(t, table, among):
     return min(pool, key=lambda a: abs(table[a] - table[t])) if t in table and pool else None
 
 
-def shade_kin(names, scores):
-    """For each taxon, (the fitted tree whose k it takes, how chosen): its own fit; else the tree nearest in height growth
-    at the lowest light; else nearest in lowest light; else nearest in shade score."""
-    sc = dict(zip(names, scores))
-    out = []
-    for t in names:
-        if t in K_LIGHT:
-            out.append((t, "fitted"))
-        elif (a := _nearest(t, GROWTH_AT_LOWEST, K_LIGHT)) is not None:
-            out.append((a, "growth at lowest light"))
-        elif (a := _nearest(t, LOWEST_LIGHT, K_LIGHT)) is not None:
-            out.append((a, "lowest light"))
-        else:
-            out.append((min(K_LIGHT, key=lambda a: abs(K_LIGHT[a][0] - sc[t])), "shade score"))
-    return out
-
-
 def k_light_of(names, scores, which="fit"):
-    """k for each taxon by shade_kin: fit | low | high of the tree it takes."""
-    return np.array([K_LIGHT[a][1][which] for a, _ in shade_kin(names, scores)])
+    """k for each taxon. A fitted tree: its own fit (rows_low, rows_high: the least and most over its rows). Any other: fit
+    takes the fitted tree nearest in shade score; low and high the least and most k of the fitted trees within SCORE_BAND."""
+    out = []
+    for t, s_ in zip(names, scores):
+        if t in K_LIGHT:
+            out.append(K_LIGHT[t][1]["low" if which == "rows_low" else "high" if which == "rows_high" else "fit"])
+            continue
+        which = "low" if which == "rows_low" else "high" if which == "rows_high" else which
+        near = [K_LIGHT[a][1]["fit"] for a in K_LIGHT if abs(K_LIGHT[a][0] - s_) <= SCORE_BAND]
+        nearest = K_LIGHT[min(K_LIGHT, key=lambda a: abs(K_LIGHT[a][0] - s_))][1]["fit"]
+        out.append({"fit": nearest, "low": min(near, default=nearest), "high": max(near, default=nearest)}[which])
+    return np.array(out)
 
 
 def light_response_94(L, kla):

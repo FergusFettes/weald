@@ -56,7 +56,7 @@ rules:
     read: source
     how: 'option mortality_size (individuals, off): the yearly probability 0.1 (dbh / d_max)^2.3 replaces it (huber2019projections ch. 3 App. S1 eq. 10 p. 186)'
   mortality/shade_light:
-    code: [processes.rates.shade_light, processes.rates.death_kin]
+    code: [processes.rates.shade_light, processes.rates.death_kin, processes.rates._nearest]
     equation: 'saplings (dbh < SAPLING_D): hazard SHADE_H5 exp(-(L - 0.05) / SHADE_S) at the crown''s light'
     status: adapted
     cite: petritan2007 p. 406 via librarian light-by-tree-1.md section 3 (rates from a fitted growth-death model, not counts)
@@ -401,8 +401,8 @@ rules:
     read: secondhand
     how: Config.browse low | middle | high, browse_choice scottish | hainich; the forcing gives deer and may give grass_round
   Growth in shade, saturating:
-    code: [processes.rates.k_light_of, processes.rates._k_fit, processes.rates._k_sets, processes.rates.shade_kin, processes.rates._nearest]
-    equation: 'f_light = f94(1) L (1 + k) / (L + k); k least squares to each SAPLING_LIGHT row, geometric mean of height and for-its-size rows (low, high: least and most over all rows); others take the k of the fitted tree nearest in GROWTH_AT_LOWEST, else LOWEST_LIGHT, else shade score'
+    code: [processes.rates.k_light_of, processes.rates._k_fit, processes.rates._k_sets]
+    equation: 'f_light = f94(1) L (1 + k) / (L + k); k least squares to each SAPLING_LIGHT row, geometric mean of height and for-its-size rows (low, high: least and most over all rows); the curve on full light''s ruler; others: fit, the fitted tree nearest in shade score; low and high, the least and most k of the fitted trees within SCORE_BAND of its score'
     status: adapted
     cite: librarian sapling-growth-by-light-1.md (wright1998 no stopping light above 0.24 %)
     read: source
@@ -744,7 +744,6 @@ tables:     # lookup tables and names in the modules
   processes.rates.SAPLING_LIGHT: {status: published, cite: 'librarian sapling-growth-by-light-1.md: wright1998, gaudio2011, petritan2009, ligot2013, kunstler2005, stancioiu2006; shade scores niinemets2006tolerance Appendix A', read: secondhand, what: 'saplings'' growth as a share of open growth at 5, 10, 20 and 50 % light, the light counted as open, and whether the row is height or for its size'}
   processes.rates.K_LIGHT: {status: adapted, cite: 'fitted from SAPLING_LIGHT by _k_sets', read: source, what: 'each fitted taxon''s shade score and k: fit, low, high'}
   processes.rates.LOWEST_LIGHT: {status: published, cite: 'evstigneev2018 Table 1 via librarian light-by-tree-1.md, 2 m column', read: secondhand, what: 'lowest light where barely living saplings about 2 m tall were found, %'}
-  processes.rates.GROWTH_AT_LOWEST: {status: published, cite: 'evstigneev2018, evstigneev2019 via librarian elm-in-shade-1.md', read: secondhand, what: 'height growth at that lowest light, 2 m saplings, cm a year'}
   processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
@@ -753,6 +752,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
+  rates.SCORE_BAND: {value: 1.0, cite: 'one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)', status: assumed, read: source}
   rates.K_MAX: {value: 20.0, cite: 'numerical: the curve is near straight by here over 5-50 % light', status: assumed, read: none}
   rates.K_STEPS: {value: 4000, cite: 'numerical: grid for the k search', status: assumed, read: none}
   rates.SHADE_H5: {value: 0.663, cite: 'geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406)', status: adapted, read: source}

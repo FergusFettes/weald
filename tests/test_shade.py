@@ -23,3 +23,12 @@ def test_shade_death_matches_petritan_at_five_and_near_nothing_at_fifteen():
     assert 1 - math.exp(-3 * h(0.05)) == np.clip(1 - math.exp(-3 * h(0.05)), 0.75, 0.95)
     assert 1 - math.exp(-3 * h(0.10)) == np.clip(1 - math.exp(-3 * h(0.10)), 0.10, 0.40)
     assert h(0.15) < 0.02 and h(1.0) < 1e-9
+
+
+def test_k_on_full_lights_ruler_and_spans_for_kinds_without_a_curve():
+    assert abs(rates.K_LIGHT["ash"][1]["fit"] - 0.73) < 0.01 and abs(rates.K_LIGHT["beech"][1]["fit"] - 0.047) < 0.002
+    names, scores = ["hazel", "lime", "oak"], [3.53, 4.18, 2.59]
+    lo, hi = rates.k_light_of(names, scores, "low"), rates.k_light_of(names, scores, "high")
+    assert lo[0] == rates.K_LIGHT["oak"][1]["fit"] and hi[0] == rates.K_LIGHT["sycamore"][1]["fit"]
+    assert lo[1] == rates.K_LIGHT["beech"][1]["fit"] and hi[1] == rates.K_LIGHT["sycamore"][1]["fit"]
+    assert lo[2] == hi[2] == rates.K_LIGHT["oak"][1]["fit"]

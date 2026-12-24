@@ -180,7 +180,7 @@ class Config:
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
-    k_light: str = "fit"  # saturating: fit | low | high, each taxon's k from rates.SAPLING_LIGHT by rates.shade_kin
+    k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k shade_kin gives
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
