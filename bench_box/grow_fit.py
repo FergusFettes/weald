@@ -53,7 +53,7 @@ for e, a, k in SETS:
       return {**st, "n": jnp.asarray(nn)}
   y = 1
   for age in ages[1:]:
-      st, _, _ = r.run(range(y, y + (age - ages[0]) - (y - 1)), state=st, seed=seed) if False else r.run(range(y, age - ages[0] + 1), state=st, seed=seed)
+      st, _, _ = r.run(range(y, age - ages[0] + 1), state=st, seed=seed)
       y = age - ages[0] + 1
       top, dq, N = stats(st)
       th, td, tn = T[age]

@@ -133,6 +133,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "canopy_loss": ("fraction", "climate", ""),
     "seed_in": ("seeds/m2/yr", "climate", "taxon"),  # optional: seed arriving from outside the domain, taxa in library order
     "seed_near": ("seeds/m2/yr", "climate", "taxon"),  # optional: neighbour blocks' seed in a year that sets seed, gated here
+    "rsds": ("MJ/m2/day", "climate", ""),  # optional: the year's mean sunshine on a level surface, for growth_budget light (not landsim's W/m2)
     "gust": ("m/s", "climate", "class"),  # optional: the year's strongest 3-s gust at 10 m over open ground, for storms
     "gust_50": ("m/s", "slow", "class"),  # optional: the place's 50-year gust, for storm_adapt
     "gleyed": ("0-1", "slow", "class"),  # optional: share of the ground gleyed, where stems hold as on rates.CREG_SOIL["B"] in a storm

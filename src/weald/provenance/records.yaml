@@ -298,11 +298,11 @@ rules:
     numbers: {}
   death by diameter growth, tabled:
     code: [processes.rates.growth_table, processes.rates.growth_death_rows]
-    equation: 'p from the kind''s row straight between steps'' middles by this year''s diameter growth; hazard = max(-ln(1 - p) + ln(1 - p_fast), 0)'
+    equation: 'p from the kind''s row straight between steps'' middles by this year''s diameter growth; hazard = max(-ln(1 - p) x scale x (dbh/20)^-size - mort_bg, 0), from 10 cm'
     status: adapted
     cite: 'hulsmann2018mortality, 25 building reserves, counted by the librarian (adult-death-by-growth-1.md)'
     read: secondhand
-    how: 'mortality growth_table in place of slow_growth_forclim, off by default; the fast trees'' own deaths taken off so age and wind are not counted twice; one year''s growth, not a ten-year mean; trees under 10 cm read the same rows'
+    how: 'mortality growth_table beside slow_growth_forclim, which acts only under 10 cm; off by default; the model''s own age death taken off, so the sum is the table''s where the table is larger; one year''s growth, not a ten-year mean'
     numbers: {}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps, core.model.Model._budget]

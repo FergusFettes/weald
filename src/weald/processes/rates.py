@@ -1013,8 +1013,8 @@ def growth_death_rows(names):
 
 @register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
 def growth_table(R, drv, p):
-    """Hazard of death from slow diameter growth, read straight between the steps' middles, above the fast trees' own (the
-    last step: deaths with no crowding, so age and wind are not counted twice)."""
+    """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
+    (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
     dd = drv["dd"]
     x = GROWTH_DEATH_DD
     y = [p[f"gd{i}"] for i in range(len(x))]
@@ -1023,7 +1023,8 @@ def growth_table(R, drv, p):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
     size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -p.get("gd_size", GROWTH_DEATH_SIZE)
-    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * p.get("gd_scale", GROWTH_DEATH_SCALE) * size * (drv["dbh"] >= GROWTH_DEATH_D)
+    table = -jnp.log1p(-pr) * p.get("gd_scale", GROWTH_DEATH_SCALE) * size
+    return jnp.maximum(table - p["mort_bg"], 0.0) * (drv["dbh"] >= GROWTH_DEATH_D)
 
 
 def wet_limit_sat(wl_tol):
