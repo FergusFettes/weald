@@ -266,6 +266,20 @@ def top_height_params(taxa, h_max, hazel_lag=0.0):
     return np.array(out).T
 
 
+def grow_top_height_np(h_max, b, c, g_s, kg_cap, d_cap, years):
+    """D per year from (D_REC, H0) under top_height in full light at R = 1, cap included; (years, T)."""
+    d, h, ds = np.full_like(h_max, D_REC), np.full_like(h_max, H0), []
+    for _ in range(years):
+        fh = g_s * (1 - (h - H0) / (h_max - H0))
+        u = np.clip(np.maximum(h, H0) / h_max, 1e-9, 1.0) ** (1 / c)
+        lead = np.where(u < 1, c * b * np.maximum(h, H0) * (1 - u) / np.maximum(u, 1e-9), 0.0) / np.maximum(fh, 1e-6)
+        cap = np.where(d < d_cap, TOP_HEIGHT_CAP, np.maximum(kg_cap * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0))
+        dd = np.minimum(lead, cap)
+        d, h = d + dd, np.minimum(h + fh * dd, h_max)
+        ds.append(d)
+    return np.array(ds)
+
+
 def top_height_dh(h, h_max, b, c):
     """m/yr at height h on h = h_max (1 - exp(-b t))^c, written in h alone: c b h (1 - u) / u, u = (h / h_max)^(1/c)."""
     u = jnp.clip(jnp.maximum(h, H0) / h_max, 1e-9, 1.0) ** (1 / c)

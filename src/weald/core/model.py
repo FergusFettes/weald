@@ -316,13 +316,19 @@ class Model:
             self.params0["d_cap"] = jnp.asarray(rates.d_at_peak(hm, np.broadcast_to(s0, hm.shape)), float)
         elif cfg.height_growth != "kg":
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
-        if cfg.mortality_form == "size_at_age":
+        if cfg.mortality_form == "size_at_age":  # on the growth rule in force, never past the record size d_max
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
             ages = np.asarray(traits["max_age"], float).astype(int)
-            ds, _ = rates._grow_np(np.asarray(p_["h_max"], float), np.broadcast_to(np.asarray(kg, float), ages.shape).copy(),
-                                   np.broadcast_to(np.asarray(g_s, float), ages.shape).copy(), int(ages.max()))
-            self.params0["d_age"] = jnp.asarray(ds[ages - 1, np.arange(len(ages))], float)
+            hm = np.asarray(p_["h_max"], float)
+            g_s = np.broadcast_to(np.asarray(g_s, float), ages.shape).copy()
+            if cfg.height_growth == "top_height":
+                ds = rates.grow_top_height_np(hm, np.asarray(p_["th_b"], float), np.asarray(p_["th_c"], float), g_s,
+                                              np.asarray(p_["kg_cap"], float), np.asarray(p_["d_cap"], float), int(ages.max()))
+            else:
+                ds, _ = rates._grow_np(hm, np.broadcast_to(np.asarray(kg, float), ages.shape).copy(), g_s, int(ages.max()))
+            d_age = np.minimum(ds[ages - 1, np.arange(len(ages))], np.asarray(p_["d_max"], float))
+            self.params0["d_age"] = jnp.asarray(d_age, float)
         elif cfg.mortality_form not in ("size", "size_plus_age"):
             raise ValueError(f"unknown mortality_form {cfg.mortality_form!r}")
         self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
