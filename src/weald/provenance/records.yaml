@@ -288,6 +288,13 @@ rules:
     read: source
     how: 'height_growth top_height only. Tables are stand top heights; weald reads them as a tree''s height growth in full light. Stand-ins take a named table''s shape on their own h_max; hazel''s curve is shifted by hazel_seed_lag'
     numbers: {0.3: 'least c searched', 8.0: 'largest c searched', 20: 'each pass narrows the grid to a twentieth either side', 200: 'grid points of the fit; 2H in cm in the cap''s increment'}
+  leaf of a stool by its crown:
+    code: [processes.rates.leaf_area]
+    equation: 'where leaf_crown > 0: 2 leaf_crown 1.050 exp(-1.411 + 1.160 ln min(crown, 17)) crown / min(crown, 17), double-sided m2; else foliage_area'
+    status: adapted
+    cite: pajtik2025 (via librarian leaf-area-1.md; 30 hazel stools, Slovakia, crown 1-17 m2)
+    read: secondhand
+    how: 'Config.leaf_crown (taxon, m2 a kg) pairs, off by default; 23.5 the plain mean of their leaves, 16.6 lit top leaves (the low arm). Single stools: closed hazel should be lower (the authors did not check). Light under hazel is not fitted to'
   leaf area of the canopy:
     code: [processes.rates.foliage_area, processes.rates.crown_projection, core.model.Model._ga1]
     equation: 'forclim1994: kC2 kA1 dbh^kA2, double-sided; pretzsch_l1, l2: crown projection exp(a) dbh^b, capped at CPA_MAX; forclim2009: kA1 = kA1max - (kA1max - kA1min) min((LAI above / kLAImax)^2, 1)'
@@ -747,6 +754,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
+  processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}

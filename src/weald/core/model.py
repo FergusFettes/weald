@@ -182,6 +182,7 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k shade_kin gives
+    leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
@@ -351,6 +352,10 @@ class Model:
             over = dict(cfg.k_light_over)
             k = np.array([over.get(t, kk) for t, kk in zip(self.taxa, k)])
             self.params0["k_light"] = jnp.asarray(k, float)
+        lc = dict(cfg.leaf_crown)
+        if set(lc) - set(self.taxa):
+            raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
+        self.params0["leaf_crown"] = jnp.asarray([float(lc.get(t, 0.0)) for t in self.taxa])
         if cfg.shade_death == "kin":
             kin = rates.death_kin(list(self.taxa), np.asarray(self.params0["shade_score"], float))
             self.params0["shade_h5"] = jnp.asarray([rates.SHADE_CURVES[a][0] for a, _ in kin], float)
@@ -611,7 +616,7 @@ class Model:
     def _ga1(self, state, h, n, pe, area):
         """Didion et al. 2009 eqs. 2 and 4: the foliage factor per element from the double-sided LAI above each tree,
         with every crown at kA1max (one pass, no ratchet)."""
-        la = n * rates.foliage_area(h, pe, pe["fol_a1max"], pe["fol_a2"]) * rates.K_LATT
+        la = n * rates.leaf_area(h, pe, pe["fol_a1max"], pe["fol_a2"]) * rates.K_LATT
         light_mid, _ = get("light", "layered_beer_lambert").fn(self._layer_sum(state, h, la, area))
         lai_h = -jnp.log(jnp.maximum(self._light_at(light_mid, h), 1e-30)) / rates.K_LATT
         g = jnp.minimum((lai_h / rates.MAX_LAI) ** 2, 1.0)
@@ -645,9 +650,9 @@ class Model:
         elif cfg.canopy.startswith("pretzsch"):
             la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
         elif cfg.canopy == "forclim1994":
-            la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"]) * rates.K_LATT
+            la = n * rates.leaf_area(h, pe, pe["fol94_a1"], pe["fol94_a2"]) * rates.K_LATT
         else:
-            la = n * rates.foliage_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
+            la = n * rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
         return self._layer_sum(state, h, la, area)
 
     def _light_at(self, light_mid, h):

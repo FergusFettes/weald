@@ -32,3 +32,25 @@ def test_k_on_full_lights_ruler_and_spans_for_kinds_without_a_curve():
     assert lo[0] == rates.K_LIGHT["oak"][1]["fit"] and hi[0] == rates.K_LIGHT["sycamore"][1]["fit"]
     assert lo[1] == rates.K_LIGHT["beech"][1]["fit"] and hi[1] == rates.K_LIGHT["sycamore"][1]["fit"]
     assert lo[2] == hi[2] == rates.K_LIGHT["oak"][1]["fit"]
+
+
+def test_a_stool_reads_its_leaf_from_its_crown():
+    import jax.numpy as jnp
+
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["hazel", "oak"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}], patches=2)
+    off = runner("bins", g, lib=lib).model
+    on = runner("bins", g, lib=lib, leaf_crown=(("hazel", 23.5),)).model
+    p_off, p_on = off.live(off.params0), on.live(on.params0)
+    h = jnp.array([[6.0, 6.0]])
+    pe = lambda p: {k: v[None, :] if jnp.ndim(v) == 1 else v for k, v in p.items()}  # noqa: E731
+    la_on, la_off = rates.leaf_area(h, pe(p_on), p_on["fol94_a1"], p_on["fol94_a2"]), rates.leaf_area(h, pe(p_off), p_off["fol94_a1"], p_off["fol94_a2"])
+    assert float(la_on[0, 1]) == float(la_off[0, 1])  # oak untouched
+    ca = float(rates.crown_area(h, pe(p_on))[0, 0])
+    c = min(ca, 17.0)
+    want = 2 * 23.5 * 1.050 * np.exp(-1.411 + 1.160 * np.log(c)) * ca / c
+    assert np.isclose(float(la_on[0, 0]), want) and float(la_on[0, 0]) > float(la_off[0, 0])

@@ -559,6 +559,21 @@ def foliage_area(h, p, ka1, ka2):
     return p["fol_c2"] * ka1 * stem_dbh(h, p) ** ka2
 
 
+# A many-stemmed stool's leaf read from its crown (pajtik2025 via librarian leaf-area-1.md; 30 hazel stools, 1-17 m2 of crown):
+# dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown); per m2 of crown held at its 17 m2 value beyond. Times leaf_crown (m2 a kg,
+# one-sided) and 2 for double-sided, as foliage_area.
+STOOL = (1.050, -1.411, 1.160, 17.0)
+
+
+def leaf_area(h, p, ka1, ka2):
+    """foliage_area, or for a stool (p leaf_crown > 0) its leaf by crown."""
+    a, b, c, cmax = STOOL
+    ca = crown_area(h, p)
+    cl = jnp.clip(ca, 1e-9, cmax)
+    stool = 2 * p["leaf_crown"] * a * jnp.exp(b + c * jnp.log(cl)) * ca / cl
+    return jnp.where(p["leaf_crown"] > 0, stool, foliage_area(h, p, ka1, ka2))
+
+
 def basal_area(h, p):
     return jnp.pi * (stem_dbh(h, p) / 200.0) ** 2
 
