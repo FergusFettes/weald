@@ -165,7 +165,7 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, far=False, state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=False, state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
 tick("weald build", t)
 def on_frame(y, fr):
     if out is None or y % 100:
