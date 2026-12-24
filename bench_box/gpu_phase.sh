@@ -1,0 +1,1 @@
+for a in '{"n": 100, "n_bins": 10, "dtype": "float32"}' '{"n": 200, "n_bins": 10, "dtype": "float32"}'; do uv run --no-sync python -I bench_box/phase_speed.py "$a" 2>&1 | grep -E 'ms|device|Error' | tail -16; done
