@@ -149,7 +149,7 @@ if edge_mask is not None:
 
 def make(b):
     r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method="fft",
-               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10, "bin_move": "mean"} | arm.get("model", {})))
+               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10, "bin_move": "mean"} | {k: tuple(v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
     r.frames = True
     if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
         r.run = functools.partial(r.run, seed=int(arm["seed"]))
