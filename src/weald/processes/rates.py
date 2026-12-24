@@ -466,6 +466,7 @@ def forclim94_recruits(floor_L, est_ok, p):
 
 # huber2019projections ch. 3 App. S1 pp. 179-181, Figs. S3-S4: alternative establishment (option E3)
 KTRMAX = 30000.0  # trees/ha with dbh >= 0.77 cm, a standing ceiling (Brang et al. 2015 storm areas, 10-20 yr)
+DROUGHT_HALF, DROUGHT_N = 0.75, 4.0  # graded drought: half at ForClim's own half point (sqrt(1 - 0.75) = 0.5); n a prior
 HUBER_DR = (0.1, 0.5)  # site drought index: no cut at 0.1, full cut at 0.5
 HUBER_DD = 1225.0  # site degree days above which warmth does not cut the total
 HUBER_EF_RAMP = {"dr": 0.08, "wit": 1.0, "dd": 256.0, "light": 0.5}  # continuous flags: one class from the threshold
@@ -529,7 +530,9 @@ def degree_day_drought(env, p, off=frozenset()):
     one = jnp.ones_like(env["gdd5"] * p["gdd_min"])
     f_gdd = one if "gdd" in off else jnp.clip(1 - jnp.exp((p["gdd_min"] - env["gdd5"]) * GDD_K), 0, 1)
     dr = (1 - env["moisture"]) / (1 - p["alpha_min"])
-    f_drought = one if "drought" in off else jnp.sqrt(jnp.clip(1 - dr, 0, 1))
+    graded = env.get("drought_graded", False)
+    hill = lambda d: 1 / (1 + (jnp.maximum(d, 0) / DROUGHT_HALF) ** DROUGHT_N)  # noqa: E731
+    f_drought = one if "drought" in off else (hill(dr) if graded else jnp.sqrt(jnp.clip(1 - dr, 0, 1)))
     f_wet = one if "wet" in off else jnp.clip(1 - env["wetness"] * (1 - p["wl_tol"]), 0, 1)
     if "cold" in off:
         est_cold, cold_hz = one, 0 * one
@@ -538,7 +541,9 @@ def degree_day_drought(env, p, off=frozenset()):
         cold_hz = COLD_HAZARD * (env["t_cold"] < p["tcmin_surv"])
     if "t_cold_year" in env:
         est_cold = est_cold * (env["t_cold_year"] <= p["tcmax_est"])
-    est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * (env.get("moisture_est", env["moisture"]) >= p["alpha_min"])
+    m_est = env.get("moisture_est", env["moisture"])
+    est_dry = hill((1 - m_est) / (1 - p["alpha_min"])) if graded else (m_est >= p["alpha_min"])
+    est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * est_dry
     if "tx_flower" in env:  # taxa with a warmth limit on seed set crop this fraction of a full crop
         fert = jnp.interp(env["tx_flower"], jnp.asarray(LIME_TX, float), jnp.asarray(LIME_P, float))
         seed_ok = jnp.where(p["tw_seed"] > 0, fert, 1.0)

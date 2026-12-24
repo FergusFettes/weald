@@ -292,6 +292,8 @@ constants:
   rates.N_K2: {value: [2.245, 30.605, 43.973], cite: "bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)", status: published}
   rates.N_AVAIL: {value: 100.0, cite: "bugmann1994ecology p. 102: 100 kg/ha assumed at all sites", status: published}
   rates.KTRMAX: {value: 30000.0, cite: "huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only", status: published}
+  rates.DROUGHT_HALF: {value: 0.75, cite: "drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim)", status: adapted}
+  rates.DROUGHT_N: {value: 4.0, cite: "drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source", status: assumed}
   rates.HUBER_DR: {value: [0.1, 0.5], cite: "huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (drought cut of kTrMax); establishment huber2019 only", status: published}
   rates.HUBER_DD: {value: 1225.0, cite: "huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only", status: adapted}
   rates.HUBER_EF_RAMP: {value: {dr: 0.08, wit: 1.0, dd: 256.0, light: 0.5}, cite: "huber2019projections ch. 3 App. S1 p. 181, Fig. S4 (continuous establishment flags); light ramp on the kLy94 floor threshold, dd ramp on weald's degree days", status: adapted}

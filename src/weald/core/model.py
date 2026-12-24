@@ -92,6 +92,10 @@ class Config:
     drought_scale: str = "forclim"  # drought threshold: forclim (alpha_min = 1 - kdrtol) | lpjguess (alpha_min trait)
     drought_index: str = "forclim"  # forclim (one-layer bucket, annual AET/PET) | annual_supply | supply_pet (v0.3)
     est_gate: str = "index"  # establishment drought gate on: index | top_fraction (LPJ-GUESS awcont)
+    # gate: ForClim's sqrt(1 - dr), dr = (1 - index) / (1 - alpha_min), nil from dr = 1, and establishment only where
+    # index >= alpha_min; graded: growth and establishment 1 / (1 + (dr / 0.75)^4), a Hill curve as in 3-PG's soil-water
+    # modifier, half where ForClim's is half, with a tail past the tolerance; its steepness is a prior
+    drought_form: str = "gate"
     # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
     # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
     # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
@@ -863,6 +867,10 @@ class Model:
         tau = self._tau(state, h, n, pe, area)
         light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
         env = self._env(f, state, tau.sum(-1), p, cls)
+        if cfg.drought_form == "graded":
+            env = env | {"drought_graded": True}
+        elif cfg.drought_form != "gate":
+            raise ValueError(f"unknown drought_form {cfg.drought_form!r}")
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
