@@ -118,7 +118,10 @@ PRESETS = {
     # confirmed as his main runs' choice.
     "family-huber2019": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, kg_rule="g1_listed",
                              h_max_set="huber2019", mortality_size=True, gdd_scale="forclim1994_sum"),
-    "family-today": {},  # the Hill curve on growth only; establishment keeps the gate
+    "family-today": {},
+    # Huber 2019's family with weald's entry (ForClim 1994's per-taxon entry times seed saturation) in place of E3
+    "family-huber2019-weald-entry": dict(establishment="forclim1994_seeded", sapling_dbh_sd=0.1, kg_rule="g1_listed",
+                                         h_max_set="huber2019", mortality_size=True, gdd_scale="forclim1994_sum"),  # the Hill curve on growth only; establishment keeps the gate
     "graded-est": dict(drought_form="graded_est"),  # the Hill curve on establishment only; growth keeps ForClim's
     "top-height": dict(height_growth="top_height"),  # height from yield-table top height at R; hazel seed lag 3
     "top-height-nolag": dict(height_growth="top_height", hazel_seed_lag=0.0),
@@ -128,7 +131,7 @@ PRESETS = {
 AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
               "weald-height": dict(bin_axis="height", bin_flux="centre"),
-              **{f: dict(n_bins=10, bin_move="mean") for f in ("family-forclim1994", "family-huber2019", "family-today")}}
+              **{f: dict(n_bins=10, bin_move="mean") for f in ("family-forclim1994", "family-huber2019", "family-today", "family-huber2019-weald-entry")}}
 
 
 def preset(rep, name=None):
