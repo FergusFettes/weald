@@ -111,6 +111,30 @@ Numbered as in `methods.md`.
   in unthinned Norwegian plots (Kuehne et al. 2022 Table 1); weald's establishment fills a stand at once, ForClim's
   admits at most 5 saplings a patch a year and pine only above 30% floor light.
 
+## GAP 12. Too few small stems
+- **Unclear:** why weald holds 130–350 stems/ha over 4 cm, against a median of 777 in Hülsmann et al. 2018's 197 unmanaged reserve plots, at twice their quadratic mean diameter (43–57 cm against 25).
+- **Matters:** stand structure, shade on the floor, and any comparison by stem counts.
+- **Settle:** compare ingrowth and 4–20 cm deaths with the reserves.
+- **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
+
+## GAP 13. Oak does not regenerate
+- **Unclear:** oak stays at 1–2 % of basal area in the cell even without beech, and measured light, acorn and jay values do not lift it (`oak_measured`).
+- **Matters:** oak is the commonest British broadleaf.
+- **Settle:** palimpsest's storm arms show sparing the middle storey is half of the gap; the rest is unexplained.
+- **Move:** oak 10 → 25 % in palimpsest's Lakes runs when stems under 5 m are spared.
+
+## GAP 14. Crown sizes
+- **Unclear:** the library's adult crown areas are about half the measured ones for beech, and low for elm, aspen, ash and rowan (Pretzsch 2014; Tallo, Jucker et al. 2022).
+- **Matters:** shade cast per stem and seed per tree.
+- **Settle:** bench `crowns_measured` (on branch `feat/crowns-measured`).
+- **Move:** not yet measured.
+
+## GAP 15. Wet-place results rest on wrong flood days
+- **Unclear:** the wet-place benches since 23 December used flood days from each square's own runoff, which gives none in half the years in the driest squares.
+- **Matters:** fen and floodplain shares and water depths, the wet limits and alder.
+- **Settle:** wold's river-based flood days, now being benched; then rerun the depth sweeps and the wet places.
+- **Move:** unknown; comparisons between arms may stand.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
