@@ -106,7 +106,7 @@ def _not_rules() -> dict[str, set[str]]:
     return out
 
 
-BOOK = Book("weald", MODULES, HERE / "records.yaml", not_rules=_not_rules(), given=_given(), statuses=STATUSES)
+BOOK = Book("weald", MODULES, HERE / "records.yaml", not_rules=_not_rules(), given=_given(), statuses=STATUSES, guess="assumed")
 functions, module_tables, constants, write = BOOK.functions, BOOK.module_tables, BOOK.constants, BOOK.write
 
 

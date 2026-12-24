@@ -71,7 +71,7 @@ def test_shared_files_are_wolds_copies():
     import hashlib
     from pathlib import Path
     src = Path(__file__).resolve().parents[1] / "src" / "weald"
-    copied = {"provenance/walk.py": "99482bd7565cbc79d08968ce579bec30886d6e182c57a01ad418bfd96a3e3f32",  # wold 7b3c355
+    copied = {"provenance/walk.py": "e8add928836e5a5116a315e4ce968b95c5cc5e4dbe56ffb750f1d54f388ad506",  # wold c99804e
               "cards.py": "f57a20e732261e2181a67a16e7bdd432c078ae0fd8cc929044e4307b9b788201"}  # wold ad5c640  # fmt: skip
     for name, mark in copied.items():
         assert hashlib.sha256((src / name).read_bytes()).hexdigest() == mark, f"{name}: change it in wold, then copy it"
