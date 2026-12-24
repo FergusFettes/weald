@@ -92,6 +92,16 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): B. pubescens 16/18 alive, diameter 0.67 of control; B. pendula 20/20, 0.42; mean, as for the other birch traits; 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 0.55
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): B. pubescens 16/18 alive, diameter 0.67 of control; B. pendula 20/20, 0.42; mean, as for the other birch traits'
+        method: sourced
       ntol:
         value: 1
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -833,6 +843,16 @@ taxa:
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331'
         method: sourced
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): Q. robur 18/19 alive; diameter growth 0.18 against 0.09 cm, height 11.3 against 9.8; Q. petraea (9/17 alive, diameter 0.57 of control) not used, robur being the oak of wet ground; 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 1.0
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): Q. robur 18/19 alive; diameter growth 0.18 against 0.09 cm, height 11.3 against 9.8; Q. petraea (9/17 alive, diameter 0.57 of control) not used, robur being the oak of wet ground'
+        method: sourced
       ntol:
         value: 1
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1078,6 +1098,16 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): U. glabra 19/20 alive; diameter 0.09 against 0.11 cm; 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 0.82
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): U. glabra 19/20 alive; diameter 0.09 against 0.11 cm'
+        method: sourced
       ntol:
         value: 3
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1328,6 +1358,11 @@ taxa:
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
         src: 'iremonger1988 (abstract read): seedlings lived two seasons in saturated soil; anadonrosell2022 (abstract read): grown alder lives on permanently waterlogged peat, rings 35 % narrower; boczon2009: dies under standing water all year (that is flood_lim, not this)'
         method: sourced
+      sat_growth:
+        value: 0.65
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'anadonrosell2022 (abstract read): rings 35 % narrower in grown alder on permanently waterlogged peat'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1574,6 +1609,16 @@ taxa:
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335'
         method: sourced
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): T. cordata 19/19 alive; diameter 0.15 against 0.21 cm (height 0.27 of control); 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 0.71
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): T. cordata 19/19 alive; diameter 0.15 against 0.21 cm (height 0.27 of control)'
+        method: sourced
       ntol:
         value: 2
         unit: kNTol class 1 (tolerant of low N) to 3
@@ -1818,6 +1863,16 @@ taxa:
         value: 37.5
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333'
+        method: sourced
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): 20/20 alive; diameter 0.33 against 0.14 cm, height 20.2 against 17.3; 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 1.0
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): 20/20 alive; diameter 0.33 against 0.14 cm, height 20.2 against 17.3'
         method: sourced
       ntol:
         value: 3
@@ -3543,6 +3598,16 @@ taxa:
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
         method: prior
+      sat_lim:
+        value: 120
+        unit: growing-season (Apr-Sep) days of saturation within 0.3 m
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): S. aucuparia 17/20 alive; diameter 0.00 against 0.16 cm; 120 d is the span tested, a lower bound'
+        method: sourced
+      sat_growth:
+        value: 0.0
+        unit: diameter growth at sat_lim days over freely drained, capped at 1
+        src: 'frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): S. aucuparia 17/20 alive; diameter 0.00 against 0.16 cm'
+        method: sourced
       ntol:
         value: 1
         unit: kNTol class 1 (tolerant of low N) to 3

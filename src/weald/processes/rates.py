@@ -120,6 +120,7 @@ def bind(tr: dict) -> dict:
         "flood_lim": tr["flood_lim"],
         "sat_lim": tr.get("sat_lim", np.full_like(h_max, np.nan)),
         "root_beta": np.where(np.isnan(tr["root_beta"]), ROOT_BETA, tr["root_beta"]) if "root_beta" in tr else np.full_like(h_max, ROOT_BETA),
+        "sat_growth": tr.get("sat_growth", np.full_like(h_max, np.nan)),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -134,7 +135,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -724,6 +725,14 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
     season = WET_DAYS * (b - a)
     beyond = jnp.maximum((sat - ls) / jnp.maximum(season - ls, 1.0), (fd - lf) / jnp.maximum(365.0 - lf, 1.0))
     return over, jnp.clip(beyond, 0, 1)
+def wet_growth(water_depth, depth, p):
+    """Growth factor (..., T) from growing-season days saturated within depth: sat_growth at sat_lim days, straight
+    from 1 at none; NaN where a taxon has no sourced figure."""
+    a, b = WET_SEASON
+    sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
+    return 1 - (1 - jnp.minimum(p["sat_growth"], 1.0)) * jnp.minimum(sat / p["sat_lim"], 1.0)
+
+
 def f_nitrogen(n_avail, ntol):
     """bugmann1994ecology eq. 3.27: max(1 - exp(kN1 (AvN - kN2)), 0) for kNTol class 1-3; n_avail (...),
     ntol (T,) -> (..., T)."""

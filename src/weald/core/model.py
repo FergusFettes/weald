@@ -108,6 +108,7 @@ class Config:
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
+    wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
@@ -845,8 +846,12 @@ class Model:
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
         s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)
-        return {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
-                "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
+        out = {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
+               "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
+        if self.cfg.wet_growth == "sourced":
+            g = rates.wet_growth(wd, self.cfg.wet_depth, p)
+            out["f_wet"] = jnp.where(jnp.isnan(g), drv["f_wet"], g).astype(dtype)
+        return out
 
     def _wetness(self, f, cls):
         """Per cell and class if the ground supplies it, else the class value."""
