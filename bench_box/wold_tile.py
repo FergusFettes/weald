@@ -81,7 +81,9 @@ start, years, seg = arm.get("start", 6000), arm.get("years", 1000), 100
 out = Path.home() / "tmp/runb" / label
 out.mkdir(parents=True, exist_ok=False)
 t0 = time.time()
-g = tile(str(W / arm.get("store", "gb-01851de/natural")), str(W / "peat-nation/in-sea.npz"), str(W / "nation-sea/out/peat-nation/nation-sea.npz"),
+# store and peat go together: gb-68f4a91 with peat-nation-68f4a91 (from 24 Dec); old runs name the old three in the arm
+g = tile(str(W / arm.get("store", "gb-68f4a91/natural")), str(W / arm.get("peat_in", "peat-nation-68f4a91/in-sea-open.npz")),
+         str(W / arm.get("peat", "peat-nation-68f4a91/nation-washes-3.0-lakes.npz")),
          start, years, N, 4)
 ground = Joined(g, JOIN5) if ncls == 5 else g
 hold = bool(arm.get("hold", False))
