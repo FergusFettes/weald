@@ -64,6 +64,8 @@ constant,rates.LEAF_STEM_OFF,0.3333333333333333,,assumed,,this run uses 0.333333
 constant,rates.GB_SEASON,0.78,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land",,
 constant,rates.GB_FORM,0.5,,assumed,,,
 constant,rates.GB_PAR,0.5,,published,librarian stand-growth-light-1.md (halve for all sunlight),,
+constant,rates.GB_SCALE,1.0,,assumed,,,"[0.6, 1.4]"
+constant,rates.GB_FALL,0.0,,assumed,librarian stand-growth-light-1.md: pine at 95 years makes 0.70 of its wood at 26; beech 0.34 at 95 of 1 at 30,,"[0.0, 0.7]"
 constant,rates.RSDS,9.84,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain's land; 4-6 % over the Met Office's hours of sun",,
 constant,rates.K_MAX,20.0,,assumed,numerical: the curve is near straight by here over 5-50 % light,,
 constant,rates.K_STEPS,4000.0,,assumed,numerical: grid for the k search,,

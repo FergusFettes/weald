@@ -596,6 +596,8 @@ GB_CONIFERS = ("pine", "juniper", "yew")
 GB_SEASON = 0.78  # April-September's share of the year's sunshine over Britain's land (15.25 x 183 / 9.84 x 365)
 GB_FORM = 0.5  # stem volume over basal area x height, assumed
 GB_PAR = 0.5  # usable light over all sunshine (the note: halve for all sunlight)
+GB_SCALE = 1.0  # light use times this, all kinds: to be fitted on Booklet 34 within 0.6-1.4
+GB_FALL = 0.0  # light use falls by this times h/h_max (pine about 0.3, beech 0.66 over their tables' ages): to be fitted, 0-0.7
 RSDS = 9.84  # MJ/m2/day, yearly mean sunshine on Britain's land where the ground gives none (CHELSA 1981-2010, 5 % either way)
 
 
@@ -619,7 +621,8 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
     pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
     w = n * leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) * L
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
-    s = jnp.clip(caught * p["gb_eps"] / jnp.maximum(pot, 1e-15), 0.0, 1.0)
+    eps = p["gb_eps"] * GB_SCALE * jnp.clip(1 - GB_FALL * h / p["h_max"], 0.0, 1.0)
+    s = jnp.clip(caught * eps / jnp.maximum(pot, 1e-15), 0.0, 1.0)
     return s
 
 
