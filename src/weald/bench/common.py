@@ -107,7 +107,18 @@ PRESETS = {
     "size-mortality": dict(mortality_size=True),  # the default since 24 Dec
     "age-mortality": dict(mortality_size=False),  # ForClim background ln(100) / max_age, the default until 24 Dec
     "graded-drought": dict(drought_form="graded"),  # drought gate as a Hill curve with a tail
-    "graded-growth": dict(drought_form="graded_growth"),  # the Hill curve on growth only; establishment keeps the gate
+    "graded-growth": dict(drought_form="graded_growth"),
+    # Step-3 families, each with its own partners; on bins all three run on 10 mean classes so only the rules differ.
+    # ForClim 1994 as weald has it: per-taxon entry with seed never limiting, age background mortality, light outside the
+    # cube root (eq. 3.28). Not in weald: Bugmann's own kG and his per-species height curve (Huber's g1 and kSMin stand in).
+    "family-forclim1994": dict(establishment="forclim1994", mortality_size=False, combine="geometric_light_outside",
+                               allometry="taxon"),
+    # Huber 2019 as far as weald has it: option E3 entry with sapling spread, his growth groups and kHMax1 heights,
+    # size background mortality, his revised kDDMin. Canopy stays ForClim's: his Table S4 crown projection is not
+    # confirmed as his main runs' choice.
+    "family-huber2019": dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, kg_rule="g1_listed",
+                             h_max_set="huber2019", mortality_size=True, gdd_scale="forclim1994_sum"),
+    "family-today": {},  # the Hill curve on growth only; establishment keeps the gate
     "graded-est": dict(drought_form="graded_est"),  # the Hill curve on establishment only; growth keeps ForClim's
     "top-height": dict(height_growth="top_height"),  # height from yield-table top height at R; hazel seed lag 3
     "top-height-nolag": dict(height_growth="top_height", hazel_seed_lag=0.0),
@@ -116,11 +127,14 @@ PRESETS = {
 }
 AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
-              "weald-height": dict(bin_axis="height", bin_flux="centre")}
+              "weald-height": dict(bin_axis="height", bin_flux="centre"),
+              **{f: dict(n_bins=10, bin_move="mean") for f in ("family-forclim1994", "family-huber2019", "family-today")}}
 
 
 def preset(rep, name=None):
     name = name or os.environ.get("WEALD_PRESET", "")
+    if name and name not in PRESETS:
+        raise KeyError(f"no preset {name}")
     p = dict(PRESETS.get(name, {}))
     return p | BINS_EXTRA.get(name, {}) if rep == "bins" else p
 

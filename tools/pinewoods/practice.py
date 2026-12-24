@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from weald.bench.common import recipe
+from weald.bench.common import preset, recipe
 from weald.ground.contract import Grid
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates, water
@@ -151,7 +151,7 @@ def main():
     kw = dict(climate="yearly")
     if a.est_cap is not None:
         kw["est_cap"] = a.est_cap
-    run = make(recipe("individuals"), g, **kw)
+    run = make(recipe("individuals"), g, **(preset("individuals") | kw))  # WEALD_PRESET, as the bench
     names = run.lib.names
     hmax = np.asarray(run.params["h_max"])
     moist = [c.name for c in run.classes].index("moist")
