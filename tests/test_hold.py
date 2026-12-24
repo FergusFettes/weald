@@ -48,3 +48,16 @@ def test_held_ground_that_changes_class_at_a_chunk_still_steps_compact():
     _, rb, _ = b.run(range(0, 30))
     assert len(b._scan_c) > 0
     np.testing.assert_allclose(rb[-1].sum(), ra[-1].sum(), rtol=0.05)
+
+
+def test_padding_the_layout_changes_nothing():
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}, {"t_mean": 7.0, "precip": 1100}], patches=3)
+    two = np.zeros(g.grid.shape + (5,))
+    two[..., 0], two[..., 1] = 0.4, 0.6
+    g.site_fraction = two
+    a, b = runner("bins", g), runner("bins", g)
+    a.hold = b.hold = True
+    a.bucket, b.bucket = 1, 7
+    _, ra, _ = a.run(range(0, 20))
+    _, rb, _ = b.run(range(0, 20))
+    np.testing.assert_allclose(rb, ra, rtol=1e-12, atol=1e-12)

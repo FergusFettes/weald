@@ -53,6 +53,7 @@ class Runner:
         self.chunk = chunk
         self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
         self.frames = False  # keep only each chunk's last year of output
+        self.bucket = 1024  # with hold: stands padded to a multiple of this, so layouts share compiled steps
         self.grid = ground.grid
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
@@ -270,7 +271,7 @@ class Runner:
             return None
         key = frac.tobytes()
         if key not in self._layouts:
-            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell))
+            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell), bucket=self.bucket if self.hold else 0)
             lay.area = jnp.asarray(frac * self.model.cell_area)
             self._layouts = {key: lay}
         return self._layouts[key]
@@ -328,19 +329,19 @@ class Runner:
                 return self._batch_fn(p)(state, f, years, p, seed)
             return self._scan(state, f, years, p, seed)
         fc = self._compact_forcing(f, lay)
-        key = (id(lay), batch, p is self.params)
+        key = (batch, p is self.params)
         if key not in self._scan_c:
-            fn = lambda st, ff, ys, pp, sd: self._scan_compact_impl(st, ff, ys, pp, sd, lay)  # noqa: E731
+            fn = self._scan_compact_impl
             if batch:
-                fn = jax.vmap(fn, in_axes=(0, None, None, None if p is self.params else 0, 0))
-            self._scan_c = {k: v for k, v in self._scan_c.items() if k[0] == id(lay)} | {key: jax.jit(fn)}
+                fn = jax.vmap(fn, in_axes=(0, None, None, None if p is self.params else 0, 0, None))
+            self._scan_c[key] = jax.jit(fn)
         if batch:
             sc = jax.vmap(lambda s: self._compact_state(s, lay))(state)
-            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
+            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed, lay)
             state = jax.vmap(lambda d, s: self._expand_state(d, s, lay, f, len(yrs)))(state, sc)
         else:
             sc = self._compact_state(state, lay)
-            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed)
+            sc, obs_ = self._scan_c[key](sc, fc, years, p, seed, lay)
             state = self._expand_state(state, sc, lay, f, len(yrs))
         return state, obs_
 

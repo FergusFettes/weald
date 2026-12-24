@@ -1369,14 +1369,22 @@ class Model:
         return state, self.observe(state, p, rec, deaths, area, dense=lay)
 
 
+@jax.tree_util.register_pytree_node_class
 class Layout:
-    """The stands with area that are not treeless, as flat indices into lead + (C,)."""
+    """The stands with area that are not treeless, as flat indices into lead + (C,). A pytree, so a compiled step
+    taking it as an argument serves every layout of the same size."""
 
-    def __init__(self, frac, treeless, gcell):
+    def __init__(self, frac, treeless, gcell, bucket: int = 0):
+        """bucket: pad the stand count up to a multiple of it with stands that hold nothing, so layouts of
+        similar size share one compiled step."""
         frac = np.asarray(frac)
         self.lead, self.C = frac.shape[:-1], frac.shape[-1]
         on = (frac > 0) & (np.asarray(treeless) == 0)
         self.flat = np.flatnonzero(on.ravel())
+        off = np.flatnonzero((frac == 0).ravel())
+        if bucket and len(off):
+            n = min(-(-len(self.flat) // bucket) * bucket - len(self.flat), len(off))
+            self.flat = np.sort(np.concatenate([self.flat, off[:n]]))
         self.S = len(self.flat)
         cell, c = np.divmod(self.flat, self.C)
         self.cell = jnp.asarray(cell)
@@ -1384,6 +1392,17 @@ class Layout:
         self.idx = jnp.asarray(self.flat)
         self.gcell = jnp.asarray(np.asarray(gcell).reshape(-1)[cell])
         self.area = None  # set by the runner: dense stand area lead + (C,)
+
+    def tree_flatten(self):
+        return (self.idx, self.cell, self.cls, self.gcell, self.area), (self.lead, self.C, self.S)
+
+    @classmethod
+    def tree_unflatten(cls, aux, children):
+        lay = object.__new__(cls)
+        lay.idx, lay.cell, lay.cls, lay.gcell, lay.area = children
+        lay.lead, lay.C, lay.S = aux
+        lay.flat = None
+        return lay
 
     def __call__(self, x):
         """Compact (S, 1, ...) -> dense lead + (C, ...), zero elsewhere."""
