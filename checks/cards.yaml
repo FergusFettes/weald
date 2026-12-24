@@ -17,7 +17,8 @@
 3:
   title: Fifty years' change
   checks:
-    "3.1": {title: "Basal area change in the 17 open Scottish pinewoods", for: TJ}
+    "3.1": {title: "Trees that stood: basal area from 20 cm in the 17 open Scottish pinewoods", for: TJ}
+    "3.2": {title: "Ingrowth in the open pinewoods, shown as coupled with deer", for: J}
 4:
   title: Storms
   checks:
