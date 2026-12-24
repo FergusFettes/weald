@@ -105,6 +105,7 @@ class Part:
         self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
         self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
         self.classes, self.seed_add, self.seed_near = g.classes, None, None
+        self.add_fields = {}
         self.edge = None if edge_mask is None else edge_mask[self.part]
 
     def static(self):
@@ -130,6 +131,10 @@ class Part:
                 seed[i] += arm["rain_after_edge"] * (start - y <= rain_from).astype("f4")
         if self.edge is not None or self.seed_add is not None or rain_from is not None or feed is not None:
             f["seed_in"] = seed
+        if "deer" in arm:  # held deer per km2 of land, every cell and year; grass_round from National each period
+            n = (len(years), self.grid.ny, self.grid.nx)
+            f["deer"] = np.full(n, float(arm["deer"]), "f4")
+            f |= {k: np.broadcast_to(v, n).astype("f4") for k, v in self.add_fields.items()}
         tick("fields cut and handed (wold to weald)", t)
         return f
 
