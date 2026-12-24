@@ -43,6 +43,9 @@
 | processes.rates.SHADE_SCORE | shade scores of the trees with a measured death curve | published | niinemets2006tolerance Appendix A | source | in the code |
 | run.national.GRASS_ROUND_KM | side of the block over which open grass is averaged | borrowed | wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec) | secondhand | 5.0 |
 | processes.rates.LEAF_STEM | (a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders | published | forrester2017 Table A.5 via librarian leaf-area-1.md | secondhand | in the code |
+| processes.rates.GROWTH_DEATH | deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step | published | hulsmann2018mortality via librarian adult-death-by-growth-1.md | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_DD | cm/yr | assumed | the steps' middles; outer two placed | none | in the code |
+| processes.rates.GROWTH_DEATH_AS | kinds without a row | assumed | librarian's guesses (elm, alder, willow, hazel), weald's (aspen, juniper, yew, holly) | secondhand | in the code |
 | processes.rates.GB_EPS | g of stem a MJ caught, wood density, share of the year's light, conifer and broadleaf | published | grzeszkiewicz2022, plaga2023 via librarian stand-growth-light-1.md | secondhand | in the code |
 | processes.rates.GB_CONIFERS | conifers | published | weald: which kinds take pine's figure | source | in the code |
 | processes.rates.STOOL | dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2) | published | pajtik2025 via librarian leaf-area-1.md | secondhand | in the code |

@@ -288,6 +288,14 @@ rules:
     read: source
     how: 'height_growth top_height only. Tables are stand top heights; weald reads them as a tree''s height growth in full light. Stand-ins take a named table''s shape on their own h_max; hazel''s curve is shifted by hazel_seed_lag'
     numbers: {0.3: 'least c searched', 8.0: 'largest c searched', 20: 'each pass narrows the grid to a twentieth either side', 200: 'grid points of the fit; 2H in cm in the cap''s increment'}
+  death by diameter growth, tabled:
+    code: [processes.rates.growth_table, processes.rates.growth_death_rows]
+    equation: 'p from the kind''s row straight between steps'' middles by this year''s diameter growth; hazard = max(-ln(1 - p) + ln(1 - p_fast), 0)'
+    status: adapted
+    cite: 'hulsmann2018mortality, 25 building reserves, counted by the librarian (adult-death-by-growth-1.md)'
+    read: secondhand
+    how: 'mortality growth_table in place of slow_growth_forclim, off by default; the fast trees'' own deaths taken off so age and wind are not counted twice; one year''s growth, not a ten-year mean; trees under 10 cm read the same rows'
+    numbers: {}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps]
     equation: 's = min(1, eps x GB_PAR x rsds x 365 x (1 - floor) x area x w / sum(w) / potential stem volume), w = n x leaf x L; dh and R times s'
@@ -771,6 +779,9 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
+  processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
+  processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}
+  processes.rates.GROWTH_DEATH_AS: {status: assumed, cite: 'librarian''s guesses (elm, alder, willow, hazel), weald''s (aspen, juniper, yew, holly)', read: secondhand, what: 'kinds without a row'}
   processes.rates.GB_EPS: {status: published, cite: 'grzeszkiewicz2022, plaga2023 via librarian stand-growth-light-1.md', read: secondhand, what: 'g of stem a MJ caught, wood density, share of the year''s light, conifer and broadleaf'}
   processes.rates.GB_CONIFERS: {status: published, cite: 'weald: which kinds take pine''s figure', read: source, what: 'conifers'}
   processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}

@@ -258,7 +258,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
 # kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
               "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -965,6 +965,36 @@ def slow_growth(h, g, R, p, capped="exempt"):
 @register("mortality", "slow_growth_forclim", state=("slow_years",))
 def slow_growth_forclim(R, drv, p):
     return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
+
+
+# Deaths a year in 100 by diameter growth (cm/yr: under 0.03, 0.03-0.1, 0.1-0.2, 0.2-0.3, 0.3-0.5, over 0.5), trees from 10 cm,
+# all causes, 25 building reserves of hulsmann2018 counted by the librarian (adult-death-by-growth-1.md). Missing cells take
+# the neighbouring step's value.
+GROWTH_DEATH_DD = (0.015, 0.065, 0.15, 0.25, 0.4, 0.6)  # the steps' middles; the outer two placed
+GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.8, 0.4, 0.2), "pine": (6.3, 3.2, 1.2, 0.3, 0.5, 0.3),
+                "ash": (4.6, 4.6, 1.4, 0.6, 0.4, 0.3), "sycamore": (4.3, 1.0, 0.2, 0.1, 0.4, 0.4), "lime": (3.6, 0.6, 0.2, 0, 0, 0),
+                "beech": (3.3, 1.2, 0.4, 0.3, 0.2, 0.4), "hornbeam": (1.6, 1.7, 0.3, 0.2, 0.1, 0.1)}
+GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "birch", "hazel": "hornbeam",  # the librarian's guesses
+                   "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam"}  # weald's guesses
+
+
+def growth_death_rows(names):
+    """(T, 6) yearly death probabilities by growth step, per taxon."""
+    return np.array([GROWTH_DEATH[t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]] for t in names], float) / 100
+
+
+@register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
+def growth_table(R, drv, p):
+    """Hazard of death from slow diameter growth, read straight between the steps' middles, above the fast trees' own (the
+    last step: deaths with no crowding, so age and wind are not counted twice)."""
+    dd = drv["dd"]
+    x = GROWTH_DEATH_DD
+    y = [p[f"gd{i}"] for i in range(len(x))]
+    pr = y[0] + 0 * dd
+    for i in range(len(x) - 1):
+        w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
+        pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
+    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0)
 
 
 def wet_limit_sat(wl_tol):

@@ -50,7 +50,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "shade_light": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -372,6 +372,9 @@ class Model:
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
+        if "growth_table" in cfg.mortality:
+            rows = rates.growth_death_rows(list(self.taxa))
+            self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
         lc = dict(cfg.leaf_crown)
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
@@ -1169,6 +1172,7 @@ class Model:
             on = (state["frac"] > 0) * (1 - self.treeless)
             slow = slow * on[(Ellipsis,) + (None,) * (slow.ndim - on.ndim)]
         drv_e = drv_e | {"light": jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, L, 1.0)}  # shade_light: saplings, as measured
+        drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - rates.stem_dbh(h, pe)}
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)

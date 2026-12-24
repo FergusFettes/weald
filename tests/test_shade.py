@@ -85,3 +85,11 @@ def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
     open_ = rates.light_budget(h, jnp.array([[0.001]]), g, L, p, 1, jnp.array([0.9]), jnp.array([1e4]), rates.RSDS)
     crowd = rates.light_budget(h, jnp.array([[3000.0]]), g, L, p, 1, jnp.array([0.0]), jnp.array([1e4]), rates.RSDS)
     assert float(open_[0, 0]) == 1.0 and 0 < float(crowd[0, 0]) < 1
+
+
+def test_growth_table_death_falls_with_growth_and_is_nil_for_fast_trees():
+    rows = rates.growth_death_rows(["oak"])
+    p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)}
+    hz = rates.growth_table(None, {"dd": jnp.array([0.0, 0.15, 0.6, 1.0])}, p)
+    assert float(hz[0]) > float(hz[1]) > 0 and float(hz[2]) == 0.0 and float(hz[3]) == 0.0
+    assert abs(float(1 - jnp.exp(-hz[1])) - (0.024 - 0.002) / (1 - 0.002)) < 1e-3
