@@ -47,10 +47,13 @@ def mix(n_a, s_a, n_b, s_b):
 def fresh(n):
     """All stems at 0 slow years."""
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled", "seeds")
-# Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order.
+# Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
+# hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
+CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+            "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets).
-CAUSES = ("felled",)
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds")
 
 
 def lc_by_rank(lc, shade_tol):
@@ -1037,6 +1040,7 @@ class Model:
         burnt, causes = 0.0, {}
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
+            causes["burnt"] = burnt
         if "storm" in cfg.disturbance and "gust" in f:
             state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
@@ -1084,12 +1088,11 @@ class Model:
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)
-            p0 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z}, pe) for m in self.mort))
-            p1 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe) for m in self.mort))
+            h0 = [m(R, drv_e | {"slow_years": z}, pe) for m in self.mort]
+            h1 = [m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe) for m in self.mort]
+            p0, p1 = 1 - jnp.exp(-sum(h0)), 1 - jnp.exp(-sum(h1))
             p_die = (1 - f_st) * p0 + f_st * p1
-            if cfg.resprout == "stump":
-                hz_i = [(1 - f_st) * m(R, drv_e | {"slow_years": z}, pe) + f_st * m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe)
-                        for m in self.mort]
+            hz_i = [(1 - f_st) * a + f_st * b for a, b in zip(h0, h1)]
         else:
             hz_i = [m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort]
             hz = sum(hz_i)
@@ -1098,8 +1101,9 @@ class Model:
             w = [rates.STUMP_LEFT[name] for name in cfg.mortality]
             tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
             stump = sum(w_ * jnp.broadcast_to(h_, p_die.shape) for w_, h_ in zip(w, hz_i)) / jnp.where(tot > 0, tot, 1.0)
+        hz_tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
+        p_mort = p_die
         if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
-            p_mort = p_die
             p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * reach)
             if cfg.resprout == "stump":
                 stump = (p_mort * stump + (p_die - p_mort) * rates.STUMP_LEFT["browsed"]) / jnp.where(p_die > 0, p_die, 1.0)
@@ -1113,6 +1117,12 @@ class Model:
             deaths = self._take(n, p_die, hm) if cfg.cohort_sizes else n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
         stumps = deaths * stump if cfg.resprout == "stump" else None
+        of_mort = p_mort / jnp.where(p_die > 0, p_die, 1.0)
+        by_cause = {"browsed": deaths * (1 - of_mort)}
+        for name, h_ in zip(cfg.mortality, hz_i):
+            c = CAUSE_OF[name]
+            part = deaths * of_mort * jnp.broadcast_to(h_, p_die.shape) / jnp.where(hz_tot > 0, hz_tot, 1.0)
+            by_cause[c] = by_cause.get(c, 0.0) + part
         if bins:  # survivors, however many, keep the classes' expected surviving proportions
             keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
             ct = keep.sum(-1, keepdims=True)
@@ -1134,6 +1144,7 @@ class Model:
             if cfg.reset_spares_below > 0:
                 killed = killed * (h >= cfg.reset_spares_below)
             deaths = deaths + killed
+            by_cause["reset"] = killed
             if stumps is not None:
                 stumps = stumps + killed * rates.STUMP_LEFT["reset"]
             n = n - killed
@@ -1185,6 +1196,7 @@ class Model:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths) + burnt
+        causes = causes | {c: self._per_taxon(state, v) for c, v in by_cause.items() if not isinstance(v, float)}
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
             in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
             state = state | {"sprouts": (stumps * in_w * pe["sprout_p"]).sum(-1)}
