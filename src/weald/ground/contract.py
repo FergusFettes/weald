@@ -131,6 +131,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "browse_h": ("m", "climate", "class"),  # optional: the browsers' reach; Config.browse_h when absent
     "soil_maturity": ("yr", "slow", ""),
     "canopy_loss": ("fraction", "climate", ""),
+    "seed_in": ("seeds/m2/yr", "climate", "taxon"),  # optional: seed arriving from outside the domain, taxa in library order
     "gust": ("m/s", "climate", "class"),  # optional: the year's strongest 3-s gust at 10 m over open ground, for storms
     "gust_50": ("m/s", "slow", "class"),  # optional: the place's 50-year gust, for storm_adapt
 }

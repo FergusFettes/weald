@@ -1344,6 +1344,8 @@ class Model:
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
         dens = dens + rain
+        if "seed_in" in f:  # seed from outside the domain, per cell and taxon
+            dens = dens + f["seed_in"][..., None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         return state, self.observe(state, p, rec, deaths, area)
 
@@ -1365,6 +1367,8 @@ class Model:
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
         dens = dens + rain
+        if "seed_in" in f:
+            dens = dens + f["seed_in"][:, None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
         return state, self.observe(state, p, rec, deaths, area, dense=lay)
 
