@@ -81,7 +81,7 @@ start, years, seg = arm.get("start", 6000), arm.get("years", 1000), 100
 out = Path.home() / "tmp/runb" / label
 out.mkdir(parents=True, exist_ok=False)
 t0 = time.time()
-g = tile(str(W / "gb-01851de/natural"), str(W / "peat-nation/in-sea.npz"), str(W / "nation-sea/out/peat-nation/nation-sea.npz"),
+g = tile(str(W / arm.get("store", "gb-01851de/natural")), str(W / "peat-nation/in-sea.npz"), str(W / "nation-sea/out/peat-nation/nation-sea.npz"),
          start, years, N, 4)
 ground = Joined(g, JOIN5) if ncls == 5 else g
 hold = bool(arm.get("hold", False))
