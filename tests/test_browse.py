@@ -79,3 +79,20 @@ def test_counted_bramble_takes_biting_off_the_trees_and_is_bitten_itself():
     counted = rc.model.deer(st, f, p)
     assert "bramble_bitten" in counted and float(counted["bramble_bitten"].min()) > 0
     assert float(counted["browse_lost"].sum()) < float(unseen["browse_lost"].sum())
+
+
+def test_deer_read_grass_by_kind_over_its_months_not_one_month_of_every_kind():
+    kw = dict(browse="middle", ground_layer="simple", ground_kinds="ground5", ground_fields=("live", "growth", "cover"))
+    r, st, _ = _run(5.0, **kw)
+    m = r.model
+    f = {k: jnp.asarray(v[0]) for k, v in r.forcing(range(40, 41)).items()}
+    got = m.deer(st, f, m.live(m.params0))
+    gm = np.asarray(st["gl_month"])[..., list(m.gl_names).index("grass"), :, :]  # (..., C, 12, F)
+    cover = gm[..., list(m.cfg.ground_fields).index("cover")].mean(-1)
+    assert gm.shape[-2] == 12 and float(cover.max()) > 0
+    h, n, pe, _ = m._elements(st, m.live(m.params0))
+    frac = np.asarray(st["frac"])
+    crown = np.minimum(np.asarray(m._per_taxon(st, n * __import__("weald.processes.rates", fromlist=["x"]).crown_area(h, pe)).sum(-1)) / np.maximum(frac * m.cell_area, 1e-9), 1.0)
+    land_c = frac * (1 - np.asarray(m.treeless))
+    want = (cover * (1 - crown) * land_c).sum(-1) / np.maximum(land_c.sum(-1), 1e-9)
+    np.testing.assert_allclose(np.asarray(got["grass"]), want, rtol=1e-9)

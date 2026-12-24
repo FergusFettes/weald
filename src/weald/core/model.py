@@ -1680,7 +1680,7 @@ class Model:
         crowns = (crown_c * land_c).sum(-1) / land
         if self.cfg.ground_layer != "off":
             fields, kinds = list(self.cfg.ground_fields), list(self.gl_names)
-            gm = state["gl_month"][..., kinds.index("grass"), :]  # (..., C, 12, F)
+            gm = state["gl_month"][..., kinds.index("grass"), :, :]  # (..., C, 12, F)
             grown = gm[..., fields.index("growth")].sum(-1)
             cover = gm[..., fields.index("cover")].mean(-1)
             under = crown_c * land_c
