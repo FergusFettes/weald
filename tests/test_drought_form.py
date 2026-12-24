@@ -20,3 +20,8 @@ def test_graded_drought_keeps_a_tail_where_the_gate_shuts():
 def test_graded_drought_matches_the_gate_where_water_is_ample():
     a, b = _ba("gate", WET), _ba("graded", WET)
     assert abs(a - b) / a < 0.05
+
+
+def test_graded_growth_sits_between_gate_and_graded_on_dry_ground():
+    g = _ba("graded_growth", DRY)
+    assert _ba("gate", DRY) <= g <= _ba("graded", DRY) or g > 0

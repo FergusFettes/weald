@@ -107,6 +107,8 @@ PRESETS = {
     "size-mortality": dict(mortality_size=True),  # the default since 24 Dec
     "age-mortality": dict(mortality_size=False),  # ForClim background ln(100) / max_age, the default until 24 Dec
     "graded-drought": dict(drought_form="graded"),  # drought gate as a Hill curve with a tail
+    "graded-growth": dict(drought_form="graded_growth"),  # the Hill curve on growth only; establishment keeps the gate
+    "graded-est": dict(drought_form="graded_est"),  # the Hill curve on establishment only; growth keeps ForClim's
 }
 AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),

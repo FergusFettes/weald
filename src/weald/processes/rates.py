@@ -532,7 +532,8 @@ def degree_day_drought(env, p, off=frozenset()):
     dr = (1 - env["moisture"]) / (1 - p["alpha_min"])
     graded = env.get("drought_graded", False)
     hill = lambda d: 1 / (1 + (jnp.maximum(d, 0) / DROUGHT_HALF) ** DROUGHT_N)  # noqa: E731
-    f_drought = one if "drought" in off else (hill(dr) if graded else jnp.sqrt(jnp.clip(1 - dr, 0, 1)))
+    grow_graded = graded and not env.get("drought_growth_gate", False)
+    f_drought = one if "drought" in off else (hill(dr) if grow_graded else jnp.sqrt(jnp.clip(1 - dr, 0, 1)))
     f_wet = one if "wet" in off else jnp.clip(1 - env["wetness"] * (1 - p["wl_tol"]), 0, 1)
     if "cold" in off:
         est_cold, cold_hz = one, 0 * one
@@ -542,7 +543,7 @@ def degree_day_drought(env, p, off=frozenset()):
     if "t_cold_year" in env:
         est_cold = est_cold * (env["t_cold_year"] <= p["tcmax_est"])
     m_est = env.get("moisture_est", env["moisture"])
-    est_dry = hill((1 - m_est) / (1 - p["alpha_min"])) if graded else (m_est >= p["alpha_min"])
+    est_dry = hill((1 - m_est) / (1 - p["alpha_min"])) if graded and not env.get("drought_est_gate", False) else (m_est >= p["alpha_min"])
     est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * est_dry
     if "tx_flower" in env:  # taxa with a warmth limit on seed set crop this fraction of a full crop
         fert = jnp.interp(env["tx_flower"], jnp.asarray(LIME_TX, float), jnp.asarray(LIME_P, float))
