@@ -31,7 +31,7 @@ def ledger():
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"ledger-{os.environ.get('WEALD_PRESET', 'default') or 'default'}.csv"
     cmd = [sys.executable, str(TOOLS / "ledger.py"), str(OPEN_DIR), str(INPUTS / "pinewoods-18-weather.csv"),
-           str(INPUTS / "pinewoods-18-ground.csv"), str(out)]
+           str(INPUTS / "pinewoods-18-ground.csv"), str(out), "--growth-state", "diameter"]  # the model default
     if os.environ.get("WEALD_PRESET"):
         cmd += ["--preset", os.environ["WEALD_PRESET"]]
     subprocess.run(cmd, cwd=TOOLS, check=True, capture_output=True)
