@@ -26,3 +26,9 @@ def test_a_change_nothing_reads_is_refused():
     run = runner("bins", G, lib=LIB)
     with pytest.raises(ValueError, match="nothing in this config reads"):
         run.run(range(1), params=run.params | {"lc": run.params["lc"] * 1.1})
+
+
+def test_storm_and_fire_together_trace_both_events():
+    from weald.core.reads import _programs
+    n = {d: len(_programs(runner("bins", G, lib=LIB, disturbance=d))[1]) for d in ("none", "storm", "fire", "storm+fire")}
+    assert n == {"none": 1, "storm": 2, "fire": 2, "storm+fire": 3}

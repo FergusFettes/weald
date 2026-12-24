@@ -21,10 +21,10 @@ def _programs(run):
     years, seed = jnp.arange(0, 1), jnp.asarray(0, jnp.uint32)
     out = [lambda *v: run._scan_impl(st, f, years, dict(zip(keys, v)), seed, run.gcell)]
     shape = run.grid.shape
-    if m.cfg.disturbance == "storm":
+    if "storm" in m.cfg.disturbance:
         g = jnp.full(shape, 30.0)
         out.append(lambda *v: m.blow(st, g, g, dict(zip(keys, v)), run.gcell, seed, seed))
-    if m.cfg.disturbance == "fire":
+    if "fire" in m.cfg.disturbance:
         share, kw = jnp.full(shape + (m.C,), 0.5), jnp.full(shape, 1000.0)
         out.append(lambda *v: m.burn(st, share, kw, dict(zip(keys, v)), run.gcell, seed, seed))
     return keys, out
