@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), feed {frames, km, ca_min} to seed its sides from a finished run's frames.
+bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, sys, time
@@ -42,6 +42,15 @@ weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(s
 g = MapGround(store, bounds, N, weather, 4, Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
               rivers=O / "rivers.npz", **arm.get("mapground", {}))
 west, north = m["bounds"][0], m["bounds"][3]
+if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
+    f = g.forcing(range(0, 1))
+    fr, base = np.asarray(f["site_fraction"])[0], np.asarray(f["base_status"])
+    base = base[0] if base.ndim == fr.ndim + 1 else base
+    land = g.grid.land
+    poor = (fr * (base <= 0.12)).sum(-1)[land]
+    print(json.dumps(dict(probe=True, land=int(land.sum()), poor_share_of_land=round(float(poor.sum() / fr.sum(-1)[land].sum()), 3),
+                          squares_half_poor=int((poor >= 0.5 * fr.sum(-1)[land]).sum()), base_min=round(float(base.min()), 3))), flush=True)
+    sys.exit(0)
 edge_mask = edge_bp = None
 if arm.get("edges"):
     from scipy.ndimage import distance_transform_edt
