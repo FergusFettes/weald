@@ -250,3 +250,18 @@ def markdown(tabs: dict, title: str) -> str:
     if "unread" in tabs and len(tabs["unread"]):
         L += ["", "## Traits this recipe does not read", "", ", ".join(tabs["unread"]["trait"])]
     return "\n".join(L) + "\n"
+
+
+def write_recipe(out: Path, recipe: str = "forclim-like") -> pd.DataFrame:
+    """The recipe tables of one recipe into out/<recipe>; returns the count by status."""
+    from ..run import recipe as R
+    from ..taxa.library import load
+
+    rec = R.load(recipe)
+    tabs = tables(rec, load(rec.get("taxa", "british15")))
+    out = Path(out) / recipe
+    out.mkdir(parents=True, exist_ok=True)
+    for k, df in tabs.items():
+        df.to_csv(out / f"{k}.csv", index=k == "count")
+    (out / "provenance.md").write_text(markdown(tabs, recipe))
+    return tabs["count"]

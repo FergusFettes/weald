@@ -14,7 +14,7 @@ runs with nothing else. Taxa are data: the first library is `british15`, fifteen
     uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 3 --threads 4)
     uv run weald bench --quick    # smaller domains, with either mode
     uv run weald audit            # recipe check; which (taxon, trait) pairs rest on priors
-    uv run weald provenance       # every rule, constant and trait with its source and status (out/provenance/)
+    uv run weald provenance       # every rule, number and table with its source, status and how it was read (paper/tables/)
 
 `weald bench` writes `out/bench/<date>/`: `results.parquet` (and `.csv`), `gradient.csv`,
 `gradient_<variant>.csv` per compared variant, `summary.md` and `summary.html`. Suites are kept in three kinds:
@@ -29,7 +29,7 @@ The harness (`weald.bench.harness`) scores the standard observation table
 ## Results and sources
 
 - `paper/methods.md`: the model description (ODD), every default and the rules left out with their results (section 8.5); `paper/gaps.md`: open questions.
-- `paper/tables/forclim-like/`: every rule, constant and trait with its source and status, rebuilt by `uv run weald provenance --out paper/tables`.
+- `paper/tables/`: every function, number and module table of the code with its source, status and how the source was read (wold's walk); `paper/tables/forclim-like/`: the rules, constants and traits that recipe runs. Both rebuilt by `uv run weald provenance paper/tables`; a test fails when they part from the code.
 - `src/weald/provenance/records.yaml`: the source records the tables are built from.
 - Bench output goes to `out/` (not in git).
 

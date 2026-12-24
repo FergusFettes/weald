@@ -16,7 +16,8 @@
 
 The description follows the ODD protocol (Grimm et al. 2020, *JASSS* 23(2):7, and its supplement S1): sections 1–7
 are its seven elements, in order, and section 8 covers verification, evaluation, sensitivity and limits. Rule, constant
-and trait tables are generated from weald's provenance records (`paper/tables/forclim-like/`).
+and trait tables are generated from weald's provenance records (`paper/tables/forclim-like/`); every function,
+number and table of the code, with how its source was read, is in `paper/tables/`.
 
 ## 1. Purpose and patterns
 

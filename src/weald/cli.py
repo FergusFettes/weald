@@ -24,9 +24,9 @@ def main(argv=None):
     k.add_argument("--checks", default="checks")
     k.add_argument("--slow", action="store_true", help="run those over a minute too")
     k.add_argument("--no-save", action="store_true")
-    v = sub.add_parser("provenance", help="write rule, constant and trait provenance tables for a recipe")
+    v = sub.add_parser("provenance", help="write tables of every rule, number and table with status and source, and a recipe's")
+    v.add_argument("out", nargs="?", default="paper/tables")
     v.add_argument("--recipe", default="forclim-like")
-    v.add_argument("--out", default="out/provenance")
     args = ap.parse_args(argv)
     if args.cmd == "cards":
         import sys
@@ -59,21 +59,14 @@ def main(argv=None):
         from pathlib import Path
 
         from . import provenance as P
-        from .run import recipe as R
-        from .taxa.library import load
 
         gaps = {k: v for k, v in P.missing().items() if v}
         if gaps:
             raise SystemExit(f"no provenance record for: {gaps}")
-        rec = R.load(args.recipe)
-        tabs = P.tables(rec, load(rec.get("taxa", "british15")))
-        out = Path(args.out) / args.recipe
-        out.mkdir(parents=True, exist_ok=True)
-        for k, df in tabs.items():
-            df.to_csv(out / f"{k}.csv", index=k == "count")
-        (out / "provenance.md").write_text(P.markdown(tabs, args.recipe))
-        print(tabs["count"].to_string())
-        print(f"wrote {out}/provenance.md")
+        out = Path(args.out)
+        P.write(out)
+        print(P.write_recipe(out, args.recipe).to_string())
+        print(f"wrote {out} and {out / args.recipe}")
 
 
 if __name__ == "__main__":
