@@ -1,0 +1,16 @@
+# Parked
+
+Questions set aside while one chapter is open. Each line: what, where it stood, what it waits on.
+
+- Sprouting (`resprout='stump'`, c04b9f5, off): judged by the cards, not by Breckland.
+- Top-height growth (e8cdfea, off): judged with the backbone families on the growth card; its 2 cm cap binds on 61 % of basal area.
+- Hazel stool size (`stool_size`, ab98488, off): no effect on 10 mean classes; needs a stem-age series for uncut hazel stools.
+- Light ranks (`lc_rule='niinemets_rank'`): unread under kla94/kly94; would need to act on those to mean anything.
+- 12 against 40 classes under a made-up browsing pressure on stems under 2 m: before the deer tile is wired.
+- Size at age / size plus age mortality: capped size_at_age equals size by construction; age mortality as a second reading.
+- Flood rule bench from wold.
+- gb3 lime seam (N 455-465 / E 420-520 and E 410), block edges.
+- Beech entering along the whole south coast at once (coastal seeding from continental dates).
+- Lime falling 16.5 to 5.6 % in the joined run; alder 0 in gb3.
+- Unthinned maximum basal area source (Reineke, Pretzsch, no-thin tables, old natural stands) for the structure card.
+- Merge feat/hold-forcing; tell palimpsest the "national" preset.
