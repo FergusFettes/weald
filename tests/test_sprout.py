@@ -16,3 +16,22 @@ def test_sprouts_wait_for_the_youngest_age_and_only_listed_taxa_sprout():
     assert (age["sprout_d0"][:2] > rec["sprout_d0"][:2]).all()
     hazel = _params(sprout_taxa=("hazel",))
     np.testing.assert_allclose(hazel["sprout_p"], [0.95, 0.0, 0.0])
+
+
+def _sprouts(mortality):
+    import jax.numpy as jnp
+
+    g = SyntheticGround.sites([{"t_mean": 9.5, "precip": 800}], patches=2)
+    r = runner("bins", g, lib=load("british15").subset(["hazel"]), resprout="stump", growth_state="diameter",
+               number="expected", mortality=mortality, seed_rain=0.0)
+    st = r.init_state(0)
+    n = jnp.zeros_like(st["n"]).at[..., 0, 4].set(50.0)  # hazel stems in a class inside its sprouting sizes
+    d = jnp.where(n > 0, 20.0, st["d"]) if "d" in st else None
+    st = st | {"n": n} | ({"d": d} if d is not None else {})
+    st, _, _ = r.run(range(0, 1), state=st)
+    return float(np.asarray(st["n"])[..., 0, :2].sum())
+
+
+def test_a_stem_dead_of_slow_growth_leaves_no_sprout_and_one_dead_of_age_does():
+    assert _sprouts(("slow_growth_forclim",)) == 0.0
+    assert _sprouts(("background_max_age",)) > 0.0

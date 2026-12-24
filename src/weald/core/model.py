@@ -1099,7 +1099,10 @@ class Model:
             tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
             stump = sum(w_ * jnp.broadcast_to(h_, p_die.shape) for w_, h_ in zip(w, hz_i)) / jnp.where(tot > 0, tot, 1.0)
         if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
+            p_mort = p_die
             p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * reach)
+            if cfg.resprout == "stump":
+                stump = (p_mort * stump + (p_die - p_mort) * rates.STUMP_LEFT["browsed"]) / jnp.where(p_die > 0, p_die, 1.0)
 
         ch = rng.cell_hash(gcell, seed, year, P_MORT)
         hm = self._eh(ch, self._eshape(n)[1:], cls)

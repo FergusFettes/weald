@@ -245,9 +245,10 @@ SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 20
           "rowan": (1.0, 10, 100), "willow": (1.0, 10, 70)}
 # Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
 # and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
-# Huber's kDistP, read as wind throw, which lifts the root plate. Storm and fire kills never sprout (blow, burn).
+# Huber's kDistP, read as wind throw, which lifts the root plate; a browsed stem keeps its root. Storm and fire kills
+# never sprout (blow, burn).
 STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
-              "flood_stress": 0.0, "reset": 0.0}
+              "flood_stress": 0.0, "reset": 0.0, "browsed": 1.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound
@@ -849,7 +850,7 @@ def wet_growth(water_depth, depth, p):
     return 1 - (1 - jnp.minimum(p["sat_growth"], 1.0)) * jnp.minimum(sat / p["sat_lim"], 1.0)
 
 
-VERY_POOR_BASE = 0.12  # wold's peat is 0.1, its most acid rock 0.15: below this the ground is bog peat
+VERY_POOR_BASE = 0.12  # wold's grown bog is 0.1, its most acid rock 0.15; mapped peat, half peat and half rock, is 0.125 and over
 ESC_SUITABLE = 0.625  # pyatt2001esc p. 34: suitable is a yield ratio of 0.5-0.75; the middle
 
 
