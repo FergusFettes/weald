@@ -91,7 +91,7 @@ rules:
     read: source
     how: the per-m2-of-crown scaling is landsim's modelling assumption (priors/taxa.yaml header); TreeMig gives seeds per tree
   establishment/forclim1994_seeded:
-    code: [processes.rates.forclim94_recruits]
+    code: [processes.rates.forclim94_recruits, processes.rates.est_threshold]
     equation: rate_t = kEstP (n + 1) / 2 / kPatchSize [floor >= theta(kLy_t)] est_ok_t (1 - exp(-seed_t / SEED_HALF))
     status: adapted
     cite: bugmann1994ecology eqs. 3.2-3.7, Tab. 3.12; huber2019projections ch. 3 p. 131 (seed always available)
@@ -386,6 +386,13 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Entry light from the shade score:
+    code: [processes.rates.score_bar]
+    equation: 'floor light below which no sapling enters: the low edge of the shade score''s light band, log-linear between band edges (1: 50 %, 2: 25, 3: 10, 4: 5, 5: 2)'
+    status: adapted
+    cite: niinemets2006tolerance Appendix A (scores); janse2007 p. 1253 (bands); evstigneev2018 Table 1 (barely living saplings lie below every bar); via librarian light-by-tree-1.md
+    read: source
+    how: Config.est_light score, in place of ForClim's kLy class; one rule for every taxon; the bar sits between the barely-living minimum and where a wood renews
   ForClim 1994 degree days:
     code: [processes.water.forclim_degree_days]
     equation: 'sum over months of max(T - 5.5, 0) kDays + the spread correction DD_CORR(T)'
@@ -713,6 +720,7 @@ tables:     # lookup tables and names in the modules
   run.national.TRAVEL: {status: assumed, cite: '', read: none, what: 'way of travel of each taxon, which names its far_q; the rest wind'}
   processes.rates.SPROUT_STUMPS: {status: adapted, cite: 'rydberg2000 Fig. 1c-d (Sweden, birch 87 % and aspen 24 % after three seasons with larger trees left); hytonen2019 (Finland, downy birch 73-91 % at 10-24 years); matula2012 (Czech, lime 320 of 321); harmer2004 (England, hazel 199 of 200 neglected stools); via librarian stumps-1.md, read at source', read: source, what: 'share of cut stumps that sprout in a standing wood, youngest age 5 (the youngest stands tested; no lower limit found), oldest ages and beech, ash, alder, holly, rowan, willow as SPROUT'}
   processes.rates.SPROUT_BY_D: {status: adapted, cite: 'matula2012 Fig. 1a by eye (sessile oak 85, 78, 66, 50, 36 % at stumps of 2-80 cm), times 0.62/0.68 for large trees left standing (same paper); via librarian stumps-1.md', read: source, what: 'oak''s share of stumps that sprout by stump diameter, cm; stump diameter taken as dbh'}
+  processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: '', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood and the reset no); assumed: no source read, asked of the librarian'}
 constants:
   default_read: {processes.rates: none, processes.water: none, processes.ground_layer: none, core.model: none, core.spatial: none, ground.synthetic: none, ground.tiles: none, ground.landsim: none, ground.contract: none, ground.parts: none, ground.patched: none, run.runner: none, run.national: none, run.events: none, run.recipe: none, core.model.Config: none, ground.synthetic.SyntheticGround: none, ground.tiles.TileGround: none, ground.landsim.LandsimGround: none}

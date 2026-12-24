@@ -6,6 +6,11 @@ taxa:
       (Bet_pub gdd, Bet_pen rest); tol/wl niinemets2006tolerance (pendula, pubescens mean); cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration;
       disp liu2021birch
     traits:
+      shade_score:
+        value: 1.94
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Betula pendula 2.03 and B. pubescens 1.85, mean'
+        method: sourced
       very_poor_esc:
         value: 1
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -271,6 +276,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
     traits:
+      shade_score:
+        value: 1.67
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Pinus sylvestris'
+        method: sourced
       very_poor_esc:
         value: 1
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -531,6 +541,11 @@ taxa:
     landsim_src: 'a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins; tol/wl niinemets2006tolerance; cast prior; lc, seed,
       disp treemig2022template; max_age 600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)'
     traits:
+      shade_score:
+        value: 3.53
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Corylus avellana'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -782,6 +797,11 @@ taxa:
       (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
       evans1988regeneration; disp pons2007jays
     traits:
+      shade_score:
+        value: 2.59
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Quercus robur 2.45 and Q. petraea 2.73, mean'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -1042,6 +1062,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
     traits:
+      shade_score:
+        value: 3.53
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Ulmus glabra'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -1302,6 +1327,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
     traits:
+      shade_score:
+        value: 2.71
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Alnus glutinosa'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -1573,6 +1603,11 @@ taxa:
       (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
       huber2019projections, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
     traits:
+      shade_score:
+        value: 4.18
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Tilia cordata'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -1833,6 +1868,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
     traits:
+      shade_score:
+        value: 2.66
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Fraxinus excelsior'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -2094,6 +2134,11 @@ taxa:
       gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
       maturity evans1988regeneration
     traits:
+      shade_score:
+        value: 4.56
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Fagus sylvatica'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -2343,6 +2388,11 @@ taxa:
   willow:
     landsim_src: niche prior; tol/wl niinemets2006tolerance (S. caprea); cast prior; lc prior (S. alba comparison only, treemig2022template); max_age, seed, disp treemig2022template (S. alba)
     traits:
+      shade_score:
+        value: 2.16
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Salix caprea'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -2593,6 +2643,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche prior; tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp
       prior; maturity Defra seed strategy (6+ yr)
     traits:
+      shade_score:
+        value: 1.71
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Juniperus communis'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -2848,6 +2903,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
       lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
     traits:
+      shade_score:
+        value: 2.22
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Populus tremula'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -3097,6 +3157,11 @@ taxa:
   yew:
     landsim_src: niche prior; tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed treemig2022template; disp chybicki2018yew; maturity Defra seed strategy (20+ yr)
     traits:
+      shade_score:
+        value: 4.43
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Taxus baccata'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -3351,6 +3416,11 @@ taxa:
   holly:
     landsim_src: niche prior (Iversen's coldest month > -0.5 C); tol/wl niinemets2006tolerance; cast prior; lc prior; max_age, seed, disp prior; maturity Defra seed strategy (5+ yr)
     traits:
+      shade_score:
+        value: 3.86
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Ilex aquifolium'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
@@ -3602,6 +3672,11 @@ taxa:
       prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint; a_adult prior Hemery et al. 2005 Table 1 at assumed 20 cm dbh, half open area; disp_m prior ETH Zurich Sorbus aucuparia 30
       m as mean; bird tail prior PMID 41290158; tcmin_est/surv, gdd5min_est, twmin_est, alpha_min, wet, cast, soil_yr, stratum, tol, lc, wl_tol, tw_seed, seed_m2, est_max prior
     traits:
+      shade_score:
+        value: 2.73
+        unit: '1 intolerant..5 tolerant'
+        src: 'niinemets2006tolerance Appendix A, via librarian light-by-tree-1.md: Sorbus aucuparia'
+        method: sourced
       very_poor_esc:
         value: 0
         unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground

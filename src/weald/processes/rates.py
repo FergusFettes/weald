@@ -124,6 +124,7 @@ def bind(tr: dict) -> dict:
         "sat_lim_repeated": tr.get("sat_lim_repeated", np.full_like(h_max, np.nan)),
         "very_poor_esc": tr.get("very_poor_esc", np.full_like(h_max, np.nan)),
         "poor_peat_entry": tr.get("poor_peat_entry", np.full_like(h_max, np.nan)),
+        "shade_score": tr.get("shade_score", np.full_like(h_max, np.nan)),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -138,7 +139,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry", "shade_score")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -569,12 +570,30 @@ def light_response_94(L, kla):
     return jnp.maximum(g1 + (kla - 1) * (g9 - g1) / 8, 0.0)
 
 
+# Low edges of the light bands of the shade-tolerance score (niinemets2006tolerance via janse2007, p. 1253): 1 needs
+# over 50 % of open light, 2 25-50, 3 10-25, 4 5-10, 5 2-5
+SCORE_LIGHT = ((1.0, 2.0, 3.0, 4.0, 5.0), (0.50, 0.25, 0.10, 0.05, 0.02))
+
+
+def score_bar(score):
+    """Floor light at which a taxon enters: the low edge of its score's band, log-linear between band edges."""
+    xs, ys = SCORE_LIGHT
+    return jnp.exp(jnp.interp(score, jnp.asarray(xs), jnp.log(jnp.asarray(ys))))
+
+
+def est_threshold(p):
+    """Floor light below which no sapling enters: est_bar where set (est_light score), else ForClim's kLy class."""
+    if "est_bar" in p:
+        return p["est_bar"]
+    kly = p["kly94"]
+    return jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+
+
 def forclim94_recruits(floor_L, est_ok, p):
     """ForClim 1994 establishment per m2 and year, per taxon (eqs. 3.2-3.7): a sapling year with chance kEstP and
     on average (n + 1) / 2 saplings, n = kEstNr x kPatchSize, when floor light reaches the kLy threshold. No shared
     cap; seed is never limiting; browsing is left to the ground."""
-    kly = p["kly94"]
-    thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+    thres = est_threshold(p)
     n = jnp.floor(EST94_NR * EST94_PATCH + 0.5)
     return EST94_P * (n + 1) / 2 / EST94_PATCH * (floor_L >= thres) * est_ok
 
@@ -606,8 +625,7 @@ def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, wh
     continuous flag (option b2), less the stems standing; the count is uniform in [1, room] (its mean when not
     whole). Only taxa with seed arriving are listed. Shares are equal among them (c1), or when weighted by seed_sat,
     whose maximum then also scales the total."""
-    kly = p["kly94"]
-    thres = jnp.where(kly < 5, 0.025 * (kly - 1), 0.1 * kly - 0.4)
+    thres = est_threshold(p)
     fl = floor[..., None]
     listed = drv["est_ok"] * (fl >= thres) * (seed_sat > 0)
     ef = jnp.minimum(drv["ef_huber"], jnp.clip((fl - thres) / HUBER_EF_RAMP["light"], 0, 1)) * listed
