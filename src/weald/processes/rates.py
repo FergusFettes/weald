@@ -999,7 +999,10 @@ CROP_CUT = 0.5  # TreeMig's crop is a most; its half for good and bad years wher
 
 def seeds_per_tree(names, given=()):
     g = dict(given)
-    return np.array([g.get(t, SEEDS_PER_TREE.get(t, SEEDS_PER_TREE.get(SEEDS_PER_TREE_AS.get(t, ""), np.nan))) for t in names], float)
+    out = np.array([g.get(t, SEEDS_PER_TREE.get(t, SEEDS_PER_TREE.get(SEEDS_PER_TREE_AS.get(t, ""), np.nan))) for t in names], float)
+    if np.isnan(out).any():
+        raise ValueError(f"no seeds per tree for {[t for t, v in zip(names, out) if np.isnan(v)]}: give Config.seeds_per_tree")
+    return out
 
 
 def counted_crop(names, seed_m2):

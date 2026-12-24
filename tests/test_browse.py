@@ -109,6 +109,7 @@ def test_compact_stepping_carries_browsing(kw):
     out = []
     for compact in (False, True):
         r = runner("bins", g, compact=compact, number="whole", seed_rain=1.0, n_bins=6, bin_move="mean", browse="middle", **kw)
+        r.hold, r.bucket = True, 64  # layouts padded with empty stands, as National holds them
         st, raw, area = r.run(range(30), seed=2)
         out.append((st, np.asarray(raw), np.asarray(area)))
     (sa, ra, aa), (sb, rb, ab) = out

@@ -433,7 +433,7 @@ rules:
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
   Browsing by a held herd:
-    code: [core.model.Model.deer, run.national.grass_round]
+    code: [core.model.Model.deer, core.model.Model._browse, run.national.grass_round]
     equation: 'each cell, per ha of land: offer from stems by tree and size and last year''s recruits x SEEDLING_YEARS; browse.taken from deer, offer, crowns, grass under crowns, open grass and its 5 km mean; split among trees by choice; effect gives browsed, browse_lost and est_scale for every stand of the cell'
     status: borrowed
     cite: wights browse.py (4bcebff), its sources in wights docs/deer-and-trees.md; held to wights' cases
@@ -658,6 +658,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model.observe
   - core.model.reduce_obs
   - core.spatial._pad
+  - core.spatial._even_size
   - core.spatial.fft_add
   - core.spatial.shift_add
   - core.spatial.tile

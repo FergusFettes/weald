@@ -194,7 +194,7 @@ class Config:
     # by weald's seed term)
     establishment: str = "forclim1994_seeded"
     # counted_seed: est_max (1 - exp(-seed / half)) x light, half = est_max x the seeds needed for one young tree; no shared cap
-    seeds_per_tree: tuple = ()  # ((taxon, seeds fallen for one young tree of 1.3 m in the open), ...), over rates.SEEDS_PER_TREE
+    seeds_per_tree: tuple = ()  # ((taxon, seeds fallen for one young tree of 1.3 m in the open), ...); overrides rates.SEEDS_PER_TREE. Not the age at first seed
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
     sapling_dbh_sd: float = 0.0

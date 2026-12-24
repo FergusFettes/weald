@@ -135,3 +135,11 @@ def test_counted_seed_runs_and_lets_trees_in():
                establishment="counted_seed")
     o = np.asarray(r.run(range(15), seed=1)[1])
     assert o[..., RAW.index("recruits")].sum() > 0
+
+
+def test_counted_seed_refuses_a_kind_with_no_seeds_per_tree():
+    import pytest
+
+    with pytest.raises(ValueError, match="rowan"):
+        rates.seeds_per_tree(["oak", "rowan"])
+    assert rates.seeds_per_tree(["rowan"], (("rowan", 300.0),))[0] == 300.0
