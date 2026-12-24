@@ -233,6 +233,14 @@ TOP_HEIGHT_STANDIN = {"lime": ("BE10", 40.0), "holly": ("BE10", 40.0), "yew": ("
 # (FCIN 56) Table 3: neglected hazel stools at Herriard, 10-21 stems, 157-250 cm2 basal area at 30 cm by month of cut,
 # so 14-18 cm equivalent (largest 1029 cm2, 36 cm); stool age not given. Under Config.stool_size diameter growth stops here.
 STOOL_D = {"hazel": 17.8}
+# Stump and stool sprouting: (share of dying stems that come back, youngest and oldest age at which they do, years).
+# Shares: leonardsson2015 (Sweden, 9 years after cutting) live stumps for hazel 0.95, lime 0.85, beech 0.08, birch 0.08;
+# the rest cantarello2017 Table 1 (New Forest, after Newton 2013), whose 0/1 shares are assumptions. Ages: cantarello2017;
+# lime's not listed, taken to its max_age (assumed). Pine, juniper and yew none; yew disputed (thomas2003 has it sprouting).
+# Aspen and elm sucker from the roots, not listed in either source: none until sourced.
+SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 200), "alder": (1.0, 10, 200),
+          "oak": (1.0, 10, 400), "birch": (0.08, 10, 120), "beech": (0.08, 10, 300), "holly": (1.0, 10, 300),
+          "rowan": (1.0, 10, 100), "willow": (1.0, 10, 70)}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound

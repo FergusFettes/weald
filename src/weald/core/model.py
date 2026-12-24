@@ -27,7 +27,7 @@ from .spatial import disperse, disperse_tiled, kernels
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-P_EST_EVENT, P_SAPLING_DBH, P_SPREAD = 11, 12, 13
+P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT = 11, 12, 13, 14
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -195,6 +195,7 @@ class Config:
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
     height_growth: str = "kg"
+    resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
@@ -320,6 +321,28 @@ class Model:
             self.params0["d_cap"] = jnp.asarray(rates.d_at_peak(hm, np.broadcast_to(s0, hm.shape)), float)
         elif cfg.height_growth != "kg":
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
+        if cfg.resprout not in ("none", "stump"):
+            raise ValueError("resprout: none | stump")
+        if cfg.resprout == "stump":
+            if cfg.representation != "bins" or cfg.growth_state != "diameter":
+                raise ValueError("resprout='stump' needs bins with growth_state='diameter'")
+            p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
+            g_s, kg = self._slope(p_, 1.0)
+            hm = np.asarray(p_["h_max"], float)
+            g_s = np.broadcast_to(np.asarray(g_s, float), hm.shape).copy()
+            ma = np.asarray(traits["max_age"], float)
+            sp = [rates.SPROUT.get(t, (0.0, 0, 0)) for t in self.taxa]
+            a1 = np.array([int(min(s_[2] if s_[2] is not None else m, m)) if s_[0] > 0 else 1 for s_, m in zip(sp, ma)])
+            if cfg.height_growth == "top_height":
+                ds = rates.grow_top_height_np(hm, np.asarray(p_["th_b"], float), np.asarray(p_["th_c"], float), g_s,
+                                              np.asarray(p_["kg_cap"], float), np.asarray(p_["d_cap"], float), int(a1.max()))
+            else:
+                ds, _ = rates._grow_np(hm, np.broadcast_to(np.asarray(kg, float), hm.shape).copy(), g_s, int(a1.max()))
+            ix = np.arange(len(sp))
+            dmax = np.asarray(p_["d_max"], float)
+            self.params0["sprout_p"] = jnp.asarray([s_[0] for s_ in sp], float)
+            self.params0["sprout_d0"] = jnp.full(len(sp), rates.D_REC, float)  # LANDIS's min age 10 is its first 10-year cohort
+            self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
         if cfg.stool_size:
             if cfg.growth_state != "diameter":
                 raise ValueError("stool_size needs growth_state='diameter'")
@@ -1120,6 +1143,9 @@ class Model:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths) + burnt
+        if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
+            in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
+            state = state | {"sprouts": (deaths * in_w * pe["sprout_p"]).sum(-1)}
         return state, seeds_t, floor, drv, {"deaths": deaths_t} | causes, area
 
     @staticmethod
@@ -1225,6 +1251,12 @@ class Model:
             rec = rng.poisson(exp_n, hr)
         else:
             rec = rng.sround(exp_n, hr)
+        if "sprouts" in state:  # past the seed and establishment gates, not the light they grow in
+            sp = state["sprouts"]
+            state = {k: v for k, v in state.items() if k != "sprouts"}
+            if cfg.number == "whole":
+                sp = rng.sround(sp, self._eh(rng.cell_hash(gcell, seed, year, P_SPROUT), sp.shape[-1:], cls))
+            rec = rec + sp
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
             s_keep = state["slow"][..., 0, :]
