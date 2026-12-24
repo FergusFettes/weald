@@ -86,6 +86,7 @@ class Config:
     # keeps its stems' quadratic-mean dbh and grows at it, and moves whole to the class holding its new mean, merging
     # there (geometric edges, narrow at the small end; an entry splits into ENTRY_SIZES sizes at sapling_dbh_sd)
     bin_move: str = "share"
+    bin_top: str = "shared"  # mean classes' top: shared (d_top) | d_max (each taxon's own, geometric from the recruits)
     # individuals only. 0: one stem per slot | k: each slot is a cohort with a stem count; an entry places k cohorts
     # per taxon at the quantile means of sapling_dbh_sd (one under a floor darker than ENTRY_OPEN_FLOOR); deaths take
     # stems from a cohort; when slots run short, cohorts of one taxon and one suppression state merge, nearest in
@@ -236,6 +237,8 @@ class Model:
             raise ValueError("growth_state height|diameter; kg_rule, allometry, kla_source from rates")
         if cfg.bin_flux not in ("centre", "face"):
             raise ValueError("bin_flux: centre | face")
+        if cfg.bin_top not in ("shared", "d_max") or (cfg.bin_top == "d_max" and cfg.bin_move != "mean"):
+            raise ValueError("bin_top: shared | d_max (d_max needs bin_move='mean')")
         if cfg.bin_move not in ("share", "mean") or (cfg.bin_move == "mean" and cfg.bin_axis != "dbh"):
             raise ValueError("bin_move: share | mean (mean needs dbh classes)")
         if cfg.bin_order not in ("first", "minmod", "superbee"):
@@ -358,9 +361,11 @@ class Model:
             self.mean_bins = cfg.bin_move == "mean"
             if self.mean_bins:
                 lo = max(rates.D_REC - 4 * max(cfg.sapling_dbh_sd, 0.05), 0.5)
-                self.d_edges = np.geomspace(lo, cfg.d_top, cfg.n_bins + 1)
-                self.d_edges[-1] = np.inf
-                self.d_bins = jnp.asarray(np.sqrt(self.d_edges[:-1] * np.r_[self.d_edges[1:-1], cfg.d_top]))
+                top = np.asarray(traits["d_max"], float) if cfg.bin_top == "d_max" else np.full(self.T, cfg.d_top)
+                self.d_edges = np.stack([np.geomspace(lo, t, cfg.n_bins + 1) for t in top])  # (T, K + 1)
+                self.d_bins = jnp.asarray(np.sqrt(self.d_edges[:, :-1] * self.d_edges[:, 1:]))
+                self.d_edges[:, -1] = np.inf
+                self._lo, self._ratio = lo, np.log(top / lo) / cfg.n_bins
         elif cfg.representation == "bins":
             # bin 0 is centred on H0, so recruits grow from the height they enter at
             self.dh = (cfg.h_top - rates.H0) / (cfg.n_bins - 0.5)
@@ -748,7 +753,7 @@ class Model:
         if self.dbh_bins:
             d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
             if self.mean_bins:
-                k = int(np.clip(np.searchsorted(self.d_edges, d, side="right") - 1, 0, self.cfg.n_bins - 1))
+                k = int(np.clip(np.searchsorted(self.d_edges[taxon], d, side="right") - 1, 0, self.cfg.n_bins - 1))
             else:
                 k = int(np.clip(np.searchsorted(np.asarray(self.d_bins) + self.dx / 2, d), 0, self.cfg.n_bins - 1))
             add = stems[..., None, None] * jax.nn.one_hot(taxon, self.T)[:, None] * jax.nn.one_hot(k, self.cfg.n_bins)
@@ -1071,7 +1076,8 @@ class Model:
         if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
             hg = jnp.minimum(h + fh * dd_d, pe["h_max"])
             dg = d_now + dd_d
-            dest = jnp.clip(jnp.searchsorted(jnp.asarray(self.d_edges), dg, side="right") - 1, 0, cfg.n_bins - 1)
+            ratio = jnp.asarray(self._ratio)[:, None]
+            dest = jnp.clip(jnp.floor(jnp.log(jnp.maximum(dg, 1e-9) / self._lo) / ratio).astype(jnp.int32), 0, cfg.n_bins - 1)
             oh = jax.nn.one_hot(dest, cfg.n_bins, dtype=n.dtype)  # (..., K, K')
             mv = lambda x: jnp.einsum("...k,...kj->...j", x, oh)  # noqa: E731
             n_new = mv(n)
@@ -1259,14 +1265,14 @@ class Model:
         cum = jnp.floor(rec[..., None] * jnp.arange(k + 1) / k + (u[..., None] if cfg.number == "whole" else 0.0))
         parts = jnp.diff(cum, axis=-1) if cfg.number == "whole" else jnp.broadcast_to(rec[..., None] / k, rec.shape + (k,))
         d_in = rates.D_REC + cfg.sapling_dbh_sd * jnp.asarray(ENTRY_Z)
-        dest = np.clip(np.searchsorted(self.d_edges, np.asarray(rates.D_REC + cfg.sapling_dbh_sd * np.asarray(ENTRY_Z)),
-                                       side="right") - 1, 0, cfg.n_bins - 1)
-        oh = jnp.asarray(np.eye(cfg.n_bins)[dest])  # (k, K)
-        add = jnp.einsum("...i,ik->...k", parts, oh)
+        z_in = np.asarray(rates.D_REC + cfg.sapling_dbh_sd * np.asarray(ENTRY_Z))
+        dest = np.stack([np.clip(np.searchsorted(e, z_in, side="right") - 1, 0, cfg.n_bins - 1) for e in self.d_edges])
+        oh = jnp.asarray(np.eye(cfg.n_bins)[dest])  # (T, k, K)
+        add = jnp.einsum("...ti,tik->...tk", parts, oh)
         n, h, d, sl = state["n"], state["h"], state["d"], state["slow"]
         tot = n + add
         div = jnp.where(tot > 0, tot, 1.0)
-        d2 = (n * d ** 2 + jnp.einsum("...i,ik->...k", parts * d_in ** 2, oh)) / div
+        d2 = (n * d ** 2 + jnp.einsum("...ti,tik->...tk", parts * d_in ** 2, oh)) / div
         return state | {"n": tot, "h": jnp.where(tot > 0, (n * h + add * rates.H0) / div, 0.0),
                         "d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0), "slow": mix(n, sl, add, fresh(add))}
 
