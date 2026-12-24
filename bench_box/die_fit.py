@@ -1,0 +1,38 @@
+"""Death fit on woods left alone: one stand from bare ground, counted entry at sourced middles, to 150 years; basal area and stems
+from 7 cm at 100 and 150 against the 25 building reserves (beech, oak) and unthinned pine's 56.5. args: kind d b e a k seed."""
+import json, sys, numpy as np
+from weald.processes import rates
+kind = sys.argv[1]
+d, b, e, a, k = (float(x) for x in sys.argv[2:7]); seed = int(sys.argv[7])
+rates.GROWTH_DEATH_SCALE, rates.GROWTH_DEATH_SIZE, rates.GB_SCALE, rates.GB_FALL = d, b, e, a
+from weald.bench.common import runner
+from weald.ground.synthetic import SyntheticGround
+from weald.taxa.library import load
+COUNTED = {"oak": (13, 200), "pine": (77, 600), "birch": (3800, 900), "beech": (145, 200)}  # beech guessed
+MARK = {"oak": (35.0, 532.0), "beech": (39.0, 526.0)}
+K = 20
+g = SyntheticGround.sites([{}] * K, patches=1)
+crop, per = COUNTED[kind]
+def forcing(years, read=g.forcing): return read(years) | {"seed_in": np.full((len(years), *g.grid.shape, 1), float(crop))}
+g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
+           number="whole", growth_budget="light", est_light="score", establishment="counted_seed", seeds_per_tree=((kind, float(per)),),
+           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
+r.params = {**r.params, "seed_m2": r.params["seed_m2"] * 0, "s_e1": r.params["s_e1"] * k}
+m, A = r.model, g.grid.cell_m ** 2
+ha, p = K * A / 1e4, m.live(r.params)
+st, y, out = None, 0, {}
+for t in (100, 150):
+    st, _, _ = r.run(range(y, t), state=st, seed=seed); y = t
+    hh, nn, q, _ = m._elements(st, p)
+    dd = np.asarray(rates.stem_dbh(hh, q)).ravel(); nn = np.broadcast_to(np.asarray(nn), np.shape(rates.stem_dbh(hh, q))).ravel()
+    big = dd >= 7
+    out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
+N, BA = out[150]
+if kind in MARK:
+    loss = np.log(max(BA, 1e-3) / MARK[kind][0]) ** 2 + np.log(max(N, 1) / MARK[kind][1]) ** 2
+elif kind == "pine":
+    loss = max(0.0, np.log(max(BA, 1e-3) / 56.5)) ** 2
+else:
+    loss = 0.0
+print(json.dumps({"kind": kind, "d": d, "b": b, "e": e, "a": a, "k": k, "seed": seed, "loss": float(loss), "at": out}), flush=True)
