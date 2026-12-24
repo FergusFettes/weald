@@ -243,6 +243,11 @@ STOOL_D = {"hazel": 17.8}
 SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 200), "alder": (1.0, 10, 200),
           "oak": (1.0, 10, 400), "birch": (0.08, 10, 120), "beech": (0.08, 10, 300), "holly": (1.0, 10, 300),
           "rowan": (1.0, 10, 100), "willow": (1.0, 10, 70)}
+# Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
+# and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
+# Huber's kDistP, read as wind throw, which lifts the root plate. Storm and fire kills never sprout (blow, burn).
+STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
+              "flood_stress": 0.0, "reset": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound

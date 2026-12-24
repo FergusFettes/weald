@@ -711,6 +711,7 @@ tables:     # lookup tables and names in the modules
   run.national.FAR_GROUPS: {status: published, cite: 'Bullock et al. 2017 (J. Ecol. 105:6-19): the group fits of the log-sech and exponential-power kernels', read: source, what: '(a m, b) by dispersal mode'}
   run.national.FAR_MODE: {status: adapted, cite: 'Bullock et al. 2017 dispersal modes; jay- and thrush-carried trees in the vertebrate group, a choice', read: source, what: 'dispersal mode of each taxon; the rest wind'}
   run.national.TRAVEL: {status: assumed, cite: '', read: none, what: 'way of travel of each taxon, which names its far_q; the rest wind'}
+  processes.rates.STUMP_LEFT: {status: assumed, cite: '', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood and the reset no); assumed: no source read, asked of the librarian'}
 constants:
   default_read: {processes.rates: none, processes.water: none, processes.ground_layer: none, core.model: none, core.spatial: none, ground.synthetic: none, ground.tiles: none, ground.landsim: none, ground.contract: none, ground.parts: none, ground.patched: none, run.runner: none, run.national: none, run.events: none, run.recipe: none, core.model.Config: none, ground.synthetic.SyntheticGround: none, ground.tiles.TileGround: none, ground.landsim.LandsimGround: none}
   rates.H0: {value: 1.3, cite: huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35), status: published, read: source}

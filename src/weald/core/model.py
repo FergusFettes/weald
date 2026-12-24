@@ -200,6 +200,9 @@ class Config:
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
     height_growth: str = "kg"
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
+    # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
+    sprout_from: str = "age"
+    sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of rates.SPROUT's; () all of them
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
@@ -344,8 +347,15 @@ class Model:
                 ds, _ = rates._grow_np(hm, np.broadcast_to(np.asarray(kg, float), hm.shape).copy(), g_s, int(a1.max()))
             ix = np.arange(len(sp))
             dmax = np.asarray(p_["d_max"], float)
-            self.params0["sprout_p"] = jnp.asarray([s_[0] for s_ in sp], float)
-            self.params0["sprout_d0"] = jnp.full(len(sp), rates.D_REC, float)  # LANDIS's min age 10 is its first 10-year cohort
+            on = [not cfg.sprout_taxa or t in cfg.sprout_taxa for t in self.taxa]
+            self.params0["sprout_p"] = jnp.asarray([s_[0] * o for s_, o in zip(sp, on)], float)
+            if cfg.sprout_from == "age":  # a stem too small to have a stool's store does not sprout
+                a0 = np.array([s_[1] if s_[0] > 0 else 1 for s_ in sp])
+                self.params0["sprout_d0"] = jnp.asarray(np.minimum(ds[a0 - 1, ix], dmax), float)
+            elif cfg.sprout_from == "recruit":
+                self.params0["sprout_d0"] = jnp.full(len(sp), rates.D_REC, float)
+            else:
+                raise ValueError("sprout_from: age | recruit")
             self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
         if cfg.stool_size:
             if cfg.growth_state != "diameter":
@@ -1077,9 +1087,17 @@ class Model:
             p0 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z}, pe) for m in self.mort))
             p1 = 1 - jnp.exp(-sum(m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe) for m in self.mort))
             p_die = (1 - f_st) * p0 + f_st * p1
+            if cfg.resprout == "stump":
+                hz_i = [(1 - f_st) * m(R, drv_e | {"slow_years": z}, pe) + f_st * m(R, drv_e | {"slow_years": z + rates.SLOW_YEARS}, pe)
+                        for m in self.mort]
         else:
-            hz = sum(m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort)
+            hz_i = [m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort]
+            hz = sum(hz_i)
             p_die = 1 - jnp.exp(-hz)
+        if cfg.resprout == "stump":  # share of these deaths that leave a live stump, by cause
+            w = [rates.STUMP_LEFT[name] for name in cfg.mortality]
+            tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
+            stump = sum(w_ * jnp.broadcast_to(h_, p_die.shape) for w_, h_ in zip(w, hz_i)) / jnp.where(tot > 0, tot, 1.0)
         if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
             p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * reach)
 
@@ -1091,6 +1109,7 @@ class Model:
         else:
             deaths = self._take(n, p_die, hm) if cfg.cohort_sizes else n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
+        stumps = deaths * stump if cfg.resprout == "stump" else None
         if bins:  # survivors, however many, keep the classes' expected surviving proportions
             keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
             ct = keep.sum(-1, keepdims=True)
@@ -1112,6 +1131,8 @@ class Model:
             if cfg.reset_spares_below > 0:
                 killed = killed * (h >= cfg.reset_spares_below)
             deaths = deaths + killed
+            if stumps is not None:
+                stumps = stumps + killed * rates.STUMP_LEFT["reset"]
             n = n - killed
 
         if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
@@ -1163,7 +1184,7 @@ class Model:
         deaths_t = self._per_taxon(state, deaths) + burnt
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
             in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
-            state = state | {"sprouts": (deaths * in_w * pe["sprout_p"]).sum(-1)}
+            state = state | {"sprouts": (stumps * in_w * pe["sprout_p"]).sum(-1)}
         return state, seeds_t, floor, drv, {"deaths": deaths_t} | causes, area
 
     @staticmethod
