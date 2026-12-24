@@ -1,0 +1,133 @@
+"""Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
+Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step).
+Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
+import json, os, sys, time
+from dataclasses import replace
+from pathlib import Path
+
+import jax
+import numpy as np
+
+from wold.exchange import Dealt, MapGround, aged, load_manifest
+from wold.history.grown import Grown
+from wold.sources import Raw
+
+from weald.bench.common import runner
+from weald.run.national import National
+from weald.taxa.library import load
+
+arm = json.loads(sys.argv[1])
+O = Path(os.environ["WOLD_OUT"])
+years, N, (by, bx), start = arm.get("years", 20), arm.get("N", 10), arm.get("block", [260, 220]), arm.get("start", 6000)
+label = arm.get("label")
+out = Path("/work/weald/bench_box" if Path("/work/weald").exists() else Path.home() / "tmp") / label if label else None
+if out is not None:
+    out.mkdir(parents=True, exist_ok=True)
+T = {}
+
+
+def tick(part, t0):
+    T[part] = T.get(part, 0.0) + time.perf_counter() - t0
+
+
+t0 = time.perf_counter()
+store = O / "natural"
+m = load_manifest(store, "open")
+bounds = tuple(arm.get("bounds", m["bounds"]))
+g = MapGround(store, bounds)
+rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
+weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, g.at, start), years)
+g = MapGround(store, bounds, N, weather, 4, Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
+              rivers=O / "rivers.npz", **arm.get("mapground", {}))
+west, north = m["bounds"][0], m["bounds"][3]
+edge_mask = edge_bp = None
+if arm.get("edges"):
+    from scipy.ndimage import distance_transform_edt
+    e = json.loads(Path(arm["edges"]).read_text())
+    land = g.grid.land
+    coast = land & (distance_transform_edt(land) <= arm.get("coast_km", 10))
+    northing = north - (np.arange(g.grid.ny) + 0.5) * 1000 - g.grid.y0 * 1000
+    easting = west + (np.arange(g.grid.nx) + 0.5) * 1000 + g.grid.x0 * 1000
+    south = coast & (northing[:, None] < 200_000)
+    east = coast & (easting[None, :] > 500_000) & (northing[:, None] < 390_000)
+    edge_mask = np.stack([south, east], -1).astype("f4")
+    when = dict(zip(e["taxa"], e["south_east_bp"]))
+tick("wold build", t0)
+work = g._year if hasattr(g, "_year") else None
+
+
+def timed_year(y, work=work):
+    t = time.perf_counter()
+    out = work(y)
+    tick("water (wold, whole country)", t)
+    return out
+
+
+g._year = timed_year
+
+
+class Part:
+    """One block's view of the national MapGround."""
+
+    def __init__(self, g, b):
+        self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+        self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
+        self.classes, self.seed_add = g.classes, None
+        self.edge = None if edge_mask is None else edge_mask[self.part]
+
+    def static(self):
+        return {k: v[self.part] for k, v in self.g.static().items()}
+
+    def forcing(self, years):
+        t = time.perf_counter()
+        f = self.g.forcing(years, self.part)
+        T = len(lib.names)
+        seed = np.zeros((len(years), self.grid.ny, self.grid.nx, T), "f4")
+        if self.edge is not None:
+            for i, y in enumerate(years):
+                seed[i] += np.einsum("yxe,te->yxt", self.edge, (start - y <= edge_bp).astype("f4"))
+        if self.seed_add is not None:
+            seed += self.seed_add
+        if self.edge is not None or self.seed_add is not None:
+            f["seed_in"] = seed
+        tick("fields cut and handed (wold to weald)", t)
+        return f
+
+    def accept(self, year, fields):
+        t = time.perf_counter()
+        self.g.accept(year, {"crown_cover": np.asarray(fields["crown_cover"])}, self.part)
+        tick("crowns handed back", t)
+
+
+lib = load("british15").subset(["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "juniper", "aspen", "yew", "holly"])
+if edge_mask is not None:
+    edge_bp = np.array([when.get(t, [-1e9, -1e9]) for t in lib.names], "f4")  # (T, 2): south and east dates, years BP
+
+
+def make(b):
+    r = runner("bins", Part(g, b), lib=lib, n_bins=10, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method="fft",
+               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **arm.get("model", {}))
+    r.frames = True
+    return r
+
+
+t = time.perf_counter()
+NY, NX = g.grid.ny, g.grid.nx
+nat = National(make, NY, NX, by, bx, g.grid.land, far=False, state_copy=arm.get("state_copy", "sync"))
+tick("weald build", t)
+def on_frame(y, fr):
+    if out is None or y % 100:
+        return
+    np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / 100).astype(np.float16), ca=(fr["ca"] / 1e6).astype(np.float16),
+                        hmax=fr["hmax"].astype(np.float16), bp=start - y)
+    print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
+
+
+ck = None if out is None else out / "state.pkl"
+y0 = nat.load(ck) if arm.get("resume") and ck is not None and ck.exists() else 0
+if out is not None:
+    np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * 1000, north=north - g.grid.y0 * 1000, start=start)
+nat.run(range(y0, years), N, on_frame, checkpoint=ck)
+parts = {k: round(v, 1) for k, v in (T | {f"weald: {k}": v for k, v in nat.timing.items()}).items()}
+print(json.dumps(dict(arm=arm, grid=[NY, NX], land=int(g.grid.land.sum()), blocks=len(nat.bl), s_per_yr={k: round(v / years, 3) for k, v in parts.items()},
+                      totals=parts, gpu_peak_gb=round((jax.devices()[0].memory_stats() or {}).get("peak_bytes_in_use", 0) / 1e9, 2))), flush=True)
