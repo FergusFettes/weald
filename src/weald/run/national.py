@@ -17,6 +17,8 @@ FAR_GROUPS = {"logsech": {"wind": (19.709, 0.5853), "vertebrate": (49.997, 1.398
               "exppow": {"wind": (0.5602, 0.4289), "vertebrate": (1e-8, 0.1246)}}  # Bullock's two fits; the tails differ by orders
 FAR_MODE = {"oak": "vertebrate", "hazel": "vertebrate", "beech": "vertebrate", "yew": "vertebrate", "holly": "vertebrate",
             "rowan": "vertebrate", "juniper": "vertebrate"}  # the rest: wind
+TRAVEL = {"oak": "jay", "hazel": "jay", "beech": "jay", "yew": "thrush", "holly": "thrush", "rowan": "thrush",
+          "juniper": "thrush"}  # the rest: wind; one far_q each (tree-round/12-far-tail-rule.md)
 FOUNDER_SEED = 1.0  # seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
 
 
@@ -81,7 +83,7 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None):
         self.bl = blocks(NY, NX, by, bx, land)
         self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
         for b in self.bl:
@@ -94,6 +96,9 @@ class National:
         self.support = r.cfg.support_m
         self.est_max = np.asarray(p["est_max"])
         self.far = far
+        # recruits per far seed: per way of travel if given, else weald's own at low seed density (est_max / SEED_HALF)
+        self.q = (np.array([far_q[TRAVEL.get(t, "wind")] for t in self.taxa]) if far_q is not None
+                  else np.minimum(self.est_max / 1.0, 1.0))
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
@@ -111,7 +116,7 @@ class National:
         T = len(self.taxa)
         far_mask = np.zeros((self.NY, self.NX, T), bool)
         if self.far:
-            q = np.minimum(self.est_max / 1.0, 1.0)  # recruits per seed in open ground at low density (SEED_HALF 1)
+            q = self.q
             u = keyed_uniform(self.seed, period, far_mask.shape)
             for t in range(T):
                 if self.P[..., t].any():
