@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Transects on the joined run's rules and grid (weald 38ca347 in /work/weald, wold 2ffed8c): Channel to Cairngorms (sn) and
-# Cardigan Bay to Suffolk (we), 20, 50 and 150 km wide, sides closed or fed from wn_full's frames. One arm per process.
+# Cardigan Bay to Suffolk (we), 20, 50 and 150 km wide, sides closed or fed from wn_full's frames; 10 shared classes, as wn_full.
 cd /work/wold-run-2ffed8c
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
-base='"years": 11700, "N": 25, "start": 11700, "seed_rain": 0.0, "state_copy": "compact", "edges": "/work/weald/bench_box/edges/edges.json", "mapground": {"held": 2}'
+base='"years": 11700, "N": 25, "start": 11700, "seed_rain": 0.0, "state_copy": "compact", "edges": "/work/weald/bench_box/edges/edges.json", "mapground": {"held": 2}, "model": {"n_bins": 10, "bin_move": "share"}'
 feed='"feed": {"frames": "/work/weald/bench_box/wn_full", "km": 5, "ca_min": 0.01}'
 arm() {  # label bounds feed?
   local a="{\"label\": \"$1\", $base, \"bounds\": $2${3:+, $feed}}"
