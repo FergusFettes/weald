@@ -67,3 +67,15 @@ class fractions do not change runs on those stands alone and gives the dense ste
     run/        recipes, runner (chunked scan, checkpoints, vmap batches), null model
     bench/      suites, patterns, harness
     observe/    observation table
+
+## Experiment log
+
+Experiments live in commit messages. A commit that states, settles or withdraws one ends with a block:
+
+    Experiment: short-name            (another repository's: wold:name)
+    Verdict: forecast | adopted | off | failed | open | withdrawn
+    Finding: one line, with the number and what it is held against
+    Relies-on: names                  (optional)
+    Replaces: names                   (optional)
+
+Forecast and result go in separate commits, the forecast first. Never edit a pushed commit: a correction is a new commit (`--allow-empty` if no file changes). The latest block is where an experiment stands.
