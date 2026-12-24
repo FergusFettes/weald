@@ -211,9 +211,8 @@ class National:
         self.timing[part] = self.timing.get(part, 0.0) + time.perf_counter() - t0
 
     def _seeds_out(self, b, raw):
-        """Seeds per year leaving each cell of a block: seed_m2 x crown area of stands whose tallest tree is mature."""
-        ca, h = raw[..., RAW.index("ca")], raw[..., RAW.index("hmax")]  # (ny, nx, C, T)
-        return (self.seed_m2 * ca * (h >= self.h_mat)).sum(-2)
+        """Seeds per year leaving each cell of a block: the seed rule's own, from ripe crowns where seed sets."""
+        return raw[..., RAW.index("seeds")].sum(-2)  # (ny, nx, C, T) -> (ny, nx, T)
 
     def _inflow(self, period):
         """Per block, seeds/m2/yr arriving from outside it: local kernel across its edges and far founders."""

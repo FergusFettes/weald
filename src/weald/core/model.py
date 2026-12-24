@@ -47,8 +47,9 @@ def mix(n_a, s_a, n_b, s_b):
 def fresh(n):
     """All stems at 0 slow years."""
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
-RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled")
+RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled", "seeds")
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order.
+# "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets).
 CAUSES = ("felled",)
 
 
@@ -1410,7 +1411,7 @@ class Model:
             placed,
         )
 
-    def observe(self, state, p, rec, deaths, area, dense=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero)."""
         h, n, pe, _ = self._elements(state, p)
@@ -1423,6 +1424,7 @@ class Model:
             rec,
             deaths["deaths"],
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
+        cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
         raw = jnp.stack(cols, -1)
         if dense is not None:
             raw, area = dense(raw), dense.area
@@ -1459,7 +1461,7 @@ class Model:
         if "seed_in" in f:  # seed from outside the domain, per cell and taxon
             dens = dens + f["seed_in"][..., None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
-        return state, self.observe(state, p, rec, deaths, area)
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t)
 
     def step_compact(self, state, f, year, p, seed, lay):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
@@ -1482,7 +1484,7 @@ class Model:
         if "seed_in" in f:
             dens = dens + f["seed_in"][:, None, :]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
-        return state, self.observe(state, p, rec, deaths, area, dense=lay)
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t)
 
 
 @jax.tree_util.register_pytree_node_class
