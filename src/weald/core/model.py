@@ -1100,15 +1100,23 @@ class Model:
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
-        if cfg.growth_budget == "light":
-            rsds = jnp.asarray(f["rsds"]) if "rsds" in f else rates.RSDS
-            s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds)
+        if cfg.growth_budget == "light" and cfg.growth_state != "diameter":
+            s = self._budget(state, f, h, n, g, L, pe, floor, area)
             g, R = g * s, R * s
         if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
             g, R, pe = g * clgf, R * clgf, pe | {"clgf": clgf}
         return area, h, n, pe, floor, drv, drv_e, L, g, R
+
+    def _budget(self, state, f, h, n, g, L, pe, floor, area, dd=None):
+        """rates.light_budget's scale; rsds per cell, the same for every class of a cell."""
+        rsds = rates.RSDS
+        if "rsds" in f:
+            rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
+            rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]
+        s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds, dd)
+        return s
 
     def stress_terms(self, state, f, p):
         """Per element: stems, height share of h_max, slow by the 0.03 cm floor, slow by R < 0.1."""
@@ -1149,6 +1157,9 @@ class Model:
                 dd_d = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R / jnp.maximum(fh, 1e-6), cap)
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
+                s = self._budget(state, f, h, n, fh * dd_d, L, pe, floor, area, dd_d)
+                dd_d, g, R = dd_d * s, g * s, R * s
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
@@ -1172,7 +1183,10 @@ class Model:
             on = (state["frac"] > 0) * (1 - self.treeless)
             slow = slow * on[(Ellipsis,) + (None,) * (slow.ndim - on.ndim)]
         drv_e = drv_e | {"light": jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, L, 1.0)}  # shade_light: saplings, as measured
-        drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - rates.stem_dbh(h, pe)}
+        d_e = rates.stem_dbh(h, pe)
+        drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - d_e, "dbh": d_e}
+        if "growth_table" in cfg.mortality:
+            drv_e = drv_e | {"slow_on": (d_e < rates.GROWTH_DEATH_D).astype(d_e.dtype)}
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)

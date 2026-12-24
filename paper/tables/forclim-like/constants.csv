@@ -72,6 +72,7 @@ constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp.
 constant,rates.DROUGHT_HALF,0.75,,adapted,drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim),,
 constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source",,
 constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
+constant,rates.GROWTH_DEATH_D,10.0,,published,hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm,,
 constant,rates.VERY_POOR_BASE,0.12,,adapted,"wold sources/ground.py: peat 0.1, lowest bedrock 0.15",,
 constant,rates.ESC_SUITABLE,0.625,,adapted,"pyatt2001esc p. 34: suitable 0.5-0.75, the middle",,
 constant,rates.SHADE_H5,0.6632793806343267,,assumed,,this run uses 0.6632793806343267; the record describes 0.663,

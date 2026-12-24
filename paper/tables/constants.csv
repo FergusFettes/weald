@@ -1,4 +1,5 @@
 name,value,status,read,source
+rates.GROWTH_DEATH_D,10.0,published,secondhand,hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm
 rates.GB_SEASON,0.78,published,secondhand,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land"
 rates.GB_FORM,0.5,assumed,none,assumed: 
 rates.GB_PAR,0.5,published,secondhand,librarian stand-growth-light-1.md (halve for all sunlight)

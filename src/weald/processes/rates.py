@@ -608,12 +608,14 @@ def budget_eps(names):
     return np.array(out)
 
 
-def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds):
+def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
     """Scale each element's height growth so its stem wood stays within its share of the stand's caught light: the stand's
-    caught usable light (1 - floor) shared by leaf in light (n x leaf x L); s = min(1, share x eps / potential wood)."""
+    caught usable light (1 - floor) shared by leaf in light (n x leaf x L); s = min(1, share x eps / potential wood). dd: the
+    stem's own diameter gain where it grows by diameter, else read from the height gain g."""
     stand = lambda x: x.sum(tuple(range(frac_ndim, x.ndim)), keepdims=True)  # noqa: E731
     lead = lambda x: x.reshape(x.shape + (1,) * (h.ndim - x.ndim))  # noqa: E731
-    d0, d1 = stem_dbh(h, p), stem_dbh(h + g, p)
+    d0 = stem_dbh(h, p)
+    d1 = stem_dbh(h + g, p) if dd is None else d0 + dd
     pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
     w = n * leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) * L
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
@@ -964,12 +966,13 @@ def slow_growth(h, g, R, p, capped="exempt"):
 
 @register("mortality", "slow_growth_forclim", state=("slow_years",))
 def slow_growth_forclim(R, drv, p):
-    return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS)
+    return drv.get("stress_hazard", STRESS_HAZARD) * (drv["slow_years"] >= SLOW_YEARS) * drv.get("slow_on", 1.0)
 
 
 # Deaths a year in 100 by diameter growth (cm/yr: under 0.03, 0.03-0.1, 0.1-0.2, 0.2-0.3, 0.3-0.5, over 0.5), trees from 10 cm,
 # all causes, 25 building reserves of hulsmann2018 counted by the librarian (adult-death-by-growth-1.md). Missing cells take
 # the neighbouring step's value.
+GROWTH_DEATH_D = 10.0  # cm: the table's smallest trees; below it slow_growth_forclim keeps its own rate
 GROWTH_DEATH_DD = (0.015, 0.065, 0.15, 0.25, 0.4, 0.6)  # the steps' middles; the outer two placed
 GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.8, 0.4, 0.2), "pine": (6.3, 3.2, 1.2, 0.3, 0.5, 0.3),
                 "ash": (4.6, 4.6, 1.4, 0.6, 0.4, 0.3), "sycamore": (4.3, 1.0, 0.2, 0.1, 0.4, 0.4), "lime": (3.6, 0.6, 0.2, 0, 0, 0),
@@ -994,7 +997,7 @@ def growth_table(R, drv, p):
     for i in range(len(x) - 1):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
-    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0)
+    return jnp.maximum(-jnp.log1p(-pr) + jnp.log1p(-y[-1]), 0.0) * (drv["dbh"] >= GROWTH_DEATH_D)
 
 
 def wet_limit_sat(wl_tol):

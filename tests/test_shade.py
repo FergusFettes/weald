@@ -90,6 +90,30 @@ def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
 def test_growth_table_death_falls_with_growth_and_is_nil_for_fast_trees():
     rows = rates.growth_death_rows(["oak"])
     p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)}
-    hz = rates.growth_table(None, {"dd": jnp.array([0.0, 0.15, 0.6, 1.0])}, p)
+    hz = rates.growth_table(None, {"dd": jnp.array([0.0, 0.15, 0.6, 1.0]), "dbh": jnp.full(4, 20.0)}, p)
     assert float(hz[0]) > float(hz[1]) > 0 and float(hz[2]) == 0.0 and float(hz[3]) == 0.0
     assert abs(float(1 - jnp.exp(-hz[1])) - (0.024 - 0.002) / (1 - 0.002)) < 1e-3
+
+
+def test_light_budget_reads_sunshine_by_cell_alike_on_every_class():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    class Sunny(SyntheticGround):
+        sun = None
+
+        def forcing(self, years):
+            f = super().forcing(years)
+            return f if self.sun is None else f | {"rsds": np.full((len(years),) + self.grid.shape, self.sun)}
+
+    def ba(sun):
+        g = Sunny.sites([{}, {}], patches=3)
+        g.sun = sun
+        r = runner("bins", g, lib=load("british15").subset(["oak"]), seed_rain=50.0, growth_budget="light")
+        from weald.core.model import RAW
+
+        return float(np.asarray(r.run(range(30), seed=1)[1])[-1][..., RAW.index("ba")].sum())
+
+    same, dull = ba(rates.RSDS), ba(2.0)
+    assert abs(same - ba(None)) < 1e-9 * max(same, 1) and dull < same
