@@ -76,3 +76,11 @@ def test_a_loss_lies_on_a_land_cell_that_lost_the_tree():
     gone = [r for r in rows if r["kind"] == "Tree gone"][0]
     col = int(gone["east"] // 1000)
     assert land1[0, col] and col < 70
+
+
+def test_far_seed_needs_its_rate():
+    import pytest
+
+    from weald.run.national import National
+    with pytest.raises(ValueError, match="far_q"):
+        National(lambda b: None, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech")

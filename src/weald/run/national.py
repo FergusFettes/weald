@@ -163,7 +163,9 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None, state_copy="sync"):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync"):
+        if far and far_q is None:
+            raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
         self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
         # block states between periods: sync (copied to the host), compact (only occupied stands copied), device (kept on the
@@ -183,11 +185,8 @@ class National:
             raise ValueError("dispersal is 'none': seed from edges, neighbour blocks and founders would never leave its cell")
         self.K = np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
         self.support = r.cfg.support_m
-        self.est_max = np.asarray(p["est_max"])
         self.far = far
-        # recruits per far seed: per way of travel if given, else weald's own at low seed density (est_max / SEED_HALF)
-        self.q = (np.array([far_q[TRAVEL.get(t, "wind")] for t in self.taxa]) if far_q is not None
-                  else np.minimum(self.est_max / 1.0, 1.0))
+        self.q = np.array([far_q[TRAVEL.get(t, "wind")] for t in self.taxa]) if far else np.zeros(len(self.taxa))
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
