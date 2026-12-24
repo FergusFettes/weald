@@ -14,7 +14,7 @@ TREES = [str(t) for t in Z["trees"]]
 
 def answers(z, xp):
     on = browse.offer(z["stems"], z["dbh"], z["height"], z["seedlings"], xp=xp)
-    out = {"offer": on}
+    out = {"known": browse.known(z["grass_round"]), "offer": on}
     for k, rule in browse.HELD.items():
         eaten = out[f"taken_{k}"] = browse.taken(z["deer"], on.sum(-1), z["crowns"], z["floor"], z["grass"], z["grass_round"], rule, xp=xp)
         out[f"square_{k}"] = eaten * z["land"]
