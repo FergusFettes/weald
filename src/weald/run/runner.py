@@ -245,7 +245,7 @@ class Runner:
     def _check_edits(self, p):
         """Refuse an edit to a parameter nothing in this config reads, and a config whose own trait changes (against
         the default config's) are all unread; warn on those that are partly unread."""
-        from ..core.reads import check_edits, trait_reads
+        from ..core.reads import check_edits, live_params, trait_reads
 
         check_edits(self, p)
         if getattr(self, "_edits_checked", False):
@@ -258,7 +258,11 @@ class Runner:
         if not moved:
             return
         got = trait_reads(self, m.traits_in, only=moved)
-        dead = sorted(t for t in moved if got[t] == "unread")
+        # a trait the config itself replaces cannot be nudged through its input: ask whether its parameter is live
+        p_base = Model(Config(), m.traits_in, m.cell_m, m.taxa, m.classes).params0
+        live = live_params(self)
+        dead = sorted(t for t in moved if got[t] == "unread" and not (t in m.params0 and t in live and not np.array_equal(
+            np.asarray(p_base[t]), np.asarray(m.params0[t]), equal_nan=True)))
         if dead and len(dead) == len(moved):
             raise ValueError(f"the config changes {dead}, but nothing in it reads them")
         if dead:

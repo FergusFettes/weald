@@ -32,3 +32,12 @@ def test_storm_and_fire_together_trace_both_events():
     from weald.core.reads import _programs
     n = {d: len(_programs(runner("bins", G, lib=LIB, disturbance=d))[1]) for d in ("none", "storm", "fire", "storm+fire")}
     assert n == {"none": 1, "storm": 2, "fire": 2, "storm+fire": 3}
+
+
+def test_a_trait_the_config_replaces_counts_as_read():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    r = runner("bins", SyntheticGround.sites([{"t_mean": 8.5}], patches=2), lib=load("british15").subset(["pine"]),
+               h_max_set="huber2019")
+    r.run(range(0, 2))
