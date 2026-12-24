@@ -3,9 +3,6 @@ name = "weald"
 version = "0.1.0"
 description = "Multi-taxon forest dynamics on a declared ground contract"
 readme = "README.md"
-authors = [
-    { name = "Fergus Fettes", email = "" }
-]
 requires-python = ">=3.12"
 dependencies = [
     "jax>=0.12.2",

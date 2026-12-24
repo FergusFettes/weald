@@ -8,7 +8,8 @@ runs with nothing else. Taxa are data: the first library is `british15`, fifteen
 
 ## Run
 
-    uv run pytest                 # ~20 min on efficiency cores
+    uv sync
+    uv run pytest                 # the suite, ~20 min on efficiency cores
     uv run weald bench            # invariants, convergence, the default gradient; ~70 s
     uv run weald bench --full     # every variant and diagnostic; suites run in parallel (--workers 3 --threads 4)
     uv run weald bench --quick    # smaller domains, with either mode
@@ -24,6 +25,17 @@ runs with nothing else. Taxa are data: the first library is `british15`, fifteen
 
 The harness (`weald.bench.harness`) scores the standard observation table
 (`weald.observe.table`), never a model object.
+
+## Results and sources
+
+- `paper/methods.md`: the model description (ODD), every default and the rules left out with their results (section 8.5); `paper/gaps.md`: open questions.
+- `paper/tables/forclim-like/`: every rule, constant and trait with its source and status, rebuilt by `uv run weald provenance --out paper/tables`.
+- `src/weald/provenance/records.yaml`: the source records the tables are built from.
+- Bench output goes to `out/` (not in git).
+
+## To do before opening the repository to others
+
+- History holds a home path in `tools/pinewoods/` (power2.py, power3.py, seal.py; now read from `PINEWOODS_DIR`) and an authors line with a work email in `pyproject.toml`.
 
 ## Stem draws
 
