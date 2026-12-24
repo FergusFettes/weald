@@ -565,6 +565,29 @@ def foliage_area(h, p, ka1, ka2):
 STOOL = (1.050, -1.411, 1.160, 17.0)
 
 
+# One-sided leaf by breast-height thickness of stand-grown trees, m2 = C exp(a) d^b (forrester2017 Table A.5 via librarian
+# leaf-area-1.md), for kinds with their own row there. LEAF_STEM_OFF: a line is mended when weald's is more than a third
+# away at 10 or 20 cm (within or at the edge of the sizes measured); others, and kinds without a row, keep ForClim's.
+LEAF_STEM = {"birch": (-1.5663, 1.8857, 1.169), "pine": (-2.0650, 1.7460, 1.010), "oak": (-1.7839, 2.1375, 0.966),
+             "aspen": (-1.7415, 1.9479, 1.016), "alder": (-1.8163, 1.7622, 0.973)}
+LEAF_STEM_OFF = 1 / 3
+
+
+def leaf_stem_mends(names, c2, a1, a2):
+    """(taxon, was at 10 and 20 cm, is) for the kinds whose line is off; their (fol94_a1, fol94_a2) so foliage_area gives
+    twice Forrester's one-sided leaf."""
+    out = {}
+    for t, c, x, y in zip(names, c2, a1, a2):
+        if t not in LEAF_STEM:
+            continue
+        a, b, C = LEAF_STEM[t]
+        was = [c * x * d**y / 2 for d in (10.0, 20.0)]
+        meas = [C * np.exp(a) * d**b for d in (10.0, 20.0)]
+        if any(abs(w / m - 1) > LEAF_STEM_OFF for w, m in zip(was, meas)):
+            out[t] = (2 * C * np.exp(a) / c, b, was, meas)
+    return out
+
+
 def leaf_area(h, p, ka1, ka2):
     """foliage_area, or for a stool (p leaf_crown > 0) its leaf by crown."""
     a, b, c, cmax = STOOL

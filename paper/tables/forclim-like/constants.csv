@@ -60,6 +60,7 @@ constant,rates.GALES_SIGMA,0.25,,adapted,"nicoll2006anchorage Fig. 3, scatter of
 constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
 constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
 constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
+constant,rates.LEAF_STEM_OFF,0.3333333333333333,,assumed,,this run uses 0.3333333333333333; the record describes 0.333,
 constant,rates.K_MAX,20.0,,assumed,numerical: the curve is near straight by here over 5-50 % light,,
 constant,rates.K_STEPS,4000.0,,assumed,numerical: grid for the k search,,
 constant,rates.SCORE_BAND,1.0,,assumed,"one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)",,

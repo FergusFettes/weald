@@ -183,6 +183,7 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k shade_kin gives
+    leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
@@ -353,6 +354,16 @@ class Model:
             over = dict(cfg.k_light_over)
             k = np.array([over.get(t, kk) for t, kk in zip(self.taxa, k)])
             self.params0["k_light"] = jnp.asarray(k, float)
+        if cfg.leaf_stem == "forrester2017":
+            p0 = self.params0
+            self.leaf_mends = rates.leaf_stem_mends(list(self.taxa), np.asarray(p0["fol_c2"]), np.asarray(p0["fol94_a1"]), np.asarray(p0["fol94_a2"]))
+            a1, a2 = np.array(p0["fol94_a1"], float), np.array(p0["fol94_a2"], float)
+            for i, t in enumerate(self.taxa):
+                if t in self.leaf_mends:
+                    a1[i], a2[i] = self.leaf_mends[t][:2]
+            self.params0["fol94_a1"], self.params0["fol94_a2"] = jnp.asarray(a1), jnp.asarray(a2)
+        elif cfg.leaf_stem != "off":
+            raise ValueError("leaf_stem: off | forrester2017")
         lc = dict(cfg.leaf_crown)
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")

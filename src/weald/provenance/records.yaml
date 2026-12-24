@@ -288,6 +288,14 @@ rules:
     read: source
     how: 'height_growth top_height only. Tables are stand top heights; weald reads them as a tree''s height growth in full light. Stand-ins take a named table''s shape on their own h_max; hazel''s curve is shifted by hazel_seed_lag'
     numbers: {0.3: 'least c searched', 8.0: 'largest c searched', 20: 'each pass narrows the grid to a twentieth either side', 200: 'grid points of the fit; 2H in cm in the cap''s increment'}
+  leaf by stem, measured:
+    code: [processes.rates.leaf_stem_mends]
+    equation: 'one-sided leaf m2 = C exp(a) d^b for birch, pine, oak, aspen, alder; taken (as fol94_a1 = 2 C exp(a) / kC2, fol94_a2 = b) where weald''s line is more than LEAF_STEM_OFF away at 10 or 20 cm'
+    status: adapted
+    cite: forrester2017 Table A.5 (via librarian leaf-area-1.md)
+    read: secondhand
+    how: 'Config.leaf_stem forrester2017, off by default. Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more'
+    numbers: {10.0: 'cm, first thickness compared', 20.0: 'cm, second thickness compared'}
   leaf of a stool by its crown:
     code: [processes.rates.leaf_area]
     equation: 'where leaf_crown > 0: 2 leaf_crown 1.050 exp(-1.411 + 1.160 ln min(crown, 17)) crown / min(crown, 17), double-sided m2; else foliage_area'
@@ -754,12 +762,14 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
+  processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
   processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
+  rates.LEAF_STEM_OFF: {value: 0.333, cite: 'the librarian''s give or take a third on such rules (leaf-area-1.md)', status: assumed, read: source}
   rates.SCORE_BAND: {value: 1.0, cite: 'one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)', status: assumed, read: source}
   rates.K_MAX: {value: 20.0, cite: 'numerical: the curve is near straight by here over 5-50 % light', status: assumed, read: none}
   rates.K_STEPS: {value: 4000, cite: 'numerical: grid for the k search', status: assumed, read: none}

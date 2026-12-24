@@ -1,5 +1,6 @@
 | name | value | status | read | source |
 |---|---|---|---|---|
+| rates.LEAF_STEM_OFF | 0.3333333333333333 | assumed | source | assumed: the librarian's give or take a third on such rules (leaf-area-1.md) |
 | rates.SCORE_BAND | 1.0 | assumed | source | assumed: one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance) |
 | rates.K_MAX | 20.0 | assumed | none | assumed: numerical: the curve is near straight by here over 5-50 % light |
 | rates.K_STEPS | 4000 | assumed | none | assumed: numerical: grid for the k search |

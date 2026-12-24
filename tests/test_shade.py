@@ -54,3 +54,14 @@ def test_a_stool_reads_its_leaf_from_its_crown():
     c = min(ca, 17.0)
     want = 2 * 23.5 * 1.050 * np.exp(-1.411 + 1.160 * np.log(c)) * ca / c
     assert np.isclose(float(la_on[0, 0]), want) and float(la_on[0, 0]) > float(la_off[0, 0])
+
+
+def test_leaf_stem_mends_only_lines_that_are_off_and_gives_the_measured_leaf():
+    from weald.taxa.library import load
+
+    lib = load("british15")
+    m = rates.leaf_stem_mends(lib.names, np.asarray(lib.value("fol_c2")), np.asarray(lib.value("fol94_a1")), np.asarray(lib.value("fol94_a2")))
+    assert set(m) == {"birch", "pine", "oak", "alder"}
+    i = lib.names.index("pine")
+    a1, a2 = m["pine"][:2]
+    assert np.isclose(np.asarray(lib.value("fol_c2"))[i] * a1 * 20.0**a2 / 2, 1.010 * np.exp(-2.0650) * 20.0**1.7460)
