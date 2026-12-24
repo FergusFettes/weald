@@ -103,11 +103,15 @@ class Config:
     fertility: str = "none"
     n_avail: float = 100.0  # kg N/ha/yr where the ground gives none (bugmann1994ecology p. 102 assumed 100)
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
-    # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills)
+    # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills) |
+    # graded (rates.wet_room: the share of roots under water slows growth and establishment; no bars)
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
     wet_seedlings: bool = True  # over the limit bars establishment
+    wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
+    wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
+    wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
@@ -854,6 +858,12 @@ class Model:
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         if cfg.wet_rule == "limits":
             drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
+        elif cfg.wet_rule == "graded":
+            wd = f.get("water_depth")
+            wd = jnp.full(full[:-1] + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, full[:-1] + (12,))
+            f_wet = rates.wet_room(wd, p, cfg.wet_winter).astype(state["frac"].dtype)
+            drv = drv | {"f_wet": f_wet, "f_flood": jnp.ones(full, state["frac"].dtype),
+                         "flood_hazard": rates.WET_HAZARD * (1 - f_wet) * cfg.wet_death}
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
@@ -873,7 +883,7 @@ class Model:
         elif cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
-        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve)
+        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
         if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
@@ -1003,7 +1013,7 @@ class Model:
                 hh = jnp.minimum(h + fh * dd_d, pe["h_max"])
                 state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
-                gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve)
+                gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
                 hh = hh + gi * pe.get("clgf", 1.0) / cfg.substeps
             if cfg.dbh_growth != "allometric":
                 dd = rates.dbh(hh, pe["h_max"]) - rates.dbh(h, pe["h_max"])

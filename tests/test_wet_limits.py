@@ -94,3 +94,21 @@ def test_alder_own_limit_spares_it_a_season_saturated_and_the_table_rules_the_re
     np.testing.assert_array_equal(np.delete(beyond, i), np.delete(b_score, i))
     _, flooded = rates.wet_stress(wd, jnp.full(1, 365.0), 0.3, p, "months", "direct")
     assert float(np.asarray(flooded)[0, i]) == 1.0  # standing water all year still kills
+
+
+def test_graded_wet_slows_by_the_share_of_roots_under_water():
+    p = {"wl_tol": jnp.asarray([0.0, 0.73]), "root_beta": jnp.asarray([0.966, 0.966])}
+    f = lambda d, w=0.0: np.asarray(rates.wet_room(jnp.full((1, 12), d), p, w))[0]  # noqa: E731
+    np.testing.assert_allclose(f(0.0), [0.0, 0.73])
+    np.testing.assert_allclose(f(0.4), 1 - 0.966**40 * np.array([1.0, 0.27]))
+    assert (f(9.0) > 0.999).all()
+    assert (f(0.4, 0.25) < f(0.4)).all()  # winter water adds at its weight
+
+
+def test_wet_outside_the_combine_rule_slows_growth_in_full():
+    one = jnp.ones(2)
+    drv = {"f_gdd": one, "f_drought": one, "f_wet": jnp.asarray([0.25, 1.0])}
+    p = {"r": one, "h_max": jnp.full(2, 30.0), "lc": jnp.zeros(2)}
+    _, inside = rates.optimum_times_reduction(jnp.full(2, 10.0), jnp.ones(2), drv, p, "square_root")
+    _, outside = rates.optimum_times_reduction(jnp.full(2, 10.0), jnp.ones(2), drv, p, "square_root", wet="outside")
+    np.testing.assert_allclose(outside / inside, [0.5, 1.0], rtol=1e-6)

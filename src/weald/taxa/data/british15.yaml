@@ -382,6 +382,11 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_beta:
+        value: 0.976
+        unit: cumulative root share 1 - beta^(depth cm)
+        src: 'jackson1996global Table 1: temperate coniferous forest'
+        method: sourced
       root_depth:
         value: 1.96
         unit: m
@@ -2594,6 +2599,11 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_beta:
+        value: 0.976
+        unit: cumulative root share 1 - beta^(depth cm)
+        src: 'jackson1996global Table 1: temperate coniferous forest'
+        method: sourced
       root_depth:
         value: 1.76
         unit: m
@@ -3083,6 +3093,11 @@ taxa:
         unit: m
         src: prior
         method: prior
+      root_beta:
+        value: 0.976
+        unit: cumulative root share 1 - beta^(depth cm)
+        src: 'jackson1996global Table 1: temperate coniferous forest'
+        method: sourced
       root_depth:
         value: 1.52
         unit: m

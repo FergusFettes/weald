@@ -54,6 +54,8 @@ FLOOD_HAZARD = 0.3  # extra hazard at full flood stress; prior
 # wet_rule "limits": niinemets2006tolerance's waterlogging scale defines its classes by days of the growing season
 WL_SCORE_DAYS = ((1, 3.0), (2, 10.5), (3, 30.0), (4, 183.0), (5, 365.0))
 WET_SEASON = (3, 9)  # April to September, the season of the scale and of dister1983
+ROOT_BETA = 0.966  # jackson1996global Table 1: temperate deciduous forest, cumulative root share 1 - beta^(depth cm)
+WET_WINTER = 0.25  # weight of an October-March month's drowned roots against a growing-season month's; prior
 WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
 WET_HAZARD = 0.24  # hazard a year at full wet stress: boczon2009 alder under beaver ponds, 81% dead in 7 years; ramp prior
 WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slope for every taxon (alder past its 180 flood days to a flooded year)
@@ -117,6 +119,7 @@ def bind(tr: dict) -> dict:
         "wl_tol": tr["wl_tol"],
         "flood_lim": tr["flood_lim"],
         "sat_lim": tr.get("sat_lim", np.full_like(h_max, np.nan)),
+        "root_beta": np.where(np.isnan(tr["root_beta"]), ROOT_BETA, tr["root_beta"]) if "root_beta" in tr else np.full_like(h_max, ROOT_BETA),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -131,7 +134,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim",)  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -631,15 +634,17 @@ def combine(fs, how: str):
     "waterlogging; logistic height curve bound to canopy_yr",
     options={"combine": tuple(COMBINE_SRC)},
 )
-def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald"):
+def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet="inside"):
     """Returns (dh/dt, growth reduction factor R). light: weald (light_response at lc) | forclim1994 (eq. 3.24 by
-    kla94, which can exceed 1 in full light for light-demanders, as printed)."""
+    kla94, which can exceed 1 in full light for light-demanders, as printed). wet: inside the combine rule, or
+    outside it, multiplying R in full (roots under water lost as light is)."""
     f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
-    other = [drv["f_gdd"], drv["f_drought"], drv["f_wet"]] + ([drv["f_n"]] if "f_n" in drv else [])
+    other = [drv["f_gdd"], drv["f_drought"]] + ([drv["f_wet"]] if wet == "inside" else []) + ([drv["f_n"]] if "f_n" in drv else [])
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))
     else:
         R = combine([f_light] + other, how)
+    R = R if wet == "inside" else R * drv["f_wet"]
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
 
@@ -679,6 +684,17 @@ def wet_limit_sat(wl_tol):
     WL_SCORE_DAYS, interpolated in log days."""
     sc, dd = (jnp.asarray([a for a, _ in WL_SCORE_DAYS], float), jnp.log(jnp.asarray([b for _, b in WL_SCORE_DAYS])))
     return jnp.exp(jnp.interp(1 + 4 * wl_tol, sc, dd))
+
+
+def wet_room(water_depth, p, winter=WET_WINTER):
+    """Growth factor (..., T) on wet ground: the share of roots under water each month, beta^(100 depth), growing
+    season in full and other months at weight winter, summed over six months and capped at 1, slows growth by
+    1 - wl_tol of it. water_depth (..., 12) m below the surface."""
+    a, b = WET_SEASON
+    under = p["root_beta"] ** (100.0 * jnp.maximum(water_depth, 0.0))[..., None, :].swapaxes(-1, -2)  # (..., 12, T)
+    w = jnp.where((jnp.arange(12) >= a) & (jnp.arange(12) < b), 1.0, winter)[:, None]
+    s = jnp.minimum((under * w).sum(-2) / (b - a), 1.0)
+    return 1 - s * (1 - p["wl_tol"])
 
 
 def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
