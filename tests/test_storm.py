@@ -122,3 +122,11 @@ def test_felled_is_a_part_of_deaths_and_zero_without_storms(rep):
     raw = np.asarray(runner(rep, _Gusty(g, lambda y: 45.0 if y == 59 else 0.0), seed_rain=1.0, disturbance="storm").run(range(60), seed=1)[1])
     assert (raw[..., f] <= raw[..., d] + 1e-9).all() and raw[-1, ..., f].sum() > 0
     assert np.array_equal(raw[..., :d + 1][:-1], calm[..., :d + 1][:-1])
+
+
+def test_gales_tiled_equals_untiled():
+    g = _Gusty(SyntheticGround.landform("island", n=8), lambda y: 45.0 if y % 10 == 9 else 0.0)
+    kw = dict(seed_rain=0.5, disturbance="storm", storm_rule="gales", observe="domain")
+    a = runner("bins", g, **kw).run(range(40), seed=2)[1]
+    b = runner("bins", g, tiles=(2, 2), **kw).run(range(40), seed=2)[1]
+    assert np.allclose(a, b)

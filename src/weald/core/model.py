@@ -23,7 +23,7 @@ from ..ground.contract import DEFAULT_CLASSES, SiteClass
 from ..processes import ground_layer, rates, water
 from ..processes.registry import get
 from . import rng
-from .spatial import disperse, disperse_tiled, kernels
+from .spatial import disperse, disperse_tiled, kernels, tile, untile
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
@@ -724,24 +724,29 @@ class Model:
         return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), fall, 0.0)
 
     def neighbour_canopy(self, state, p, lay=None):
-        """Mean canopy height of each cell's eight neighbours, edges repeated; a plain grid only. Dense state gives
-        (..., ny, nx, 1); a compact state with its Layout gives (S, 1)."""
+        """Mean canopy height of each cell's eight neighbours, edges repeated, across tiles as on the plain grid.
+        Dense state gives (..., ny, nx, 1) or tiled (..., tiles, th, tw, 1); a compact state with its Layout gives (S, 1)."""
         h, n, _, _ = self._elements(state, p)
         top, _ = self._canopy(h, n)
         w = state["frac"] if lay is None else lay.area
         if lay is not None:
             top = lay(top)
         cell = (top * w).sum(-1) / jnp.maximum(w.sum(-1), 1e-9)
+        if self.cfg.tiles:
+            cell = untile(cell, *self.cfg.tiles, axis=cell.ndim - 3)
         pad = jnp.pad(cell, [(0, 0)] * (cell.ndim - 2) + [(1, 1), (1, 1)], mode="edge")
         ny, nx = cell.shape[-2:]
         tot = sum(pad[..., 1 + dy:1 + dy + ny, 1 + dx:1 + dx + nx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
-        nb = (tot / 8.0)[..., None]
+        nb = tot / 8.0
+        if self.cfg.tiles:
+            nb = tile(nb, *self.cfg.tiles, axis=nb.ndim - 2)
+        nb = nb[..., None]
         return nb if lay is None else lay.gather(jnp.broadcast_to(nb, w.shape))
 
     def blow(self, state, gust, gust_50, p, gcell, seed, year):
         """A storm between years (dense state): the rule and draws of disturbance="storm", with neighbour shelter."""
         p = self.live(p)
-        f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.storm_rule == "gales" and not self.cfg.tiles else {}
+        f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.storm_rule == "gales" else {}
         return self._blow(state, gust, gust_50, p, gcell, seed, year, f=f)
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
@@ -1433,7 +1438,7 @@ class Model:
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
     def _sheltered(self, f):
-        return self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f and not self.cfg.tiles
+        return self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f
 
     def step(self, state, f, year, p, seed, gcell):
         p = self.live(p)
