@@ -1093,15 +1093,18 @@ class Model:
             p0, p1 = 1 - jnp.exp(-sum(h0)), 1 - jnp.exp(-sum(h1))
             p_die = (1 - f_st) * p0 + f_st * p1
             hz_i = [(1 - f_st) * a + f_st * b for a, b in zip(h0, h1)]
+            s0, s1 = sum(h0), sum(h1)  # each group's own deaths shared by its own hazards
+            share_i = [(1 - f_st) * p0 * a / jnp.where(s0 > 0, s0, 1.0) + f_st * p1 * b / jnp.where(s1 > 0, s1, 1.0)
+                       for a, b in zip(h0, h1)]
         else:
             hz_i = [m(R, drv_e | {"slow_years": slow}, pe) for m in self.mort]
             hz = sum(hz_i)
             p_die = 1 - jnp.exp(-hz)
+            share_i = [p_die * h_ / jnp.where(hz > 0, hz, 1.0) for h_ in hz_i]
         if cfg.resprout == "stump":  # share of these deaths that leave a live stump, by cause
             w = [rates.STUMP_LEFT[name] for name in cfg.mortality]
             tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
             stump = sum(w_ * jnp.broadcast_to(h_, p_die.shape) for w_, h_ in zip(w, hz_i)) / jnp.where(tot > 0, tot, 1.0)
-        hz_tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
         p_mort = p_die
         if "browsed" in drv_e:  # killed by browsing: a share of the stems within reach, set by the ground
             p_die = 1 - (1 - p_die) * (1 - jnp.clip(drv_e["browsed"], 0, 1) * reach)
@@ -1117,12 +1120,13 @@ class Model:
             deaths = self._take(n, p_die, hm) if cfg.cohort_sizes else n * (rng.uniform(hm) < p_die)
         deaths = jnp.minimum(deaths, n)
         stumps = deaths * stump if cfg.resprout == "stump" else None
-        of_mort = p_mort / jnp.where(p_die > 0, p_die, 1.0)
-        by_cause = {"browsed": deaths * (1 - of_mort)}
-        for name, h_ in zip(cfg.mortality, hz_i):
+        # browsed: stems that would have lived the year but for the deer; one that slowness and deer would both have
+        # killed goes to slowness, so it is a lower bound on the deer's part
+        per_p = deaths / jnp.where(p_die > 0, p_die, 1.0)
+        by_cause = {"browsed": per_p * (p_die - p_mort)}
+        for name, sh in zip(cfg.mortality, share_i):
             c = CAUSE_OF[name]
-            part = deaths * of_mort * jnp.broadcast_to(h_, p_die.shape) / jnp.where(hz_tot > 0, hz_tot, 1.0)
-            by_cause[c] = by_cause.get(c, 0.0) + part
+            by_cause[c] = by_cause.get(c, 0.0) + per_p * jnp.broadcast_to(sh, p_die.shape)
         if bins:  # survivors, however many, keep the classes' expected surviving proportions
             keep = jnp.concatenate([slow[..., :-1] * (1 - p0)[..., None], slow[..., -1:] * (1 - p1)[..., None]], -1)
             ct = keep.sum(-1, keepdims=True)
