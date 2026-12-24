@@ -705,12 +705,19 @@ class Model:
             if self.cfg.storm_spread > 0:
                 hz = self._eh(rng.cell_hash(gcell, seed, year, P_SPREAD), (), cls)
                 z = jax.scipy.special.ndtri(jnp.clip(rng.uniform(hz), 1e-12, 1 - 1e-12))[(Ellipsis,) + tail]
-            pk = self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand, z)
+            fall = lambda f: self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand, z)  # noqa: E731
         elif self.cfg.storm_rule == "lift":
-            soil = jnp.asarray(f["creg_soil"]) if "creg_soil" in f else 1.0  # wold's soil group factor, rates.CREG_SOIL
-            pk = rates.storm_fall_lift(h, stand(jnp.asarray(gust)), creg=pe["creg"] * (stand(soil) if jnp.ndim(soil) else soil))
+            def fall(f):
+                soil = jnp.asarray(f["creg_soil"]) if "creg_soil" in f else 1.0  # wold's soil group factor, rates.CREG_SOIL
+                return rates.storm_fall_lift(h, stand(jnp.asarray(gust)), creg=pe["creg"] * (stand(soil) if jnp.ndim(soil) else soil))
         else:
-            pk = rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)
+            if "gleyed" in f:
+                raise ValueError(f"storm_rule {self.cfg.storm_rule!r} knows no anchorage, so gleyed ground means nothing to it; use 'gales' or 'lift'")
+            fall = lambda f: rates.storm_fall(h, stand(jnp.asarray(gust)), g50, self.cfg.storm_adapt)  # noqa: E731
+        pk = fall(f)
+        if "gleyed" in f:  # stems are spread evenly over a stand, so that share of them stands on the gley
+            wet = stand(jnp.asarray(f["gleyed"]))
+            pk = (1 - wet) * pk + wet * fall(f | {"creg_soil": jnp.full(shape, rates.CREG_SOIL["B"], pk.dtype)})
         hh = self._eh(rng.cell_hash(gcell, seed, year, P_STORM), self._eshape(n)[1:], cls)
         if bins:
             gone = self._take(n, pk, hh) if self.cfg.number == "whole" else n * pk
@@ -776,11 +783,11 @@ class Model:
         nb = nb[..., None]
         return nb if lay is None else lay.gather(jnp.broadcast_to(nb, w.shape))
 
-    def blow(self, state, gust, gust_50, p, gcell, seed, year):
+    def blow(self, state, gust, gust_50, p, gcell, seed, year, gleyed=None):
         """A storm between years (dense state): the rule and draws of disturbance="storm", with neighbour shelter."""
         p = self.live(p)
         f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.storm_rule == "gales" else {}
-        return self._blow(state, gust, gust_50, p, gcell, seed, year, f=f)
+        return self._blow(state, gust, gust_50, p, gcell, seed, year, f=f if gleyed is None else f | {"gleyed": gleyed})
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
         """A fire lit between years (dense state): the same curve and draws as the field."""

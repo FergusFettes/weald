@@ -134,6 +134,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "seed_in": ("seeds/m2/yr", "climate", "taxon"),  # optional: seed arriving from outside the domain, taxa in library order
     "gust": ("m/s", "climate", "class"),  # optional: the year's strongest 3-s gust at 10 m over open ground, for storms
     "gust_50": ("m/s", "slow", "class"),  # optional: the place's 50-year gust, for storm_adapt
+    "gleyed": ("0-1", "slow", "class"),  # optional: share of the ground gleyed, where stems hold as on rates.CREG_SOIL["B"] in a storm
 }
 
 # Fields each ownership choice needs from the ground when the variable is supplied.

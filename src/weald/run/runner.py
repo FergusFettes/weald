@@ -21,7 +21,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "n_avail", "browse_h")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "n_avail", "browse_h")
 
 
 def _u32(x):
@@ -89,10 +89,10 @@ class Runner:
         if "fire" not in self.cfg.disturbance:
             keep -= {"burned", "fire_intensity"}
         if "storm" not in self.cfg.disturbance:
-            keep -= {"gust", "gust_50"}
+            keep -= {"gust", "gust_50", "gleyed"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
         C, nd = self.model.C, 1 + len(self.grid.shape)
-        for k in ("gust", "gust_50", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
+        for k in ("gust", "gust_50", "gleyed", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
             if k in out:
                 v = out[k]
                 v = v[..., None] if v.ndim == nd else v
@@ -171,12 +171,14 @@ class Runner:
         return st, self._out(removed)
 
     @_prec
-    def blow(self, state, gust, seed=0, year=0, gust_50=None):
+    def blow(self, state, gust, seed=0, year=0, gust_50=None, gleyed=None):
         """A storm between years: the year's strongest gust per cell (ny, nx), m/s (and the place's 50-year gust, for
-        quine's storm_adapt). The rule and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
+        quine's storm_adapt; and the share of gleyed ground, 0-1, per cell or per cell and class (ny, nx, C)). The rule
+        and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
         cells = lambda x: jnp.asarray(np.broadcast_to(np.asarray(x, float), self.grid.shape))  # noqa: E731
         g50 = None if gust_50 is None else cells(gust_50)
-        st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year))
+        wet = None if gleyed is None else self._cells(gleyed, self.model.C)
+        st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year), wet)
         return st, self._out(felled)
 
     @_prec

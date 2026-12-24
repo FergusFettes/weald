@@ -130,3 +130,50 @@ def test_gales_tiled_equals_untiled():
     a = runner("bins", g, **kw).run(range(40), seed=2)[1]
     b = runner("bins", g, tiles=(2, 2), **kw).run(range(40), seed=2)[1]
     assert np.allclose(a, b)
+
+
+@pytest.mark.parametrize("rule", ["gales", "lift"])
+def test_gleyed_ground_fells_more_and_a_part_of_it_lies_between(rule):
+    r = runner("bins", SyntheticGround.sites([{}], patches=4), seed_rain=1.0, storm_rule=rule)
+    s = r.run(range(100), seed=1)[0]
+    felled = lambda **k: r.blow(s, 38.0, seed=3, **k)[1].sum()  # noqa: E731
+    free, none, half, wet = felled(), felled(gleyed=0.0 * np.ones(r.grid.shape)), felled(gleyed=0.5 * np.ones(r.grid.shape)), felled(gleyed=np.ones(r.grid.shape))
+    assert free == none and free < half < wet
+
+
+def test_gleyed_ground_is_heard_in_the_yearly_storm_as_by_hand_and_absent_changes_nothing():
+    inner = _Gusty(SyntheticGround.sites([{}], patches=4), lambda y: 38.0 if y == 79 else 0.0)
+
+    class Wet(_Gusty):
+        def forcing(self, years):
+            f = super().forcing(years)
+            return f | {"gleyed": np.full((len(years), *self.grid.shape), self.share)}
+
+    out = {}
+    for share in (None, 0.0, 1.0):
+        g = inner if share is None else Wet(inner.inner, inner.gust)
+        g.share = share
+        out[share] = np.asarray(runner("bins", g, seed_rain=1.0, disturbance="storm", storm_rule="gales").run(range(80), seed=1)[1])
+    i = RAW.index("felled")
+    assert np.array_equal(out[None], out[0.0]) and out[1.0][-1, ..., i].sum() > out[0.0][-1, ..., i].sum()
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_gleyed_ground_compact_equals_dense(rep):
+    class Wet(_Gusty):
+        def forcing(self, years):
+            share = np.linspace(0, 1, int(np.prod(self.grid.shape))).reshape(self.grid.shape)
+            return super().forcing(years) | {"gleyed": np.broadcast_to(share, (len(years), *self.grid.shape)).copy()}
+
+    g = Wet(SyntheticGround.landform("island", n=12), lambda y: 45.0 if y == 24 else 20.0)
+    (sa, ra, _), (sb, rb, _) = [runner(rep, g, compact=c, seed_rain=1.0, disturbance="storm").run(range(25), seed=3) for c in (False, True)]
+    assert np.array_equal(np.asarray(ra), np.asarray(rb))
+    for k in sa:
+        assert np.array_equal(np.asarray(sa[k]), np.asarray(sb[k])), k
+
+
+def test_a_rule_without_anchorage_refuses_gleyed_ground():
+    r = runner("bins", SyntheticGround.sites([{}], patches=2), seed_rain=1.0, storm_rule="quine")
+    s = r.run(range(20), seed=1)[0]
+    with pytest.raises(ValueError, match="anchorage"):
+        r.blow(s, 38.0, gleyed=np.ones(r.grid.shape))

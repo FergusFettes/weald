@@ -332,7 +332,7 @@ rules:
     status: adapted
     cite: 'components: storm, quine; storm, lift; storm, gales; fire death'
     read: none
-    how: 'within the year when the ground sends gust or burned (disturbance storm, fire), or between years when called; fire also burns the ground layer''s live and dead by kind'
+    how: 'on ground part gleyed (gleyed, 0-1, from the ground or the call) that share of a stand''s stems falls with the chance on soil group B (CREG_SOIL, nicoll2006anchorage) and the rest with its own; within the year when the ground sends gust or burned (disturbance storm, fire), or between years when called; fire also burns the ground layer''s live and dead by kind'
   fire death:
     code: [processes.rates.fire_death]
     equation: 'P = sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)); s = clip((F kw^0.667 - h + crown) / crown), crown = CROWN_FRAC h; B = bark_slope dbh + bark_0, at most b1 / (-2 b2)'
