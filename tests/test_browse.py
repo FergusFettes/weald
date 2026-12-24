@@ -1,4 +1,4 @@
-"""weald's copy of wights.browse (wights d1f6961) answers wights' own cases, in numpy and in jax."""
+"""weald's copy of wights.browse (wights c1d4ab5) answers wights' own cases, in numpy and in jax."""
 from pathlib import Path
 
 import jax.numpy as jnp
