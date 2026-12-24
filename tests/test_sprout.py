@@ -12,7 +12,7 @@ def _params(**kw):
 
 
 def test_sprouts_wait_for_the_youngest_age_and_only_listed_taxa_sprout():
-    age, rec = _params(), _params(sprout_from="recruit")
+    age, rec = _params(sprout_from="age"), _params()
     assert (age["sprout_d0"][:2] > rec["sprout_d0"][:2]).all()
     hazel = _params(sprout_taxa=("hazel",))
     np.testing.assert_allclose(hazel["sprout_p"], [1.0, 0.0, 0.0])
@@ -43,3 +43,11 @@ def test_oak_sprouts_less_from_big_stumps():
 
     xs, ys = rates.SPROUT_BY_D["oak"]
     assert list(ys) == sorted(ys, reverse=True) and ys[0] < 0.85 and xs[0] == 2.0
+
+
+def test_a_stem_small_enough_to_browse_is_wide_enough_to_sprout_and_browsing_leaves_no_stump():
+    from weald.processes import rates
+
+    p = _params()
+    assert (p["sprout_d0"][:2] <= rates.D_REC + 1e-9).all()  # no lower limit found: from the recruit width
+    assert rates.STUMP_LEFT["browsed"] == 0.0  # a browse-killed plant failed to regrow (harmer2001)

@@ -255,10 +255,11 @@ SPROUT_STUMPS = {"hazel": (1.0, 5, 80), "lime": (1.0, 5, None), "ash": (1.0, 5, 
 SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.68, 3) for v in (0.85, 0.78, 0.66, 0.50, 0.36)))}
 # Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
 # and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
-# Huber's kDistP, read as wind throw, which lifts the root plate; a browsed stem keeps its root. Storm and fire kills
-# never sprout (blow, burn).
+# Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
+# to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
+# kills never sprout (blow, burn).
 STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
-              "flood_stress": 0.0, "reset": 0.0, "browsed": 1.0}
+              "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound
