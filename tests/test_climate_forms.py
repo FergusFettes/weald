@@ -77,3 +77,16 @@ def test_lime_crop_vanishes_in_cold_summers():
     from weald.processes import rates
 
     assert float(jnp.interp(11.0, jnp.asarray(rates.LIME_TX, float), jnp.asarray(rates.LIME_P, float))) == 0.0
+
+
+def test_held_chunks_carry_the_running_mean():
+    """Under hold each chunk reads its first year and holds it, so the mean runs over the held values, year by year."""
+    g = SyntheticGround.sites([{}], patches=2, t_sd=1.5, seed=3)
+    from weald.run.runner import Runner
+    base = runner("bins", g, seed_rain=1.0, climate="yearly")
+    run = Runner(base.cfg, base.lib, g, chunk=5, hold=True)
+    tc = np.asarray(base.forcing(range(0, 30))["t_cold"])
+    held = np.repeat(tc[0::5], 5, axis=0)
+    for start in range(0, 30, 5):
+        t20 = np.asarray(run.forcing(range(start, start + 5))["t_cold20"])[0]
+        assert np.allclose(t20, held[max(0, start - 19):start + 1].mean(0))

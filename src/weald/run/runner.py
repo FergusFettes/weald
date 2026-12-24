@@ -72,6 +72,7 @@ class Runner:
     # ---- fields ----------------------------------------------------------------------------------
 
     def forcing(self, years: range) -> dict:
+        stop = years.stop  # under hold the chunk's first year stands for all of it
         if self.hold:
             years = range(years.start, years.start + 1)
         f = self.ground.forcing(years)
@@ -104,18 +105,18 @@ class Runner:
             out["burned"] = np.broadcast_to(b[..., None] if b.ndim == 1 + len(self.grid.shape) else b,
                                             b.shape[: 1 + len(self.grid.shape)] + (C,)).copy()
         if self.cfg.climate == "yearly":
-            out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS)
+            out["t_cold20"] = self._running_mean("t_cold", years, out["t_cold"], COLD_MEAN_YEARS, stop)
             if self.cfg.seed_warmth == "average":
-                out["t_warm20"] = self._running_mean("t_warm", years, out["t_warm"], COLD_MEAN_YEARS)
+                out["t_warm20"] = self._running_mean("t_warm", years, out["t_warm"], COLD_MEAN_YEARS, stop)
         if self.cfg.water == "tracked":
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()
         if self.cfg.tiles:
             out = {k: tile(v, *self.cfg.tiles, axis=1) for k, v in out.items()}
         return {k: jnp.asarray(v) for k, v in out.items()}
 
-    def _running_mean(self, key, years, values, n):
+    def _running_mean(self, key, years, values, n, stop=None):
         """Mean over the last n years up to each year, from the years this runner has seen in order; a run that
-        does not continue the last one starts afresh."""
+        does not continue the last one starts afresh. Years from the last given up to stop hold its value."""
         hist = self._hist.setdefault(key, {})
         if hist and years.start != max(hist) + 1:
             hist.clear()
@@ -125,6 +126,8 @@ class Runner:
             for old in [k for k in hist if k <= y - n]:
                 del hist[old]
             out.append(np.mean([hist[k] for k in sorted(hist)], axis=0))
+        for y in range(years.stop, stop or years.stop):
+            hist[y] = values[-1]
         return np.stack(out)
 
     def _geometry(self):
