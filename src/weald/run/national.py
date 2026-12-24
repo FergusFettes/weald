@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pickle
+from concurrent.futures import ThreadPoolExecutor
 import time
 
 import jax
@@ -86,9 +87,13 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None, on_device=False):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None, state_copy="sync"):
         self.bl = blocks(NY, NX, by, bx, land)
-        self.NY, self.NX, self.cell_m, self.seed, self.on_device = NY, NX, cell_m, seed, on_device  # on_device: block states stay on the accelerator between periods
+        self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
+        # block states between periods: sync (copied to the host), device (kept on the accelerator), or overlap (copied
+        # to the host in a thread while the next block steps, at most one copy pending)
+        self.state_copy = state_copy
+        self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
         for b in self.bl:
             b.runner = make(b)
         r = self.bl[0].runner
@@ -190,6 +195,7 @@ class National:
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
             hmax = np.zeros((self.NY, self.NX), np.float32)
+            pending = None
             for b, s in zip(self.bl, inflow):
                 r = b.runner
                 sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
@@ -199,7 +205,7 @@ class National:
                     continue
                 r.ground.seed_add = s
                 t = time.perf_counter()
-                st = None if b.state is None else (b.state if self.on_device else jax.block_until_ready(jax.device_put(b.state)))
+                st = None if b.state is None else (b.state if self.state_copy == "device" else jax.block_until_ready(jax.device_put(b.state)))
                 self._tick("state to device", t)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, _ = r.run(yrs, state=st)
@@ -207,7 +213,14 @@ class National:
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
                 t = time.perf_counter()
-                b.state = st if self.on_device else jax.device_get(st)
+                if self.state_copy == "device":
+                    b.state = st
+                elif self._pool is not None:
+                    if pending is not None:
+                        pending[0].state = pending[1].result()
+                    pending = (b, self._pool.submit(jax.device_get, st))
+                else:
+                    b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
                 a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
@@ -216,6 +229,11 @@ class National:
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
                 self._tick("outputs", t)
+            if pending is not None:
+                t = time.perf_counter()
+                pending[0].state = pending[1].result()
+                pending = None
+                self._tick("state to host", t)
             if on_frame is not None:
                 on_frame(yrs.stop, {"ba": ba, "ca": ca, "hmax": hmax, "far": self.far_mask})
             if checkpoint is not None and yrs.stop % every == 0:
