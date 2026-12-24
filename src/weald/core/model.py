@@ -118,6 +118,9 @@ class Config:
     # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
+    # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
+    very_poor: str = "off"
+    very_poor_unsuitable: float = 0.25  # ESC yield ratio for unsuitable taxa: under 0.5; low 0, middle 0.25, high 0.5
     n_avail: float = 100.0  # kg N/ha/yr where the ground gives none (bugmann1994ecology p. 102 assumed 100)
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
     # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills) |
@@ -979,6 +982,13 @@ class Model:
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
+        if cfg.very_poor != "off":
+            vp = rates.very_poor(env["base_status"], p, cfg.very_poor_unsuitable, cfg.very_poor)
+            dt = state["frac"].dtype
+            if "f_poor" in vp:
+                drv = drv | {"f_poor": jnp.broadcast_to(vp["f_poor"], full).astype(dt)}
+            if "est_poor" in vp:
+                drv = drv | {"est_ok": drv["est_ok"] * jnp.broadcast_to(vp["est_poor"], full).astype(dt)}
         for k in ("browsed", "browse_lost"):
             if k in f:
                 drv = drv | {k: jnp.broadcast_to(f[k], full).astype(state["frac"].dtype)}

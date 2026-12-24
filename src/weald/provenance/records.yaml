@@ -379,6 +379,13 @@ rules:
     cite: bugmann1994ecology eq. 3.27, Tab. 3.13
     read: source
     how: Config.fertility forclim1994, a fourth factor beside degree days, drought and wetness
+  Very Poor ground (bog peat):
+    code: [processes.rates.very_poor]
+    equation: 'on base_status <= VERY_POOR_BASE: growth R x ESC yield ratio (suitable ESC_SUITABLE, unsuitable Config.very_poor_unsuitable, unrated 1); establishment x poor_peat_entry (unrated 1)'
+    status: adapted
+    cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
+    read: source
+    how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
   ForClim 1994 degree days:
     code: [processes.water.forclim_degree_days]
     equation: 'sum over months of max(T - 5.5, 0) kDays + the spread correction DD_CORR(T)'
@@ -810,6 +817,9 @@ constants:
   landsim.EDGE_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a continental edge cell once its taxon''s date has come; as seed_rain'}
   national.FOUNDER_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
+  rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}
+  rates.ESC_SUITABLE: {value: 0.625, cite: 'pyatt2001esc p. 34: suitable 0.5-0.75, the middle', status: adapted, read: source}
+  config.very_poor_unsuitable: {value: 0.25, cite: 'pyatt2001esc p. 34: unsuitable is a yield ratio under 0.5; low 0, middle 0.25, high 0.5', status: adapted, range: [0.0, 0.5], read: source}
   config.n_bins: {status: assumed, cite: '', read: none, how: 'numerical: classes of the bins representation'}
   config.d_top: {status: assumed, cite: '', read: none, how: 'cm, top of the shared diameter classes'}
   config.h_top: {status: assumed, cite: '', read: none, how: 'm, top of the height classes'}

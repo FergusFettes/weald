@@ -6,6 +6,16 @@ taxa:
       (Bet_pub gdd, Bet_pen rest); tol/wl niinemets2006tolerance (pendula, pubescens mean); cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration;
       disp liu2021birch
     traits:
+      very_poor_esc:
+        value: 1
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): SBI and DBI suitable; expert rating, not a measurement'
+        method: sourced
+      poor_peat_entry:
+        value: 0.5
+        unit: establishment on Very Poor ground over elsewhere
+        src: "assumed: zehetmayr1954peat calls birch's 'value in exposure and on poor peat ... very low' without a number; half"
+        method: prior
       tcmin_est:
         value: -30
         unit: degC
@@ -261,6 +271,16 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template
     traits:
+      very_poor_esc:
+        value: 1
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): SP suitable; expert rating, not a measurement'
+        method: sourced
+      poor_peat_entry:
+        value: 1.0
+        unit: establishment on Very Poor ground over elsewhere
+        src: "zehetmayr1954peat: 'Scots pine will grow on all types of peat provided that the exposure is not too severe and that the peat is not waterlogged'"
+        method: sourced
       tcmin_est:
         value: -30
         unit: degC
@@ -757,6 +777,11 @@ taxa:
       (Que_rob); tol/wl niinemets2006tolerance (robur, petraea mean); cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed treemig2022template (robur); maturity
       evans1988regeneration; disp pons2007jays
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): SOK and POK unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -9
         unit: degC
@@ -1012,6 +1037,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 beech tables, which FC applies to elm; niche lpjguess2026europeins
       (Ulm_gla); tol/wl niinemets2006tolerance; cast prior; lc, max_age, seed, disp treemig2022template; maturity thomas2018ulmus
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): WEM unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -9.5
         unit: degC
@@ -1267,6 +1297,16 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche prior (not in
       lpjguess2026europeins); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): CAR unsuitable; expert rating, not a measurement'
+        method: sourced
+      poor_peat_entry:
+        value: 0.0
+        unit: establishment on Very Poor ground over elsewhere
+        src: "zehetmayr1954peat pp. 64-65: common alder on Calluna peat 'failed completely', 'no prospect of establishing alders on poor peat'"
+        method: sourced
       tcmin_est:
         value: -25
         unit: degC
@@ -1528,6 +1568,11 @@ taxa:
       (Til_cor); tw_seed from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration,
       huber2019projections, treemig2022template; max_age, seed, disp treemig2022template; maturity evans1988regeneration
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): SLI unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -11
         unit: degC
@@ -1783,6 +1828,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins;
       tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, treemig2022template; max_age, seed treemig2022template; maturity evans1988regeneration; disp semizer2017ash
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): AH unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -16
         unit: degC
@@ -2039,6 +2089,11 @@ taxa:
       gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C); tol/wl niinemets2006tolerance; cast prior; lc kaber2024regeneration, huber2019projections, treemig2022template; max_age, seed, disp treemig2022template;
       maturity evans1988regeneration
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): BE unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -3.5
         unit: degC
@@ -2778,6 +2833,11 @@ taxa:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); niche lpjguess2026europeins (Pop_tre); tol/wl niinemets2006tolerance; cast prior;
       lc, max_age, seed, disp treemig2022template; maturity Defra seed strategy (10+ yr)
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): ASP unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -30
         unit: degC
@@ -3517,6 +3577,11 @@ taxa:
       prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint; a_adult prior Hemery et al. 2005 Table 1 at assumed 20 cm dbh, half open area; disp_m prior ETH Zurich Sorbus aucuparia 30
       m as mean; bird tail prior PMID 41290158; tcmin_est/surv, gdd5min_est, twmin_est, alpha_min, wet, cast, soil_yr, stratum, tol, lc, wl_tol, tw_seed, seed_m2, est_max prior
     traits:
+      very_poor_esc:
+        value: 0
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'pyatt2001esc Fig. 14 (p. 33), Very Poor soil nutrient regime (unflushed blanket and Sphagnum bog, nitrogen class D, Table 10): RAU unsuitable; expert rating, not a measurement'
+        method: sourced
       tcmin_est:
         value: -30
         unit: degC

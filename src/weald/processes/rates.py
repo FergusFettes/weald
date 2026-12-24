@@ -122,6 +122,8 @@ def bind(tr: dict) -> dict:
         "root_beta": np.where(np.isnan(tr["root_beta"]), ROOT_BETA, tr["root_beta"]) if "root_beta" in tr else np.full_like(h_max, ROOT_BETA),
         "sat_growth": tr.get("sat_growth", np.full_like(h_max, np.nan)),
         "sat_lim_repeated": tr.get("sat_lim_repeated", np.full_like(h_max, np.nan)),
+        "very_poor_esc": tr.get("very_poor_esc", np.full_like(h_max, np.nan)),
+        "poor_peat_entry": tr.get("poor_peat_entry", np.full_like(h_max, np.nan)),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -136,7 +138,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -755,6 +757,7 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet=
     else:
         R = combine([f_light] + other, how)
     R = R if wet == "inside" else R * drv["f_wet"]
+    R = R * drv["f_poor"] if "f_poor" in drv else R
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
 
@@ -839,6 +842,25 @@ def wet_growth(water_depth, depth, p):
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     return 1 - (1 - jnp.minimum(p["sat_growth"], 1.0)) * jnp.minimum(sat / p["sat_lim"], 1.0)
+
+
+VERY_POOR_BASE = 0.12  # wold's peat is 0.1, its most acid rock 0.15: below this the ground is bog peat
+ESC_SUITABLE = 0.625  # pyatt2001esc p. 34: suitable is a yield ratio of 0.5-0.75; the middle
+
+
+def very_poor(base_status, p, unsuitable, parts):
+    """Very Poor ground (ESC's unflushed bog) by base status: growth by ESC's yield ratio (suitable 0.625,
+    unsuitable the given 0-0.5, unrated 1) and entry by poor_peat_entry (unrated 1). base_status (..., 1) -> (..., T)."""
+    poor = base_status <= VERY_POOR_BASE
+    esc = p["very_poor_esc"]
+    ratio = jnp.where(jnp.isnan(esc), 1.0, jnp.where(esc > 0.5, ESC_SUITABLE, unsuitable))
+    entry = jnp.where(jnp.isnan(p["poor_peat_entry"]), 1.0, p["poor_peat_entry"])
+    out = {}
+    if parts in ("growth", "both"):
+        out["f_poor"] = jnp.where(poor, ratio, 1.0)
+    if parts in ("entry", "both"):
+        out["est_poor"] = jnp.where(poor, entry, 1.0)
+    return out
 
 
 def f_nitrogen(n_avail, ntol):

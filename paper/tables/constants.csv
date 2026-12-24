@@ -72,6 +72,8 @@ rates.HUBER_DD,1225.0,adapted,source,"huber2019projections ch. 3 App. S1 p. 180,
 rates.HUBER_EF_RAMP,"{'dr': 0.08, 'wit': 1.0, 'dd': 256.0, 'light': 0.5}",adapted,source,"huber2019projections ch. 3 App. S1 p. 181, Fig. S4 (continuous establishment flags); light ramp on the kLy94 floor threshold, dd ramp on weald's degree days"
 rates.BASE_WEIGHT,0.5,assumed,none,assumed: landsim wiki/design/soil/README.md:264 (a prior there)
 rates.BASE_SD,2.0,assumed,none,assumed: landsim wiki/design/soil/README.md:264 (a prior there)
+rates.VERY_POOR_BASE,0.12,adapted,source,"wold sources/ground.py: peat 0.1, lowest bedrock 0.15"
+rates.ESC_SUITABLE,0.625,adapted,source,"pyatt2001esc p. 34: suitable 0.5-0.75, the middle"
 water.AWC_PER_M,150.0,assumed,none,assumed: loam available water per m; no source read
 water.TOP_M,0.3,assumed,none,assumed: top layer depth; LPJ-GUESS uses 0.5 m
 water.TOP_DRAW,0.8,assumed,none,assumed: monthly draw limit of the top layer
@@ -93,6 +95,7 @@ synthetic.LAPSE,-0.0065,assumed,none,assumed: standard lapse rate; synthetic gro
 synthetic.PET_PER_DEG,6.5,assumed,none,assumed: synthetic ground only
 synthetic.BUCKET_RELEASE,0.5,assumed,none,"assumed: synthetic ground, v0 one-layer bucket only"
 config.disturbance_interval,300.0,published,source,"huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)"
+config.very_poor_unsuitable,0.25,adapted,source,"pyatt2001esc p. 34: unsuitable is a yield ratio under 0.5; low 0, middle 0.25, high 0.5"
 config.n_bins,40,assumed,none,assumed: numerical: classes of the bins representation
 config.d_top,200.0,assumed,none,"assumed: cm, top of the shared diameter classes"
 config.h_top,46.0,assumed,none,"assumed: m, top of the height classes"
