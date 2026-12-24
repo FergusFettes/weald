@@ -1,0 +1,28 @@
+import numpy as np
+
+from weald.run.national import blocks, exppow, fftconv, logsech
+
+
+def test_kernels_integrate_to_one():
+    r = np.logspace(-3, 8, 200001)
+    for f, ab in ((logsech, (19.709, 0.5853)), (exppow, (49.997, 1.3989)), (exppow, (0.5602, 0.4289))):
+        assert abs(np.trapezoid(2 * np.pi * r * f(r, *ab), r) - 1) < 2e-3
+
+
+def test_fftconv_matches_direct():
+    rng = np.random.default_rng(0)
+    P, K = rng.random((9, 7)), rng.random((5, 5))
+    want = np.zeros_like(P)
+    for y in range(9):
+        for x in range(7):
+            for a in range(-2, 3):
+                for b in range(-2, 3):
+                    if 0 <= y - a < 9 and 0 <= x - b < 7:
+                        want[y, x] += P[y - a, x - b] * K[a + 2, b + 2]
+    assert np.allclose(fftconv(P, K), want)
+
+
+def test_blocks_skip_sea():
+    land = np.zeros((10, 10), bool)
+    land[1, 1] = land[8, 8] = True
+    assert [(b.y0, b.x0, b.ny, b.nx) for b in blocks(10, 10, 4, 4, land)] == [(0, 0, 4, 4), (8, 8, 2, 2)]

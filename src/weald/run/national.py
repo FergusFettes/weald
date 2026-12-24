@@ -1,0 +1,159 @@
+"""A national run in blocks: each block of the grid runs a period on the device in turn, its state kept on the host
+between periods. Seed crosses block edges, and travels beyond the local kernel's support (the far tail), once a period
+on the whole map. Far seed lands as whole founders by keyed chance."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import jax
+import numpy as np
+
+from weald.core.model import RAW
+
+# Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech group kernels (a m, b), by dispersal mode; the group fit, not the
+# species'. Jay- and thrush-carried trees take the vertebrate (not rodent) group: a choice.
+FAR_GROUPS = {"logsech": {"wind": (19.709, 0.5853), "vertebrate": (49.997, 1.3989)},
+              "exppow": {"wind": (0.5602, 0.4289), "vertebrate": (1e-8, 0.1246)}}  # Bullock's two fits; the tails differ by orders
+FAR_MODE = {"oak": "vertebrate", "hazel": "vertebrate", "beech": "vertebrate", "yew": "vertebrate", "holly": "vertebrate",
+            "rowan": "vertebrate", "juniper": "vertebrate"}  # the rest: wind
+FOUNDER_SEED = 1.0  # seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
+
+
+def logsech(r, a, b):
+    """Bullock 2017 log-sech dispersal density per m2 at distance r (m); integrates to 1 over the plane."""
+    x = np.maximum(r, 1e-9) / a
+    return 1.0 / (np.pi**2 * b * np.maximum(r, 1e-9) ** 2 * (x ** (1 / b) + x ** (-1 / b)))
+
+
+def exppow(r, a, b):
+    """Bullock 2017 exponential-power density per m2: b / (2 pi a^2 Gamma(2/b)) exp(-(r/a)^b)."""
+    from math import lgamma
+
+    return np.exp(np.log(b / (2 * np.pi * a**2)) - lgamma(2 / b) - (np.maximum(r, 0) / a) ** b)
+
+
+def far_kernel(family, a, b, cell_m, support_m, radius_km):
+    """Expected seeds per source seed landing in each cell, beyond support_m only (the local kernel covers the rest)."""
+    R = int(radius_km * 1000 / cell_m)
+    yy, xx = np.mgrid[-R : R + 1, -R : R + 1] * cell_m
+    r = np.hypot(yy, xx)
+    f = logsech(r, a, b) if family == "logsech" else exppow(r, a, b)
+    return np.where(r > support_m, f * cell_m**2, 0.0)
+
+
+def fftconv(P, K):
+    """'same' 2D convolution of P (ny, nx) with an odd square kernel K, zero outside."""
+    ny, nx = P.shape
+    R = K.shape[0] // 2
+    sy, sx = ny + 2 * R, nx + 2 * R
+    out = np.fft.irfft2(np.fft.rfft2(P, (sy, sx)) * np.fft.rfft2(K, (sy, sx)), (sy, sx))
+    return out[R : R + ny, R : R + nx]
+
+
+def keyed_uniform(seed, period, shape):
+    """Uniforms keyed by (seed, period) and position on the national grid, so a cell's draw is the same whichever
+    block it sits in."""
+    return np.random.default_rng([seed, 104729, period]).random(shape)
+
+
+@dataclass
+class Block:
+    y0: int
+    x0: int
+    ny: int
+    nx: int
+    runner: object = None
+    state: object = None
+
+
+def blocks(NY, NX, by, bx, land):
+    """Windows of by x bx cells that hold any land."""
+    out = []
+    for y0 in range(0, NY, by):
+        for x0 in range(0, NX, bx):
+            ny, nx = min(by, NY - y0), min(bx, NX - x0)
+            if land[y0 : y0 + ny, x0 : x0 + nx].any():
+                out.append(Block(y0, x0, ny, nx))
+    return out
+
+
+class National:
+    """make(block) returns a Runner on that block's ground (with seed_add); the grounds' taxa follow the library."""
+
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0):
+        self.bl = blocks(NY, NX, by, bx, land)
+        self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
+        for b in self.bl:
+            b.runner = make(b)
+        r = self.bl[0].runner
+        p = r.model.live(r.params)
+        self.taxa = list(r.model.taxa)
+        self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])
+        self.K = None if r.model.K is None else np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
+        self.support = r.cfg.support_m
+        self.est_max = np.asarray(p["est_max"])
+        self.far = far
+        if far:
+            groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
+            self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
+        T = len(self.taxa)
+        self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end
+        self.events = []
+
+    def _seeds_out(self, b, raw):
+        """Seeds per year leaving each cell of a block: seed_m2 x crown area of stands whose tallest tree is mature."""
+        ca, h = raw[..., RAW.index("ca")], raw[..., RAW.index("hmax")]  # (ny, nx, C, T)
+        return (self.seed_m2 * ca * (h >= self.h_mat)).sum(-2)
+
+    def _inflow(self, period):
+        """Per block, seeds/m2/yr arriving from outside it: local kernel across its edges and far founders."""
+        T = len(self.taxa)
+        far_mask = np.zeros((self.NY, self.NX, T), bool)
+        if self.far:
+            q = np.minimum(self.est_max / 1.0, 1.0)  # recruits per seed in open ground at low density (SEED_HALF 1)
+            u = keyed_uniform(self.seed, period, far_mask.shape)
+            for t in range(T):
+                if self.P[..., t].any():
+                    E = np.maximum(fftconv(self.P[..., t], self.Kfar[t]), 0) * q[t] * self.period_len
+                    far_mask[..., t] = u[..., t] < -np.expm1(-E)
+        self.far_mask = far_mask
+        out = []
+        for b in self.bl:
+            s = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * FOUNDER_SEED
+            if self.K is not None:
+                R = self.K.shape[-1] // 2
+                ys, xs = max(b.y0 - R, 0), max(b.x0 - R, 0)
+                ye, xe = min(b.y0 + b.ny + R, self.NY), min(b.x0 + b.nx + R, self.NX)
+                P = self.P[ys:ye, xs:xe].copy()
+                P[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] = 0  # only seed from outside the block
+                if P.any():
+                    landed = np.stack([fftconv(P[..., t], self.K[t]) for t in range(T)], -1)
+                    s = s + landed[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] / self.cell_m**2
+            out.append(s.astype(np.float32))
+        return out
+
+    def run(self, years, period, on_frame=None):
+        """Run years (from 0) in periods; on_frame(year_end, {name: (NY, NX, ...) array}) after each period."""
+        self.period_len = period
+        T = len(self.taxa)
+        for k, start in enumerate(range(years.start, years.stop, period)):
+            yrs = range(start, min(start + period, years.stop))
+            inflow = self._inflow(k)
+            ba = np.zeros((self.NY, self.NX, T), np.float32)
+            ca = np.zeros((self.NY, self.NX, T), np.float32)
+            hmax = np.zeros((self.NY, self.NX), np.float32)
+            for b, s in zip(self.bl, inflow):
+                r = b.runner
+                r.ground.seed_add = s
+                st = None if b.state is None else jax.device_put(b.state)
+                st, raw, _ = r.run(yrs, state=st)
+                b.state = jax.device_get(st)
+                a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
+                sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+                self.P[sl] = self._seeds_out(b, a)
+                ba[sl] = a[..., RAW.index("ba")].sum(-2)
+                ca[sl] = a[..., RAW.index("ca")].sum(-2)
+                hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
+            if on_frame is not None:
+                on_frame(yrs.stop, {"ba": ba, "ca": ca, "hmax": hmax, "far": self.far_mask})

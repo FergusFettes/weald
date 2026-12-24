@@ -13,6 +13,7 @@ at or before it (as landsim's water.export.frame). Coarse by design:
 
 from __future__ import annotations
 
+import json
 import tarfile
 import zipfile
 from dataclasses import dataclass, field
@@ -29,6 +30,7 @@ NY, NX = 1300, 1100
 BOGS = (2, 3)  # raised_bog, blanket_bog
 FENS = (1, 4, 5, 6)  # fen, carr, marsh, saltmarsh
 SEA = 255
+EDGE_SEED = 1.0  # seeds/m2/yr on a continental edge cell once its taxon's date has come; as seed_rain, a prior
 DRY_WT = (0.5, 1.5)  # m: summer water table at which the rest of a cell turns from moist to dry; prior
 
 
@@ -65,6 +67,10 @@ class LandsimGround:
     nx: int = NX
     lat: float = 54.0
     classes: tuple = DEFAULT_CLASSES
+    edges: Path | None = None  # json of each taxon's south and east opening dates (BP); masks beside it, <name>_masks.npz
+    taxa: tuple = ()  # the run's taxa, library order, for seed from the edges
+    edge_seed: float = EDGE_SEED
+    seed_add: np.ndarray | None = None  # (ny, nx, T) seeds/m2/yr from outside the window (neighbour blocks, far tail)
     _cache: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self):
@@ -82,6 +88,13 @@ class LandsimGround:
         self.soil_depth = np.clip(np.nan_to_num(sd, nan=0.5), 0.1, 3.0)
         bs = _decode(self.g["static/base_status"], self.sl)
         self.base_status = np.nan_to_num(bs, nan=0.5)
+        self.edge_mask = self.edge_bp = None
+        if self.edges is not None:
+            e = json.loads(Path(self.edges).read_text())
+            m = np.load(str(self.edges).replace(".json", "_masks.npz"))
+            self.edge_mask = np.stack([m["south"][self.sl], m["east"][self.sl]], -1).astype(np.float32)  # (ny, nx, 2)
+            when = dict(zip(e["taxa"], e["south_east_bp"]))
+            self.edge_bp = np.array([when.get(t, [-1e9, -1e9]) for t in self.taxa], np.float32)  # (T, 2); absent: never
 
     @property
     def yearly(self) -> bool:
@@ -167,6 +180,13 @@ class LandsimGround:
                  "base_status": np.broadcast_to(self.base_status[..., None], self.grid.shape + (C,)),
                  "scour": np.zeros(self.grid.shape + (C,)), "soil_maturity": np.full(self.grid.shape, 1000.0),
                  "canopy_loss": np.zeros(self.grid.shape)}
+            if self.edge_mask is not None or self.seed_add is not None:
+                d["seed_in"] = np.zeros(self.grid.shape + (len(self.taxa),), np.float32)
+            if self.edge_mask is not None:
+                open_ = (self._bp(y) <= self.edge_bp).astype(np.float32)  # (T, 2)
+                d["seed_in"] += self.edge_seed * np.einsum("yxe,te->yxt", self.edge_mask, open_)
+            if self.seed_add is not None:
+                d["seed_in"] += self.seed_add
             for k, v in d.items():
                 out.setdefault(k, []).append(np.asarray(v, np.float32))
         return {k: np.stack(v) for k, v in out.items()}
