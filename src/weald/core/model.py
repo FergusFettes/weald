@@ -191,6 +191,10 @@ class Config:
     dbh_growth: str = "allometric"
     growth_state: str = "diameter"  # height | diameter (individuals: ForClim's dbh increment; dH = f_h dD)
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
+    # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
+    # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
+    height_growth: str = "kg"
+    hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
     h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
@@ -300,6 +304,18 @@ class Model:
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
+        if cfg.height_growth == "top_height":
+            if cfg.growth_state != "diameter":
+                raise ValueError("height_growth='top_height' needs growth_state='diameter'")
+            hm = np.asarray(self.params0["h_max"], float)
+            b_, c_ = rates.top_height_params(self.taxa, hm, cfg.hazel_seed_lag)
+            self.params0["th_b"], self.params0["th_c"] = jnp.asarray(b_, float), jnp.asarray(c_, float)
+            tp = "_tp" if cfg.kla_source == "treepars2" else ""
+            s0 = rates.ALLOM_S if cfg.allometry == "fixed" else np.asarray(self.params0["s_min" + tp], float)
+            self.params0["kg_cap"] = jnp.asarray(rates.kg_g1(hm, s0, np.full(len(hm), rates.TOP_HEIGHT_CAP)), float)
+            self.params0["d_cap"] = jnp.asarray(rates.d_at_peak(hm, np.broadcast_to(s0, hm.shape)), float)
+        elif cfg.height_growth != "kg":
+            raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
         if cfg.mortality_form == "size_at_age":
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
@@ -972,7 +988,12 @@ class Model:
             d_now = rates.stem_dbh(h, pe)
             g_s, kg = self._slope(pe, L)
             fh = rates.f_h(h, pe["h_max"], g_s)
-            dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            if cfg.height_growth == "top_height":  # near h_max the height curve would carry D without bound
+                cap = jnp.where(d_now < pe["d_cap"], rates.TOP_HEIGHT_CAP * R,
+                                rates.dbh_increment(d_now, h, pe["h_max"], fh, pe["kg_cap"], R))
+                dd_d = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R / jnp.maximum(fh, 1e-6), cap)
+            else:
+                dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
         else:
             is_slow = rates.slow_growth(h, g, R, pe, cfg.stress_capped)

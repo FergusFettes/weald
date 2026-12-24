@@ -207,6 +207,69 @@ HUBER_S1 = {"birch": (30, 2), "pine": (48, 2), "hazel": (15, 1), "oak": (52, 2),
             "sycamore": (40, 2), "hornbeam": (35, 2)}
 ALLOMETRIES = ("light", "taxon", "fixed")  # gS from light (eq. 3) | kSMin per taxon | ALLOM_S for all
 SIZE_MORT = (0.1, 2.3)  # background probability 0.1 (dbh / d_max)^2.3 (huber2019projections ch. 3 App. S1 eq. 10 p. 186)
+# Top height (m) by age for Config.height_growth = "top_height". hamilton1971forest (FC Booklet 34), main crop, each
+# species' top British yield class; age is growing seasons since planting (p. 197). jeffers1956: hazel coppice, mean height
+# of the dominant shoot per stool by years since cutting (FC Bulletin 27, Table 3).
+TOP_HEIGHT_TABLES = {
+    "SP14": (tuple(range(15, 101, 5)), (8.3, 10.9, 13.2, 15.3, 17.3, 19.1, 20.8, 22.4, 23.8, 25.1, 26.3, 27.3, 28.2, 28.9,
+                                         29.6, 30.2, 30.7, 31.1)),  # Table 58, p. 114
+    "OAK8": (tuple(range(20, 151, 5)), (10.2, 12.5, 14.6, 16.6, 18.3, 19.9, 21.3, 22.6, 23.8, 24.9, 25.9, 26.7, 27.5, 28.2,
+                                         28.8, 29.4, 29.9, 30.4, 30.8, 31.2, 31.6, 31.9, 32.2, 32.5, 32.7, 32.9, 33.1)),  # Table 70, p. 178
+    "BE10": (tuple(range(20, 151, 5)), (11.5, 14.3, 17.0, 19.3, 21.3, 23.0, 24.4, 25.7, 26.9, 28.0, 29.0, 29.9, 30.6, 31.4,
+                                         32.0, 32.5, 33.0, 33.5, 33.9, 34.3, 34.7, 35.0, 35.3, 35.5, 35.7, 36.0, 36.2)),  # Table 71, p. 182
+    "SAB12": (tuple(range(10, 81, 5)), (9.3, 12.3, 15.0, 17.3, 19.2, 20.8, 22.0, 22.9, 23.7, 24.3, 24.9, 25.3, 25.6, 26.0,
+                                          26.3)),  # Table 72, p. 186
+    "HAZ": ((5, 10, 15, 20, 25), (3.4, 5.2, 6.4, 7.0, 7.3)),
+}
+# Fitted with the taxon's own h_max held: its table, or the booklet's Appendix V assignment (elm on beech, alder on SAB).
+TOP_HEIGHT_OWN = {"pine": "SP14", "oak": "OAK8", "beech": "BE10", "elm": "BE10", "birch": "SAB12", "ash": "SAB12",
+                  "alder": "SAB12", "hazel": "HAZ", "sycamore": "SAB12", "hornbeam": "BE10"}
+# Named stand-ins, no table of their own: the shape (b, c) fitted to the table at the h_max given, on their own h_max.
+TOP_HEIGHT_STANDIN = {"lime": ("BE10", 40.0), "holly": ("BE10", 40.0), "yew": ("BE10", 40.0), "juniper": ("BE10", 40.0),
+                      "aspen": ("SAB12", 35.0), "rowan": ("SAB12", 35.0), "willow": ("SAB12", 35.0)}
+
+
+TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
+# flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
+# the height curve would carry D without bound
+
+
+def fit_top_height(ages, heights, h_max):
+    """(b, c) of h = h_max (1 - exp(-b t))^c by least squares, h_max held: a log grid, then a finer one around its best."""
+    t, h = np.asarray(ages, float), np.asarray(heights, float)
+    lb, lc = (np.log(1e-3), np.log(0.5)), (np.log(0.3), np.log(8.0))
+    for _ in range(3):
+        B, C = np.meshgrid(np.exp(np.linspace(*lb, 200)), np.exp(np.linspace(*lc, 200)), indexing="ij")
+        sse = ((h_max * (1 - np.exp(-B[..., None] * t)) ** C[..., None] - h) ** 2).sum(-1)
+        i = np.unravel_index(np.argmin(sse), sse.shape)
+        b, c = B[i], C[i]
+        wb, wc = (lb[1] - lb[0]) / 20, (lc[1] - lc[0]) / 20
+        lb, lc = (np.log(b) - wb, np.log(b) + wb), (np.log(c) - wc, np.log(c) + wc)
+    return float(b), float(c)
+
+
+def top_height_params(taxa, h_max, hazel_lag=0.0):
+    """(b, c) per taxon for the top-height rule. hazel_lag: seasons a plant from seed trails coppice regrowth, applied by
+    fitting hazel's curve to the coppice heights at their ages plus the lag."""
+    out = []
+    for t, hm in zip(taxa, np.asarray(h_max, float)):
+        if t in TOP_HEIGHT_OWN:
+            ages, hs = TOP_HEIGHT_TABLES[TOP_HEIGHT_OWN[t]]
+            if TOP_HEIGHT_OWN[t] == "HAZ":
+                ages = tuple(a + hazel_lag for a in ages)
+            out.append(fit_top_height(ages, hs, hm))
+        elif t in TOP_HEIGHT_STANDIN:
+            src, ref = TOP_HEIGHT_STANDIN[t]
+            out.append(fit_top_height(*TOP_HEIGHT_TABLES[src], ref))
+        else:
+            raise KeyError(f"no top-height curve for {t}")
+    return np.array(out).T
+
+
+def top_height_dh(h, h_max, b, c):
+    """m/yr at height h on h = h_max (1 - exp(-b t))^c, written in h alone: c b h (1 - u) / u, u = (h / h_max)^(1/c)."""
+    u = jnp.clip(jnp.maximum(h, H0) / h_max, 1e-9, 1.0) ** (1 / c)
+    return jnp.where(u < 1, c * b * jnp.maximum(h, H0) * (1 - u) / jnp.maximum(u, 1e-9), 0.0)
 
 
 def slope_coefs(kla):
@@ -244,6 +307,14 @@ def kg_g1(h_max, g_s, peak=None):
     h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
     fh = g_s * (1 - (h - H0) / (h_max - H0))
     return peak / (d * (1 - h / h_max) / (200 * h + 100 * fh * d)).max(0)
+
+
+def d_at_peak(h_max, g_s):
+    """cm: the diameter at which the increment form peaks along the constant-gS curve from (D_REC, H0)."""
+    d = np.linspace(D_REC, 600.0, 60000)[:, None]
+    h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
+    fh = g_s * (1 - (h - H0) / (h_max - H0))
+    return d[(d * (1 - h / h_max) / (200 * h + 100 * fh * d)).argmax(0), 0]
 
 
 def kg_canopy(h_max, canopy_yr, g_s):
