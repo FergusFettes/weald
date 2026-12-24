@@ -14,6 +14,7 @@ at or before it (as landsim's water.export.frame). Coarse by design:
 from __future__ import annotations
 
 import tarfile
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -98,9 +99,15 @@ class LandsimGround:
         if c not in self._cache:
             self._cache.clear()
             have = sorted(int(p.stem) for p in Path(self.caches).glob("*.npz") if p.stem.isdigit())
-            near = min(have, key=lambda b: (abs(b - c), -b))  # the century's file, else the nearest held
-            z = np.load(Path(self.caches) / f"{near}.npz")
-            clim = {k: np.nan_to_num(z[k][self.sl].astype(np.float32)) for k in ("gdd5", "tc", "tw", "alpha")}
+            for near in sorted(have, key=lambda b: (abs(b - c), -b)):  # the century's file, else the nearest readable
+                try:
+                    z = np.load(Path(self.caches) / f"{near}.npz")
+                    clim = {k: np.nan_to_num(z[k][self.sl].astype(np.float32)) for k in ("gdd5", "tc", "tw", "alpha")}
+                    break
+                except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+                    continue
+            else:
+                raise FileNotFoundError(f"no readable climate cache in {self.caches}")
             i = int(np.argmin(np.abs(self.bps - c)))
             r = {k: np.asarray(self.w[k][(i,) + self.sl]) for k in ("wetland_type", "open_water", "wet_fraction",
                                                                       "floodplain", "water_table_depth", "flood_months")}
