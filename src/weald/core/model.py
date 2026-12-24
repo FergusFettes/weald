@@ -114,7 +114,7 @@ class Config:
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
-    wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where sourced, else the wl_tol score (direct); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
+    wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where seen over repeated seasons, else the wl_tol score (direct); any sourced sat_lim, one-season tests too (direct_any); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as

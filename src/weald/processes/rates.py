@@ -121,6 +121,7 @@ def bind(tr: dict) -> dict:
         "sat_lim": tr.get("sat_lim", np.full_like(h_max, np.nan)),
         "root_beta": np.where(np.isnan(tr["root_beta"]), ROOT_BETA, tr["root_beta"]) if "root_beta" in tr else np.full_like(h_max, ROOT_BETA),
         "sat_growth": tr.get("sat_growth", np.full_like(h_max, np.nan)),
+        "sat_lim_repeated": tr.get("sat_lim_repeated", np.full_like(h_max, np.nan)),
         "ntol": tr["ntol"],
         "seed_m2": tr["seed_m2"],
         "est_max": tr["est_max"],
@@ -135,7 +136,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -707,13 +708,16 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
     double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
-    days score: the saturation limit from wl_tol alone; direct: sat_lim where a taxon has one; score_or_flood: at
+    days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
+    (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
     least flood_lim."""
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
-    if days == "direct":  # a taxon's own evidence outranks the score table
+    if days == "direct":  # a taxon's own evidence over repeated seasons outranks the score table
+        ls = jnp.where(jnp.isnan(p["sat_lim"]) | ~(p["sat_lim_repeated"] == 1), ls, p["sat_lim"])
+    if days == "direct_any":
         ls = jnp.where(jnp.isnan(p["sat_lim"]), ls, p["sat_lim"])
     if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
         ls = jnp.maximum(ls, lf)

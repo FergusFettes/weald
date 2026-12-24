@@ -81,11 +81,13 @@ def test_old_rules_by_name():
 
 def test_own_limits_spare_alder_a_season_saturated_and_the_table_rules_the_rest():
     lib = load("british15")
-    sat_lim = lib.optional(["sat_lim"])["sat_lim"]
+    o = lib.optional(["sat_lim", "sat_lim_repeated"])
+    sat_lim = o["sat_lim"]
     i = lib.names.index("alder")
-    own = ~np.isnan(sat_lim)
-    assert sat_lim[i] == 183 and own.sum() > 1
-    p = {"wl_tol": jnp.asarray(lib.value("wl_tol")), "flood_lim": jnp.asarray(lib.value("flood_lim")), "sat_lim": jnp.asarray(sat_lim)}
+    own = o["sat_lim_repeated"] == 1  # one-season tests (Frye 1992) are lower bounds and leave the table in charge
+    assert sat_lim[i] == 183 and own.sum() == 1 and (~np.isnan(sat_lim)).sum() > 1
+    p = {"wl_tol": jnp.asarray(lib.value("wl_tol")), "flood_lim": jnp.asarray(lib.value("flood_lim")), "sat_lim": jnp.asarray(sat_lim),
+         "sat_lim_repeated": jnp.asarray(o["sat_lim_repeated"])}
     wd = jnp.zeros((1, 12))
     over, beyond = (np.asarray(x)[0] for x in rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", "direct"))
     assert over[i] <= 1 and beyond[i] == 0.0  # seedlings settle and grown trees live
@@ -93,6 +95,9 @@ def test_own_limits_spare_alder_a_season_saturated_and_the_table_rules_the_rest(
     assert o_score[i] > 1
     np.testing.assert_array_equal(over[~own], o_score[~own])
     np.testing.assert_array_equal(beyond[~own], b_score[~own])
+    o_any, _ = (np.asarray(x)[0] for x in rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", "direct_any"))
+    anyown = ~np.isnan(sat_lim)
+    assert (o_any[anyown] <= o_score[anyown] + 1e-12).all() and (o_any[anyown] != o_score[anyown]).sum() > 1  # the old rule, by name
     _, flooded = rates.wet_stress(wd, jnp.full(1, 365.0), 0.3, p, "months", "direct")
     assert float(np.asarray(flooded)[0, i]) == 1.0  # standing water all year still kills
 

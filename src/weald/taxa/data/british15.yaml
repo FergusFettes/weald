@@ -1358,6 +1358,11 @@ taxa:
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
         src: 'iremonger1988 (abstract read): seedlings lived two seasons in saturated soil; anadonrosell2022 (abstract read): grown alder lives on permanently waterlogged peat, rings 35 % narrower; boczon2009: dies under standing water all year (that is flood_lim, not this)'
         method: sourced
+      sat_lim_repeated:
+        value: 1
+        unit: 1 where sat_lim was seen over repeated seasons (grown trees or more than one season), not one season
+        src: 'iremonger1988 (two seasons) and anadonrosell2022 (grown trees on permanently waterlogged peat), as sat_lim'
+        method: sourced
       sat_growth:
         value: 0.65
         unit: diameter growth at sat_lim days over freely drained, capped at 1
