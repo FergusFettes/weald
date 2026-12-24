@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import time
+
 import jax
 import numpy as np
 
@@ -92,7 +94,9 @@ class National:
         p = r.model.live(r.params)
         self.taxa = list(r.model.taxa)
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])
-        self.K = None if r.model.K is None else np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
+        if r.model.K is None:
+            raise ValueError("dispersal is 'none': seed from edges, neighbour blocks and founders would never leave its cell")
+        self.K = np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
         self.support = r.cfg.support_m
         self.est_max = np.asarray(p["est_max"])
         self.far = far
@@ -105,6 +109,21 @@ class National:
         T = len(self.taxa)
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end
         self.events = []
+        self.timing = {}  # seconds by part, summed over the run
+        for b in self.bl:
+            g = b.runner.ground
+            read = g.forcing
+
+            def timed(years, read=read):
+                t = time.perf_counter()
+                out = read(years)
+                self._tick("ground forcing", t)
+                return out
+
+            g.forcing = timed
+
+    def _tick(self, part, t0):
+        self.timing[part] = self.timing.get(part, 0.0) + time.perf_counter() - t0
 
     def _seeds_out(self, b, raw):
         """Seeds per year leaving each cell of a block: seed_m2 x crown area of stands whose tallest tree is mature."""
@@ -144,21 +163,33 @@ class National:
         T = len(self.taxa)
         for k, start in enumerate(range(years.start, years.stop, period)):
             yrs = range(start, min(start + period, years.stop))
+            t = time.perf_counter()
             inflow = self._inflow(k)
+            self._tick("seed between blocks and far", t)
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
             hmax = np.zeros((self.NY, self.NX), np.float32)
             for b, s in zip(self.bl, inflow):
                 r = b.runner
                 r.ground.seed_add = s
-                st = None if b.state is None else jax.device_put(b.state)
+                t = time.perf_counter()
+                st = None if b.state is None else jax.block_until_ready(jax.device_put(b.state))
+                self._tick("state to device", t)
+                t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, _ = r.run(yrs, state=st)
+                st = jax.block_until_ready(st)
+                self._tick("steps (and runner)", t)
+                self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
+                t = time.perf_counter()
                 b.state = jax.device_get(st)
+                self._tick("state to host", t)
+                t = time.perf_counter()
                 a = np.asarray(raw)[-1]  # (ny, nx, C, T, RAW)
                 sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
                 self.P[sl] = self._seeds_out(b, a)
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
+                self._tick("outputs", t)
             if on_frame is not None:
                 on_frame(yrs.stop, {"ba": ba, "ca": ca, "hmax": hmax, "far": self.far_mask})

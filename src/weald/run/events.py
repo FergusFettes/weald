@@ -17,7 +17,7 @@ def bng_square(e: float, n: float) -> str | None:
     return LETTERS[l1] + LETTERS[l2]
 
 
-def square_events(frames, taxa, west, north, cell_m=1000.0, cover=0.05, least_km2=5.0, square_m=100_000.0):
+def square_events(frames, taxa, west, north, cell_m=1000.0, cover=0.05, least_km2=25.0, square_m=100_000.0):
     """frames: [(bp, ca (NY, NX, T) crown share of each cell)], oldest first. A taxon holds a square when at least
     least_km2 of its cells have crown over cover; an event when it first holds it, and each time it loses or regains it."""
     NY, NX = frames[0][1].shape[:2]
