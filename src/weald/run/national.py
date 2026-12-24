@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 
 import jax
+import jax.numpy as jnp
 import numpy as np
 
 from weald.core.model import RAW
@@ -72,6 +73,45 @@ class Block:
     runner: object = None
     state: object = None
 
+PAD = 16384  # compact copies pad their stand count to a multiple of this, so few gather shapes are compiled
+
+
+def compact_get(st):
+    """A block state copied to the host with only its occupied stands (frac > 0) of each per-stand, per-taxon field that
+    is zero in every empty stand; other fields are copied whole."""
+    frac = np.asarray(jax.device_get(st["frac"]))
+    lead = frac.shape
+    idx = np.flatnonzero(frac.reshape(-1) > 0)
+    n = max(-(-len(idx) // PAD) * PAD, PAD)
+    pad = np.concatenate([idx, np.full(n - len(idx), idx[0] if len(idx) else 0)]).astype(np.int32)
+    out, led = {}, set()
+    empty = frac.reshape(-1) == 0
+    for k, v in st.items():
+        big = v.ndim > len(lead) and v.shape[: len(lead)] == lead  # per stand and taxon; small fields go whole
+        if big and not np.asarray(jax.device_get(jnp.abs(v).reshape(empty.size, -1).sum(-1) > 0))[empty].any():
+            out[k] = np.asarray(jax.device_get(v.reshape((-1,) + v.shape[len(lead):])[pad]))[: len(idx)]
+            led.add(k)
+        else:
+            out[k] = np.asarray(jax.device_get(v))
+    return {"lead": lead, "idx": idx, "fields": out, "led": led}
+
+
+def compact_put(c):
+    """The dense state back on the device from compact_get's copy."""
+    lead, idx = c["lead"], c["idx"]
+    n = max(-(-len(idx) // PAD) * PAD, PAD)
+    pad = np.concatenate([idx, np.full(n - len(idx), idx[0] if len(idx) else 0)]).astype(np.int32)
+    st = {}
+    for k, v in c["fields"].items():
+        if k in c["led"]:
+            full = np.concatenate([v, np.repeat(v[:1], n - len(idx), 0)]) if len(idx) else np.zeros((n,) + v.shape[1:], v.dtype)
+            dense = jnp.zeros((int(np.prod(lead)),) + v.shape[1:], v.dtype).at[pad].set(jnp.asarray(full))
+            st[k] = dense.reshape(lead + v.shape[1:])
+        else:
+            st[k] = jnp.asarray(v)
+    return st
+
+
 
 def blocks(NY, NX, by, bx, land):
     """Windows of by x bx cells that hold any land."""
@@ -90,7 +130,8 @@ class National:
     def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far="logsech", far_km=300.0, seed=0, far_q=None, state_copy="sync"):
         self.bl = blocks(NY, NX, by, bx, land)
         self.NY, self.NX, self.cell_m, self.seed = NY, NX, cell_m, seed
-        # block states between periods: sync (copied to the host), device (kept on the accelerator), or overlap (copied
+        # block states between periods: sync (copied to the host), compact (only occupied stands copied), device (kept on the
+        # accelerator), or overlap (copied
         # to the host in a thread while the next block steps, at most one copy pending)
         self.state_copy = state_copy
         self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
@@ -168,7 +209,8 @@ class National:
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
         with open(path, "wb") as fh:
-            pickle.dump({"year": year, "P": self.P, "states": [jax.device_get(b.state) for b in self.bl], "seed": self.seed}, fh)
+            pickle.dump({"year": year, "P": self.P, "states": [b.state if self.state_copy == "compact" else jax.device_get(b.state) for b in self.bl],
+                         "seed": self.seed}, fh)
 
     def load(self, path) -> int:
         """Take up a saved run; returns the year to start from."""
@@ -205,7 +247,12 @@ class National:
                     continue
                 r.ground.seed_add = s
                 t = time.perf_counter()
-                st = None if b.state is None else (b.state if self.state_copy == "device" else jax.block_until_ready(jax.device_put(b.state)))
+                if b.state is None or self.state_copy == "device":
+                    st = b.state
+                elif self.state_copy == "compact":
+                    st = jax.block_until_ready(compact_put(b.state))
+                else:
+                    st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, _ = r.run(yrs, state=st)
@@ -215,6 +262,8 @@ class National:
                 t = time.perf_counter()
                 if self.state_copy == "device":
                     b.state = st
+                elif self.state_copy == "compact":
+                    b.state = compact_get(st)
                 elif self._pool is not None:
                     if pending is not None:
                         pending[0].state = pending[1].result()
