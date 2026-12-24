@@ -26,3 +26,15 @@ def test_blocks_skip_sea():
     land = np.zeros((10, 10), bool)
     land[1, 1] = land[8, 8] = True
     assert [(b.y0, b.x0, b.ny, b.nx) for b in blocks(10, 10, 4, 4, land)] == [(0, 0, 4, 4), (8, 8, 2, 2)]
+
+
+def test_fft_disperse_matches_shift():
+    import jax.numpy as jnp
+
+    from weald.core.spatial import disperse, kernels
+
+    K, _ = kernels("two_dt", np.array([30.0, 300.0]), 1000.0, 12000.0)
+    P = jnp.asarray(np.random.default_rng(1).random((2, 40, 30, 2)) * 1e6)
+    for edges in ("closed", "wrapped"):
+        a, b = disperse(P, K, edges), disperse(P, K, edges, "fft")
+        assert np.allclose(a, b, rtol=1e-6, atol=1e-6 * float(P.max()))

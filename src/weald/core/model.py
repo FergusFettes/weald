@@ -129,6 +129,7 @@ class Config:
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
+    disperse_method: str = "shift"  # shift (fixed offset order) | fft (same sum by FFT; for a wide kernel)
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
@@ -1103,7 +1104,7 @@ class Model:
             P = seeds_t.sum(-2)  # (..., ny, nx, T) seeds leaving each cell
             K = self.K
             if tiled is None:
-                landed = disperse(P, K, cfg.edges)
+                landed = disperse(P, K, cfg.edges, cfg.disperse_method)
             else:
                 landed = disperse_tiled(P, K, cfg.edges, *tiled)
             dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
