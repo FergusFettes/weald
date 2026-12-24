@@ -272,6 +272,7 @@ class National:
             self._tick("seed between blocks and far", t)
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
+            stems = np.zeros((self.NY, self.NX, T), np.float32)
             hmax = np.zeros((self.NY, self.NX), np.float32)
             pending = None
             for b, s in zip(self.bl, inflow):
@@ -312,6 +313,7 @@ class National:
                 self.P[sl] = self._seeds_out(b, a)
                 ba[sl] = a[..., RAW.index("ba")].sum(-2)
                 ca[sl] = a[..., RAW.index("ca")].sum(-2)
+                stems[sl] = a[..., RAW.index("stems")].sum(-2)
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
                 self._tick("outputs", t)
             if pending is not None:
@@ -320,6 +322,6 @@ class National:
                 pending = None
                 self._tick("state to host", t)
             if on_frame is not None:
-                on_frame(yrs.stop, {"ba": ba, "ca": ca, "hmax": hmax, "far": self.far_mask})
+                on_frame(yrs.stop, {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask})
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)
