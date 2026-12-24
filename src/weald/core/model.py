@@ -185,6 +185,9 @@ class Config:
     h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
     kla_source: str = "shade_tol"  # diameter: light class 9 - 8 shade_tol | treepars2 (kligha)
     mortality_size: bool = True  # background 0.1 (dbh / d_max)^2.3 (huber2019projections App. S1 eq. 10); False: ln(100) / max_age (ForClim, age-mortality preset)
+    # with mortality_size: size (d_max as it stands) | size_plus_age (plus ForClim's ln(100) / max_age) | size_at_age
+    # (d_max replaced by the diameter each taxon reaches at max_age growing open, in full light, at R = 1)
+    mortality_form: str = "size"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
     # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
     ground_layer: str = "off"
@@ -278,6 +281,15 @@ class Model:
             traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
+        if cfg.mortality_form == "size_at_age":
+            p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
+            g_s, kg = self._slope(p_, 1.0)
+            ages = np.asarray(traits["max_age"], float).astype(int)
+            ds, _ = rates._grow_np(np.asarray(p_["h_max"], float), np.broadcast_to(np.asarray(kg, float), ages.shape).copy(),
+                                   np.broadcast_to(np.asarray(g_s, float), ages.shape).copy(), int(ages.max()))
+            self.params0["d_age"] = jnp.asarray(ds[ages - 1, np.arange(len(ages))], float)
+        elif cfg.mortality_form not in ("size", "size_plus_age"):
+            raise ValueError(f"unknown mortality_form {cfg.mortality_form!r}")
         self.lc_mean = float(np.mean(traits["lc"]))  # Didion's kLCPmean, here over this library's taxa
         self._d0_rec = rates.D_REC - float(rates.dbh(jnp.asarray(rates.H0), 1.0 + rates.H0)) if cfg.growth_state == "diameter" else 0.0
         # parameters that the config derives from another, every step, so the source is the one live knob
@@ -933,8 +945,10 @@ class Model:
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         if cfg.mortality_size:
             a, k = rates.SIZE_MORT
-            p_bg = jnp.minimum(a * (rates.stem_dbh(h, pe) / pe["d_max"]) ** k, 0.999)
-            pe = pe | {"mort_bg": -jnp.log1p(-p_bg)}
+            d_ref = pe["d_age"] if cfg.mortality_form == "size_at_age" else pe["d_max"]
+            p_bg = jnp.minimum(a * (rates.stem_dbh(h, pe) / d_ref) ** k, 0.999)
+            age = pe["mort_bg"] if cfg.mortality_form == "size_plus_age" else 0.0
+            pe = pe | {"mort_bg": -jnp.log1p(-p_bg) + age}
         if cfg.growth_state == "diameter":
             d_now = rates.stem_dbh(h, pe)
             g_s, kg = self._slope(pe, L)
