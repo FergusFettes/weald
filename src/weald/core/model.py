@@ -52,6 +52,16 @@ RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", "felled")
 CAUSES = ("felled",)
 
 
+def lc_by_rank(lc, shade_tol):
+    """lc's own values, sorted, given out by shade_tol rank (most tolerant the lowest lc); ties share their values' mean."""
+    vals, out = np.sort(lc), np.empty_like(lc)
+    order = np.argsort(-shade_tol, kind="stable")
+    for t in np.unique(shade_tol):
+        at = np.flatnonzero(shade_tol[order] == t)
+        out[order[at]] = vals[at].mean()
+    return out
+
+
 def _limiter(kind, a, b):
     """Limited slope of the stems across a class (stems per class), from the differences ahead and behind."""
     same = (a * b) > 0
@@ -188,6 +198,9 @@ class Config:
     # with mortality_size: size (d_max as it stands) | size_plus_age (plus ForClim's ln(100) / max_age) | size_at_age
     # (d_max replaced by the diameter each taxon reaches at max_age growing open, in full light, at R = 1)
     mortality_form: str = "size"
+    # lc: the library's (source) | niinemets_rank (the library's own lc values reassigned by shade_tol rank, most tolerant
+    # lowest; tied ranks share their mean)
+    lc_rule: str = "source"
     compact: bool = True  # step only stands that can hold trees, for whole stems, in chunks whose fractions hold
     # ground plants per stand, stepped monthly: off | simple (processes/ground_layer.py; kinds from ground_kinds)
     ground_layer: str = "off"
@@ -279,6 +292,10 @@ class Model:
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], np.nan)
         if cfg.h_max_set == "huber2019":
             traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
+        if cfg.lc_rule == "niinemets_rank":
+            traits = dict(traits) | {"lc": lc_by_rank(np.asarray(traits["lc"], float), np.asarray(traits["shade_tol"], float))}
+        elif cfg.lc_rule != "source":
+            raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.mortality_form == "size_at_age":
