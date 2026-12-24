@@ -482,7 +482,8 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
         d = h * (1 - (1 - jnp.exp(-q)) / q)
         z0 = (h - d) * jnp.exp(-VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam) + math.log(r["cw"]) - 1 + 1 / r["cw"])
         u = u10 * jnp.log((h - d) / z0) / jnp.log(10.0 / z0)
-    gust = 1.0611 * jnp.log(spacing / h) + 4.2  # Eq. 6 at the edge term's base (x = 0), gfadj 1
+    # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
+    gust = jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / jnp.log(10.0 / z0)) ** 2
 
 
