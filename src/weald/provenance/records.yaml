@@ -394,7 +394,7 @@ rules:
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
   Browsing by a held herd:
-    code: [core.model.Model.deer]
+    code: [core.model.Model.deer, run.national.grass_round]
     equation: 'each cell, per ha of land: offer from stems by tree and size and last year''s recruits x SEEDLING_YEARS; browse.taken from deer, offer, crowns, grass under crowns, open grass and its 5 km mean; split among trees by choice; effect gives browsed, browse_lost and est_scale for every stand of the cell'
     status: borrowed
     cite: wights browse.py (c1d4ab5), its sources in wights docs/deer-and-trees.md; held to wights' cases
@@ -747,6 +747,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.GROWTH_AT_LOWEST: {status: published, cite: 'evstigneev2018, evstigneev2019 via librarian elm-in-shade-1.md', read: secondhand, what: 'height growth at that lowest light, 2 m saplings, cm a year'}
   processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
+  run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}

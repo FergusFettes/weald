@@ -42,6 +42,7 @@
 | processes.rates.GROWTH_AT_LOWEST | height growth at that lowest light, 2 m saplings, cm a year | published | evstigneev2018, evstigneev2019 via librarian elm-in-shade-1.md | secondhand | in the code |
 | processes.rates.SHADE_CURVES | each tree's hazard at 5 % light and its fall to 10 % | adapted | from SHADE_DEAD, each tree alone | source | in the code |
 | processes.rates.SHADE_SCORE | shade scores of the trees with a measured death curve | published | niinemets2006tolerance Appendix A | source | in the code |
+| run.national.GRASS_ROUND_KM | side of the block over which open grass is averaged | borrowed | wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec) | secondhand | 5.0 |
 | processes.rates.SAPLING_L | the lights of SAPLING_LIGHT | published | librarian sapling-growth-by-light-1.md | secondhand | in the code |
 | processes.rates.SHADE_DEAD | saplings dead in 3 years at 5 % and 10 % light | adapted | petritan2007 p. 406 via librarian light-by-tree-1.md | source | in the code |
 | processes.rates.SCORE_LIGHT | shade score and the low edge of its light band | adapted | janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5 | source | in the code |
