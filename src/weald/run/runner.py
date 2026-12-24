@@ -319,6 +319,9 @@ class Runner:
         """One chunk, compact when the fractions hold. state is dense; batch: leading member axis."""
         frac0 = state["frac"][0] if batch else state["frac"]
         lay = self._layout(frac0, f)
+        if lay is None and self.hold and self.cfg.compact and len(yrs) > 1:  # classes move in the first year; the rest is compact
+            state, _ = self._chunk(state, f, range(yrs.start, yrs.start + 1), p, seed, batch)
+            return self._chunk(state, f, range(yrs.start + 1, yrs.stop), p, seed, batch)
         years = jnp.arange(yrs.start, yrs.stop)
         if lay is None:
             if batch:

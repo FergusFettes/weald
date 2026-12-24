@@ -32,3 +32,19 @@ def test_frames_keep_each_chunks_last_year_and_change_nothing_else():
     assert rb.shape[0] == 3
     np.testing.assert_allclose(rb, ra[9::10], rtol=1e-12, atol=1e-12)
     np.testing.assert_allclose(np.asarray(sb["n"]), np.asarray(sa["n"]), rtol=1e-12, atol=1e-12)
+
+
+def test_held_ground_that_changes_class_at_a_chunk_still_steps_compact():
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2)
+    two = np.zeros(g.grid.shape + (5,))
+    two[..., 1], two[..., 2] = 0.7, 0.3
+    one = np.zeros(g.grid.shape + (5,))
+    one[..., 1] = 1.0
+    g.fraction_schedule = lambda y: one if y < 10 else two
+    a = runner("bins", g)
+    b = runner("bins", g)
+    b.hold = True
+    _, ra, _ = a.run(range(0, 30))
+    _, rb, _ = b.run(range(0, 30))
+    assert len(b._scan_c) > 0
+    np.testing.assert_allclose(rb[-1].sum(), ra[-1].sum(), rtol=0.05)
