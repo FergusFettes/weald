@@ -183,6 +183,7 @@ class Config:
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
+    growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
@@ -368,6 +369,9 @@ class Model:
             self.params0["fol94_a1"], self.params0["fol94_a2"] = jnp.asarray(a1), jnp.asarray(a2)
         elif cfg.leaf_stem != "off":
             raise ValueError("leaf_stem: off | forrester2017")
+        if cfg.growth_budget not in ("off", "light"):
+            raise ValueError("growth_budget: off | light")
+        self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
         lc = dict(cfg.leaf_crown)
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
@@ -1093,6 +1097,10 @@ class Model:
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
+        if cfg.growth_budget == "light":
+            rsds = jnp.asarray(f["rsds"]) if "rsds" in f else rates.RSDS
+            s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds)
+            g, R = g * s, R * s
         if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)

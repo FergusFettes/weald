@@ -61,6 +61,10 @@ constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
 constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
 constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
 constant,rates.LEAF_STEM_OFF,0.3333333333333333,,assumed,,this run uses 0.3333333333333333; the record describes 0.333,
+constant,rates.GB_SEASON,0.78,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land",,
+constant,rates.GB_FORM,0.5,,assumed,,,
+constant,rates.GB_PAR,0.5,,published,librarian stand-growth-light-1.md (halve for all sunlight),,
+constant,rates.RSDS,9.84,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain's land; 4-6 % over the Met Office's hours of sun",,
 constant,rates.K_MAX,20.0,,assumed,numerical: the curve is near straight by here over 5-50 % light,,
 constant,rates.K_STEPS,4000.0,,assumed,numerical: grid for the k search,,
 constant,rates.SCORE_BAND,1.0,,assumed,"one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)",,

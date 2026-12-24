@@ -288,6 +288,14 @@ rules:
     read: source
     how: 'height_growth top_height only. Tables are stand top heights; weald reads them as a tree''s height growth in full light. Stand-ins take a named table''s shape on their own h_max; hazel''s curve is shifted by hazel_seed_lag'
     numbers: {0.3: 'least c searched', 8.0: 'largest c searched', 20: 'each pass narrows the grid to a twentieth either side', 200: 'grid points of the fit; 2H in cm in the cap''s increment'}
+  growth within the stand's caught light:
+    code: [processes.rates.light_budget, processes.rates.budget_eps]
+    equation: 's = min(1, eps x GB_PAR x rsds x 365 x (1 - floor) x area x w / sum(w) / potential stem volume), w = n x leaf x L; dh and R times s'
+    status: adapted
+    cite: 'grzeszkiewicz2022 (pine 0.35 g stem a MJ caught), plaga2023 (beech about 0.6), both via librarian stand-growth-light-1.md and its densities (0.42, 0.58)'
+    read: secondhand
+    how: 'Config.growth_budget light, off by default. Conifers take pine, broadleaves beech; the fall with age (0.5 % a year, pine) not carried; rsds from the ground, else RSDS'
+    numbers: {365.0: 'days a year', 40000: 'cm2 to m2 over pi/4', 1.0e-12: 'guard', 1.0e-15: 'guard'}
   leaf by stem, measured:
     code: [processes.rates.leaf_stem_mends]
     equation: 'one-sided leaf m2 = C exp(a) d^b for birch, pine, oak, aspen, alder; taken (as fol94_a1 = 2 C exp(a) / kC2, fol94_a2 = b) where weald''s line is more than LEAF_STEM_OFF away at 10 or 20 cm'
@@ -763,12 +771,18 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
+  processes.rates.GB_EPS: {status: published, cite: 'grzeszkiewicz2022, plaga2023 via librarian stand-growth-light-1.md', read: secondhand, what: 'g of stem a MJ caught, wood density, share of the year''s light, conifer and broadleaf'}
+  processes.rates.GB_CONIFERS: {status: published, cite: 'weald: which kinds take pine''s figure', read: source, what: 'conifers'}
   processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
+  rates.GB_SEASON: {value: 0.78, cite: 'wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain''s land', status: published, read: secondhand}
+  rates.GB_FORM: {value: 0.5, cite: '', status: assumed, read: none}
+  rates.GB_PAR: {value: 0.5, cite: 'librarian stand-growth-light-1.md (halve for all sunlight)', status: published, read: secondhand}
+  rates.RSDS: {value: 9.84, cite: 'wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain''s land; 4-6 % over the Met Office''s hours of sun', status: published, read: secondhand}
   rates.LEAF_STEM_OFF: {value: 0.333, cite: 'the librarian''s give or take a third on such rules (leaf-area-1.md)', status: assumed, read: source}
   rates.SCORE_BAND: {value: 1.0, cite: 'one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)', status: assumed, read: source}
   rates.K_MAX: {value: 20.0, cite: 'numerical: the curve is near straight by here over 5-50 % light', status: assumed, read: none}

@@ -588,6 +588,39 @@ def leaf_stem_mends(names, c2, a1, a2):
     return out
 
 
+# A stand's stem wood from the light it catches (librarian stand-growth-light-1.md): g of stem wood a MJ of usable light
+# (400-700 nm) caught, and the wood density that note used to reach it, so volume is what was measured. Pine's yearly light;
+# beech's a growing season's, taken as GB_SEASON of the year's. Conifers borrow pine, broadleaves beech.
+GB_EPS = {"conifer": (0.35, 420.0, 1.0), "broadleaf": (0.6, 580.0, None)}  # g/MJ, kg/m3, share of the year's light counted
+GB_CONIFERS = ("pine", "juniper", "yew")
+GB_SEASON = 0.78  # April-September's share of the year's sunshine over Britain's land (15.25 x 183 / 9.84 x 365)
+GB_FORM = 0.5  # stem volume over basal area x height, assumed
+GB_PAR = 0.5  # usable light over all sunshine (the note: halve for all sunlight)
+RSDS = 9.84  # MJ/m2/day, yearly mean sunshine on Britain's land where the ground gives none (CHELSA 1981-2010, 5 % either way)
+
+
+def budget_eps(names):
+    """m3 of stem a MJ of usable light caught in the year, per taxon."""
+    out = []
+    for t in names:
+        g, rho, share = GB_EPS["conifer" if t in GB_CONIFERS else "broadleaf"]
+        out.append(g / 1000 / rho * (GB_SEASON if share is None else share))
+    return np.array(out)
+
+
+def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds):
+    """Scale each element's height growth so its stem wood stays within its share of the stand's caught light: the stand's
+    caught usable light (1 - floor) shared by leaf in light (n x leaf x L); s = min(1, share x eps / potential wood)."""
+    stand = lambda x: x.sum(tuple(range(frac_ndim, x.ndim)), keepdims=True)  # noqa: E731
+    lead = lambda x: x.reshape(x.shape + (1,) * (h.ndim - x.ndim))  # noqa: E731
+    d0, d1 = stem_dbh(h, p), stem_dbh(h + g, p)
+    pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
+    w = n * leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) * L
+    caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
+    s = jnp.clip(caught * p["gb_eps"] / jnp.maximum(pot, 1e-15), 0.0, 1.0)
+    return s
+
+
 def leaf_area(h, p, ka1, ka2):
     """foliage_area, or for a stool (p leaf_crown > 0) its leaf by crown."""
     a, b, c, cmax = STOOL

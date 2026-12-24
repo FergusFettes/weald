@@ -81,7 +81,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seed_in", "seed_near"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seed_in", "seed_near", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")

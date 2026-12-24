@@ -71,3 +71,17 @@ def test_rows_ends_hold_for_fitted_trees_after_a_kind_without_a_curve():
     names, scores = ["hazel", "oak", "beech"], [3.53, 2.59, 4.56]
     lo = rates.k_light_of(names, scores, "rows_low")
     assert lo[1] == rates.K_LIGHT["oak"][1]["low"] and lo[2] == rates.K_LIGHT["beech"][1]["low"]
+
+
+def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    r = runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["oak"]), growth_budget="light")
+    p = r.model.live(r.params)
+    p = {k: (v[None, :] if jnp.ndim(v) == 1 else v) for k, v in p.items()}
+    h, g, L = jnp.array([[15.0]]), jnp.array([[0.3]]), jnp.array([[1.0]])
+    open_ = rates.light_budget(h, jnp.array([[0.001]]), g, L, p, 1, jnp.array([0.9]), jnp.array([1e4]), rates.RSDS)
+    crowd = rates.light_budget(h, jnp.array([[3000.0]]), g, L, p, 1, jnp.array([0.0]), jnp.array([1e4]), rates.RSDS)
+    assert float(open_[0, 0]) == 1.0 and 0 < float(crowd[0, 0]) < 1
