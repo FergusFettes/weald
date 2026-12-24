@@ -551,7 +551,7 @@ several years die faster. Cold and flooding add hazards.
 | Hazard (default set) | $\lambda$, per year | Source | Status |
 |---|---|---|---|
 | background | $\ln 100 / \mathrm{max\_age}$ (1% reach `max_age`) | Huber 2019 ch. 3 App. S1 eq. 8 p. 187 | published |
-| slow growth (`slow_growth_forclim`) | $-\ln(1 - 0.368) = 0.459$ once growth has been slow for 3 consecutive years | Huber 2019 ch. 3 p. 141; ch. 1 Table 1 p. 39; Bugmann 1996 p. 2059, eq. 3 | adapted |
+| slow growth (`slow_growth_forclim`) | $-\ln(1 - p)$ once growth has been slow for 3 consecutive years: $p$ = 0.049 from 4 cm dbh, 0.30 below (section 7.17); ForClim's 0.368 by `stress_p=None` | Marano 2026; Hülsmann 2018 data; Dekker 2009; ForClim: Huber 2019 ch. 3 p. 141, Bugmann 1996 eq. 3 | adapted |
 | cold | 1.0 when $T_c <$ `tcmin_surv` | LPJ-GUESS threshold | assumed |
 | flood | $0.3\, s_{fl}$ (section 7.3) | none | assumed |
 
@@ -576,9 +576,9 @@ increment is always zero.
 
 **Leaves out:**
 - mortality rising with size or age beyond the background rate;
-- windthrow;
-- drought kill;
+- drought kill other than through slow growth;
 - pests and disease.
+Storms and browsing are in section 7.17.
 Ash dieback, Dutch elm disease and storms are known in British woods.
 
 ### 7.8 Stand-replacing disturbance
@@ -772,11 +772,53 @@ The bucket is coded twice, on purpose, so that weald never imports wold:
 
 A wold test checks that the two ForClim one-layer buckets agree, in the average year, to a relative $10^{-12}$. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (GAP 9).
 
+### 7.17 Rules added since sections 7.1–7.16 were written
+
+These are on the main branch. Where they change 7.1–7.16, they win.
+
+**Slow-growth death (replaces 0.368 in 7.7).**
+- After 3 slow years, stems from 4 cm dbh die at `stress_p` = 0.049 a year (`rates.STRESS_P_MEASURED`).
+  - Marano et al. 2026 (GMD 19:1121) found ForClim's 0.368 overstates the drought deaths of dominant beech (dbh > 40 cm) 7–8×; 0.049 = 0.368 / 7.5.
+  - Every taxon borrows beech's factor.
+  - In Hülsmann et al. 2018's open reserve data (EnviDat doi:10.16904/envidat.27, ODbL), suppressed stems (< 0.3 mm/yr) die at 0.045 a year at 4–15 cm, so the value holds from 4 cm up.
+- Stems under 4 cm (`rates.SAPLING_D`, the reserves' inventory threshold) die at `stress_p_sapling` = 0.30. This is Dekker et al. 2009 (Eur J For Res 128:455, Fig. 3) for birch and Douglas fir saplings at 0.15 mm/yr; larch 0.27, Scots pine 0.09. Every taxon borrows 0.30.
+- **Old rule:** `stress_p=None` (0.368 by `stress_as`) and `stress_p_sapling=None`.
+
+**Yew (`yew_measured`, on).** From Thomas 2010 (a synthesis of Thomas & Polwart 2003):
+- seed × 0.45, the female share of British yews;
+- first seed at 30 years (30–35 in the open), not 20;
+- peak dbh increment 0.51 cm/yr (young rings to 2.54 mm), not the 1 cm/yr of the h_max group.
+
+**Waterlogging (`wet_rule: limits`).**
+- A month counts as saturated when its mean water depth is within `wet_depth` (0.3 m); the counted days are `WET_DAYS` a month.
+- Each taxon has a limit of saturated days in the growing season (`sat_lim`; alder 183).
+- Past the limit, a hazard rises to `WET_HAZARD` (0.24 a year, Boczoń 2009) over `WET_RAMP_DAYS`.
+
+**Storms (`disturbance` with `storm`, `storm_rule: gales`), when the ground sends a yearly gust.**
+- The turning moment is ForestGALES 2.5's (Gardiner et al. 2000; Raupach 1994; secondhand through the technical appendix) for stand trees, and direct crown drag for open-grown ones.
+- It is set against Nicoll et al. 2006's anchorage (Creg × stem weight), with a log-normal spread between trees (`GALES_SIGMA` 0.25, read by eye from Fig. 3).
+- Shorter stems are sheltered by the neighbours' canopy (`shelter`); stems under 2 m are never felled.
+- **Options, off:**
+  - `storm_spread`: one shared shift per stand, so whole parts of a cell fall together. With `PartedGround(ground, K)` (each stand split into K equal parts), it makes the worst years worse but moves no species' share (section 8.5).
+  - `storm_edge`: unmerged, no effect.
+
+**Monthly ground layer (`ground_step: months`, off).** The ground layer can be stepped by month with a growth factor `much`, for coupling to grazers. Twelve months equal the yearly step to rtol 1e-12.
+
+**Browsing (ground-supplied, absent = none).** The ground may send, by class and taxon:
+- `browsed`: the share of stems within reach killed in a year;
+- `browse_lost`: the share of the year's growth eaten from stems within reach, applied after slowness is judged, so held-down stems do not count as starving.
+
+Reach is `browse_h` per class, or `Config.browse_h` (2 m, a prior) when absent. Seedlings before establishment take `est_scale`.
+
+**Measured options, off.**
+- `oak_measured`: light minimum 0.10 (Ligot et al. 2013 Table 1), acorns 65/m² (Worrell & Nixon 1991), jay caching 68.6 m (Pons & Pausas 2007).
+- `crowns_measured`: adult crown areas from Pretzsch 2014 for the 12 taxa it fits itself (beech 96 m² against the library's 55).
+
 ## 8. Verification, evaluation, sensitivity and limits
 
 Benchmark numbers are from `uv run weald bench --full` (`out/bench/2026-12-22-v0.5.1-fixed`); other numbers name
-their script. Every run in this section reads ForClim's 0.368 as a hazard (`stress_as: hazard`), so suppressed trees die
-somewhat more slowly than under the default (section 7.7).
+their script. Sections 8.1–8.4 were measured before section 7.17's defaults, with ForClim's 0.368 read as a hazard
+(`stress_as: hazard`) and yew's library values; section 8.5 is on today's defaults.
 
 ### 8.1 Verification: does the code do what this document says?
 
@@ -915,3 +957,28 @@ already bench variants. For example, with multiplicative combination, seven of t
 - **Light.** Flat crowns in 1 m layers. No position, no side light.
 - **Region.** Taxa are data, but some code still assumes north-west Europe: day length, the 46 m light column, lime's
   seed-set curve, Ellenberg units for base response, one leaf area all year (GAP 10).
+
+### 8.5 Rules tried and left out, and losses that came with defaults
+
+Bench: sixteen British places from wold (Met Office rain, store gb-01851de), 2 seeds, 300 years. Cell tests: one 250 m synthetic cell, 1,000 years, 3 seeds.
+
+**Defaults and their losses.**
+- **Slow-growth death 0.049 / 0.30.**
+  - Norfolk's three dry years (1995, 1996, 1952 in a row) no longer take a third of oak, ash, beech and birch: 15 % of cover becomes 2.6 % in palimpsest's run.
+  - **Loss:** stems at chalk, coast and dry_riverbank are 1.08–1.31× those under 0.368, a weaker self-thinning where shade is the stress.
+  - Against Hülsmann's 197 reserve plots, weald still holds a third to a half of their stems over 4 cm (130–350 against a median of 777/ha), at twice their quadratic mean diameter. The shortage of 4–20 cm stems is open.
+- **Yew measured.**
+  - Yew falls from 8–17 % of basal area to 0–4 % at most places; this is right on fens and wet ground.
+  - **Loss:** chalk 17 → 3 % and limestone 0, where real yew woods stand.
+
+**Left out, with results.**
+- **Wet-ground forms:** wet_rule `graded` (Jackson 1996 root profiles), `wet_combine: outside`, `wet_death`, and per-taxon saturation growth (Frye 1992). Each was tried against a table of six niche contrasts; the best got 2 of 6. Water alone does not make alder beat ash.
+- **Spread of storm loss** (`storm_spread` with `PartedGround`): in the cell at gusts +10 and +15 m/s, the worst year rose 1.6–1.7×, and oak (0–2 %) and yew (12/28 against 12/30) did not move. Gales spare the middle storey, which closes the gaps.
+- **Storm edge** (`storm_edge: new_gaps`): no effect at 25 m (palimpsest).
+- **Oak measured:** oak stays at 1–2 % of basal area in the cell with or without beech. Oak's absence is not in its parameters.
+- **A penalty for growing under one's own kind:** no European species has a field value at equal light, so none is built.
+- **wold's rock table and new evaporation:** both left off as defaults.
+  - The rock table wetted hard-rock uplands (pennine_moor −10 m²/ha), with no measurement to back it.
+  - The new evaporation dried the fens in spring (alder 11 → 2 % at fen) while wold's fen refill is late.
+
+**Not yet rerun.** Sections 8.1–8.4 were measured before 7.17's defaults. Their wet-place numbers also predate wold's corrected flood days.

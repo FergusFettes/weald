@@ -11,6 +11,9 @@ constant,rates.A_CLGF,1.3333333333333333,,published,didion2009gaining eq. 5 and 
 constant,rates.ALLOM_S,1.2,,assumed,,"ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin 1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015 (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained","[0.6, 1.8]"
 constant,rates.X_MAX,0.9,,assumed,,dbh is frozen past this share of h_max to keep the inverted curve finite,"[0.85, 0.95]"
 constant,rates.STRESS_P,0.368,,published,"huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr",,
+constant,rates.STRESS_P_MEASURED,0.049,,adapted,"marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)",,
+constant,rates.STRESS_P_SAPLING,0.3,,adapted,"dekker2009 Eur J For Res 128:455 Fig. 3 (read through a research agent): 5-yr death A*exp(-B g), A=1, B=1.256 birch, 1.240 Douglas fir, 1.566 larch; at g=0.15 mm/yr 0.30, 0.30, 0.27 a year; Scots pine A=0.378, B=0: 0.09. Every taxon borrows 0.30",,
+constant,rates.SAPLING_D,4.0,,adapted,"hulsmann2018 Ecol Appl 28:522 Table 1: Swiss reserves record stems from 4 cm (German 7 cm). In that open data (envidat.27) stems under 0.3 mm/yr die at 0.045/yr at 4-15 cm, 0.034 at 15-25, 0.019 at 25-40, 0.0125 over 40 (research agent's own count). Data: Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0 (share-alike on the database; credit the authors). Only derived rates are kept here",,
 constant,rates.STRESS_HAZARD,0.4588658848352796,,published,"-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P",,
 constant,rates.STRESS_R,0.1,,published,huber2019projections ch. 3 p. 141 (GRF < 0.1),,
 constant,rates.SLOW_DD,0.03,,published,huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm),,
@@ -23,7 +26,9 @@ constant,rates.GDD_K,0.0013,,assumed,,TreeMig sets 1.385/Delta75 per species (tr
 constant,rates.FLOOD_FULL,60.0,,assumed,,no flood-duration source,"[30.0, 120.0]"
 constant,rates.FLOOD_HAZARD,0.3,,assumed,,no flood-duration source,"[0.1, 0.6]"
 constant,rates.WET_DAYS,30.5,,assumed,prior: a month whose mean water depth is within wet_depth counts in full,,
-constant,rates.WET_HAZARD,0.1,,assumed,"prior: no rate per month of waterlogging found; FOWARA Tab. C-6 gives 5-25% losses per long flood, per event",,
+constant,rates.WET_HAZARD,0.24,,adapted,"boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior",,
+constant,rates.WET_RAMP_DAYS,183.0,,assumed,"prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009's beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow",,
+constant,rates.N_AVAIL,100.0,,published,bugmann1994ecology p. 102: 100 kg/ha assumed at all sites,,
 constant,rates.BASE_WEIGHT,0.5,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[0.25, 0.75]"
 constant,rates.BASE_SD,2.0,,assumed,,landsim wiki/design/soil/README.md:264 (a prior there),"[1.0, 3.0]"
 constant,rates.EST94_P,0.1,,published,bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only),,
@@ -32,7 +37,28 @@ constant,rates.EST94_PATCH,833.3,,published,"bugmann1994ecology Tab. 3.12 kPatch
 constant,rates.D_REC,1.27,,published,bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only),,
 constant,rates.DD_TOP,4.0,,assumed,,"the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)",
 constant,rates.KG_TALL,30.0,,published,huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only),,
+constant,rates.BROWSE_H,2.0,,assumed,"prior: red deer's reach about 1.8-2 m, roe about 1.2 m (orchestrator's note, secondhand); the ground's browse_h overrides it",,
 constant,rates.CROWN_FRAC,0.3333333333333333,,assumed,"palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)",,"[0.25, 0.5]"
+constant,rates.STORM_START,30.0,,published,"Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only)",,
+constant,rates.STORM_SPAN,10.0,,adapted,Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only),the step from likely to widespread taken as the span of the quadratic,
+constant,rates.STORM_P,0.05,,assumed,,"share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987","[0.02, 0.2]"
+constant,rates.STORM_REF50,37.8,,adapted,"Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr",interpolated in log return period,
+constant,rates.STORM_LIFT_GUST,55.0,,adapted,FC Bulletin 45 (1968 storm) Table 1: Carron Valley 79 kn computed mean at 05:00; gust/mean 1.4-1.5 (p. 4) (storm_rule lift only),"mean times 1.45, with the bulletin's note that computed means ran above measured","[50.0, 61.0]"
+constant,rates.STORM_LIFT_H50,9.55,,fitted,"FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only)","least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems",
+constant,rates.STORM_LIFT_SIGMA,0.345,,fitted,FC Bulletin 45 Table 10 (storm_rule lift only),fitted with STORM_LIFT_H50,
+constant,rates.CREG_BROADLEAF,150.0,,assumed,,no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A,"[105.0, 198.0]"
+constant,rates.CREG_REF,118.3,,adapted,"nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley's crop (FC Bulletin 45)",,
+constant,rates.VON_KARMAN,0.4,,published,ForestGALES 2.5 manual technical appendix p. 53,,
+constant,rates.AIR,1.226,,published,"air density at sea level, 15 C",,
+constant,rates.F_CW,1.1,,assumed,,"leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given","[1.0, 1.2]"
+constant,rates.STEM_FORM,0.45,,assumed,,between a cone (0.33) and a paraboloid (0.5),"[0.35, 0.55]"
+constant,rates.GREEN_DENSITY,900.0,,published,ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3,,
+constant,rates.GALES_SIGMA,0.25,,adapted,"nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye",,"[0.2, 0.35]"
+constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
+constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
+constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
+constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only",,
+constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
 constant,water.AWC_PER_M,150.0,,assumed,,loam available water per m; no source read,"[100.0, 200.0]"
 constant,water.TOP_M,0.3,,assumed,,top layer depth; LPJ-GUESS uses 0.5 m,"[0.2, 0.5]"
 constant,water.TOP_DRAW,0.8,,assumed,,monthly draw limit of the top layer,"[0.5, 1.0]"
@@ -45,6 +71,9 @@ constant,water.DD_DAYS,30.5,,published,bugmann1994ecology eq. 3.72 (kDays 30.5 d
 constant,water.T_SNOW,-1.0,,published,"huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009",,
 constant,water.T_RAIN,3.0,,published,"huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009",,
 constant,water.MELT_ALPHA,0.5,,adapted,huber2019projections ch. 2 eq. 6 p. 90,"melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)",
+constant,water.MELT_OPEN,3.51,,published,"Kuusisto 1980, Nordic Hydrology 11(5) 235-242, abstract (secondhand, via wold)",mm per degree-day over 0 C in the open,
+constant,water.MELT_SHADE,1.6,,published,"Kuusisto 1980 abstract (secondhand, via wold): 0.16 mm less a degree-day per tenth of canopy cover",,
+constant,water.DAY_SPREAD,2.7,,measured,"wold: sd of daily central England temperature about the monthly mean, Nov-Feb, 1961 on (secondhand)",,
 constant,water.CLAT_LAT0,45.0,,published,pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried),,
 constant,synthetic.MONTH_DAYS,30.4375,,assumed,,calendar,
 constant,synthetic.LAPSE,-0.0065,,assumed,,standard lapse rate; synthetic ground only,
