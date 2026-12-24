@@ -147,7 +147,7 @@ def batching(col: Collector, quick=False):
             d_seed = max(float(np.abs(rb[i] - solo[i]).max()) for i in range(3))
             scales = np.array([0.5, 1.0, 2.0])
             P = {k: jnp.stack([v] * 3) for k, v in run.params.items()}
-            P["est_max"] = P["est_max"] * jnp.asarray(scales)[:, None]
+            P["d_max"] = P["d_max"] * jnp.asarray(scales)[:, None]
             _, rp, _ = run.run_batch(range(50), params=P)
             solo_p = []
             for i in range(3):
@@ -158,7 +158,7 @@ def batching(col: Collector, quick=False):
         col.add(
             Result("invariant", "batch_equals_solo", f"{rep} seeds", "max abs diff", d_seed, 0, 0, d_seed == 0,
                    runtime_s=t["s"] / 2),
-            Result("invariant", "batch_equals_solo", f"{rep} params (est_max x 0.5, 1, 2)", "max abs diff", d_par, 0, 0,
+            Result("invariant", "batch_equals_solo", f"{rep} params (d_max x 0.5, 1, 2)", "max abs diff", d_par, 0, 0,
                    d_par == 0, runtime_s=t["s"] / 2),
         )
 

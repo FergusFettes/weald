@@ -272,6 +272,7 @@ class Model:
         self.cell_area = cell_m * cell_m
         if cfg.h_max_set not in ("library", "huber2019"):
             raise ValueError("h_max_set: library | huber2019")
+        self.traits_in = dict(traits)
         s1 = [rates.HUBER_S1.get(t, (np.nan, np.nan)) for t in taxa]
         traits = dict(traits) | {"kg_peak": np.array([p for _, p in s1], float)}
         if cfg.crowns_measured:
@@ -296,6 +297,7 @@ class Model:
             traits = dict(traits) | {"lc": lc_by_rank(np.asarray(traits["lc"], float), np.asarray(traits["shade_tol"], float))}
         elif cfg.lc_rule != "source":
             raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
+        self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.mortality_form == "size_at_age":

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 from dataclasses import replace
+import warnings
 from pathlib import Path
 
 import jax
@@ -238,6 +239,28 @@ class Runner:
                                      dbh)
         return st, self._out(added)
 
+    def _check_edits(self, p):
+        """Refuse an edit to a parameter nothing in this config reads, and a config whose own trait changes (against
+        the default config's) are all unread; warn on those that are partly unread."""
+        from ..core.reads import check_edits, trait_reads
+
+        check_edits(self, p)
+        if getattr(self, "_edits_checked", False):
+            return
+        self._edits_checked = True
+        m = self.model
+        base = Model(Config(), m.traits_in, m.cell_m, m.taxa, m.classes).traits
+        moved = {k for k in m.traits_in if k in base and not np.array_equal(
+            np.asarray(base[k], float), np.asarray(m.traits[k], float), equal_nan=True)}
+        if not moved:
+            return
+        got = trait_reads(self, m.traits_in, only=moved)
+        dead = sorted(t for t in moved if got[t] == "unread")
+        if dead and len(dead) == len(moved):
+            raise ValueError(f"the config changes {dead}, but nothing in it reads them")
+        if dead:
+            warnings.warn(f"the config changes {dead} as well, which nothing in it reads", stacklevel=3)
+
     # ---- stepping --------------------------------------------------------------------------------
 
     def _scan_with(self, step, state, f, years):
@@ -357,6 +380,7 @@ class Runner:
         state = self.init_state(years.start) if state is None else state
         p = self.params if params is None else params
         self.model.check_params(p)
+        self._check_edits(p)
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
