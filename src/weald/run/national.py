@@ -91,6 +91,8 @@ class National:
         for b in self.bl:
             b.runner = make(b)
         r = self.bl[0].runner
+        for b in self.bl[1:]:  # same shapes and settings: compile once (gcell and the layout are arguments)
+            b.runner._scan, b.runner._scan_c, b.runner._scan_batch = r._scan, r._scan_c, r._scan_batch
         p = r.model.live(r.params)
         self.taxa = list(r.model.taxa)
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])

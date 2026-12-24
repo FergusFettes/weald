@@ -302,12 +302,12 @@ def rare_class(col: Collector, quick=False):
                                 site_fraction=np.array([1 - strip, strip]))
             run = runner("bins", g, lib=lib, dispersal="two_dt", edges="wrapped", support_m=300.0)
             st0 = founders(run, run.init_state())
-            fn = jax.jit(jax.vmap(run._scan_impl, in_axes=(0, None, None, None, 0)))
+            fn = jax.jit(jax.vmap(run._scan_impl, in_axes=(0, None, None, None, 0, None)))
             state = jax.tree.map(lambda x: jnp.broadcast_to(x, (len(seeds),) + x.shape), st0)
             for start in range(0, years, run.chunk):
                 yrs = range(start, min(start + run.chunk, years))
                 state, (raw, _) = fn(state, run.forcing(yrs), jnp.arange(yrs.start, yrs.stop), run.params,
-                                     jnp.asarray(seeds, jnp.uint32))
+                                     jnp.asarray(seeds, jnp.uint32), run.gcell)
                 col.watch(np.asarray(raw))
             stems = np.asarray(state["n"]).sum(-1)  # (seed, y, x, class, taxon)
             alive = stems.sum(-2) > 0  # (seed, y, x, taxon)

@@ -253,8 +253,8 @@ class Runner:
         state, obs = step(state, held(n - 1), years[n - 1])
         return state, jax.tree.map(lambda v: v[None], obs)
 
-    def _scan_impl(self, state, f, years, p, seed):
-        return self._scan_with(lambda st, fy, y: self.model.step(st, fy, y, p, seed, self.gcell), state, f, years)
+    def _scan_impl(self, state, f, years, p, seed, gcell):
+        return self._scan_with(lambda st, fy, y: self.model.step(st, fy, y, p, seed, gcell), state, f, years)
 
     # ---- compact stepping -------------------------------------------------------------------------
 
@@ -326,8 +326,8 @@ class Runner:
         years = jnp.arange(yrs.start, yrs.stop)
         if lay is None:
             if batch:
-                return self._batch_fn(p)(state, f, years, p, seed)
-            return self._scan(state, f, years, p, seed)
+                return self._batch_fn(p)(state, f, years, p, seed, self.gcell)
+            return self._scan(state, f, years, p, seed, self.gcell)
         fc = self._compact_forcing(f, lay)
         key = (batch, p is self.params)
         if key not in self._scan_c:
@@ -348,7 +348,7 @@ class Runner:
     def _batch_fn(self, p):
         key = None if p is self.params else 0
         if key not in self._scan_batch:
-            self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0)))
+            self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0, None)))
         return self._scan_batch[key]
 
     @_prec
