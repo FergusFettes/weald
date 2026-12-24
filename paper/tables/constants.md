@@ -1,0 +1,117 @@
+| name | value | status | read | source |
+|---|---|---|---|---|
+| rates.H0 | 1.3 | published | source | huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35) |
+| rates.LAYER_M | 1.0 | assumed | none | assumed: numerical resolution of the light profile |
+| rates.N_LAYERS | 48 | assumed | none | assumed: numerical: layers cover 48 m |
+| rates.LAI_CLOSED | 5.0 | assumed | none | assumed: converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37) |
+| rates.LAI_CROWN | 3.0 | assumed | none | assumed: leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max) |
+| rates.ALLOM_S | 1.2 | assumed | none | assumed: ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin 1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015 (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained |
+| rates.X_MAX | 0.9 | assumed | none | assumed: dbh is frozen past this share of h_max to keep the inverted curve finite |
+| rates.D_REC | 1.27 | published | source | bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only) |
+| rates.DD_TOP | 4.0 | assumed | none | assumed: the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136) |
+| rates.CROWN_FRAC | 0.3333333333333333 | assumed | source | assumed: palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only) |
+| rates.STORM_START | 30.0 | published | source | Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only) |
+| rates.STORM_SPAN | 10.0 | adapted | source | Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only); the step from likely to widespread taken as the span of the quadratic |
+| rates.STORM_P | 0.05 | assumed | none | assumed: share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987 |
+| rates.STORM_REF50 | 37.8 | adapted | source | Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr; interpolated in log return period |
+| rates.STORM_LIFT_GUST | 55.0 | adapted | source | FC Bulletin 45 (1968 storm) Table 1: Carron Valley 79 kn computed mean at 05:00; gust/mean 1.4-1.5 (p. 4) (storm_rule lift only); mean times 1.45, with the bulletin's note that computed means ran above measured |
+| rates.STORM_LIFT_H50 | 9.55 | fitted | source | FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only); least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems |
+| rates.STORM_LIFT_SIGMA | 0.345 | fitted | source | FC Bulletin 45 Table 10 (storm_rule lift only); fitted with STORM_LIFT_H50 |
+| rates.CREG_SOIL | {'A': 1.0, 'B': 0.682716049382716, 'C': 0.7777777777777778, 'D': 0.9672839506172839} | adapted | source | nicoll2006anchorage Table 5: Sitka spruce Creg 162.0, 110.6, 126.0, 156.7 N m/kg on soil groups A-D, rooting 40-80 cm (storm_rule lift); Sitka's ratios to group A, used for every species |
+| rates.CREG_A | {'pine': 146.4} | published | source | nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6 |
+| rates.CREG_BROADLEAF | 150.0 | assumed | none | assumed: no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A |
+| rates.CREG_REF | 118.3 | adapted | source | nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley's crop (FC Bulletin 45) |
+| rates.VON_KARMAN | 0.4 | published | source | ForestGALES 2.5 manual technical appendix p. 53 |
+| rates.AIR | 1.226 | published | none | air density at sea level, 15 C |
+| rates.RAUPACH | {'cd1': 7.5, 'cs': 0.003, 'cr': 0.3, 'cw': 2.0, 'lam_max': 0.6} | published | source | ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand) |
+| rates.DRAG_CN | {'pine': (3.07, 0.75), 'spruce': (2.35, 0.51)} | adapted | source | ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's |
+| rates.F_CW | 1.1 | assumed | none | assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given |
+| rates.STEM_FORM | 0.45 | assumed | none | assumed: between a cone (0.33) and a paraboloid (0.5) |
+| rates.GREEN_DENSITY | 900.0 | published | source | ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3 |
+| rates.GALES_SIGMA | 0.25 | adapted | source | nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye |
+| rates.OPEN_Z0 | 0.03 | assumed | none | assumed: open grassland roughness |
+| rates.GUST_MEAN | 1.7 | published | source | FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm) |
+| rates.GALES_H_MIN | 2.0 | assumed | none | assumed: saplings bend rather than uproot; below it the moment equations lose meaning |
+| rates.EST94_P | 0.1 | published | source | bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only) |
+| rates.EST94_NR | 0.006 | published | source | bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only) |
+| rates.EST94_PATCH | 833.3 | published | source | bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only) |
+| rates.CPA_MAX | 400.0 | published | source | huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only) |
+| rates.K_LATT | 0.25 | published | source | huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim1994, forclim2009) |
+| rates.MAX_LAI | 11.98 | published | source | didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim2009 only) |
+| rates.A_CLGF | 1.3333333333333333 | published | source | didion2009gaining eq. 5 and Fig. 1 (Mitscherlich and von Gadow 1968 pruning data; canopy forclim2009 only) |
+| rates.KG_TALL | 30.0 | published | source | huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only) |
+| rates.STRESS_P | 0.368 | published | source | huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr |
+| rates.STRESS_HAZARD | 0.4588658848352796 | published | none | -ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P |
+| rates.STRESS_R | 0.1 | published | source | huber2019projections ch. 3 p. 141 (GRF < 0.1) |
+| rates.SLOW_DD | 0.03 | published | source | huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm) |
+| rates.SLOW_YEARS | 3 | published | source | huber2019projections ch. 3 p. 141 (at least three consecutive years); bugmann1996forclim p. 2059 says >= 2 yr |
+| rates.LIGHT_K | 4.64 | published | source | treemigdoc2025 eq. 43 p. 17 (4.64 in gl1) |
+| rates.COLD_HAZARD | 1.0 | assumed | none | assumed: rate of dieback below tcmin_surv; landsim uses 0.1, uncited |
+| rates.EST_CAP | 0.01 | assumed | none | assumed: shared recruit cap; ForClim's kEstNr is 0.006 m-2 yr-1 (bugmann1996forclim p. 2058) |
+| rates.SEED_HALF | 1.0 | assumed | none | assumed: seed density at which establishment saturates; no source |
+| rates.GDD_K | 0.0013 | assumed | none | assumed: TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here |
+| rates.FLOOD_FULL | 60.0 | assumed | none | assumed: no flood-duration source |
+| rates.FLOOD_HAZARD | 0.3 | assumed | none | assumed: no flood-duration source |
+| rates.WET_DAYS | 30.5 | assumed | none | assumed: prior: a month whose mean water depth is within wet_depth counts in full |
+| rates.BROWSE_H | 2.0 | assumed | secondhand | assumed: prior: red deer's reach about 1.8-2 m, roe about 1.2 m (orchestrator's note, secondhand); the ground's browse_h overrides it |
+| rates.STRESS_P_SAPLING | 0.3 | adapted | secondhand | dekker2009 Eur J For Res 128:455 Fig. 3 (read through a research agent): 5-yr death A*exp(-B g), A=1, B=1.256 birch, 1.240 Douglas fir, 1.566 larch; at g=0.15 mm/yr 0.30, 0.30, 0.27 a year; Scots pine A=0.378, B=0: 0.09. Every taxon borrows 0.30 |
+| rates.SAPLING_D | 4.0 | adapted | secondhand | hulsmann2018 Ecol Appl 28:522 Table 1: Swiss reserves record stems from 4 cm (German 7 cm). In that open data (envidat.27) stems under 0.3 mm/yr die at 0.045/yr at 4-15 cm, 0.034 at 15-25, 0.019 at 25-40, 0.0125 over 40 (research agent's own count). Data: Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0 (share-alike on the database; credit the authors). Only derived rates are kept here |
+| rates.STRESS_P_MEASURED | 0.049 | adapted | secondhand | marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022) |
+| rates.ROOT_BETA | 0.966 | published | source | jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait |
+| rates.WET_WINTER | 0.25 | assumed | none | assumed: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only |
+| rates.WET_HAZARD | 0.24 | adapted | source | boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior |
+| rates.WET_RAMP_DAYS | 183.0 | assumed | secondhand | assumed: prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009's beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow |
+| rates.N_K1 | (-0.016, -0.022, -0.016) | published | source | bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985) |
+| rates.N_K2 | (2.245, 30.605, 43.973) | published | source | bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985) |
+| rates.N_AVAIL | 100.0 | published | source | bugmann1994ecology p. 102: 100 kg/ha assumed at all sites |
+| rates.KTRMAX | 30000.0 | published | source | huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only |
+| rates.DROUGHT_HALF | 0.75 | adapted | source | drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim) |
+| rates.TOP_HEIGHT_CAP | 2.0 | adapted | source | huber2019projections ch. 3 p. 136 (the tall group's optimum peak dbh increment), here for every taxon as a cap that binds near h_max under height_growth top_height |
+| rates.DROUGHT_N | 4.0 | assumed | secondhand | assumed: drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source |
+| rates.HUBER_DR | (0.1, 0.5) | published | source | huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (drought cut of kTrMax); establishment huber2019 only |
+| rates.HUBER_DD | 1225.0 | adapted | source | huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only |
+| rates.HUBER_EF_RAMP | {'dr': 0.08, 'wit': 1.0, 'dd': 256.0, 'light': 0.5} | adapted | source | huber2019projections ch. 3 App. S1 p. 181, Fig. S4 (continuous establishment flags); light ramp on the kLy94 floor threshold, dd ramp on weald's degree days |
+| rates.BASE_WEIGHT | 0.5 | assumed | none | assumed: landsim wiki/design/soil/README.md:264 (a prior there) |
+| rates.BASE_SD | 2.0 | assumed | none | assumed: landsim wiki/design/soil/README.md:264 (a prior there) |
+| water.AWC_PER_M | 150.0 | assumed | none | assumed: loam available water per m; no source read |
+| water.TOP_M | 0.3 | assumed | none | assumed: top layer depth; LPJ-GUESS uses 0.5 m |
+| water.TOP_DRAW | 0.8 | assumed | none | assumed: monthly draw limit of the top layer |
+| water.SUB_DRAW | 0.4 | assumed | none | assumed: monthly draw limit of the subsoil |
+| water.TM_CW | 120.0 | published | source | huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20) |
+| water.TM_ICPT | 0.3 | published | source | huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4) |
+| water.TM_DTT | 5.5 | published | source | huber2019projections ch. 2 p. 90 (k = 5.5 C) |
+| water.DD_DAYS | 30.5 | published | source | bugmann1994ecology eq. 3.72 (kDays 30.5 d per month) |
+| water.T_SNOW | -1.0 | published | source | huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009 |
+| water.T_RAIN | 3.0 | published | source | huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009 |
+| water.MELT_ALPHA | 0.5 | adapted | source | huber2019projections ch. 2 eq. 6 p. 90; melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10) |
+| water.MELT_OPEN | 3.51 | published | secondhand | Kuusisto 1980, Nordic Hydrology 11(5) 235-242, abstract (secondhand, via wold); mm per degree-day over 0 C in the open |
+| water.MELT_SHADE | 1.6 | published | secondhand | Kuusisto 1980 abstract (secondhand, via wold): 0.16 mm less a degree-day per tenth of canopy cover |
+| water.DAY_SPREAD | 2.7 | measured | secondhand | wold: sd of daily central England temperature about the monthly mean, Nov-Feb, 1961 on (secondhand) |
+| water.CLAT_LAT0 | 45 | published | source | pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried) |
+| water.GROW_T | 5.0 | published | source | lpjguess30 soilwater.cpp (awcont over days above 5 C) |
+| synthetic.MONTH_DAYS | 30.4375 | assumed | none | assumed: calendar |
+| synthetic.LAPSE | -0.0065 | assumed | none | assumed: standard lapse rate; synthetic ground only |
+| synthetic.PET_PER_DEG | 6.5 | assumed | none | assumed: synthetic ground only |
+| synthetic.BUCKET_RELEASE | 0.5 | assumed | none | assumed: synthetic ground, v0 one-layer bucket only |
+| config.disturbance_interval | 300.0 | published | source | huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139) |
+| config.n_bins | 40 | assumed | none | assumed: numerical: classes of the bins representation |
+| config.d_top | 200.0 | assumed | none | assumed: cm, top of the shared diameter classes |
+| config.h_top | 46.0 | assumed | none | assumed: m, top of the height classes |
+| config.slots | 256 | assumed | none | assumed: numerical: tree slots per stand of the individuals representation |
+| config.support_m | 150.0 | assumed | none | assumed: m, where the local dispersal kernel is truncated |
+| config.wet_depth | 0.3 | assumed | none | assumed: m, water within this depth counts as saturated |
+| ground_layer.K_A | 0.6 | assumed | source | assumed: wights standin.py _growth; extinction for the light standing leaf catches; a prior there |
+| ground_layer.K_COVER | 0.5 | assumed | none | assumed: cover = 1 - exp(-K_COVER LAI), and shading of lower kinds by taller ones |
+| ground_layer.COVER_MIN | 0.05 | assumed | none | assumed: cover below which a kind's height is taken at this cover |
+| model.ENTRY_SIZES | 5 | assumed | none | assumed: parts an entry splits into in mean classes (bin_move mean) |
+| model.ENTRY_OPEN_FLOOR | 0.5 | assumed | none | assumed: floor light below which an entry comes as one cohort |
+| model.MERGE_PASSES | 4 | assumed | none | assumed: passes of cohort merging a year |
+| landsim.START_BP | 11700 | published | source | landsim (year 0 = 11,700 BP); years BP of year 0 |
+| landsim.EDGE_SEED | 1.0 | assumed | none | assumed: seeds/m2/yr on a continental edge cell once its taxon's date has come; as seed_rain |
+| national.FOUNDER_SEED | 1.0 | assumed | none | assumed: seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain |
+| runner.COLD_MEAN_YEARS | 20 | published | source | lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20 |
+| synthetic_ground.t_mean | 9.0 | assumed | none | assumed: C, a designed site's mean temperature |
+| synthetic_ground.t_amp | 6.0 | assumed | none | assumed: C, a designed site's seasonal amplitude |
+| synthetic_ground.precip | 800.0 | assumed | none | assumed: mm/yr, a designed site's rain |
+| synthetic_ground.lat | 52.0 | assumed | none | assumed: degrees north, for Thornthwaite day length |
+| landsim_ground.lat | 54.0 | assumed | none | assumed: degrees north, for Thornthwaite day length |

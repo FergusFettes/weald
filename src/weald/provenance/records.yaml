@@ -1,328 +1,824 @@
-# Provenance of every rule and constant weald runs. `weald provenance` joins this file to the live code
-# (registry, module constants, taxon library); a test fails if anything that runs has no record here.
+# Provenance of every rule, number and table weald runs, joined to the live code by provenance/__init__.py (wold's
+# walk.py). A test fails if a function, a number written inside one, or a module table has no record here.
 #
-# status: measured | published | adapted (how: what weald changed) | fitted | assumed (why: why a value was needed
+# status: measured | published | adapted (how: what weald changed) | fitted | assumed (how: why a value was needed
 #   without one) | borrowed (provenance.STATUSES)
-# cite: primary source with equation, table or page; only sources whose text was read.
+# read:   source (the text was read there: a page, equation or table is quoted) | secondhand (as another work quotes
+#   it) | unread (named only, or an abstract) | none (nothing to read)
+# cite: primary source with equation, table or page.
 # Short keys: bugmann1996forclim = Bugmann 1996, Ecology 77:2055; huber2019projections = Huber 2019,
 # ETH thesis (chapter, page of the thesis PDF); treemigdoc2025 = TreeMig core documentation, Dec 2025;
 # lpjguess30 = LPJ-GUESS 3.0 source and europe.ins (EC-Earth mirror); clark1999seed = Clark et al. 1999,
 # Ecology 80:1475; wehrli2007 = Wehrli et al. 2007, For. Ecol. Manage.; smith2001lpjguess = Smith et al. 2001.
 # pastor1985linkages = Pastor & Post 1985, ORNL/TM-9519 (LINKAGES), Appendix A.
-
+#
+# rules: code (the functions it covers), equation, status, cite, read, how; numbers: literals inside those functions
+#   that are part of the rule, by value.
+# plumbing: functions that move, read or check data and hold no rule.
+# tables: upper-case module names that are lookup tables or names, with what they hold.
+# constants: single numbers of the modules ("rates.H0" is processes.rates.H0) and numeric defaults of the classes in
+#   provenance.FIELDS ("config.d_top" is Config.d_top), with value, status, cite, read and range.
 rules:
   drivers/degree_day_drought:
-    equation: "factors f_gdd, f_drought, f_wet and establishment gates from site climate, with a one-bucket AET/PET index"
-    cite: "components below; index: bugmann1996forclim eq. 6 (uDrStr = 1 - AET/PET)"
+    code: [processes.rates.degree_day_drought]
+    equation: factors f_gdd, f_drought, f_wet and establishment gates from site climate, with a one-bucket AET/PET index
     status: adapted
-    how: "kept for comparison with v0; the default driver is degree_day_soil_water"
+    cite: 'components below; index: bugmann1996forclim eq. 6 (uDrStr = 1 - AET/PET)'
+    read: source
+    how: kept for comparison with v0; the default driver is degree_day_soil_water
   drivers/degree_day_soil_water:
-    equation: "as degree_day_drought, with the per-taxon soil-water index, flood stress and base status"
-    cite: "components below"
+    code: [processes.rates.degree_day_soil_water]
+    equation: as degree_day_drought, with the per-taxon soil-water index, flood stress and base status
     status: adapted
-    how: "two-layer bucket and rooting depth are weald's; see components water.two_layer, water.soil_water_index"
+    cite: components below
+    read: none
+    how: two-layer bucket and rooting depth are weald's; see components water.two_layer, water.soil_water_index
   light/layered_beer_lambert:
-    equation: "L(z) = exp(-sum_{layers above z} tau_l), 1 m layers; tau = K_LATT kC2 kA1 dbh^kA2 / area (canopy
-      forclim1994); growth light factor g1 + (kLa - 1)(g9 - g1)/8 (light_curve forclim1994)"
-    cite: "huber2019projections ch. 3 p. 145 (Lambert-Beer per canopy layer); bugmann1994ecology eqs. 3.18-3.24, Tab. A-3"
+    code: [processes.rates.layered_beer_lambert, processes.rates.layer_of, core.model.Model._tau, core.model.Model._layer_sum, core.model.Model._light_at]
+    equation: L(z) = exp(-sum_{layers above z} tau_l), 1 m layers; tau = K_LATT kC2 kA1 dbh^kA2 / area (canopy forclim1994); growth light factor g1 + (kLa - 1)(g9 - g1)/8 (light_curve forclim1994)
     status: adapted
-    how: "foliage stacked in 1 m layers by height. Preset weald-height: tau = A_c LAI_CROWN k_t with k_t = -ln(cast_t) /
-      LAI_CLOSED, and the lc response (treemigdoc2025 eq. 43)"
+    cite: huber2019projections ch. 3 p. 145 (Lambert-Beer per canopy layer); bugmann1994ecology eqs. 3.18-3.24, Tab. A-3
+    read: source
+    how: 'foliage stacked in 1 m layers by height. Preset weald-height: tau = A_c LAI_CROWN k_t with k_t = -ln(cast_t) / LAI_CLOSED, and the lc response (treemigdoc2025 eq. 43)'
   growth/optimum_times_reduction:
-    equation: "dD/dt = kG D (1 - H/h_max) / (2H + f_h D) R; dH = f_h dD; R = (f_light f_gdd f_drought f_wet)^e"
-    cite: "bugmann1996forclim eq. 1 p. 2057; huber2019projections ch. 3 App. S1 eq. 1-5 p. 184; R: ch. 3 eq. 2 p. 137
-      and p. 145 (R0 cube root, R1 square root)"
+    code: [processes.rates.optimum_times_reduction, processes.rates.f_h, processes.rates.dbh_increment, processes.rates.slope_coefs, processes.rates.kg_g1, processes.rates.d_at_peak, processes.rates._grow_np]
+    equation: dD/dt = kG D (1 - H/h_max) / (2H + f_h D) R; dH = f_h dD; R = (f_light f_gdd f_drought f_wet)^e
     status: adapted
-    how: "f_h = gS (1 - (H - 1.3)/(h_max - 1.3)), gS = kSMin + kE1 (1 - light) from the light class; kG so the optimum
-      peak increment is 2 cm/yr for h_max >= 30 m, else 1 (ch. 3 p. 136). Bins: diameter classes with face flux, each
-      carrying its mean height. Preset weald-height: dh/dt = r h (1 - h/h_max) R, r bound so a tree in full light
-      reaches min(15 m, 0.8 h_max) in canopy_yr years; fixed height classes"
+    cite: 'bugmann1996forclim eq. 1 p. 2057; huber2019projections ch. 3 App. S1 eq. 1-5 p. 184; R: ch. 3 eq. 2 p. 137 and p. 145 (R0 cube root, R1 square root)'
+    read: source
+    how: 'f_h = gS (1 - (H - 1.3)/(h_max - 1.3)), gS = kSMin + kE1 (1 - light) from the light class; kG so the optimum peak increment is 2 cm/yr for h_max >= 30 m, else 1 (ch. 3 p. 136). Bins: diameter classes with face flux, each carrying its mean height. Preset weald-height: dh/dt = r h (1 - h/h_max) R, r bound so a tree in full light reaches min(15 m, 0.8 h_max) in canopy_yr years; fixed height classes'
+    numbers: {200: 'cm in a m, twice: 2H with H in m', 600.0: 'cm, the largest dbh searched for the peak increment', 60000: 'points of that search', 1.3: 'kSMin = (1.3 kLa + 39.5) / 100', 39.5: 'kSMin = (1.3 kLa + 39.5) / 100', 14.0: 'kE1 = (14 kLa + 13) / 100', 13.0: 'kE1 = (14 kLa + 13) / 100'}
   mortality/background_max_age:
-    equation: "hazard = ln(100) / max_age"
-    cite: "huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059"
+    code: [processes.rates.background_max_age]
+    equation: hazard = ln(100) / max_age
     status: published
-    how: "option mortality_size (individuals, off): the yearly probability 0.1 (dbh / d_max)^2.3 replaces it
-      (huber2019projections ch. 3 App. S1 eq. 10 p. 186)"
+    cite: huber2019projections ch. 3 Appendix S1 eq. 8 p. 187 (kDeathP = 4.605, 1 % reach kAMax); bugmann1996forclim p. 2058-2059
+    read: source
+    how: 'option mortality_size (individuals, off): the yearly probability 0.1 (dbh / d_max)^2.3 replaces it (huber2019projections ch. 3 App. S1 eq. 10 p. 186)'
   mortality/slow_growth_forclim:
-    equation: "yearly probability 0.368 (hazard -ln(1 - 0.368) = 0.459) once growth has been slow for 3 consecutive years;
-      slow: dbh increment < 0.03 cm/yr or R < 0.1"
-    cite: "huber2019projections ch. 3 p. 141 and ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 gives >= 2 yr"
+    code: [processes.rates.slow_growth_forclim, processes.rates.slow_growth, core.model.Model.stress_terms, core.model.mix, core.model.fresh]
+    equation: 'yearly probability 0.368 (hazard -ln(1 - 0.368) = 0.459) once growth has been slow for 3 consecutive years; slow: dbh increment < 0.03 cm/yr or R < 0.1'
     status: adapted
-    how: "bins keep the slow-year count per height bin, so stems take on the count of the bin they grow into; trees
-      past X_MAX of h_max, where weald's dbh stops growing, are judged on R alone (option stress_capped);
-      stress_as: hazard uses 0.368 itself as the hazard"
+    cite: huber2019projections ch. 3 p. 141 and ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 gives >= 2 yr
+    read: source
+    how: 'bins keep the slow-year count per height bin, so stems take on the count of the bin they grow into; trees past X_MAX of h_max, where weald''s dbh stops growing, are judged on R alone (option stress_capped); stress_as: hazard uses 0.368 itself as the hazard'
   mortality/slow_growth_stress:
-    equation: "hazard = 0.459 max(0, 1 - R / 0.1), 0.459 = -ln(1 - 0.368)"
-    cite: "huber2019projections ch. 3 p. 141"
+    code: [processes.rates.slow_growth_stress]
+    equation: hazard = 0.459 max(0, 1 - R / 0.1), 0.459 = -ln(1 - 0.368)
     status: adapted
-    how: "v0.2 rule, kept as an option: a ramp on R alone, no increment floor and no 3-year memory"
+    cite: huber2019projections ch. 3 p. 141
+    read: source
+    how: 'v0.2 rule, kept as an option: a ramp on R alone, no increment floor and no 3-year memory'
   mortality/cold_dieback:
-    equation: "hazard += COLD_HAZARD when coldest-month mean < tcmin_surv"
-    cite: "threshold: lpjguess30 europe.ins tcmin_surv (survival limit)"
+    code: [processes.rates.cold_dieback]
+    equation: hazard += COLD_HAZARD when coldest-month mean < tcmin_surv
     status: assumed
-    why: "LPJ-GUESS kills a PFT outright below tcmin_surv; weald needs a rate for cohorts, and none was found"
+    cite: 'threshold: lpjguess30 europe.ins tcmin_surv (survival limit)'
+    read: source
+    how: LPJ-GUESS kills a PFT outright below tcmin_surv; weald needs a rate for cohorts, and none was found
   mortality/flood_stress:
-    equation: "hazard += FLOOD_HAZARD min(1, flood_days / FLOOD_FULL) (1 - wl_tol)"
-    cite: ""
+    code: [processes.rates.flood_stress]
+    equation: hazard += FLOOD_HAZARD min(1, flood_days / FLOOD_FULL) (1 - wl_tol)
     status: assumed
-    why: "no flood-duration mortality rule was found for these taxa; needed for riverbank classes"
+    cite: ''
+    read: none
+    how: no flood-duration mortality rule was found for these taxa; needed for riverbank classes
   seed/per_crown_area:
-    equation: "seeds per stem = seed_m2 x crown area, once h >= height at maturity_yr"
-    cite: "lischke2006treemig p. 411: seed production per tree depends on height and species"
+    code: [processes.rates.per_crown_area]
+    equation: seeds per stem = seed_m2 x crown area, once h >= height at maturity_yr
     status: assumed
-    why: "the per-m2-of-crown scaling is landsim's modelling assumption (priors/taxa.yaml header); TreeMig gives
-      seeds per tree"
+    cite: 'lischke2006treemig p. 411: seed production per tree depends on height and species'
+    read: source
+    how: the per-m2-of-crown scaling is landsim's modelling assumption (priors/taxa.yaml header); TreeMig gives seeds per tree
   establishment/forclim1994_seeded:
-    equation: "rate_t = kEstP (n + 1) / 2 / kPatchSize [floor >= theta(kLy_t)] est_ok_t (1 - exp(-seed_t / SEED_HALF))"
-    cite: "bugmann1994ecology eqs. 3.2-3.7, Tab. 3.12; huber2019projections ch. 3 p. 131 (seed always available)"
+    code: [processes.rates.forclim94_recruits]
+    equation: rate_t = kEstP (n + 1) / 2 / kPatchSize [floor >= theta(kLy_t)] est_ok_t (1 - exp(-seed_t / SEED_HALF))
     status: adapted
-    how: "ForClim's per-taxon rate and light gate times weald's seed saturation, so seed supply still limits entry"
+    cite: bugmann1994ecology eqs. 3.2-3.7, Tab. 3.12; huber2019projections ch. 3 p. 131 (seed always available)
+    read: source
+    how: ForClim's per-taxon rate and light gate times weald's seed saturation, so seed supply still limits entry
+    numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same'}
   establishment/shared_cap_then_filters:
-    equation: "rate_t = est_max_t (1 - exp(-seed_t / SEED_HALF)) scaled so sum_t <= EST_CAP, times light, climate,
-      drought, wetness, soil maturity, flood and base-status filters"
-    cite: "bugmann1996forclim p. 2058 (kEstNr 0.006 saplings m-2 yr-1, not species specific; filters of winter
-      temperature, light, degree days); huber2019projections ch. 3 Appendix S1 Fig. S4 p. 183 (SMEF: drought flag uDr <= kDrTol)"
+    code: [processes.rates.shared_cap_then_filters]
+    equation: rate_t = est_max_t (1 - exp(-seed_t / SEED_HALF)) scaled so sum_t <= EST_CAP, times light, climate, drought, wetness, soil maturity, flood and base-status filters
     status: adapted
-    how: "seed-limited per-taxon supply from est_max (LPJ-GUESS shade classes), capped jointly; seed saturation and
-      soil maturity are weald priors"
+    cite: 'bugmann1996forclim p. 2058 (kEstNr 0.006 saplings m-2 yr-1, not species specific; filters of winter temperature, light, degree days); huber2019projections ch. 3 Appendix S1 Fig. S4 p. 183 (SMEF: drought flag uDr <= kDrTol)'
+    read: source
+    how: seed-limited per-taxon supply from est_max (LPJ-GUESS shade classes), capped jointly; seed saturation and soil maturity are weald priors
+    numbers: {1.0e-30: guard against zero}
   disturbance/patch_reset:
-    equation: "probability 1 / interval per year of clearing the stand; with scour, p = 1 - (1 - p_reset)(1 - scour)"
-    cite: "huber2019projections ch. 3 p. 141 (kDistP: probability of a disturbance killing all trees)"
+    code: [processes.rates.patch_reset]
+    equation: probability 1 / interval per year of clearing the stand; with scour, p = 1 - (1 - p_reset)(1 - scour)
     status: published
-
-components:
+    cite: 'huber2019projections ch. 3 p. 141 (kDistP: probability of a disturbance killing all trees)'
+    read: source
+    how: ''
   rates.f_gdd:
-    equation: "f_gdd = max(0, 1 - exp((gdd5min_est - GDD5) GDD_K))"
-    cite: "treemigdoc2025 eq. 44 p. 17: fDD = max(0, 1 - exp((1.385/Delta75)(kDDmin - DD)))"
+    code: [processes.rates.degree_day_drought]
+    equation: f_gdd = max(0, 1 - exp((gdd5min_est - GDD5) GDD_K))
     status: adapted
-    how: "one Delta75 for all taxa (GDD_K = 1.385/1065); degree days above 5 C, not 5.5 C. ForClim 1996 used a
-      parabola (bugmann1996forclim p. 2057)"
+    cite: 'treemigdoc2025 eq. 44 p. 17: fDD = max(0, 1 - exp((1.385/Delta75)(kDDmin - DD)))'
+    read: source
+    how: one Delta75 for all taxa (GDD_K = 1.385/1065); degree days above 5 C, not 5.5 C. ForClim 1996 used a parabola (bugmann1996forclim p. 2057)
   rates.f_drought:
-    equation: "f_drought = sqrt(max(0, 1 - (1 - index) / kdrtol))"
-    cite: "bugmann1996forclim p. 2057 (square-root response, Bassett 1964) and eq. 6 (uDrStr = 1 - AET/PET)"
+    code: [processes.rates.degree_day_drought]
+    equation: f_drought = sqrt(max(0, 1 - (1 - index) / kdrtol))
     status: adapted
-    how: "index is weald's growing-season supply/PET with rooting depth, not ForClim's annual AET/PET"
+    cite: bugmann1996forclim p. 2057 (square-root response, Bassett 1964) and eq. 6 (uDrStr = 1 - AET/PET)
+    read: source
+    how: index is weald's growing-season supply/PET with rooting depth, not ForClim's annual AET/PET
   rates.establishment_gates:
-    equation: "establish only if t_cold >= tcmin_est, t_warm >= twmin_est, GDD5 >= gdd5min_est, index >= 1 - kdrtol"
-    cite: "sykes1996bioclimatic Table 1 (bioclimatic limits); lpjguess30 vegdynam.cpp establish(); drought flag
-      huber2019projections ch. 3 Fig. S4 p. 183"
+    code: [processes.rates.degree_day_drought]
+    equation: establish only if t_cold >= tcmin_est, t_warm >= twmin_est, GDD5 >= gdd5min_est, index >= 1 - kdrtol
     status: published
+    cite: sykes1996bioclimatic Table 1 (bioclimatic limits); lpjguess30 vegdynam.cpp establish(); drought flag huber2019projections ch. 3 Fig. S4 p. 183
+    read: source
+    how: ''
   rates.f_wet:
-    equation: "f_wet = max(0, 1 - wetness (1 - wl_tol))"
-    cite: ""
+    code: [processes.rates.degree_day_drought]
+    equation: f_wet = max(0, 1 - wetness (1 - wl_tol))
     status: assumed
-    why: "landsim's mapping (trees/model.py), uncited there; wl_tol scores from niinemets2006tolerance"
+    cite: ''
+    read: none
+    how: landsim's mapping (trees/model.py), uncited there; wl_tol scores from niinemets2006tolerance
   rates.f_base:
-    equation: "f_base = 1 - BASE_WEIGHT (1 - exp(-((2 + 6 B - R_t) / BASE_SD)^2 / 2))"
-    cite: ""
+    code: [processes.rates.degree_day_soil_water, processes.ground_layer.site_factor]
+    equation: f_base = 1 - BASE_WEIGHT (1 - exp(-((2 + 6 B - R_t) / BASE_SD)^2 / 2))
     status: assumed
-    why: "landsim wiki/design/soil/README.md:264 calls weight and sd priors; R_t from hill2004plantatt (not read)"
+    cite: ''
+    read: none
+    how: landsim wiki/design/soil/README.md:264 calls weight and sd priors; R_t from hill2004plantatt (not read)
+    numbers: {6.0: 'R_t = 2 + 6 B: base status 0..1 onto Ellenberg R 2..8'}
   rates.light_response:
-    equation: "f = (1 - exp(-LIGHT_K (L - lc))) / (1 - exp(-LIGHT_K (1 - lc))), clipped to 0..1"
-    cite: "treemigdoc2025 eq. 43 p. 17: gl1 = 1 - exp(-4.64 (l - 0.05)) (shade-tolerant curve, after Botkin 1972)"
+    code: [processes.rates.light_response]
+    equation: f = (1 - exp(-LIGHT_K (L - lc))) / (1 - exp(-LIGHT_K (1 - lc))), clipped to 0..1
     status: adapted
-    how: "one curve for all taxa with the per-taxon compensation point lc (ForClim kLy), normalised to 1 in full
-      light; ForClim and TreeMig interpolate between a tolerant and an intolerant curve"
+    cite: 'treemigdoc2025 eq. 43 p. 17: gl1 = 1 - exp(-4.64 (l - 0.05)) (shade-tolerant curve, after Botkin 1972)'
+    read: source
+    how: one curve for all taxa with the per-taxon compensation point lc (ForClim kLy), normalised to 1 in full light; ForClim and TreeMig interpolate between a tolerant and an intolerant curve
   rates.combine:
-    equation: "R = (prod f)^e: square_root e = 1/2 (default), cube_root 1/3, multiplicative 1; minimum: min f"
-    cite: "huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0, R1); bugmann1996forclim eq. 2; JABOWA (multiplicative)
-      and Liebig (minimum) as named in bugmann1996forclim p. 2057"
+    code: [processes.rates.combine]
+    equation: 'R = (prod f)^e: square_root e = 1/2 (default), cube_root 1/3, multiplicative 1; minimum: min f'
     status: published
+    cite: huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0, R1); bugmann1996forclim eq. 2; JABOWA (multiplicative) and Liebig (minimum) as named in bugmann1996forclim p. 2057
+    read: source
+    how: ''
   rates.allometry:
-    equation: "h = H0 + (h_max - H0)(1 - exp(-ALLOM_S dbh / (h_max - H0))), inverted for dbh, capped at X_MAX"
-    cite: "huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (dH = fh dDBH, fh = gS (1 - (H - 1.3)/(kHMax - 1.3)))"
+    code: [processes.rates.dbh, processes.rates._dbh_np, processes.rates.stem_dbh, core.model.Model._h_ref, core.model.Model._slope]
+    equation: h = H0 + (h_max - H0)(1 - exp(-ALLOM_S dbh / (h_max - H0))), inverted for dbh, capped at X_MAX
     status: adapted
-    how: "a constant slope gS = ALLOM_S integrates Huber's eq. 1-3; ForClim's gS depends on species and light. Individuals
-      may carry d0 (cm) beyond the allometric dbh: a planted stem's measured excess, or the dbh_growth diagnostics
-      (past_cap, fish2010, adams2009); off by default"
+    cite: huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (dH = fh dDBH, fh = gS (1 - (H - 1.3)/(kHMax - 1.3)))
+    read: source
+    how: 'a constant slope gS = ALLOM_S integrates Huber''s eq. 1-3; ForClim''s gS depends on species and light. Individuals may carry d0 (cm) beyond the allometric dbh: a planted stem''s measured excess, or the dbh_growth diagnostics (past_cap, fish2010, adams2009); off by default'
   rates.crown_area:
-    equation: "crown area = a_adult (dbh / dbh_ref)^1.5, dbh_ref at 0.9 h_max"
-    cite: "wehrli2007 eq. 1, Table 2 p. 135 (foliage weight kA1 DBH^kA2, kA2 1.4-1.7); smith2001lpjguess eq. 16
-      (crown area kallom1 D^krp, krp 1.6)"
+    code: [processes.rates.crown_area, processes.rates.bind]
+    equation: crown area = a_adult (dbh / dbh_ref)^1.5, dbh_ref at 0.9 h_max
     status: adapted
-    how: "exponent 1.5 for crown area, between ForClim's foliage exponents and LPJ-GUESS's 1.6; scaled to a_adult"
+    cite: wehrli2007 eq. 1, Table 2 p. 135 (foliage weight kA1 DBH^kA2, kA2 1.4-1.7); smith2001lpjguess eq. 16 (crown area kallom1 D^krp, krp 1.6)
+    read: source
+    how: exponent 1.5 for crown area, between ForClim's foliage exponents and LPJ-GUESS's 1.6; scaled to a_adult
+    numbers: {1.5: crown-area exponent, 0.9: 'share of h_max at dbh_ref; also caps the height at maturity'}
   rates.logistic_height:
-    equation: "h(t) = h_max / (1 + (h_max/H0 - 1) exp(-r t)), r from canopy_yr"
-    cite: ""
+    code: [processes.rates.logistic_rate, processes.rates.logistic_height]
+    equation: h(t) = h_max / (1 + (h_max/H0 - 1) exp(-r t)), r from canopy_yr
     status: assumed
-    why: "weald grows height, not diameter; the logistic curve and its binding to canopy_yr are weald's"
+    cite: ''
+    read: none
+    how: weald grows height, not diameter; the logistic curve and its binding to canopy_yr are weald's
+    numbers: {0.8: 'share of h_max, for taxa under 15 m', 15.0: 'm, the height canopy_yr is defined at'}
   water.two_layer:
-    equation: "monthly: rain fills a TOP_M layer, spills to a subsoil to soil depth; demand met from top (<= TOP_DRAW
-      of store), then subsoil (<= SUB_DRAW)"
-    cite: "two layers as lpjguess30 guess.h (SOILDEPTH_UPPER 500 mm, SOILDEPTH_LOWER 1000 mm)"
+    code: [processes.water.two_layer, processes.water.capacities]
+    equation: 'monthly: rain fills a TOP_M layer, spills to a subsoil to soil depth; demand met from top (<= TOP_DRAW of store), then subsoil (<= SUB_DRAW)'
     status: assumed
-    why: "ForClim's bucket is one layer (huber2019projections ch. 1 p. 57); the layer split and draw rules are weald's"
+    cite: two layers as lpjguess30 guess.h (SOILDEPTH_UPPER 500 mm, SOILDEPTH_LOWER 1000 mm)
+    read: source
+    how: ForClim's bucket is one layer (huber2019projections ch. 1 p. 57); the layer split and draw rules are weald's
   water.soil_water_index:
-    equation: "growing-season mean of min(1, (pr + TOP_DRAW w1 + reach SUB_DRAW w2) / PET), reach from root_depth"
-    cite: "bugmann1996forclim eq. 6 (drought from 1 - AET/PET)"
+    code: [processes.water.soil_water_index]
+    equation: growing-season mean of min(1, (pr + TOP_DRAW w1 + reach SUB_DRAW w2) / PET), reach from root_depth
     status: adapted
-    how: "monthly supply/demand over the growing season with root access to the subsoil, in place of annual AET/PET"
+    cite: bugmann1996forclim eq. 6 (drought from 1 - AET/PET)
+    read: source
+    how: monthly supply/demand over the growing season with root access to the subsoil, in place of annual AET/PET
   water.thornthwaite:
-    equation: "PET_m = 16 lp (10 T_m / I)^a, I = sum (T/5)^1.514, a = 6.75e-7 I^3 - 7.71e-5 I^2 + 1.792e-2 I + 0.49239"
-    cite: "huber2019projections ch. 2 eq. 9 p. 90; constants and lp table: pastor1985linkages SUBROUTINE MOIST pp. 77-78"
+    code: [processes.water.thornthwaite, processes.water.sunlight]
+    equation: PET_m = 16 lp (10 T_m / I)^a, I = sum (T/5)^1.514, a = 6.75e-7 I^3 - 7.71e-5 I^2 + 1.792e-2 I + 0.49239
     status: adapted
-    how: "lp table taken from LINKAGES (ForClim's own table not read); no slope/aspect factor"
+    cite: 'huber2019projections ch. 2 eq. 9 p. 90; constants and lp table: pastor1985linkages SUBROUTINE MOIST pp. 77-78'
+    read: source
+    how: lp table taken from LINKAGES (ForClim's own table not read); no slope/aspect factor
+    numbers: {0.01792: constant of a, 0.49239: constant of a, 1.514: exponent of the heat index, 16.0: 'mm a month at the reference', 6.75e-07: constant of a, 7.71e-05: constant of a}
   water.forclim_bucket:
-    equation: "E = min(kCw W / kBS, PET - Pi); W' = clip(W + P - Pi - Psnow + melt - E, 0, kBS); index = sum E / sum D
-      over months with T >= 5.5 C"
-    cite: "huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from
-      the previous December)"
+    code: [processes.water.forclim_bucket]
+    equation: E = min(kCw W / kBS, PET - Pi); W' = clip(W + P - Pi - Psnow + melt - E, 0, kBS); index = sum E / sum D over months with T >= 5.5 C
     status: adapted
-    how: "eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi =
-      kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year.
-      Known fault: supply scales with the bucket's fill, so a deep bucket that never refills reads drier than a
-      thin one (250 mm: 0.30 at 0.5 m against 0.37 at 0.3 m; at 550-600 mm 0.5 m is at most 0.011 below 0.3 m)"
+    cite: huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from the previous December)
+    read: source
+    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. Known fault: supply scales with the bucket''s fill, so a deep bucket that never refills reads drier than a thin one (250 mm: 0.30 at 0.5 m against 0.37 at 0.3 m; at 550-600 mm 0.5 m is at most 0.011 below 0.3 m)'
   water.annual_supply_index:
-    equation: "sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C"
-    cite: "bugmann1996forclim eq. 6"
+    code: [processes.water.annual_supply_index]
+    equation: sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C
     status: adapted
-    how: "weald's two-layer supply in ForClim's annual ratio"
+    cite: bugmann1996forclim eq. 6
+    read: source
+    how: weald's two-layer supply in ForClim's annual ratio
   water.top_fraction:
-    equation: "growing-season mean of w1 / capacity of the top layer"
-    cite: "lpjguess30 soilwater.cpp (awcont: wcont averaged over days above 5 C), vegdynam.cpp establish()"
+    code: [processes.water.top_fraction]
+    equation: growing-season mean of w1 / capacity of the top layer
     status: adapted
-    how: "option only; weald's 0.3 m monthly top layer, not LPJ-GUESS's daily 0.5 m layer"
+    cite: 'lpjguess30 soilwater.cpp (awcont: wcont averaged over days above 5 C), vegdynam.cpp establish()'
+    read: source
+    how: option only; weald's 0.3 m monthly top layer, not LPJ-GUESS's daily 0.5 m layer
   spatial.two_dt:
-    equation: "f(r) = 1 / (pi u^2 (1 + r^2/u^2)^2), mean distance (pi/2) u"
-    cite: "clark1999seed eq. 8 p. 1478 (p = 1), mean from eq. A.5 p. 1493"
+    code: []
+    equation: f(r) = 1 / (pi u^2 (1 + r^2/u^2)^2), mean distance (pi/2) u
     status: published
-    how: "u here is a length, the square root of Clark's u"
+    cite: clark1999seed eq. 8 p. 1478 (p = 1), mean from eq. A.5 p. 1493
+    read: source
+    how: u here is a length, the square root of Clark's u
   spatial.exponential:
-    equation: "f(r) = exp(-r/a) / (2 pi a^2)"
-    cite: ""
+    code: []
+    equation: f(r) = exp(-r/a) / (2 pi a^2)
     status: assumed
-    why: "standard kernel offered for comparison; no source read"
+    cite: ''
+    read: none
+    how: standard kernel offered for comparison; no source read
   spatial.gaussian:
-    equation: "f(r) = exp(-r^2/a^2) / (pi a^2)"
-    cite: ""
+    code: []
+    equation: f(r) = exp(-r^2/a^2) / (pi a^2)
     status: assumed
-    why: "standard kernel offered for comparison; no source read"
+    cite: ''
+    read: none
+    how: standard kernel offered for comparison; no source read
   ground.pet:
-    equation: "SyntheticGround default pet=thornthwaite: Thornthwaite monthly PET at 52 N; option pet=degree: PET = PET_PER_DEG max(T, 0)"
-    cite: ""
+    code: [ground.synthetic.pet_from_tas]
+    equation: 'SyntheticGround default pet=thornthwaite: Thornthwaite monthly PET at 52 N; option pet=degree: PET = PET_PER_DEG max(T, 0)'
     status: assumed
-    why: "synthetic ground only; real tiles supply PET. The degree rule has no source"
-
+    cite: ''
+    read: none
+    how: synthetic ground only; real tiles supply PET. The degree rule has no source
+  light class from shade tolerance:
+    code: [processes.rates._diameter_params]
+    equation: 'kLa = 9 - 8 shade_tol (kla_source shade_tol), else kligha (treepars2); kSMin, kE1 and kG of each allometry from it'
+    status: assumed
+    cite: ''
+    read: none
+    how: shade tolerance 0..1 laid onto ForClim's light classes 1..9 is weald's mapping
+    numbers: {8.0: 'kLa = 9 - 8 shade_tol', 9.0: 'kLa = 9 - 8 shade_tol'}
+  kG bound to canopy_yr:
+    code: [processes.rates.kg_canopy]
+    equation: 'kG under which a tree in full light at R = 1 reaches min(15 m, 0.8 h_max) within canopy_yr years (kg_rule canopy)'
+    status: assumed
+    cite: landsim taxa (canopy_yr, years to a 15 m top height)
+    read: source
+    how: found by bisection in log kG on the diameter increment of growth/optimum_times_reduction
+    numbers: {0.8: 'share of h_max, for taxa under 15 m', 15.0: 'm, the height canopy_yr is defined at', 100000.0: 'upper bound of the bisection', 60: 'bisection steps'}
+  top height by age:
+    code: [processes.rates.fit_top_height, processes.rates.top_height_params, processes.rates.top_height_dh, processes.rates.grow_top_height_np]
+    equation: 'h = h_max (1 - exp(-b t))^c, (b, c) fitted per taxon with h_max held; dh/dt = c b h (1 - u) / u, u = (h / h_max)^(1/c), times R; dD = dh / f_h, capped near h_max (TOP_HEIGHT_CAP)'
+    status: adapted
+    cite: hamilton1971forest (FC Booklet 34) Tables 58, 70-72, main crop of each species' top yield class, age p. 197; jeffers1956 (FC Bulletin 27) Table 3 (hazel coppice)
+    read: source
+    how: 'height_growth top_height only. Tables are stand top heights; weald reads them as a tree''s height growth in full light. Stand-ins take a named table''s shape on their own h_max; hazel''s curve is shifted by hazel_seed_lag'
+    numbers: {0.3: 'least c searched', 8.0: 'largest c searched', 20: 'each pass narrows the grid to a twentieth either side', 200: 'grid points of the fit; 2H in cm in the cap''s increment'}
+  leaf area of the canopy:
+    code: [processes.rates.foliage_area, processes.rates.crown_projection, core.model.Model._ga1]
+    equation: 'forclim1994: kC2 kA1 dbh^kA2, double-sided; pretzsch_l1, l2: crown projection exp(a) dbh^b, capped at CPA_MAX; forclim2009: kA1 = kA1max - (kA1max - kA1min) min((LAI above / kLAImax)^2, 1)'
+    status: adapted
+    cite: 'bugmann1994ecology eqs. 3.20-3.21; huber2019projections ch. 3 Table S4 (Pretzsch 2014 crown projection); didion2009gaining eqs. 2 and 4'
+    read: source
+    how: Config.canopy picks the leaf area that shades; forclim2009 takes one pass with every crown at kA1max, no ratchet
+    numbers: {1.0e-30: guard against zero}
+  basal area:
+    code: [processes.rates.basal_area]
+    equation: 'pi (dbh / 200)^2, m2'
+    status: published
+    cite: standard
+    read: none
+    how: area of a circle of the stem's diameter at breast height
+    numbers: {200.0: 'dbh in cm to a radius in m'}
+  dbh growth diagnostics:
+    code: [processes.rates.dd_at_cap, processes.rates.dd_published]
+    equation: 'past_cap: past X_MAX dbh grows at r h_cap (h_max - H0) / (ALLOM_S h_max) R; fish2010: pine''s increment by dbh class; adams2009: d (a - b ln d)'
+    status: published
+    cite: Fish et al. 2010 Fig. 5 p. 326 (read by eye, +-2 cm); Adams et al. 2009 eq. 3, Table 1 with no competition
+    read: source
+    how: Config.dbh_growth, individuals only; diagnostics, never the default
+  storm, quine:
+    code: [processes.rates.storm_fall]
+    equation: 'P(fall) = min(STORM_P ((g 30 / start - 30) / STORM_SPAN)^2, 1) x clip((h - 5) / (20 - 5)); start = max(30 (gust_50 / STORM_REF50)^storm_adapt, 30)'
+    status: adapted
+    cite: Quine et al. 1995, FC Bulletin 114 p. 13 (damage likely above 30 m/s, widespread above 40); p. 14 (adaptive growth of trees, no number)
+    read: source
+    how: the quadratic between the two speeds and the height ramp STORM_H are weald's priors
+  storm, lift:
+    code: [processes.rates.storm_fall_lift, processes.rates.creg]
+    equation: 'P(fall) = Phi((ln(h - h_nb) + 2 ln(g / STORM_LIFT_GUST) - ln creg - ln STORM_LIFT_H50) / STORM_LIFT_SIGMA); creg = Creg(taxon) CREG_SOIL / CREG_REF'
+    status: fitted
+    cite: FC Bulletin 45 (1968 storm) Tables 1 and 10, Carron Valley; nicoll2006anchorage Table 5
+    read: source
+    how: 'the step''s shape fitted to Carron''s crop area windthrown by height (STORM_LIFT_H50, STORM_LIFT_SIGMA); anchorage relative to Carron''s Sitka spruce divides the moment'
+  storm, gales:
+    code: [processes.rates._drag, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._canopy, core.model.Model.neighbour_canopy]
+    equation: 'P(fall) = Phi(ln(M / A) / GALES_SIGMA); M = min(stand moment at the hourly mean g / GUST_MEAN, open drag on a rhomboid crown in g), g the gust left by shelter; A = Creg x green stem weight'
+    status: adapted
+    cite: ForestGALES 2.5 manual technical appendix eqs. 5-12 (Gardiner et al. 2000 and Raupach 1994, secondhand); nicoll2006anchorage Table 5
+    read: source
+    how: 'shelter: the log profile over a closed canopy (Raupach at its cap) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand'
+    numbers: {1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+  stems felled or burnt:
+    code: [core.model.Model._blow, core.model.Model.blow, core.model.Model._burn, core.model.Model.burn, run.runner.Runner.blow, run.runner.Runner.burn]
+    equation: 'each stem dies with its storm rule''s or fire''s chance: bins take whole stems by the configured draws, individuals by a uniform each'
+    status: adapted
+    cite: 'components: storm, quine; storm, lift; storm, gales; fire death'
+    read: none
+    how: 'within the year when the ground sends gust or burned (disturbance storm, fire), or between years when called; fire also burns the ground layer''s live and dead by kind'
+  fire death:
+    code: [processes.rates.fire_death]
+    equation: 'P = sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)); s = clip((F kw^0.667 - h + crown) / crown), crown = CROWN_FRAC h; B = bark_slope dbh + bark_0, at most b1 / (-2 b2)'
+    status: adapted
+    cite: palimpsest models/burnt.py (SPITFIRE scorch height; Ryan and Reinhardt as iLand's documentation gives it, not read by weald)
+    read: secondhand
+    how: bark capped where the quadratic turns up
+    numbers: {0.667: 'exponent of fire intensity in SPITFIRE''s scorch height'}
+  light response, forclim1994:
+    code: [processes.rates.light_response_94]
+    equation: 'g1 = 1 - exp(-4.64 (L - 0.05)); g9 = 2.24 (1 - exp(-1.136 (L - 0.08))); f = max(g1 + (kLa - 1)(g9 - g1) / 8, 0)'
+    status: published
+    cite: bugmann1994ecology eqs. 3.22-3.24
+    read: source
+    how: Config.light_curve forclim1994; exceeds 1 in full light for light-demanders, as printed
+    numbers: {0.05: 'zero of the tolerant curve', 0.08: 'zero of the intolerant curve', 1.136: 'intolerant curve''s steepness', 2.24: 'intolerant curve''s asymptote', 4.64: 'tolerant curve''s steepness', 8: 'kLa 1..9, eight steps between the curves'}
+  establishment, huber2019:
+    code: [processes.rates.huber_flags, processes.rates.huber_recruits]
+    equation: 'one event a year with chance kEstP; room = KTRMAX area / 1e4 x site cut (drought HUBER_DR, degree days HUBER_DD) x the best listed taxon''s weakest continuous flag - stems standing; count uniform in [1, room], shared equally among listed taxa (or by seed)'
+    status: adapted
+    cite: huber2019projections ch. 3 App. S1 pp. 179-181, Figs. S3-S4 (option E3)
+    read: source
+    how: 'flags made continuous over one class from the threshold (HUBER_EF_RAMP); listed taxa need seed arriving; huber2019_seeded weights shares and total by seed saturation'
+    numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
+  wet ground, limits:
+    code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
+    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / limit, flood days / flood_lim); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
+    status: adapted
+    cite: niinemets2006tolerance waterlogging scale (WL_SCORE_DAYS); boczon2009 pp. 323, 326 (WET_HAZARD)
+    read: unread
+    how: 'the saturation limit from the waterlogging score 1 + 4 wl_tol through WL_SCORE_DAYS, in log days; wet_days direct: a taxon''s own sat_lim seen over repeated seasons; wet_growth sourced: sat_growth at sat_lim days replaces f_wet'
+    numbers: {365.0: 'days a year, for flood days', 99.0: 'm, water depth where the ground gives none: never saturated'}
+  wet ground, graded:
+    code: [processes.rates.wet_room]
+    equation: 'f_wet = 1 - (1 - wl_tol) min(sum_m w_m beta^(100 depth_m) / 6, 1), w_m 1 in the growing season, WET_WINTER otherwise'
+    status: assumed
+    cite: jackson1996global Table 1 (root profile 1 - beta^(depth cm), ROOT_BETA)
+    read: source
+    how: wet_rule graded; the share of roots under water slowing growth as lost light does is weald's
+  soil nitrogen:
+    code: [processes.rates.f_nitrogen]
+    equation: 'f_N = max(1 - exp(kN1 (AvN - kN2)), 0) by kNTol class 1-3'
+    status: published
+    cite: bugmann1994ecology eq. 3.27, Tab. 3.13
+    read: source
+    how: Config.fertility forclim1994, a fourth factor beside degree days, drought and wetness
+  ForClim 1994 degree days:
+    code: [processes.water.forclim_degree_days]
+    equation: 'sum over months of max(T - 5.5, 0) kDays + the spread correction DD_CORR(T)'
+    status: published
+    cite: bugmann1994ecology eq. 3.72 and Tab. 3.9
+    read: source
+    how: gdd_scale forclim1994 and forclim1994_sum
+  snowmelt:
+    code: [processes.water.thaw]
+    equation: 'forclim: MELT_ALPHA (T - T_SNOW) 30.5 below TM_DTT, all of it from TM_DTT; degree_days: (MELT_OPEN - MELT_SHADE cover) x the expected degree days over 0 C of days spread normally (sd DAY_SPREAD) round the month''s mean'
+    status: adapted
+    cite: huber2019projections ch. 2 eq. 6 p. 90 (forclim); Kuusisto 1980 abstract (degree_days, secondhand, via wold)
+    read: source
+    how: eq. 6 read as min(alpha (T - Tsnow) d, snow) below 5.5 C; it prints max(..., 10)
+    numbers: {30.5: 'days a month (kDays, bugmann1994ecology eq. 3.72)'}
+  ground layer, simple:
+    code: [processes.ground_layer.site_factor, processes.ground_layer._caught, processes.ground_layer._stage, processes.ground_layer._older, processes.ground_layer.arrive, processes.ground_layer.month, processes.ground_layer.year, processes.ground_layer.burn, processes.ground_layer.set_closing, core.model.Model._ground, core.model.Model._ground_site, core.model.Model.ground_month, core.model.Model.set_ground, run.runner.Runner.ground_month, run.runner.Runner.set_ground]
+    equation: 'monthly growth = G x share(month) x light x water x wetness x soil x A; A = light caught by the standing leaf / light caught by the same kind ungrazed; loss to dead and decay by month; cover = 1 - exp(-K_COVER LAI)'
+    status: assumed
+    cite: wights standin.py _growth (light caught, A)
+    read: source
+    how: 'kinds are data (taxa/data/ground4.yaml); taller kinds shade lower ones fully, kinds of one height share by leaf area; the light response is ForClim''s by kLa, normalised to G measured in full light; water, wetness and base status in the trees'' forms'
+    numbers: {0.85: 'largest digestible share of live mass', 0.95: 'largest share of live mass lost to dead in a month', 1.0e-30: guard against zero, 6.0: 'R_t = 2 + 6 B, as rates.f_base'}
+  model setup:
+    code: [core.model.Model.__init__]
+    equation: 'traits bound to parameters (rates.bind); measured traits in place of the library''s by config; class layout of the bins; sprouting sizes, stool sizes and diameter at max_age grown open'
+    status: adapted
+    cite: 'components; measured traits: tables YEW_MEASURED, OAK_MEASURED, CROWNS_MEASURED, HUBER_S1'
+    read: none
+    how: 'diameter classes centred from D_REC, geometric for bin_move mean from 4 sapling_dbh_sd below D_REC; sprouting up to the diameter reached at the oldest sprouting age'
+    numbers: {0.05: 'cm, the least sapling_dbh_sd the lowest mean-class edge allows for'}
+  diameter and height classes:
+    code: [core.model.Model._outflow, core.model.Model._advect, core.model._limiter, core.model.Model._enter_sizes]
+    equation: 'stems cross a class''s upper face by upwind transfer, the face traced back through the growth rate between class centres (two-stage Runge-Kutta), substeps keeping Courant <= 1; minmod or superbee slope limiting; mean classes carry their quadratic-mean dbh; entries split into ENTRY_SIZES parts at ENTRY_Z sapling_dbh_sd about D_REC'
+    status: assumed
+    cite: ''
+    read: none
+    how: numerics of the bins representation; tests hold them against individuals
+  cohorts:
+    code: [core.model.Model._merge, core.model.Model._place_cohorts, core.model.Model._place]
+    equation: 'recruits as up to cohort_sizes cohorts per taxon at the quantile midpoints of sapling_dbh_sd (one under a floor darker than ENTRY_OPEN_FLOOR); short of slots, cohorts of one taxon and suppression state merge, nearest in relative dbh and least leaf area first, MERGE_PASSES passes; slots shared among taxa by systematic sampling'
+    status: assumed
+    cite: ''
+    read: none
+    how: individuals only
+  lc by shade rank:
+    code: [core.model.lc_by_rank]
+    equation: 'the library''s lc values sorted and given out by shade_tol rank, most tolerant the lowest; ties share their mean'
+    status: assumed
+    cite: ''
+    read: none
+    how: Config.lc_rule niinemets_rank
+  drivers from the ground:
+    code: [core.model.Model._env, core.model.Model._climate, core.model.Model._gdd, core.model.bucket_moisture]
+    equation: 'drought index by drought_index (ForClim bucket, annual supply, supply/PET); tracked water: demand 0.4 + 0.6 (1 - exp(-tau)); degree days by gdd_scale; cold limits from the 20-yr running means under climate yearly'
+    status: assumed
+    cite: ''
+    read: none
+    how: 'the 0.4 open-ground demand is a prior, coded twice (wold too) and checked nowhere (paper GAP 9); base status 0.5 where the ground gives none'
+    numbers: {0.4: 'open-ground demand in tracked water', 0.6: 'demand added by a closed canopy'}
+  a year's rates:
+    code: [core.model.Model._rates]
+    equation: 'light from the canopy, drivers, wet rule, nitrogen, browsing fields, stress hazard -ln(1 - stress_p) (stress_p_sapling under SAPLING_D), growth and R; forclim2009: crown length growth factor min(A_CLGF kA1 / kA1max lc / mean lc, 1)'
+    status: adapted
+    cite: 'components; crown length growth factor didion2009gaining eqs. 6-7'
+    read: source
+    how: the order and broadcasting are weald's
+    numbers: {99.0: 'm, water depth where the ground gives none: never saturated'}
+  a year's mortality and growth:
+    code: [core.model.Model.phase_a]
+    equation: 'fire and storm first; seed; size mortality min(0.1 (dbh / d_ref)^2.3, 0.999); slow years counted; deaths by the mortality rules, whole stems by the draws; patch reset and scour; growth by representation; browsing keeps keep = 1 - browse_lost within browse_h'
+    status: adapted
+    cite: huber2019projections ch. 3 App. S1 eq. 10 p. 186 (size mortality)
+    read: source
+    how: 'bins mix the hazards of the stressed share and the rest; browsing takes growth after slowness is judged, so it is not starvation; resprout hands dying stems in their sprouting sizes to establishment'
+    numbers: {0.999: 'largest yearly probability of size mortality, to keep its hazard finite'}
+  establishment and entry:
+    code: [core.model.Model.phase_b]
+    equation: 'recruits = rate x stand area x (1 - treeless), rate by the establishment rule, times est_scale and the ground layer''s factor; whole stems by stochastic rounding or Poisson; bins enter at class 0 (H0, D_REC), individuals into free slots'
+    status: adapted
+    cite: 'components: establishment rules'
+    read: none
+    how: sprouts enter past the seed and establishment gates, not the light they grow in
+  soil maturity:
+    code: [core.model.Model.phase_b, run.runner.Runner._expand_state]
+    equation: 'tracked: soil += 0.3 + 0.7 (1 - floor light) a year; supplied: read from the ground'
+    status: assumed
+    cite: ''
+    read: none
+    how: a prior from landsim; no source read. Enters only establishment, through soil_yr
+    numbers: {0.3: 'years a year under open sky', 0.7: 'years a year added under a closed canopy'}
+  one year's order:
+    code: [core.model.Model.step, core.model.Model.step_compact, core.model.Model._sheltered]
+    equation: 'class change, then phase a (disturbance, rates, seed, mortality, growth), the ground layer, seed density plus seed rain and seed from outside, phase b (establishment, soil)'
+    status: assumed
+    cite: ''
+    read: none
+    how: step_compact steps only stands that can hold trees, with draws keyed so results equal step()'s
+  seed arriving:
+    code: [core.model.Model.seed_density, core.spatial.kernels, core.spatial.tent_kernel, core.spatial.disperse, core.spatial.disperse_tiled]
+    equation: 'dispersal none: a cell''s seed shared by its stands; else seeds leaving each cell spread by the kernel, (2R+1)^2 shares from integrating the radial density against the cell-overlap tent, truncated at support_m and renormalised'
+    status: adapted
+    cite: landsim trees/model.py (cell-overlap tent, after TreeMig)
+    read: source
+    how: a tiled run equals the untiled run bit for bit (fixed offset order, halo exchange)
+    numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature'}
+  class change:
+    code: [core.model.Model.transfer]
+    equation: 'stems of each shrinking class move into the growing classes of the cell in proportion to their gain; densities hold; arrivals bring the pool''s mean height and slow-year shares'
+    status: assumed
+    cite: ''
+    read: none
+    how: bins only; individuals keep their slots
+  edits from outside:
+    code: [core.model.Model.clear, core.model.Model.plant, core.model.Model.below, run.runner.Runner.clear, run.runner.Runner.plant, run.runner.Runner.below, run.runner.Runner.export]
+    equation: 'clear a share of stems (by taxon, height range); plant stems at a height (and dbh); report stems, crown cover and leaf area below a height; export crown cover'
+    status: assumed
+    cite: ''
+    read: none
+    how: what wights and other callers act through; whole stems by the configured draws
+    numbers: {1.3: 'm, a planted stem''s height when none is given (H0)'}
+  climate running means:
+    code: [run.runner.Runner.forcing, run.runner.Runner._running_mean]
+    equation: 'under climate yearly, t_cold20 and t_warm20: the mean of the last COLD_MEAN_YEARS years the runner has seen'
+    status: adapted
+    cite: lpjguess30 vegdynam.cpp establish() and survive() (mtemp_min20)
+    read: source
+    how: LPJ-GUESS's running mean of the coldest month; weald runs the warmest month the same way for lime's seed warmth
+  synthetic climate:
+    code: [ground.synthetic.monthly_tas, ground.synthetic.SyntheticGround._climate, ground.synthetic.SyntheticGround._year_noise, ground.synthetic.SyntheticGround.forcing, ground.synthetic.SyntheticGround.static]
+    equation: 'T_m = t_mean - t_amp cos(2 pi (m + 0.5) / 12) + noise; rain spread evenly over months, times a lognormal factor; PET Thornthwaite at lat (or degree); stores from water.two_layer and the ForClim bucket'
+    status: assumed
+    cite: ''
+    read: none
+    how: designed climates for checks; noise keyed by (seed, year)
+    numbers: {7919: key of the year's noise stream, 100000: key of the year's noise stream, 1.5: 'm, the soil depth awc counts to'}
+  synthetic bucket:
+    code: [ground.synthetic.bucket, ground.synthetic.drivers_from_monthly]
+    equation: 'AET_m = min(pr_m + BUCKET_RELEASE w, demand PET_m), w from a full winter store; moisture = AET / PET; gdd5 = sum max(T - 5, 0) MONTH_DAYS'
+    status: assumed
+    cite: ''
+    read: none
+    how: the v0 one-layer bucket, kept for drivers degree_day_drought and tiles
+  designed grids:
+    code: [ground.synthetic.SyntheticGround.sites, ground.synthetic.SyntheticGround.landform]
+    equation: 'sites: one row per site, one column per patch; landform: flat, ramp, catena, valley, island, with lapse rate, rain rising with height and soil thinning with height'
+    status: assumed
+    cite: ''
+    read: none
+    how: sandbox grounds for the checks; no place is meant
+    numbers: {0.05: 'island: width of its wet shore', 0.1: 'valley: width of the wet floor', 0.2: 'share of relief below which no ground is dry', 0.25: 'catena: width of the wet foot', 0.4: 'island radius', 0.8: 'wet share of the wet class', 1.2: 'm, soil depth at the bottom', 1.5: 'catena profile exponent', 2000: 'm over which rain doubles', 30.0: 'm, cell side', 400.0: 'm, relief', 6.0: 'C, seasonal amplitude', 600: 'm of height that thins soil by 1 m', 64: 'cells a side', 9.0: 'C, mean temperature', 900.0: 'mm, rain', 800.0: 'mm, rain of a site'}
+  wold tiles:
+    code: [ground.tiles.TileGround.__post_init__, ground.tiles.TileGround._year, ground.tiles.TileGround.static]
+    equation: 'land where land_fraction >= 0.5; classes and their bundles from the store''s manifest; habitats tile: one land class of area-weighted means beside water; the store''s one average year repeats'
+    status: assumed
+    cite: ''
+    read: none
+    how: every fallback and prior field used is listed in `used`
+    numbers: {1.5: 'm, the soil depth awc counts to'}
+  landsim ground:
+    code: [ground.landsim.LandsimGround.__post_init__, ground.landsim.LandsimGround._century, ground.landsim.LandsimGround._climate_at, ground.landsim.LandsimGround._ground, ground.landsim.LandsimGround.static, ground.landsim.LandsimGround.class_fields, ground.landsim.LandsimGround.forcing]
+    equation: 'each year takes the century at or before it; monthly temperature a sine between the coldest and warmest month; drought index landsim''s Priestley-Taylor alpha; classes from wetland type, wet share, floodplain and summer water table'
+    status: adapted
+    cite: landsim (its 1 km store, delta-hadcm3 century caches and run50 water run)
+    read: source
+    how: coarse by design; continental edge cells seed once a taxon's date has come (EDGE_SEED)
+    numbers: {60.0: 'mm, a month''s rain where landsim has none', 0.1: 'm, the thinnest soil read; deepest water table of the peat class', 1000000000.0: 'years BP of a taxon with no edge date: it never opens', 99: 'rounds a year up to its century', 0.3: 'm, deepest water table of the wet class', 1.5: 'm, the soil depth awc counts to; shallowest water table of the dry class', 250.0: 'landsim''s byte scale of shares', 30.4: 'days in a flood month'}
+  far seed:
+    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out]
+    equation: 'E = conv(seeds leaving, K_far beyond support_m) x far_q x period; a cell gets a founder with chance 1 - exp(-E), then FOUNDER_SEED for the period; seed also crosses block edges by the local kernel'
+    status: adapted
+    cite: Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech and exponential-power group kernels
+    read: source
+    how: 'the group fit, not the species''; jay- and thrush-carried trees take the vertebrate group, a choice; far_q per way of travel (TRAVEL)'
+    numbers: {104729: key of the far stream, 300.0: 'km, reach of the far kernel'}
+  national squares and events:
+    code: [run.events.bng_square, run.events.square_events]
+    equation: 'a taxon holds a 100 km square when at least least_km2 of its cells have crown over cover; an event when it first holds it, and each time it loses or regains it'
+    status: assumed
+    cite: Ordnance Survey national grid (100 km square letters)
+    read: none
+    how: reports finished frames; changes no run
+    numbers: {100000: 'm, a 100 km square', 100000.0: 'm, a 100 km square', 13: 'squares north on the grid', 19: 'letter arithmetic of the grid', 25: 'letters in use', 7: 'squares east on the grid', 0.05: 'crown share over which a cell holds a taxon', 25.0: 'km2 of such cells to hold a square'}
+plumbing:   # code that moves, reads or checks data and holds no rule
+  - core.model.Layout.__call__
+  - core.model.Layout.__init__
+  - core.model.Layout.gather
+  - core.model.Layout.gather_cell
+  - core.model.Layout.tree_flatten
+  - core.model.Layout.tree_unflatten
+  - core.model.Model._cw
+  - core.model.Model._eh
+  - core.model.Model._elements
+  - core.model.Model._eshape
+  - core.model.Model._gl_init
+  - core.model.Model._max_per_taxon
+  - core.model.Model._per_taxon
+  - core.model.Model._take
+  - core.model.Model._wetness
+  - core.model.Model.check_params
+  - core.model.Model.init_state
+  - core.model.Model.live
+  - core.model.Model.observe
+  - core.model.reduce_obs
+  - core.spatial._pad
+  - core.spatial.fft_add
+  - core.spatial.shift_add
+  - core.spatial.tile
+  - core.spatial.untile
+  - ground.contract.Grid.cell_area
+  - ground.contract.Grid.global_cells
+  - ground.contract.Grid.land_mask
+  - ground.contract.Grid.shape
+  - ground.contract.Ground.accept
+  - ground.contract.Ground.forcing
+  - ground.contract.Ground.static
+  - ground.contract.Ownership.__post_init__
+  - ground.contract.Ownership.required_fields
+  - ground.contract.RecordingGround.accept
+  - ground.contract.RecordingGround.forcing
+  - ground.contract.RecordingGround.grid
+  - ground.contract.RecordingGround.static
+  - ground.contract.check_ground
+  - ground.contract.classes_of
+  - ground.landsim.LandsimGround._bp
+  - ground.landsim.LandsimGround._read
+  - ground.landsim.LandsimGround.accept
+  - ground.landsim.LandsimGround.yearly
+  - ground.landsim._decode
+  - ground.landsim.unpack_run50
+  - ground.parts.PartedGround.__post_init__
+  - ground.parts.PartedGround._split
+  - ground.parts.PartedGround.accept
+  - ground.parts.PartedGround.forcing
+  - ground.parts.PartedGround.grid
+  - ground.parts.PartedGround.static
+  - ground.parts._class_axis
+  - ground.patched.Patched.__getattr__
+  - ground.patched.Patched.__init__
+  - ground.patched.Patched.forcing
+  - ground.synthetic.SyntheticGround.__post_init__
+  - ground.synthetic.SyntheticGround.accept
+  - ground.synthetic.SyntheticGround.class_fields
+  - ground.synthetic._bc
+  - ground.tiles.TileGround._field
+  - ground.tiles.TileGround.accept
+  - ground.tiles.TileGround.forcing
+  - ground.tiles.read_box
+  - processes.ground_layer.init
+  - processes.ground_layer.load
+  - processes.water._erfc
+  - run.national.National._tick
+  - run.national.National.load
+  - run.national.National.run
+  - run.national.National.save
+  - run.national.blocks
+  - run.national.compact_get
+  - run.national.compact_put
+  - run.national.pack
+  - run.national.unpack
+  - run.recipe._names
+  - run.recipe.check
+  - run.recipe.load
+  - run.recipe.to_config
+  - run.runner.Runner.__init__
+  - run.runner.Runner._batch_fn
+  - run.runner.Runner._cells
+  - run.runner.Runner._check_edits
+  - run.runner.Runner._chunk
+  - run.runner.Runner._compact_forcing
+  - run.runner.Runner._compact_state
+  - run.runner.Runner._geometry
+  - run.runner.Runner._layout
+  - run.runner.Runner._out
+  - run.runner.Runner._scan_compact_impl
+  - run.runner.Runner._scan_impl
+  - run.runner.Runner._scan_with
+  - run.runner.Runner.ground_table
+  - run.runner.Runner.init_state
+  - run.runner.Runner.load
+  - run.runner.Runner.run
+  - run.runner.Runner.run_batch
+  - run.runner.Runner.table
+  - run.runner._prec
+  - run.runner._u32
+  - run.runner.load_state
+  - run.runner.make
+  - run.runner.per_ha
+  - run.runner.save
+  - run.runner.to_table
+tables:     # lookup tables and names in the modules
+  core.model.ENTRY_Z: {status: published, cite: standard, read: none, what: 'means of the standard normal''s quintiles, where mean-class entries and cohorts are placed'}
+  core.spatial.DENSITIES: {status: adapted, cite: 'clark1999seed eq. 8 p. 1478 (2Dt, p = 1); exponential and Gaussian: standard kernels', read: source, what: 'radial seed densities per m2 by dispersal kernel'}
+  ground.contract.DEFAULT_CLASSES: {status: assumed, cite: '', read: none, what: 'site classes dry, moist, wet, peat, water and their wetness 0, 0.2, 0.7, 1, 1; water holds no trees'}
+  ground.landsim.BOGS: {status: published, cite: landsim, read: source, what: 'landsim wetland codes of raised and blanket bog'}
+  ground.landsim.FENS: {status: published, cite: landsim, read: source, what: 'landsim wetland codes of fen, carr, marsh and saltmarsh'}
+  ground.landsim.DRY_WT: {status: assumed, cite: '', read: none, what: 'm, summer water table over which the rest of a cell turns from moist to dry'}
+  processes.ground_layer.MONTH_DAYS: {status: published, cite: standard, read: none, what: 'days in each month, February 28.25'}
+  processes.rates.ADAMS2009: {status: published, cite: 'Adams et al. 2009 eq. 3, Table 1 with no competition', read: source, what: 'a, b of Scots pine''s dbh increment d (a - b ln d); diagnostics only'}
+  processes.rates.CROWNS_MEASURED: {status: adapted, cite: 'pretzsch2014 L1 via huber2019projections ch. 3 Table S4; tallo2022 (Jucker et al., CC-BY 4.0) agrees within a factor of 1.5 for all but birch, elm and yew', read: secondhand, what: 'm2, adult crown area at d_ref in place of a_adult (Config.crowns_measured)'}
+  processes.rates.EXPONENT: {status: published, cite: 'huber2019projections ch. 3 eq. 2 p. 137 and p. 145 (R0, R1); bugmann1996forclim eq. 2', read: source, what: 'exponent of the product of growth factors by combine rule'}
+  processes.rates.FISH2010_DD: {status: published, cite: 'Fish et al. 2010 Fig. 5 p. 326, read by eye', read: source, what: 'cm/yr, Scots pine dbh increment by dbh class; diagnostics only'}
+  processes.rates.FISH2010_EDGES: {status: published, cite: 'Fish et al. 2010 Fig. 5 p. 326, read by eye', read: source, what: 'cm, the dbh classes of FISH2010_DD'}
+  processes.rates.HUBER_S1: {status: published, cite: 'huber2019projections ch. 3 App. S1 Table S1 pp. 176-177', read: source, what: 'kHMax1 (m) and the peak dbh increment (cm/yr) its kG1 assumes, by taxon'}
+  processes.rates.KG_PEAK: {status: published, cite: 'huber2019projections ch. 3 p. 136', read: source, what: 'cm/yr, optimum peak dbh increment for h_max below / at least KG_TALL'}
+  processes.rates.LIME_P: {status: adapted, cite: 'Pigott & Huntley 1981 (30 degree-hours above 19 C within 3 days), daily spread from HadCET; tools/lime_fertility.py', read: secondhand, what: 'lime''s crop as a share of a full one by LIME_TX'}
+  processes.rates.LIME_TX: {status: adapted, cite: 'Pigott & Huntley 1981; tools/lime_fertility.py', read: secondhand, what: 'C, mean daily maximum of the flowering months, the abscissa of LIME_P'}
+  processes.rates.OAK_MEASURED: {status: adapted, cite: 'ligot2013 Table 1 (oak''s young-seedling light minimum 10 %); worrell1991 (FC Occasional Paper 31, 50-80 acorns/m2 in good years); pons2007 (jays, mean caching distance 68.6 m)', read: source, what: 'oak''s lc, seed_m2 and disp_m in place of the library''s (Config.oak_measured)'}
+  processes.rates.RR: {status: published, cite: 'Ryan and Reinhardt as iLand''s documentation gives it, via palimpsest models/burnt.py; not read by weald', read: secondhand, what: 'coefficients of the chance to die from bark thickness and crown scorched'}
+  processes.rates.SIZE_MORT: {status: published, cite: 'huber2019projections ch. 3 App. S1 eq. 10 p. 186', read: source, what: 'background yearly probability 0.1 (dbh / d_max)^2.3'}
+  processes.rates.SPROUT: {status: adapted, cite: 'leonardsson2015 (Sweden, 9 years after cutting: hazel 0.95, lime 0.85, beech 0.08, birch 0.08); cantarello2017 Table 1 (New Forest, after Newton 2013), whose 0/1 shares are assumptions', read: source, what: 'share of dying stems that sprout, youngest and oldest sprouting age, years; lime''s oldest taken to its max_age (assumed)'}
+  processes.rates.STOOL_D: {status: adapted, cite: 'harmer2004 (FCIN 56) Table 3: neglected hazel stools at Herriard, 157-250 cm2 basal area at 30 cm', read: source, what: 'cm, a stool''s basal-area-equivalent diameter at which its growth stops (Config.stool_size)'}
+  processes.rates.STORM_H: {status: assumed, cite: '', read: none, what: 'm, stems shorter than the first height are sheltered, taller than the second fully exposed (storm quine)'}
+  processes.rates.TOP_HEIGHT_OWN: {status: adapted, cite: 'hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB)', read: source, what: 'the yield table each taxon''s top height is fitted to, its own h_max held'}
+  processes.rates.TOP_HEIGHT_STANDIN: {status: assumed, cite: '', read: none, what: 'taxa with no table of their own: the table whose shape they take and the h_max it is fitted at'}
+  processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
+  processes.rates.WET_SEASON: {status: published, cite: 'niinemets2006tolerance waterlogging scale; dister1983', read: unread, what: 'months of the growing season the waterlogging scale counts: April to September'}
+  processes.rates.WL_SCORE_DAYS: {status: published, cite: 'niinemets2006tolerance waterlogging scale', read: unread, what: 'days of growing-season saturation by waterlogging score 1-5'}
+  processes.rates.YEW_MEASURED: {status: adapted, cite: 'thomas2010 (synthesis of thomas2003 Biological Flora): UK yews about 45 % female; first viable seed at 30-35 yr in the open; young rings 0.13-2.54 mm a year', read: source, what: 'yew''s female share, first seed (yr) and peak dbh increment (cm/yr) in place of the library''s (Config.yew_measured)'}
+  processes.water.CLAT: {status: published, cite: 'pastor1985linkages SUBROUTINE MOIST p. 77', read: source, what: 'Thornthwaite and Mather sunlight correction by month, 45-50 N'}
+  processes.water.DD_CORR: {status: published, cite: 'bugmann1994ecology eq. 3.72 and Tab. 3.9', read: source, what: 'degree days above 5.5 C a month''s spread adds, by monthly mean'}
+  processes.water.MONTH_LEN: {status: published, cite: standard, read: none, what: 'days in each month'}
+  run.national.FAR_GROUPS: {status: published, cite: 'Bullock et al. 2017 (J. Ecol. 105:6-19): the group fits of the log-sech and exponential-power kernels', read: source, what: '(a m, b) by dispersal mode'}
+  run.national.FAR_MODE: {status: adapted, cite: 'Bullock et al. 2017 dispersal modes; jay- and thrush-carried trees in the vertebrate group, a choice', read: source, what: 'dispersal mode of each taxon; the rest wind'}
+  run.national.TRAVEL: {status: assumed, cite: '', read: none, what: 'way of travel of each taxon, which names its far_q; the rest wind'}
 constants:
-  rates.H0:
-    value: 1.3
-    cite: "huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35)"
-    status: published
-  rates.LAYER_M: {value: 1.0, status: assumed, why: "numerical resolution of the light profile", range: [0.5, 2.0]}
-  rates.N_LAYERS: {value: 48, status: assumed, why: "numerical: layers cover 48 m"}
-  rates.LAI_CLOSED: {value: 5.0, status: assumed, why: "converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one
-    extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)", range: [3.0, 7.0]}
-  rates.LAI_CROWN: {value: 3.0, status: assumed, why: "leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1
-    p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)", range: [2.0, 5.0]}
-  rates.ALLOM_S:
-    value: 1.2
-    status: assumed
-    why: "ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin
-      1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015
-      (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained"
-    range: [0.6, 1.8]
-  rates.X_MAX: {value: 0.9, status: assumed, why: "dbh is frozen past this share of h_max to keep the inverted curve finite", range: [0.85, 0.95]}
-  rates.D_REC: {value: 1.27, cite: "bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)", status: published}
-  rates.DD_TOP: {value: 4.0, why: "the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)", status: assumed}
-  rates.CROWN_FRAC: {value: 0.3333333333333333, cite: "palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)", status: assumed, range: [0.25, 0.5]}
-  rates.STORM_START: {value: 30.0, cite: "Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only)", status: published}
-  rates.STORM_SPAN: {value: 10.0, cite: "Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only)", status: adapted, how: "the step from likely to widespread taken as the span of the quadratic"}
-  rates.STORM_P: {value: 0.05, status: assumed, why: "share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987", range: [0.02, 0.2]}
-  rates.STORM_REF50: {value: 37.8, cite: "Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr", status: adapted, how: "interpolated in log return period"}
-  rates.STORM_LIFT_GUST: {value: 55.0, cite: "FC Bulletin 45 (1968 storm) Table 1: Carron Valley 79 kn computed mean at 05:00; gust/mean 1.4-1.5 (p. 4) (storm_rule lift only)", status: adapted, range: [50.0, 61.0], how: "mean times 1.45, with the bulletin's note that computed means ran above measured"}
-  rates.STORM_LIFT_H50: {value: 9.55, cite: "FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only)", status: fitted, how: "least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems"}
-  rates.STORM_LIFT_SIGMA: {value: 0.345, cite: "FC Bulletin 45 Table 10 (storm_rule lift only)", status: fitted, how: "fitted with STORM_LIFT_H50"}
-  rates.CREG_SOIL: {value: [1.0, 0.683, 0.778, 0.967], cite: "nicoll2006anchorage Table 5: Sitka spruce Creg 162.0, 110.6, 126.0, 156.7 N m/kg on soil groups A-D, rooting 40-80 cm (storm_rule lift)", status: adapted, how: "Sitka's ratios to group A, used for every species"}
-  rates.CREG_A: {value: 146.4, cite: "nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6", status: published}
-  rates.CREG_BROADLEAF: {value: 150.0, status: assumed, range: [105.0, 198.0], why: "no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A"}
-  rates.CREG_REF: {value: 118.3, cite: "nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley's crop (FC Bulletin 45)", status: adapted}
-  rates.VON_KARMAN: {value: 0.4, cite: "ForestGALES 2.5 manual technical appendix p. 53", status: published}
-  rates.AIR: {value: 1.226, status: published, cite: "air density at sea level, 15 C"}
-  rates.RAUPACH: {value: "cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6", cite: "ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)", status: published}
-  rates.DRAG_CN: {value: "pine 3.07/0.75, spruce 2.35/0.51", cite: "ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's", status: adapted}
-  rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], why: "leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given"}
-  rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], why: "between a cone (0.33) and a paraboloid (0.5)"}
-  rates.GREEN_DENSITY: {value: 900.0, cite: "ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3", status: published}
-  rates.GALES_SIGMA: {value: 0.25, cite: "nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye", status: adapted, range: [0.2, 0.35]}
-  rates.OPEN_Z0: {value: 0.03, status: assumed, range: [0.01, 0.1], why: "open grassland roughness"}
-  rates.GUST_MEAN: {value: 1.7, cite: "FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm)", status: published, range: [1.4, 2.0]}
-  rates.GALES_H_MIN: {value: 2.0, status: assumed, why: "saplings bend rather than uproot; below it the moment equations lose meaning"}
-  rates.EST94_P: {value: 0.1, cite: "bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only)", status: published}
-  rates.EST94_NR: {value: 0.006, cite: "bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)", status: published}
-  rates.EST94_PATCH: {value: 833.3, cite: "bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)", status: published}
-  rates.CPA_MAX: {value: 400.0, cite: "huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only)", status: published}
-  rates.K_LATT: {value: 0.25, cite: "huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim1994, forclim2009)", status: published}
-  rates.MAX_LAI: {value: 11.98, cite: "didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim2009 only)", status: published}
-  rates.A_CLGF: {value: 1.3333333333333333, cite: "didion2009gaining eq. 5 and Fig. 1 (Mitscherlich and von Gadow 1968 pruning data; canopy forclim2009 only)", status: published}
-  rates.KG_TALL: {value: 30.0, cite: "huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only)", status: published}
-  rates.STRESS_P: {value: 0.368, cite: "huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr", status: published}
-  rates.STRESS_HAZARD: {value: 0.4588658848352796, cite: "-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P", status: published}
-  rates.STRESS_R: {value: 0.1, cite: "huber2019projections ch. 3 p. 141 (GRF < 0.1)", status: published}
-  rates.SLOW_DD: {value: 0.03, cite: "huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm)", status: published}
-  rates.SLOW_YEARS:
-    value: 3
-    cite: "huber2019projections ch. 3 p. 141 (at least three consecutive years)"
-    status: published
-    how: "bugmann1996forclim p. 2059 says >= 2 yr"
-  rates.LIGHT_K: {value: 4.64, cite: "treemigdoc2025 eq. 43 p. 17 (4.64 in gl1)", status: published}
-  rates.COLD_HAZARD: {value: 1.0, status: assumed, why: "rate of dieback below tcmin_surv; landsim uses 0.1, uncited", range: [0.1, 1.0]}
-  rates.EST_CAP:
-    value: 0.01
-    status: assumed
-    why: "shared recruit cap; ForClim's kEstNr is 0.006 m-2 yr-1 (bugmann1996forclim p. 2058)"
-    range: [0.006, 0.02]
-  rates.SEED_HALF: {value: 1.0, status: assumed, why: "seed density at which establishment saturates; no source", range: [0.3, 3.0]}
-  rates.GDD_K:
-    value: 0.0013
-    status: assumed
-    why: "TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here"
-    range: [0.0008, 0.003]
-  rates.FLOOD_FULL: {value: 60.0, status: assumed, why: "no flood-duration source", range: [30.0, 120.0]}
-  rates.FLOOD_HAZARD: {value: 0.3, status: assumed, why: "no flood-duration source", range: [0.1, 0.6]}
-  rates.WET_DAYS: {value: 30.5, cite: "prior: a month whose mean water depth is within wet_depth counts in full", status: assumed}
-  rates.BROWSE_H: {value: 2.0, cite: "prior: red deer's reach about 1.8-2 m, roe about 1.2 m (orchestrator's note, secondhand); the ground's browse_h overrides it", status: assumed}
-  rates.STRESS_P_SAPLING: {value: 0.30, cite: "dekker2009 Eur J For Res 128:455 Fig. 3 (read through a research agent): 5-yr death A*exp(-B g), A=1, B=1.256 birch, 1.240 Douglas fir, 1.566 larch; at g=0.15 mm/yr 0.30, 0.30, 0.27 a year; Scots pine A=0.378, B=0: 0.09. Every taxon borrows 0.30", status: adapted}
-  rates.SAPLING_D: {value: 4.0, cite: "hulsmann2018 Ecol Appl 28:522 Table 1: Swiss reserves record stems from 4 cm (German 7 cm). In that open data (envidat.27) stems under 0.3 mm/yr die at 0.045/yr at 4-15 cm, 0.034 at 15-25, 0.019 at 25-40, 0.0125 over 40 (research agent's own count). Data: Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0 (share-alike on the database; credit the authors). Only derived rates are kept here", status: adapted}
-  rates.STRESS_P_MEASURED: {value: 0.049, cite: "marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)", status: adapted}
-  rates.ROOT_BETA: {value: 0.966, cite: "jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait", status: published}
-  rates.WET_WINTER: {value: 0.25, status: assumed, why: "dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only", range: [0.0, 0.5]}
-  rates.WET_HAZARD: {value: 0.24, cite: "boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior", status: adapted}
-  rates.WET_RAMP_DAYS: {value: 183.0, cite: "prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009's beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow", status: assumed}
-  rates.N_K1: {value: [-0.016, -0.022, -0.016], cite: "bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)", status: published}
-  rates.N_K2: {value: [2.245, 30.605, 43.973], cite: "bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)", status: published}
-  rates.N_AVAIL: {value: 100.0, cite: "bugmann1994ecology p. 102: 100 kg/ha assumed at all sites", status: published}
-  rates.KTRMAX: {value: 30000.0, cite: "huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only", status: published}
-  rates.DROUGHT_HALF: {value: 0.75, cite: "drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim)", status: adapted}
-  rates.TOP_HEIGHT_CAP: {value: 2.0, cite: "huber2019projections ch. 3 p. 136 (the tall group's optimum peak dbh increment), here for every taxon as a cap that binds near h_max under height_growth top_height", status: adapted}
-  rates.DROUGHT_N: {value: 4.0, cite: "drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source", status: assumed}
-  rates.HUBER_DR: {value: [0.1, 0.5], cite: "huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (drought cut of kTrMax); establishment huber2019 only", status: published}
-  rates.HUBER_DD: {value: 1225.0, cite: "huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only", status: adapted}
-  rates.HUBER_EF_RAMP: {value: {dr: 0.08, wit: 1.0, dd: 256.0, light: 0.5}, cite: "huber2019projections ch. 3 App. S1 p. 181, Fig. S4 (continuous establishment flags); light ramp on the kLy94 floor threshold, dd ramp on weald's degree days", status: adapted}
-  rates.BASE_WEIGHT: {value: 0.5, status: assumed, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [0.25, 0.75]}
-  rates.BASE_SD: {value: 2.0, status: assumed, why: "landsim wiki/design/soil/README.md:264 (a prior there)", range: [1.0, 3.0]}
-  water.AWC_PER_M: {value: 150.0, status: assumed, why: "loam available water per m; no source read", range: [100.0, 200.0]}
-  water.TOP_M: {value: 0.3, status: assumed, why: "top layer depth; LPJ-GUESS uses 0.5 m", range: [0.2, 0.5]}
-  water.TOP_DRAW: {value: 0.8, status: assumed, why: "monthly draw limit of the top layer", range: [0.5, 1.0]}
-  water.SUB_DRAW: {value: 0.4, status: assumed, why: "monthly draw limit of the subsoil", range: [0.2, 0.6]}
-  water.TM_CW: {value: 120.0, cite: "huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20)", status: published, range: [50.0, 200.0]}
-  water.TM_ICPT: {value: 0.3, cite: "huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4)", status: published, range: [0.2, 0.4]}
-  water.TM_DTT: {value: 5.5, cite: "huber2019projections ch. 2 p. 90 (k = 5.5 C)", status: published}
-  water.DD_DAYS: {value: 30.5, cite: "bugmann1994ecology eq. 3.72 (kDays 30.5 d per month)", status: published}
-  water.T_SNOW: {value: -1.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
-  water.T_RAIN: {value: 3.0, cite: "huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009", status: published}
-  water.MELT_ALPHA: {value: 0.5, cite: "huber2019projections ch. 2 eq. 6 p. 90", status: adapted, how: "melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)"}
-  water.MELT_OPEN: {value: 3.51, cite: "Kuusisto 1980, Nordic Hydrology 11(5) 235-242, abstract (secondhand, via wold)", status: published, how: "mm per degree-day over 0 C in the open"}
-  water.MELT_SHADE: {value: 1.6, cite: "Kuusisto 1980 abstract (secondhand, via wold): 0.16 mm less a degree-day per tenth of canopy cover", status: published}
-  water.DAY_SPREAD: {value: 2.7, cite: "wold: sd of daily central England temperature about the monthly mean, Nov-Feb, 1961 on (secondhand)", status: measured}
-  water.CLAT_LAT0: {value: 45, cite: "pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried)", status: published}
-  water.GROW_T: {value: 5.0, cite: "lpjguess30 soilwater.cpp (awcont over days above 5 C)", status: published}
-  synthetic.MONTH_DAYS: {value: 30.4375, status: assumed, why: "calendar"}
-  synthetic.LAPSE: {value: -0.0065, status: assumed, why: "standard lapse rate; synthetic ground only"}
-  synthetic.PET_PER_DEG: {value: 6.5, status: assumed, why: "synthetic ground only"}
-  synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, why: "synthetic ground, v0 one-layer bucket only"}
-  config.disturbance_interval:
-    value: 300.0
-    cite: "huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after
-      Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)"
-    status: published
-    range: [150.0, 600.0]
+  default_read: {processes.rates: none, processes.water: none, processes.ground_layer: none, core.model: none, core.spatial: none, ground.synthetic: none, ground.tiles: none, ground.landsim: none, ground.contract: none, ground.parts: none, ground.patched: none, run.runner: none, run.national: none, run.events: none, run.recipe: none, core.model.Config: none, ground.synthetic.SyntheticGround: none, ground.tiles.TileGround: none, ground.landsim.LandsimGround: none}
+  rates.H0: {value: 1.3, cite: huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35), status: published, read: source}
+  rates.LAYER_M: {value: 1.0, status: assumed, how: numerical resolution of the light profile, range: [0.5, 2.0], cite: '', read: none}
+  rates.N_LAYERS: {value: 48, status: assumed, how: 'numerical: layers cover 48 m', cite: '', read: none}
+  rates.LAI_CLOSED: {value: 5.0, status: assumed, how: 'converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)', range: [3.0, 7.0], cite: '', read: none}
+  rates.LAI_CROWN: {value: 3.0, status: assumed, how: 'leaf area per m2 of crown; ForClim''s leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald''s crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)', range: [2.0, 5.0], cite: '', read: none}
+  rates.ALLOM_S: {value: 1.2, status: assumed, how: 'ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin 1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015 (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained', range: [0.6, 1.8], cite: '', read: none}
+  rates.X_MAX: {value: 0.9, status: assumed, how: dbh is frozen past this share of h_max to keep the inverted curve finite, range: [0.85, 0.95], cite: '', read: none}
+  rates.D_REC: {value: 1.27, cite: 'bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)', status: published, read: source}
+  rates.DD_TOP: {value: 4.0, how: 'the largest dbh increment, cm/yr, diameter classes'' substeps keep under one class a substep; ForClim''s peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)', status: assumed, cite: '', read: none}
+  rates.CROWN_FRAC: {value: 0.3333333333333333, cite: 'palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)', status: assumed, range: [0.25, 0.5], read: source}
+  rates.STORM_START: {value: 30.0, cite: 'Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only)', status: published, read: source}
+  rates.STORM_SPAN: {value: 10.0, cite: 'Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only)', status: adapted, how: the step from likely to widespread taken as the span of the quadratic, read: source}
+  rates.STORM_P: {value: 0.05, status: assumed, how: 'share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987', range: [0.02, 0.2], cite: '', read: none}
+  rates.STORM_REF50: {value: 37.8, cite: 'Bulletin 114 p. 13: central England 35 m/s at 20 yr, 40 at 100; log-interpolated to 50 yr', status: adapted, how: interpolated in log return period, read: source}
+  rates.STORM_LIFT_GUST: {value: 55.0, cite: 'FC Bulletin 45 (1968 storm) Table 1: Carron Valley 79 kn computed mean at 05:00; gust/mean 1.4-1.5 (p. 4) (storm_rule lift only)', status: adapted, range: [50.0, 61.0], how: 'mean times 1.45, with the bulletin''s note that computed means ran above measured', read: source}
+  rates.STORM_LIFT_H50: {value: 9.55, cite: 'FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only)', status: fitted, how: 'least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems', read: source}
+  rates.STORM_LIFT_SIGMA: {value: 0.345, cite: FC Bulletin 45 Table 10 (storm_rule lift only), status: fitted, how: fitted with STORM_LIFT_H50, read: source}
+  rates.CREG_SOIL: {value: [1.0, 0.683, 0.778, 0.967], cite: 'nicoll2006anchorage Table 5: Sitka spruce Creg 162.0, 110.6, 126.0, 156.7 N m/kg on soil groups A-D, rooting 40-80 cm (storm_rule lift)', status: adapted, how: 'Sitka''s ratios to group A, used for every species', read: source}
+  rates.CREG_A: {value: 146.4, cite: 'nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6', status: published, read: source}
+  rates.CREG_BROADLEAF: {value: 150.0, status: assumed, range: [105.0, 198.0], how: no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A, cite: '', read: none}
+  rates.CREG_REF: {value: 118.3, cite: 'nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley''s crop (FC Bulletin 45)', status: adapted, read: source}
+  rates.VON_KARMAN: {value: 0.4, cite: ForestGALES 2.5 manual technical appendix p. 53, status: published, read: source}
+  rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
+  rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
+  rates.DRAG_CN: {value: 'pine 3.07/0.75, spruce 2.35/0.51', cite: 'ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine''s', status: adapted, read: source}
+  rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
+  rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}
+  rates.GREEN_DENSITY: {value: 900.0, cite: 'ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3', status: published, read: source}
+  rates.GALES_SIGMA: {value: 0.25, cite: 'nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye', status: adapted, range: [0.2, 0.35], read: source}
+  rates.OPEN_Z0: {value: 0.03, status: assumed, range: [0.01, 0.1], how: open grassland roughness, cite: '', read: none}
+  rates.GUST_MEAN: {value: 1.7, cite: 'FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm)', status: published, range: [1.4, 2.0], read: source}
+  rates.GALES_H_MIN: {value: 2.0, status: assumed, how: saplings bend rather than uproot; below it the moment equations lose meaning, cite: '', read: none}
+  rates.EST94_P: {value: 0.1, cite: bugmann1994ecology Tab. 3.12 kEstP (establishment forclim1994 only), status: published, read: source}
+  rates.EST94_NR: {value: 0.006, cite: 'bugmann1994ecology Tab. 3.12 kEstNr, saplings per m2 (establishment forclim1994 only)', status: published, read: source}
+  rates.EST94_PATCH: {value: 833.3, cite: 'bugmann1994ecology Tab. 3.12 kPatchSize, m2 (establishment forclim1994 only)', status: published, read: source}
+  rates.CPA_MAX: {value: 400.0, cite: 'huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only)', status: published, read: source}
+  rates.K_LATT: {value: 0.25, cite: 'huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim1994, forclim2009)', status: published, read: source}
+  rates.MAX_LAI: {value: 11.98, cite: 'didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim2009 only)', status: published, read: source}
+  rates.A_CLGF: {value: 1.3333333333333333, cite: didion2009gaining eq. 5 and Fig. 1 (Mitscherlich and von Gadow 1968 pruning data; canopy forclim2009 only), status: published, read: source}
+  rates.KG_TALL: {value: 30.0, cite: 'huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only)', status: published, read: source}
+  rates.STRESS_P: {value: 0.368, cite: 'huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr', status: published, read: source}
+  rates.STRESS_HAZARD: {value: 0.4588658848352796, cite: '-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P', status: published, read: none}
+  rates.STRESS_R: {value: 0.1, cite: huber2019projections ch. 3 p. 141 (GRF < 0.1), status: published, read: source}
+  rates.SLOW_DD: {value: 0.03, cite: huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm), status: published, read: source}
+  rates.SLOW_YEARS: {value: 3, cite: huber2019projections ch. 3 p. 141 (at least three consecutive years), status: published, how: bugmann1996forclim p. 2059 says >= 2 yr, read: source}
+  rates.LIGHT_K: {value: 4.64, cite: treemigdoc2025 eq. 43 p. 17 (4.64 in gl1), status: published, read: source}
+  rates.COLD_HAZARD: {value: 1.0, status: assumed, how: 'rate of dieback below tcmin_surv; landsim uses 0.1, uncited', range: [0.1, 1.0], cite: '', read: none}
+  rates.EST_CAP: {value: 0.01, status: assumed, how: shared recruit cap; ForClim's kEstNr is 0.006 m-2 yr-1 (bugmann1996forclim p. 2058), range: [0.006, 0.02], cite: '', read: none}
+  rates.SEED_HALF: {value: 1.0, status: assumed, how: seed density at which establishment saturates; no source, range: [0.3, 3.0], cite: '', read: none}
+  rates.GDD_K: {value: 0.0013, status: assumed, how: TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here, range: [0.0008, 0.003], cite: '', read: none}
+  rates.FLOOD_FULL: {value: 60.0, status: assumed, how: no flood-duration source, range: [30.0, 120.0], cite: '', read: none}
+  rates.FLOOD_HAZARD: {value: 0.3, status: assumed, how: no flood-duration source, range: [0.1, 0.6], cite: '', read: none}
+  rates.WET_DAYS: {value: 30.5, cite: 'prior: a month whose mean water depth is within wet_depth counts in full', status: assumed, read: none}
+  rates.BROWSE_H: {value: 2.0, cite: 'prior: red deer''s reach about 1.8-2 m, roe about 1.2 m (orchestrator''s note, secondhand); the ground''s browse_h overrides it', status: assumed, read: secondhand}
+  rates.STRESS_P_SAPLING: {value: 0.3, cite: 'dekker2009 Eur J For Res 128:455 Fig. 3 (read through a research agent): 5-yr death A*exp(-B g), A=1, B=1.256 birch, 1.240 Douglas fir, 1.566 larch; at g=0.15 mm/yr 0.30, 0.30, 0.27 a year; Scots pine A=0.378, B=0: 0.09. Every taxon borrows 0.30', status: adapted, read: secondhand}
+  rates.SAPLING_D: {value: 4.0, cite: 'hulsmann2018 Ecol Appl 28:522 Table 1: Swiss reserves record stems from 4 cm (German 7 cm). In that open data (envidat.27) stems under 0.3 mm/yr die at 0.045/yr at 4-15 cm, 0.034 at 15-25, 0.019 at 25-40, 0.0125 over 40 (research agent''s own count). Data: Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0 (share-alike on the database; credit the authors). Only derived rates are kept here', status: adapted, read: secondhand}
+  rates.STRESS_P_MEASURED: {value: 0.049, cite: 'marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)', status: adapted, read: secondhand}
+  rates.ROOT_BETA: {value: 0.966, cite: 'jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait', status: published, read: source}
+  rates.WET_WINTER: {value: 0.25, status: assumed, how: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only, range: [0.0, 0.5], cite: '', read: none}
+  rates.WET_HAZARD: {value: 0.24, cite: 'boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior', status: adapted, read: source}
+  rates.WET_RAMP_DAYS: {value: 183.0, cite: 'prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009''s beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow', status: assumed, read: secondhand}
+  rates.N_K1: {value: [-0.016, -0.022, -0.016], cite: 'bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)', status: published, read: source}
+  rates.N_K2: {value: [2.245, 30.605, 43.973], cite: 'bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)', status: published, read: source}
+  rates.N_AVAIL: {value: 100.0, cite: 'bugmann1994ecology p. 102: 100 kg/ha assumed at all sites', status: published, read: source}
+  rates.KTRMAX: {value: 30000.0, cite: 'huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only', status: published, read: source}
+  rates.DROUGHT_HALF: {value: 0.75, cite: 'drought_form graded only: half where ForClim''s sqrt(1 - dr) is half (bugmann1996forclim)', status: adapted, read: source}
+  rates.TOP_HEIGHT_CAP: {value: 2.0, cite: 'huber2019projections ch. 3 p. 136 (the tall group''s optimum peak dbh increment), here for every taxon as a cap that binds near h_max under height_growth top_height', status: adapted, read: source}
+  rates.DROUGHT_N: {value: 4.0, cite: 'drought_form graded only: steepness of a Hill curve, the form of 3-PG''s soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source', status: assumed, read: secondhand}
+  rates.HUBER_DR: {value: [0.1, 0.5], cite: 'huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (drought cut of kTrMax); establishment huber2019 only', status: published, read: source}
+  rates.HUBER_DD: {value: 1225.0, cite: 'huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald''s degree days, not his sum); establishment huber2019 only', status: adapted, read: source}
+  rates.HUBER_EF_RAMP: {value: {dr: 0.08, wit: 1.0, dd: 256.0, light: 0.5}, cite: 'huber2019projections ch. 3 App. S1 p. 181, Fig. S4 (continuous establishment flags); light ramp on the kLy94 floor threshold, dd ramp on weald''s degree days', status: adapted, read: source}
+  rates.BASE_WEIGHT: {value: 0.5, status: assumed, how: 'landsim wiki/design/soil/README.md:264 (a prior there)', range: [0.25, 0.75], cite: '', read: none}
+  rates.BASE_SD: {value: 2.0, status: assumed, how: 'landsim wiki/design/soil/README.md:264 (a prior there)', range: [1.0, 3.0], cite: '', read: none}
+  water.AWC_PER_M: {value: 150.0, status: assumed, how: loam available water per m; no source read, range: [100.0, 200.0], cite: '', read: none}
+  water.TOP_M: {value: 0.3, status: assumed, how: top layer depth; LPJ-GUESS uses 0.5 m, range: [0.2, 0.5], cite: '', read: none}
+  water.TOP_DRAW: {value: 0.8, status: assumed, how: monthly draw limit of the top layer, range: [0.5, 1.0], cite: '', read: none}
+  water.SUB_DRAW: {value: 0.4, status: assumed, how: monthly draw limit of the subsoil, range: [0.2, 0.6], cite: '', read: none}
+  water.TM_CW: {value: 120.0, cite: 'huber2019projections ch. 1 Table 1 p. 39 (kCw 12 cm/month, range 5-20)', status: published, range: [50.0, 200.0], read: source}
+  water.TM_ICPT: {value: 0.3, cite: 'huber2019projections ch. 1 Table 1 p. 39 (kIcpt 0.3, range 0.2-0.4)', status: published, range: [0.2, 0.4], read: source}
+  water.TM_DTT: {value: 5.5, cite: huber2019projections ch. 2 p. 90 (k = 5.5 C), status: published, read: source}
+  water.DD_DAYS: {value: 30.5, cite: bugmann1994ecology eq. 3.72 (kDays 30.5 d per month), status: published, read: source}
+  water.T_SNOW: {value: -1.0, cite: 'huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009', status: published, read: source}
+  water.T_RAIN: {value: 3.0, cite: 'huber2019projections ch. 2 eq. 5 p. 89, after McCabe and Wolock 2009', status: published, read: source}
+  water.MELT_ALPHA: {value: 0.5, cite: huber2019projections ch. 2 eq. 6 p. 90, status: adapted, how: 'melt read as min(alpha (T - Tsnow) d, snow) below 5.5 C; eq. 6 prints max(..., 10)', read: source}
+  water.MELT_OPEN: {value: 3.51, cite: 'Kuusisto 1980, Nordic Hydrology 11(5) 235-242, abstract (secondhand, via wold)', status: published, how: mm per degree-day over 0 C in the open, read: secondhand}
+  water.MELT_SHADE: {value: 1.6, cite: 'Kuusisto 1980 abstract (secondhand, via wold): 0.16 mm less a degree-day per tenth of canopy cover', status: published, read: secondhand}
+  water.DAY_SPREAD: {value: 2.7, cite: 'wold: sd of daily central England temperature about the monthly mean, Nov-Feb, 1961 on (secondhand)', status: measured, read: secondhand}
+  water.CLAT_LAT0: {value: 45, cite: pastor1985linkages p. 77 (table rows 25-50 N; 45-50 carried), status: published, read: source}
+  water.GROW_T: {value: 5.0, cite: lpjguess30 soilwater.cpp (awcont over days above 5 C), status: published, read: source}
+  synthetic.MONTH_DAYS: {value: 30.4375, status: assumed, how: calendar, cite: '', read: none}
+  synthetic.LAPSE: {value: -0.0065, status: assumed, how: standard lapse rate; synthetic ground only, cite: '', read: none}
+  synthetic.PET_PER_DEG: {value: 6.5, status: assumed, how: synthetic ground only, cite: '', read: none}
+  synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, how: 'synthetic ground, v0 one-layer bucket only', cite: '', read: none}
+  config.disturbance_interval: {value: 300.0, cite: 'huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)', status: published, range: [150.0, 600.0], read: source}
+  ground_layer.K_A: {status: assumed, cite: wights standin.py _growth, read: source, how: 'extinction for the light standing leaf catches; a prior there'}
+  ground_layer.K_COVER: {status: assumed, cite: '', read: none, how: 'cover = 1 - exp(-K_COVER LAI), and shading of lower kinds by taller ones'}
+  ground_layer.COVER_MIN: {status: assumed, cite: '', read: none, how: 'cover below which a kind''s height is taken at this cover'}
+  model.ENTRY_SIZES: {status: assumed, cite: '', read: none, how: 'parts an entry splits into in mean classes (bin_move mean)'}
+  model.ENTRY_OPEN_FLOOR: {status: assumed, cite: '', read: none, how: 'floor light below which an entry comes as one cohort'}
+  model.MERGE_PASSES: {status: assumed, cite: '', read: none, how: 'passes of cohort merging a year'}
+  landsim.START_BP: {status: published, cite: 'landsim (year 0 = 11,700 BP)', read: source, how: 'years BP of year 0'}
+  landsim.EDGE_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a continental edge cell once its taxon''s date has come; as seed_rain'}
+  national.FOUNDER_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain'}
+  runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
+  config.n_bins: {status: assumed, cite: '', read: none, how: 'numerical: classes of the bins representation'}
+  config.d_top: {status: assumed, cite: '', read: none, how: 'cm, top of the shared diameter classes'}
+  config.h_top: {status: assumed, cite: '', read: none, how: 'm, top of the height classes'}
+  config.slots: {status: assumed, cite: '', read: none, how: 'numerical: tree slots per stand of the individuals representation'}
+  config.support_m: {status: assumed, cite: '', read: none, how: 'm, where the local dispersal kernel is truncated'}
+  config.wet_depth: {status: assumed, cite: '', read: none, how: 'm, water within this depth counts as saturated'}
+  synthetic_ground.t_mean: {status: assumed, cite: '', read: none, how: 'C, a designed site''s mean temperature'}
+  synthetic_ground.t_amp: {status: assumed, cite: '', read: none, how: 'C, a designed site''s seasonal amplitude'}
+  synthetic_ground.precip: {status: assumed, cite: '', read: none, how: 'mm/yr, a designed site''s rain'}
+  synthetic_ground.lat: {status: assumed, cite: '', read: none, how: 'degrees north, for Thornthwaite day length'}
+  landsim_ground.lat: {status: assumed, cite: '', read: none, how: 'degrees north, for Thornthwaite day length'}
+implied: {}

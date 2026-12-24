@@ -5,7 +5,28 @@ from weald.taxa.library import load
 
 
 def test_everything_that_runs_has_a_record():
-    assert P.missing() == {"rules": [], "components": [], "constants": []}
+    assert not {k: v for k, v in P.missing().items() if v}
+
+
+def test_the_walk_sees_every_module():
+    import pkgutil
+
+    import weald
+
+    names = {m.name.removeprefix("weald.") for m in pkgutil.walk_packages(weald.__path__, "weald.")}
+    seen = set(P.MODULES) | set(P.NO_RULES)
+    assert not {n for n in names if n not in seen and n.split(".")[0] not in seen and n.rsplit(".", 1)[0] not in seen} - {
+        "core", "ground", "observe", "processes", "run", "taxa"}
+
+
+def test_the_papers_tables_are_the_codes(tmp_path):
+    from pathlib import Path
+
+    P.write(tmp_path)
+    P.write_recipe(tmp_path, "forclim-like")
+    paper = Path(__file__).parents[1] / "paper" / "tables"
+    for f in sorted(tmp_path.rglob("*.*")):
+        assert f.read_text() == (paper / f.relative_to(tmp_path)).read_text(), f"{f.name}: run `weald provenance paper/tables`"
 
 
 def test_every_trait_has_a_source_and_status():
