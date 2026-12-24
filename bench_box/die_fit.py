@@ -15,6 +15,7 @@ g = SyntheticGround.sites([{}] * K, patches=1)
 import os
 crop, per = COUNTED[kind]
 per = float(os.environ.get("SPT", per))
+TODAY = os.environ.get("ENTRY") == "today"  # today's entry (forclim1994_seeded) in place of counted, own crowns' seed kept
 GALE = os.environ.get("GALE")  # "x,y" BNG metres: wold's storms of today at that place, on level ground
 if GALE:
     sys.path.insert(0, os.path.expanduser("src"))
@@ -31,7 +32,8 @@ def forcing(years, read=g.forcing):
     return f
 g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
 r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
-           number="whole", growth_budget="light", est_light="score", establishment="counted_seed", seeds_per_tree=((kind, float(per)),),
+           number="whole", growth_budget="light", est_light="score",
+           **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"),
            **({"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
@@ -39,7 +41,7 @@ m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
 for d, b, e, a, k in SETS:
   full = lambda v: jnp.full_like(base["s_e1"], v)  # noqa: E731
-  r.params = {**base, "seed_m2": base["seed_m2"] * 0, "s_e1": base["s_e1"] * k, "gb_scale": full(e), "gb_fall": full(a), "gd_scale": full(d), "gd_size": full(b)}
+  r.params = {**base, "seed_m2": base["seed_m2"] * (1 if TODAY else 0), "s_e1": base["s_e1"] * k, "gb_scale": full(e), "gb_fall": full(a), "gd_scale": full(d), "gd_size": full(b)}
   p = m.live(r.params)
   st, y, out = None, 0, {}
   for t in (100, 150):

@@ -64,8 +64,8 @@ constant,rates.LEAF_STEM_OFF,0.3333333333333333,,assumed,,this run uses 0.333333
 constant,rates.GB_SEASON,0.78,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land",,
 constant,rates.GB_FORM,0.5,,assumed,,,
 constant,rates.GB_PAR,0.5,,published,librarian stand-growth-light-1.md (halve for all sunlight),,
-constant,rates.GB_SCALE,1.2,,fitted,"fitted: closed-stand-joint (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine); grzeszkiewicz2022, plaga2023 give 1",,"[0.6, 1.4]"
-constant,rates.GB_FALL,0.6,,fitted,"fitted: closed-stand-joint, within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer's sum)",,"[0.0, 1.2]"
+constant,rates.GB_SCALE,1.4,,fitted,"fitted at the range's top: closed-stand-today (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine); grzeszkiewicz2022, plaga2023 give 1",,"[0.6, 1.4]"
+constant,rates.GB_FALL,0.9,,fitted,"fitted: closed-stand-today, within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer's sum)",,"[0.0, 1.2]"
 constant,rates.RSDS,9.84,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain's land; 4-6 % over the Met Office's hours of sun",,
 constant,rates.K_MAX,20.0,,assumed,numerical: the curve is near straight by here over 5-50 % light,,
 constant,rates.K_STEPS,4000.0,,assumed,numerical: grid for the k search,,
@@ -74,8 +74,8 @@ constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp.
 constant,rates.DROUGHT_HALF,0.75,,adapted,drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim),,
 constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source",,
 constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
-constant,rates.GROWTH_DEATH_SCALE,2.0,,fitted,"fitted: closed-stand-joint (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth), at the range's top",,"[0.5, 2.0]"
-constant,rates.GROWTH_DEATH_SIZE,0.6,,fitted,"fitted: closed-stand-joint; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm",,"[0.0, 1.2]"
+constant,rates.GROWTH_DEATH_SCALE,1.0,,fitted,"as counted; closed-stand-today (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today's entry, gales) puts its best at 0.5 to make up for entry's stem cap",,"[0.5, 2.0]"
+constant,rates.GROWTH_DEATH_SIZE,0.0,,fitted,"fitted: closed-stand-today; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm",,"[0.0, 1.2]"
 constant,rates.GROWTH_DEATH_REF,20.0,,assumed,"the table's middle size, about",,
 constant,rates.GROWTH_DEATH_D,10.0,,published,hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm,,
 constant,rates.CROP_CUT,0.5,,published,"treemigdoc2025 (TreeMigDocu 2023): the crop is a most, halved for good and bad years",,

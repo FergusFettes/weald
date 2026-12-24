@@ -596,8 +596,8 @@ GB_CONIFERS = ("pine", "juniper", "yew")
 GB_SEASON = 0.78  # April-September's share of the year's sunshine over Britain's land (15.25 x 183 / 9.84 x 365)
 GB_FORM = 0.5  # stem volume over basal area x height, assumed
 GB_PAR = 0.5  # usable light over all sunshine (the note: halve for all sunlight)
-GB_SCALE = 1.2  # light use times this, all kinds: fitted (closed-stand-joint), range 0.6-1.4
-GB_FALL = 0.6  # light use falls by this times h/h_max: fitted (closed-stand-joint), range 0-1.2 (the source's falls read on h/h_max: pine near 0.6, beech near 1.2)
+GB_SCALE = 1.4  # light use times this, all kinds: fitted under today's entry (closed-stand-today), at the range's top, 0.6-1.4
+GB_FALL = 0.9  # light use falls by this times h/h_max: fitted (closed-stand-today), range 0-1.2 (the source's falls read on h/h_max: pine near 0.6, beech near 1.2)
 RSDS = 9.84  # MJ/m2/day, yearly mean sunshine on Britain's land where the ground gives none (CHELSA 1981-2010, 5 % either way)
 
 
@@ -975,8 +975,8 @@ def slow_growth_forclim(R, drv, p):
 # Deaths a year in 100 by diameter growth (cm/yr: under 0.03, 0.03-0.1, 0.1-0.2, 0.2-0.3, 0.3-0.5, over 0.5), trees from 10 cm,
 # all causes, 25 building reserves of hulsmann2018 counted by the librarian (adult-death-by-growth-1.md). Missing cells take
 # the neighbouring step's value.
-GROWTH_DEATH_SCALE = 2.0  # the table's hazards times this, all kinds: fitted (closed-stand-joint), at the range's top, 0.5-2
-GROWTH_DEATH_SIZE = 0.6  # and times (dbh / GROWTH_DEATH_REF)^-this: oak's rows by size give about 1; fitted (closed-stand-joint), range 0-1.2
+GROWTH_DEATH_SCALE = 1.0  # the table's hazards times this, all kinds: as counted; the fit's best, 0.5, would make death stand in for entry's stem cap (closed-stand-today), range 0.5-2
+GROWTH_DEATH_SIZE = 0.0  # and times (dbh / GROWTH_DEATH_REF)^-this: oak's rows by size give about 1; fitted (closed-stand-today), range 0-1.2
 GROWTH_DEATH_REF = 20.0  # cm, about the table's middle size
 GROWTH_DEATH_D = 10.0  # cm: the table's smallest trees; below it slow_growth_forclim keeps its own rate
 GROWTH_DEATH_DD = (0.015, 0.065, 0.15, 0.25, 0.4, 0.6)  # the steps' middles; the outer two placed
