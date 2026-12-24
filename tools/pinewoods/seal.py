@@ -3,8 +3,8 @@ import csv, glob, os
 OPEN = {1, 2, 3, 5, 7, 8, 9, 10, 14, 16, 17, 18, 20, 22, 24, 25, 26, 27}
 CLOSED = {4, 6, 11, 12, 13, 15, 19, 21, 23}
 assert not OPEN & CLOSED and len(OPEN | CLOSED) == 27
-R = "raw"
-OUT = "open"
+R = os.path.join(os.environ["PINEWOODS_DIR"], "raw")
+OUT = os.path.join(os.environ["PINEWOODS_DIR"], "open")
 KEYS = ("Site_no", "SITE_NO", "SITE_NO_SP", "SITEID", "Site_No", "site")
 for f in sorted(glob.glob(f"{R}/*/data/*_unzipped/data/*.csv")):
     with open(f, newline="", encoding="utf-8-sig") as fh, open(os.path.join(OUT, os.path.basename(f)), "w", newline="") as out:

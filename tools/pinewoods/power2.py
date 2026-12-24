@@ -3,8 +3,9 @@ Outer: 300 pseudo-tests of 9 woods, each with a fresh paired plot draw standing 
 other eligible woods. Predictions fixed per wood: weald = true wood value x exp(e), e ~ N(0, s), for a range of s.
 Inner: 400 paired plot resamples of the 9 woods (same indices for starts, observations and baselines) give the
 95% interval of dMAE = MAE(baseline) - MAE(weald); an outcome passes if its 2.5th percentile is above 0."""
-import csv, numpy as np
-O = ""
+import csv, os
+import numpy as np
+O = os.path.join(os.environ["PINEWOODS_DIR"], "open", "")
 OPEN = {1, 2, 3, 5, 7, 8, 9, 10, 14, 16, 17, 18, 20, 22, 24, 25, 26, 27}
 NN = ("Larix", "Picea", "Pseudotsuga", "Pinus contorta", "Abies", "Tsuga", "Thuja", "Chamaecyparis", "Pinus nigra")
 def rows(f):
