@@ -16,6 +16,9 @@ dependencies = [
 weald = "weald.cli:main"
 
 [project.optional-dependencies]
+landsim = [
+    "zarr>=3",
+]
 tiles = [
     "imagecodecs>=2026.11.11",
     "tifffile>=2026.12.12",
