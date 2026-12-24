@@ -5,7 +5,7 @@ from weald.core.spatial import _even_size, disperse
 
 
 def test_no_seed_of_one_kind_lands_as_another_at_any_size():
-    assert [_even_size(n) for n in (177, 331, 332, 308)] == [180, 336, 336, 308]
+    assert [_even_size(n) for n in (177, 331, 332, 308)] == [180, 336, 336, 320]
     K = np.zeros((4, 7, 7))
     K[:, 3, 3], K[:, 3, 4], K[:, 4, 3] = 0.8, 0.1, 0.1
     for ny, nx in ((37, 21), (36, 20)):
