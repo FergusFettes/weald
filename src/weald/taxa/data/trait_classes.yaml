@@ -1,6 +1,12 @@
 # Class of every sourced trait (measured, published, adapted, fitted, borrowed), reviewed by hand.
 # Traits the libraries mark prior are assumed and derived ones adapted; they are not listed here.
 alder:
+  sat_lim_repeated:
+    class: adapted
+    note: "flag from the same sources as sat_lim: survival over more than one season"
+  sat_lim:
+    class: adapted
+    note: limit set from survival in saturated soil (iremonger1988, anadonrosell2022 abstracts; boczon2009)
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -83,6 +89,9 @@ alder:
     class: published
     note: ForClim 1994 shade tolerance class
 ash:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -357,6 +366,9 @@ beech:
     class: published
     note: ForClim 1994 shade tolerance class
 birch:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -453,6 +465,9 @@ birch:
     class: published
     note: ForClim 1994 shade tolerance class
 elm:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -661,6 +676,9 @@ juniper:
     class: adapted
     note: Niinemets & Valladares score 0-5 rescaled to 0-1
 lime:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -754,6 +772,9 @@ lime:
     class: published
     note: ForClim 1994 shade tolerance class
 oak:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with
@@ -945,6 +966,9 @@ pine:
     class: published
     note: ForClim 1994 shade tolerance class
 rowan:
+  sat_lim:
+    class: adapted
+    note: "frye1992growth Table I, the 120 d span tested, which the trees lived through, taken as a lower bound"
   d_max:
     class: published
     note: Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with

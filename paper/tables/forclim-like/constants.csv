@@ -25,6 +25,8 @@ constant,rates.SEED_HALF,1.0,,assumed,,seed density at which establishment satur
 constant,rates.GDD_K,0.0013,,assumed,,TreeMig sets 1.385/Delta75 per species (treemigdoc2025 eq. 44); one value for all taxa here,"[0.0008, 0.003]"
 constant,rates.FLOOD_FULL,60.0,,assumed,,no flood-duration source,"[30.0, 120.0]"
 constant,rates.FLOOD_HAZARD,0.3,,assumed,,no flood-duration source,"[0.1, 0.6]"
+constant,rates.ROOT_BETA,0.966,,published,"jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait",,
+constant,rates.WET_WINTER,0.25,,assumed,,dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only,"[0.0, 0.5]"
 constant,rates.WET_DAYS,30.5,,assumed,prior: a month whose mean water depth is within wet_depth counts in full,,
 constant,rates.WET_HAZARD,0.24,,adapted,"boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior",,
 constant,rates.WET_RAMP_DAYS,183.0,,assumed,"prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009's beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow",,
@@ -58,6 +60,8 @@ constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
 constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
 constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
 constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp. 179-180 kTrMax (Brang et al. 2015 storm areas, trees >= 0.77 cm dbh); establishment huber2019 only",,
+constant,rates.DROUGHT_HALF,0.75,,adapted,drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim),,
+constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source",,
 constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
 constant,water.AWC_PER_M,150.0,,assumed,,loam available water per m; no source read,"[100.0, 200.0]"
 constant,water.TOP_M,0.3,,assumed,,top layer depth; LPJ-GUESS uses 0.5 m,"[0.2, 0.5]"

@@ -1,661 +1,309 @@
 taxon,trait,value,unit,status,cite
 birch,tcmin_est,-30.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
 birch,tcmin_surv,-30.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
-birch,gdd5min_est,350.0,degC d,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
 birch,twmin_est,10.0,degC,published,"lpjguess2026europeins (Bet_pub gdd, Bet_pen rest)"
 birch,a_adult,35.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-birch,cast,0.6,fraction transmitted,assumed,prior
-birch,soil_yr,30.0,yr,assumed,prior
 birch,shade_tol,0.24,0..1,adapted,"niinemets2006tolerance (pendula, pubescens mean)"
 birch,d_max,100.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Betula pendula; A. Rudow, expert)"
-birch,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Betula pendula) kligha
-birch,lc,0.4,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 birch,wl_tol,0.33,0..1,adapted,"niinemets2006tolerance (pendula, pubescens mean)"
 birch,flood_lim,23.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)"
-birch,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Betula pendula
-birch,max_age,150.0,yr,published,"gill2022betula (Gill & Davy 2022, UEA eprint 85188: about 100 yr) and Future Trees Trust birch page (70-100, at most 150); read by a helper. ForClim kAMax is the greatest age, so the upper figure"
+birch,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): B. pubescens 16/18 alive, diameter 0.67 of control; B. pendula 20/20, 0.42; mean, as for the other birch traits; 120 d is the span tested, a lower bound"
 birch,maturity_yr,15.0,yr,published,evans1988regeneration
 birch,canopy_yr,30.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 birch,tw_seed,0.0,degC,assumed,prior
 birch,seed_m2,392500.0,seeds m-2 crown yr-1,adapted,treemig2022template
-birch,est_max,0.2,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-birch,disp_m,30.0,m,published,liu2021birch
 birch,h_max,25.0,m,assumed,prior
-birch,root_depth,1.15,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, B. pendula, pubescens, verrucosa, odorata, n = 11 plants >= 2 m"
-birch,ellenberg_r,4.0,1..9,published,hill2004plantatt
-birch,kddmin,425.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula"
 birch,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Betula pendula; on ForClim 1994 degree days (eq. 3.72)
 birch,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Betula pendula"
-birch,cpa_a1,-0.8,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
-birch,cpa_b1,1.15,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
-birch,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
-birch,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Betula pendula
-birch,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-birch,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-birch,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-birch,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 birch,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-birch,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-birch,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-birch,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 birch,fol94_a1,0.08,kg cm^-a2,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data"
 birch,fol94_a2,1.43,-,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data"
-birch,tcmax_est,9.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Betula pendula"
 birch,kla94,9.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Betula pendula
 birch,kly94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Betula pendula
 pine,tcmin_est,-30.0,degC,published,lpjguess2026europeins
 pine,tcmin_surv,-30.0,degC,published,lpjguess2026europeins
-pine,gdd5min_est,500.0,degC d,published,lpjguess2026europeins
 pine,twmin_est,10.0,degC,published,lpjguess2026europeins
 pine,a_adult,40.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-pine,cast,0.4,fraction transmitted,assumed,prior
-pine,soil_yr,80.0,yr,assumed,prior
 pine,shade_tol,0.17,0..1,adapted,niinemets2006tolerance
 pine,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Pinus sylvestris; A. Rudow, expert)"
-pine,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Pinus sylvestris) kligha
-pine,lc,0.35,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 pine,wl_tol,0.41,0..1,adapted,niinemets2006tolerance
 pine,flood_lim,23.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 7-40 d, mid taken (secondhand, read by the wold search agent)"
-pine,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Pinus silvestris
-pine,max_age,760.0,yr,published,treemig2022template
 pine,maturity_yr,15.0,yr,assumed,prior
 pine,canopy_yr,45.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 pine,tw_seed,0.0,degC,assumed,prior
 pine,seed_m2,550.0,seeds m-2 crown yr-1,adapted,treemig2022template
-pine,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-pine,disp_m,64.0,m,published,treemig2022template
 pine,h_max,30.0,m,assumed,prior
-pine,root_depth,1.96,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, P. sylvestris, n = 18 plants >= 2 m"
-pine,ellenberg_r,2.0,1..9,published,hill2004plantatt
-pine,kddmin,500.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris"
 pine,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Pinus silvestris; on ForClim 1994 degree days (eq. 3.72)
 pine,kdrtol,0.37,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Pinus sylvestris"
-pine,cpa_a1,-2.23,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-pine,cpa_b1,1.48,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-pine,cpa_a2,-0.92,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-pine,cpa_b2,1.28,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-pine,fol_a1max,0.3464,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-pine,fol_a1min,0.071,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-pine,fol_a2,1.4,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-pine,fol_c1,0.45,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
 pine,fol_c2,6.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-pine,fire_f,0.11,m (kW/m)^-0.667,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-pine,bark_slope,0.0292,cm/cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-pine,bark_0,0.2632,cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 pine,fol94_a1,0.17,kg cm^-a2,published,bugmann1994ecology Tab. A-3 p. 202 (mean curve): Pinus sylvestris
 pine,fol94_a2,1.4,-,published,bugmann1994ecology Tab. A-3 p. 202 (mean curve): Pinus sylvestris
-pine,tcmax_est,1.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Pinus sylvestris"
 pine,kla94,9.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Pinus silvestris
 pine,kly94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Pinus silvestris
 hazel,tcmin_est,-11.0,degC,published,lpjguess2026europeins
 hazel,tcmin_surv,-11.0,degC,published,lpjguess2026europeins
-hazel,gdd5min_est,800.0,degC d,published,lpjguess2026europeins
 hazel,twmin_est,10.0,degC,published,lpjguess2026europeins
 hazel,a_adult,15.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-hazel,cast,0.25,fraction transmitted,assumed,prior
-hazel,soil_yr,150.0,yr,assumed,prior
 hazel,shade_tol,0.63,0..1,adapted,niinemets2006tolerance
 hazel,d_max,50.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Corylus avellana; A. Rudow, expert)"
-hazel,kligha,6.0,1 tolerant..9 intolerant,published,treemig2022template (Corylus avellana) kligha
-hazel,lc,0.2,fraction of open light,published,treemig2022template
 hazel,wl_tol,0.17,0..1,adapted,niinemets2006tolerance
 hazel,flood_lim,3.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Corylus avellana p. 335"
-hazel,ntol,2.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Corylus avellana
-hazel,max_age,600.0,yr,assumed,"600 is the stool, a prior: stools are centuries old (research uk-landscape-sim/trees/refs/ecology-disturbance.md) while a stem lives 70 yr (treemig2022template)"
 hazel,maturity_yr,10.0,yr,assumed,prior
 hazel,canopy_yr,10.0,yr,assumed,prior
 hazel,tw_seed,0.0,degC,assumed,prior
 hazel,seed_m2,400.0,seeds m-2 crown yr-1,adapted,treemig2022template
-hazel,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-hazel,disp_m,16.0,m,published,treemig2022template
 hazel,h_max,8.0,m,assumed,prior
-hazel,root_depth,3.35,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, C. avellana, n = 2 plants >= 2 m"
-hazel,ellenberg_r,6.0,1..9,published,hill2004plantatt
-hazel,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana"
 hazel,kddmin94,898.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Corylus avellana; on ForClim 1994 degree days (eq. 3.72)
 hazel,kdrtol,0.33,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Corylus avellana"
-hazel,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-hazel,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-hazel,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-hazel,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-hazel,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-hazel,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-hazel,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-hazel,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 hazel,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-hazel,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-hazel,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-hazel,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 hazel,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 hazel,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-hazel,tcmax_est,9.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Corylus avellana"
 hazel,kla94,6.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Corylus avellana
 hazel,kly94,6.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Corylus avellana
 oak,tcmin_est,-9.0,degC,published,lpjguess2026europeins (Que_rob)
 oak,tcmin_surv,-10.0,degC,published,lpjguess2026europeins (Que_rob)
-oak,gdd5min_est,1100.0,degC d,published,lpjguess2026europeins (Que_rob)
 oak,twmin_est,10.0,degC,published,lpjguess2026europeins (Que_rob)
 oak,a_adult,90.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-oak,cast,0.3,fraction transmitted,assumed,prior
-oak,soil_yr,300.0,yr,assumed,prior
 oak,shade_tol,0.4,0..1,adapted,"niinemets2006tolerance (robur, petraea mean)"
 oak,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Quercus robur; A. Rudow, expert)"
-oak,kligha,9.0,1 tolerant..9 intolerant,published,treemig2022template (Quercus robur) kligha
-oak,lc,0.2,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 oak,wl_tol,0.13,0..1,adapted,"niinemets2006tolerance (robur, petraea mean)"
 oak,flood_lim,97.0,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331"
-oak,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Quercus robur
-oak,max_age,1060.0,yr,published,treemig2022template (robur)
+oak,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): Q. robur 18/19 alive; diameter growth 0.18 against 0.09 cm, height 11.3 against 9.8; Q. petraea (9/17 alive, diameter 0.57 of control) not used, robur being the oak of wet ground; 120 d is the span tested, a lower bound"
 oak,maturity_yr,40.0,yr,published,evans1988regeneration
 oak,canopy_yr,40.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 oak,tw_seed,0.0,degC,assumed,prior
 oak,seed_m2,275.0,seeds m-2 crown yr-1,adapted,treemig2022template (robur)
-oak,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-oak,disp_m,44.0,m,published,pons2007jays
 oak,h_max,35.0,m,assumed,prior
-oak,root_depth,1.86,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, Q. robur, petraea, n = 26 plants >= 2 m"
-oak,ellenberg_r,4.0,1..9,adapted,"hill2004plantatt (robur 5, petraea 3; landsim used 4)"
-oak,kddmin,1050.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 950"
 oak,kddmin94,1042.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Quercus robur; on ForClim 1994 degree days (eq. 3.72)
 oak,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Quercus robur; Q. petraea is 0.33"
-oak,cpa_a1,-2.63,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
-oak,cpa_b1,1.69,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
-oak,cpa_a2,-1.54,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
-oak,cpa_b2,1.55,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Quercus robur
-oak,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-oak,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-oak,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-oak,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 oak,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-oak,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-oak,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-oak,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 oak,fol94_a1,0.06,kg cm^-a2,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp."
 oak,fol94_a2,1.7,-,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp."
-oak,tcmax_est,9.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Quercus robur"
 oak,kla94,9.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Quercus robur
 oak,kly94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Quercus robur
 elm,tcmin_est,-9.5,degC,published,lpjguess2026europeins (Ulm_gla)
 elm,tcmin_surv,-10.5,degC,published,lpjguess2026europeins (Ulm_gla)
-elm,gdd5min_est,850.0,degC d,published,lpjguess2026europeins (Ulm_gla)
 elm,twmin_est,10.0,degC,published,lpjguess2026europeins (Ulm_gla)
 elm,a_adult,60.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-elm,cast,0.2,fraction transmitted,assumed,prior
-elm,soil_yr,300.0,yr,assumed,prior
 elm,shade_tol,0.63,0..1,adapted,niinemets2006tolerance
 elm,d_max,300.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Ulmus glabra; A. Rudow, expert)"
-elm,kligha,3.0,1 tolerant..9 intolerant,published,treemig2022template (Ulmus glabra) kligha
-elm,lc,0.075,fraction of open light,published,treemig2022template
 elm,wl_tol,0.26,0..1,adapted,niinemets2006tolerance
 elm,flood_lim,120.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)"
-elm,ntol,3.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Ulmus scabra
-elm,max_age,480.0,yr,published,treemig2022template
+elm,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): U. glabra 19/20 alive; diameter 0.09 against 0.11 cm; 120 d is the span tested, a lower bound"
 elm,maturity_yr,13.0,yr,published,thomas2018ulmus
 elm,canopy_yr,40.0,yr,borrowed,"fcbk034 beech tables, which FC applies to elm"
 elm,tw_seed,0.0,degC,assumed,prior
 elm,seed_m2,4650.0,seeds m-2 crown yr-1,adapted,treemig2022template
-elm,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-elm,disp_m,64.0,m,published,treemig2022template
 elm,h_max,35.0,m,assumed,prior
-elm,root_depth,1.6,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, U. glabra, n = 2 plants >= 2 m"
-elm,ellenberg_r,7.0,1..9,published,hill2004plantatt
-elm,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra"
 elm,kddmin94,1062.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Ulmus scabra; on ForClim 1994 degree days (eq. 3.72)
 elm,kdrtol,0.16,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Ulmus glabra"
-elm,cpa_a1,-2.71,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
-elm,cpa_b1,1.7,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
-elm,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
-elm,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Ulmus glabra
-elm,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-elm,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-elm,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-elm,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 elm,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-elm,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-elm,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-elm,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 elm,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 elm,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-elm,tcmax_est,11.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Ulmus glabra"
 elm,kla94,3.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra
 elm,kly94,4.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Ulmus scabra
 alder,tcmin_est,-25.0,degC,assumed,prior (not in lpjguess2026europeins)
 alder,tcmin_surv,-30.0,degC,assumed,prior (not in lpjguess2026europeins)
-alder,gdd5min_est,700.0,degC d,assumed,prior (not in lpjguess2026europeins)
 alder,twmin_est,10.0,degC,assumed,prior (not in lpjguess2026europeins)
 alder,a_adult,35.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-alder,cast,0.25,fraction transmitted,assumed,prior
-alder,soil_yr,150.0,yr,assumed,prior
 alder,shade_tol,0.43,0..1,adapted,niinemets2006tolerance
 alder,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Alnus glutinosa; A. Rudow, expert)"
-alder,kligha,5.0,1 tolerant..9 intolerant,published,treemig2022template (Alnus glutinosa) kligha
-alder,lc,0.15,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 alder,wl_tol,0.73,0..1,adapted,niinemets2006tolerance
 alder,flood_lim,180.0,flood days a year,assumed,"prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)"
-alder,ntol,2.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Alnus glutinosa
-alder,max_age,240.0,yr,published,treemig2022template
+alder,sat_lim,183.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"iremonger1988 (abstract read): seedlings lived two seasons in saturated soil; anadonrosell2022 (abstract read): grown alder lives on permanently waterlogged peat, rings 35 % narrower; boczon2009: dies under standing water all year (that is flood_lim, not this)"
+alder,sat_lim_repeated,1.0,"1 where sat_lim was seen over repeated seasons (grown trees or more than one season), not one season",adapted,"iremonger1988 (two seasons) and anadonrosell2022 (grown trees on permanently waterlogged peat), as sat_lim"
 alder,maturity_yr,15.0,yr,published,evans1988regeneration
 alder,canopy_yr,30.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 alder,tw_seed,0.0,degC,assumed,prior
 alder,seed_m2,7283.0,seeds m-2 crown yr-1,adapted,treemig2022template
-alder,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-alder,disp_m,16.0,m,published,treemig2022template
 alder,h_max,25.0,m,assumed,prior
-alder,root_depth,2.09,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, A. glutinosa, n = 6 plants >= 2 m"
-alder,ellenberg_r,6.0,1..9,published,hill2004plantatt
-alder,kddmin,750.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa"
 alder,kddmin94,898.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Alnus glutinosa; on ForClim 1994 degree days (eq. 3.72)
 alder,kdrtol,0.08,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Alnus glutinosa"
-alder,cpa_a1,-1.62,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
-alder,cpa_b1,1.37,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
-alder,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
-alder,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Alnus glutinosa
-alder,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-alder,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-alder,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-alder,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 alder,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-alder,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-alder,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-alder,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 alder,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 alder,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-alder,tcmax_est,11.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Alnus glutinosa"
 alder,kla94,5.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Alnus glutinosa
 alder,kly94,5.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Alnus glutinosa
 lime,tcmin_est,-11.0,degC,published,lpjguess2026europeins (Til_cor)
 lime,tcmin_surv,-12.0,degC,published,lpjguess2026europeins (Til_cor)
-lime,gdd5min_est,1100.0,degC d,published,lpjguess2026europeins (Til_cor)
 lime,twmin_est,10.0,degC,published,lpjguess2026europeins (Til_cor)
 lime,a_adult,70.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-lime,cast,0.1,fraction transmitted,assumed,prior
-lime,soil_yr,500.0,yr,assumed,prior
 lime,shade_tol,0.8,0..1,adapted,niinemets2006tolerance
 lime,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Tilia cordata; A. Rudow, expert)"
-lime,kligha,5.0,1 tolerant..9 intolerant,published,treemig2022template (Tilia cordata) kligha
-lime,lc,0.075,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 lime,wl_tol,0.21,0..1,adapted,niinemets2006tolerance
 lime,flood_lim,3.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335"
-lime,ntol,2.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Tilia cordata
-lime,max_age,940.0,yr,published,treemig2022template
+lime,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): T. cordata 19/19 alive; diameter 0.15 against 0.21 cm (height 0.27 of control); 120 d is the span tested, a lower bound"
 lime,maturity_yr,30.0,yr,published,evans1988regeneration
 lime,canopy_yr,35.0,yr,adapted,dejaegere2016tilia Fig 1 (seed origin; stool 25)
 lime,tw_seed,16.5,degC,fitted,"from pigott1981tilia (fertile seed 1 yr in 16 at the Lake District limit, most years in the Midlands; fitted to the tw ramp)"
 lime,seed_m2,9000.0,seeds m-2 crown yr-1,adapted,treemig2022template
-lime,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-lime,disp_m,64.0,m,published,treemig2022template
 lime,h_max,35.0,m,assumed,prior
-lime,root_depth,2.86,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, T. cordata, n = 2 plants >= 2 m"
-lime,ellenberg_r,6.0,1..9,published,hill2004plantatt
-lime,kddmin,750.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata"
 lime,kddmin94,1339.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Tilia cordata; on ForClim 1994 degree days (eq. 3.72)
 lime,kdrtol,0.33,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Tilia cordata"
-lime,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
-lime,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
-lime,cpa_a2,1.24,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
-lime,cpa_b2,0.92,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Tilia cordata
-lime,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-lime,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-lime,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-lime,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 lime,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-lime,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-lime,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-lime,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 lime,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 lime,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-lime,tcmax_est,8.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Tilia cordata"
 lime,kla94,5.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Tilia cordata
 lime,kly94,5.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Tilia cordata
 ash,tcmin_est,-16.0,degC,published,lpjguess2026europeins
 ash,tcmin_surv,-16.0,degC,published,lpjguess2026europeins
-ash,gdd5min_est,1100.0,degC d,published,lpjguess2026europeins
 ash,twmin_est,10.0,degC,published,lpjguess2026europeins
 ash,a_adult,45.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-ash,cast,0.4,fraction transmitted,assumed,prior
-ash,soil_yr,300.0,yr,assumed,prior
 ash,shade_tol,0.42,0..1,adapted,niinemets2006tolerance
 ash,d_max,250.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Fraxinus excelsior; A. Rudow, expert)"
-ash,kligha,6.0,1 tolerant..9 intolerant,published,treemig2022template (Fraxinus excelsior) kligha
-ash,lc,0.075,fraction of open light,adapted,"kaber2024regeneration, treemig2022template"
 ash,wl_tol,0.43,0..1,adapted,niinemets2006tolerance
 ash,flood_lim,37.5,flood days a year,published,"dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333"
-ash,ntol,3.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Fraxinus excelsior
-ash,max_age,350.0,yr,published,treemig2022template
+ash,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): 20/20 alive; diameter 0.33 against 0.14 cm, height 20.2 against 17.3; 120 d is the span tested, a lower bound"
 ash,maturity_yr,25.0,yr,published,evans1988regeneration
 ash,canopy_yr,28.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 ash,tw_seed,0.0,degC,assumed,prior
 ash,seed_m2,700.0,seeds m-2 crown yr-1,adapted,treemig2022template
-ash,est_max,0.15,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-ash,disp_m,25.0,m,published,semizer2017ash
 ash,h_max,35.0,m,assumed,prior
-ash,root_depth,1.12,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, F. excelsior, n = 3 plants >= 2 m"
-ash,ellenberg_r,7.0,1..9,published,hill2004plantatt
-ash,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior"
 ash,kddmin94,980.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Fraxinus excelsior; on ForClim 1994 degree days (eq. 3.72)
 ash,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fraxinus excelsior"
-ash,cpa_a1,-2.71,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
-ash,cpa_b1,1.7,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
-ash,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
-ash,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fraxinus excelsior
-ash,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-ash,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-ash,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-ash,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 ash,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-ash,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-ash,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-ash,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 ash,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 ash,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-ash,tcmax_est,8.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fraxinus excelsior"
 ash,kla94,6.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Fraxinus excelsior
 ash,kly94,4.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Fraxinus excelsior
 beech,tcmin_est,-3.5,degC,published,"lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)"
 beech,tcmin_surv,-3.5,degC,published,"lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)"
-beech,gdd5min_est,720.0,degC d,adapted,"lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)"
 beech,twmin_est,10.0,degC,published,"lpjguess2026europeins, gdd5min from kaber2024regeneration (ForClim 723, base 5.5 C)"
 beech,a_adult,55.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-beech,cast,0.05,fraction transmitted,assumed,prior
-beech,soil_yr,500.0,yr,assumed,prior
 beech,shade_tol,0.89,0..1,adapted,niinemets2006tolerance
 beech,d_max,250.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Fagus sylvatica; A. Rudow, expert)"
-beech,kligha,1.0,1 tolerant..9 intolerant,published,treemig2022template (Fagus sylvatica) kligha
-beech,lc,0.04,fraction of open light,adapted,"kaber2024regeneration, huber2019projections, treemig2022template"
 beech,wl_tol,0.01,0..1,adapted,niinemets2006tolerance
 beech,flood_lim,5.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 2-8 d, mid taken (secondhand, read by the wold search agent)"
-beech,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Fagus silvatica
-beech,max_age,430.0,yr,published,treemig2022template
 beech,maturity_yr,50.0,yr,published,evans1988regeneration
 beech,canopy_yr,40.0,yr,adapted,"fcbk034 (years to 15 m top height, mid site class)"
 beech,tw_seed,0.0,degC,assumed,prior
 beech,seed_m2,290.0,seeds m-2 crown yr-1,adapted,treemig2022template
-beech,est_max,0.05,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-beech,disp_m,16.0,m,published,treemig2022template
 beech,h_max,40.0,m,assumed,prior
-beech,root_depth,1.05,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, F. sylvatica, n = 11 plants >= 2 m"
-beech,ellenberg_r,5.0,1..9,published,hill2004plantatt
-beech,kddmin,850.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica"
 beech,kddmin94,723.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Fagus silvatica; on ForClim 1994 degree days (eq. 3.72)
 beech,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Fagus sylvatica"
-beech,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
-beech,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
-beech,cpa_a2,1.24,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
-beech,cpa_b2,0.92,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Fagus sylvatica
-beech,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-beech,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-beech,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-beech,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 beech,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-beech,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-beech,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-beech,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 beech,fol94_a1,0.06,kg cm^-a2,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp."
 beech,fol94_a2,1.7,-,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Fagus sylvatica, Quercus spp."
-beech,tcmax_est,9.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Fagus sylvatica"
 beech,kla94,1.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Fagus silvatica
 beech,kly94,3.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Fagus silvatica
 willow,tcmin_est,-30.0,degC,assumed,prior
 willow,tcmin_surv,-30.0,degC,assumed,prior
-willow,gdd5min_est,400.0,degC d,assumed,prior
 willow,twmin_est,7.0,degC,assumed,prior
 willow,a_adult,15.0,m2,assumed,prior
-willow,cast,0.6,fraction transmitted,assumed,prior
-willow,soil_yr,20.0,yr,assumed,prior
 willow,shade_tol,0.29,0..1,adapted,niinemets2006tolerance (S. caprea)
 willow,d_max,67.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template
-willow,kligha,6.68,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
-willow,lc,0.3,fraction of open light,assumed,"prior (S. alba comparison only, treemig2022template)"
 willow,wl_tol,0.46,0..1,adapted,niinemets2006tolerance (S. caprea)
 willow,flood_lim,37.0,flood days a year,assumed,prior: as downy birch and aspen (FNR 15-60); Salix caprea not listed
-willow,ntol,3.0,kNTol class 1 (tolerant of low N) to 3,published,"Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Salix caprea 7, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)"
-willow,max_age,170.0,yr,borrowed,treemig2022template (S. alba)
 willow,maturity_yr,5.0,yr,assumed,prior
 willow,canopy_yr,8.0,yr,assumed,prior
 willow,tw_seed,0.0,degC,assumed,prior
 willow,seed_m2,100800.0,seeds m-2 crown yr-1,borrowed,treemig2022template (S. alba)
-willow,est_max,0.2,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-willow,disp_m,127.0,m,borrowed,treemig2022template (S. alba)
 willow,h_max,12.0,m,assumed,prior
-willow,root_depth,2.49,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, S. caprea, n = 1 plants >= 2 m"
-willow,ellenberg_r,6.0,1..9,borrowed,hill2004plantatt (S. cinerea)
-willow,kddmin,400.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
 willow,kddmin94,400.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 willow,kdrtol,0.16,1 - AET/PET,assumed,"prior (Salix caprea): drought score 2.24, between Alnus glutinosa (2.22, 0.08) and Ulmus glabra (2.41, 0.16); range 0.08-0.25"
-willow,cpa_a1,-0.03,ln m2,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
-willow,cpa_b1,1.11,-,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
-willow,cpa_a2,0.26,ln m2,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
-willow,cpa_b2,1.07,-,assumed,prior: as Salix alba; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Salix alba
-willow,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-willow,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-willow,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-willow,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 willow,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-willow,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-willow,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-willow,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 willow,fol94_a1,0.08,kg cm^-a2,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data"
 willow,fol94_a2,1.43,-,published,"bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data"
-willow,tcmax_est,99.0,degC,assumed,"no value: Salix caprea is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit"
 willow,kla94,5.0,1 tolerant..9 intolerant,assumed,prior: goat willow as white willow; bugmann1994ecology Tab. 3.11 p. 84
 willow,kly94,5.0,1 tolerant..9 intolerant,assumed,prior: goat willow as white willow; bugmann1994ecology Tab. 3.11 p. 84
 juniper,tcmin_est,-40.0,degC,assumed,prior
 juniper,tcmin_surv,-41.0,degC,assumed,prior
-juniper,gdd5min_est,250.0,degC d,assumed,prior
 juniper,twmin_est,7.0,degC,assumed,prior
 juniper,a_adult,5.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-juniper,cast,0.7,fraction transmitted,assumed,prior
-juniper,soil_yr,20.0,yr,assumed,prior
 juniper,shade_tol,0.18,0..1,adapted,niinemets2006tolerance
 juniper,d_max,29.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template
-juniper,kligha,7.56,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
-juniper,lc,0.4,fraction of open light,assumed,prior
 juniper,wl_tol,0.27,0..1,adapted,niinemets2006tolerance
 juniper,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
-juniper,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,"Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Juniperus communis 3, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)"
-juniper,max_age,300.0,yr,assumed,prior
 juniper,maturity_yr,6.0,yr,adapted,Defra seed strategy (6+ yr)
 juniper,canopy_yr,15.0,yr,assumed,prior
 juniper,tw_seed,0.0,degC,assumed,prior
 juniper,seed_m2,500.0,seeds m-2 crown yr-1,assumed,prior
-juniper,est_max,0.2,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-juniper,disp_m,30.0,m,assumed,prior
 juniper,h_max,6.0,m,assumed,prior
-juniper,root_depth,1.76,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, J. communis, n = 6 plants >= 2 m"
-juniper,ellenberg_r,5.0,1..9,published,hill2004plantatt
-juniper,kddmin,250.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
 juniper,kddmin94,250.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 juniper,kdrtol,0.37,1 - AET/PET,assumed,"prior: drought score 4.41, above Pinus sylvestris (4.34, kDrTol 0.37); range 0.33-0.45"
-juniper,cpa_a1,-2.23,ln m2,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-juniper,cpa_b1,1.48,-,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-juniper,cpa_a2,-0.92,ln m2,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-juniper,cpa_b2,1.28,-,assumed,prior: as Pinus sylvestris; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Pinus sylvestris
-juniper,fol_a1max,0.3464,kg cm^-a2,assumed,prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-juniper,fol_a1min,0.071,kg cm^-a2,assumed,prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-juniper,fol_a2,1.4,-,assumed,prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-juniper,fol_c1,0.45,dry/fresh,assumed,prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
 juniper,fol_c2,6.0,m2 kg-1,assumed,prior: as Pinus sylvestris; huber2019projections ch. 1 Table 1 (ForClim defaults) (Pinus sylvestris); wehrli2007establishment Table 2 group c
-juniper,fire_f,0.11,m (kW/m)^-0.667,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-juniper,bark_slope,0.0292,cm/cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-juniper,bark_0,0.2632,cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 juniper,fol94_a1,0.23,kg cm^-a2,assumed,"prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 juniper,fol94_a2,1.56,-,assumed,"prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-juniper,tcmax_est,99.0,degC,assumed,"no value: Juniperus communis is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit"
 juniper,kla94,9.0,1 tolerant..9 intolerant,assumed,prior: juniper as Scots pine (light-demanding conifer); bugmann1994ecology Tab. 3.11 p. 84
 juniper,kly94,7.0,1 tolerant..9 intolerant,assumed,prior: juniper as Scots pine (light-demanding conifer); bugmann1994ecology Tab. 3.11 p. 84
 aspen,tcmin_est,-30.0,degC,published,lpjguess2026europeins (Pop_tre)
 aspen,tcmin_surv,-31.0,degC,published,lpjguess2026europeins (Pop_tre)
-aspen,gdd5min_est,500.0,degC d,published,lpjguess2026europeins (Pop_tre)
 aspen,twmin_est,10.0,degC,published,lpjguess2026europeins (Pop_tre)
 aspen,a_adult,25.0,m2,adapted,tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade)
-aspen,cast,0.5,fraction transmitted,assumed,prior
-aspen,soil_yr,50.0,yr,assumed,prior
 aspen,shade_tol,0.3,0..1,adapted,niinemets2006tolerance
 aspen,d_max,150.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Populus tremula; A. Rudow, expert)"
-aspen,kligha,7.0,1 tolerant..9 intolerant,published,treemig2022template (Populus tremula) kligha
-aspen,lc,0.2,fraction of open light,published,treemig2022template
 aspen,wl_tol,0.27,0..1,adapted,niinemets2006tolerance
 aspen,flood_lim,37.0,flood days a year,assumed,"prior: FNR Auwald guide expert class 15-60 d, mid taken (secondhand, read by the wold search agent)"
-aspen,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Populus tremula
-aspen,max_age,140.0,yr,published,treemig2022template
 aspen,maturity_yr,10.0,yr,adapted,Defra seed strategy (10+ yr)
 aspen,canopy_yr,20.0,yr,assumed,prior
 aspen,tw_seed,0.0,degC,assumed,prior
 aspen,seed_m2,56000.0,seeds m-2 crown yr-1,adapted,treemig2022template
-aspen,est_max,0.2,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-aspen,disp_m,127.0,m,published,treemig2022template
 aspen,h_max,25.0,m,assumed,prior
-aspen,root_depth,1.82,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, P. tremula, n = 4 plants >= 2 m"
-aspen,ellenberg_r,5.0,1..9,published,hill2004plantatt
-aspen,kddmin,425.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula"
 aspen,kddmin94,610.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Populus tremula; on ForClim 1994 degree days (eq. 3.72)
 aspen,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Populus tremula"
-aspen,cpa_a1,0.36,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
-aspen,cpa_b1,0.98,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
-aspen,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
-aspen,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Populus tremula
-aspen,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-aspen,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-aspen,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-aspen,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 aspen,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-aspen,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-aspen,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-aspen,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 aspen,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 aspen,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-aspen,tcmax_est,9.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Populus tremula"
 aspen,kla94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Populus tremula
 aspen,kly94,6.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Populus tremula
 yew,tcmin_est,-6.0,degC,assumed,prior
 yew,tcmin_surv,-7.0,degC,assumed,prior
-yew,gdd5min_est,900.0,degC d,assumed,prior
 yew,twmin_est,10.0,degC,assumed,prior
 yew,a_adult,20.0,m2,assumed,prior
-yew,cast,0.05,fraction transmitted,assumed,prior
-yew,soil_yr,500.0,yr,assumed,prior
 yew,shade_tol,0.86,0..1,adapted,niinemets2006tolerance
 yew,d_max,350.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Taxus baccata; A. Rudow, expert)"
-yew,kligha,3.0,1 tolerant..9 intolerant,published,treemig2022template (Taxus baccata) kligha
-yew,lc,0.075,fraction of open light,published,treemig2022template
 yew,wl_tol,0.08,0..1,adapted,niinemets2006tolerance
 yew,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
-yew,ntol,2.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Taxus baccata
-yew,max_age,2110.0,yr,published,treemig2022template
 yew,maturity_yr,20.0,yr,adapted,Defra seed strategy (20+ yr)
 yew,canopy_yr,40.0,yr,assumed,prior
 yew,tw_seed,0.0,degC,assumed,prior
 yew,seed_m2,1150.0,seeds m-2 crown yr-1,adapted,treemig2022template
-yew,est_max,0.05,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-yew,disp_m,24.0,m,published,chybicki2018yew
 yew,h_max,18.0,m,assumed,prior
-yew,root_depth,1.52,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, T. baccata, n = 4 plants >= 2 m"
-yew,ellenberg_r,7.0,1..9,published,hill2004plantatt
-yew,kddmin,1050.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata"
 yew,kddmin94,1011.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Taxus baccata; on ForClim 1994 degree days (eq. 3.72)
 yew,kdrtol,0.3,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Taxus baccata"
-yew,cpa_a1,-2.23,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
-yew,cpa_b1,1.48,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
-yew,cpa_a2,0.87,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
-yew,cpa_b2,0.85,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Taxus baccata
-yew,fol_a1max,0.534,kg cm^-a2,assumed,prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d
-yew,fol_a1min,0.09,kg cm^-a2,assumed,prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d
-yew,fol_a2,1.5,-,assumed,prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d
-yew,fol_c1,0.45,dry/fresh,assumed,prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d
 yew,fol_c2,6.0,m2 kg-1,assumed,prior: as Picea abies (evergreen conifer); huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment Table 2 group d
-yew,fire_f,0.11,m (kW/m)^-0.667,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-yew,bark_slope,0.0292,cm/cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-yew,bark_0,0.2632,cm,assumed,prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 yew,fol94_a1,0.23,kg cm^-a2,assumed,"prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 yew,fol94_a2,1.56,-,assumed,"prior: as the conifer group (Abies alba, Picea, P. cembra, P. montana); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-yew,tcmax_est,8.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Taxus baccata"
 yew,kla94,3.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Taxus baccata
 yew,kly94,4.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Taxus baccata
 holly,tcmin_est,-0.5,degC,assumed,prior (Iversen's coldest month > -0.5 C)
 holly,tcmin_surv,-1.5,degC,assumed,prior (Iversen's coldest month > -0.5 C)
-holly,gdd5min_est,900.0,degC d,assumed,prior (Iversen's coldest month > -0.5 C)
 holly,twmin_est,10.0,degC,assumed,prior (Iversen's coldest month > -0.5 C)
 holly,a_adult,10.0,m2,assumed,prior
-holly,cast,0.15,fraction transmitted,assumed,prior
-holly,soil_yr,500.0,yr,assumed,prior
 holly,shade_tol,0.72,0..1,adapted,niinemets2006tolerance
 holly,d_max,73.0,cm,assumed,prior: dbh at 0.95 h_max on the kSMin height curve; not in treemig2022template
-holly,kligha,3.24,1 tolerant..9 intolerant,adapted,9 - 8 shade_tol (not in treemig2022template)
-holly,lc,0.075,fraction of open light,assumed,prior
 holly,wl_tol,0.1,0..1,adapted,niinemets2006tolerance
 holly,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
-holly,ntol,2.0,kNTol class 1 (tolerant of low N) to 3,published,"Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Ilex aquifolium 5, to class by the rule of bugmann1994ecology (1-3, 4-6, 7-9)"
-holly,max_age,300.0,yr,assumed,prior
 holly,maturity_yr,5.0,yr,adapted,Defra seed strategy (5+ yr)
 holly,canopy_yr,20.0,yr,assumed,prior
 holly,tw_seed,0.0,degC,assumed,prior
 holly,seed_m2,300.0,seeds m-2 crown yr-1,assumed,prior
-holly,est_max,0.05,saplings m-2 yr-1,adapted,"lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)"
-holly,disp_m,30.0,m,assumed,prior
 holly,h_max,12.0,m,assumed,prior
-holly,root_depth,0.91,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, I. aquifolium, n = 1 plants >= 2 m"
-holly,ellenberg_r,5.0,1..9,published,hill2004plantatt
-holly,kddmin,900.0,degC d above 5.5 C,assumed,"prior: not in the table; gdd5min_est carried over (base 5 C, not 5.5 C)"
 holly,kddmin94,900.0,degC d above 5.5 C (ForClim 1994 sum),assumed,prior: not in bugmann1994ecology Tab. 3.10; kddmin carried over
 holly,kdrtol,0.33,1 - AET/PET,assumed,"prior: drought score 3.04, as Corylus avellana (3.04, 0.33); range 0.25-0.37"
-holly,cpa_a1,0.36,ln m2,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-holly,cpa_b1,0.98,-,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-holly,cpa_a2,0.26,ln m2,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-holly,cpa_b2,1.07,-,assumed,prior: as the generic broadleaf group; huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Corylus avellana
-holly,fol_a1max,0.254,kg cm^-a2,assumed,prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)
-holly,fol_a1min,0.034,kg cm^-a2,assumed,prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)
-holly,fol_a2,1.57,-,assumed,prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)
-holly,fol_c1,0.55,dry/fresh,assumed,prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)
 holly,fol_c2,5.5,m2 kg-1,assumed,prior: as Quercus ilex (evergreen broadleaf); huber2019projections ch. 1 Table 1 (ForClim defaults) (Quercus ilex)
-holly,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-holly,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-holly,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 holly,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 holly,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-holly,tcmax_est,99.0,degC,assumed,"no value: Ilex aquifolium is not in huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4); no limit"
 holly,kla94,3.0,1 tolerant..9 intolerant,assumed,prior: holly as yew (shade-tolerant evergreen); bugmann1994ecology Tab. 3.11 p. 84
 holly,kly94,4.0,1 tolerant..9 intolerant,assumed,prior: holly as yew (shade-tolerant evergreen); bugmann1994ecology Tab. 3.11 p. 84
 rowan,tcmin_est,-30.0,degC,assumed,prior
 rowan,tcmin_surv,-31.0,degC,assumed,prior
-rowan,gdd5min_est,500.0,degC d,assumed,prior
 rowan,twmin_est,10.0,degC,assumed,prior
 rowan,a_adult,9.0,m2,assumed,prior Hemery et al
-rowan,cast,0.5,fraction transmitted,assumed,prior
-rowan,soil_yr,50.0,yr,assumed,prior
 rowan,shade_tol,0.5,0..1,assumed,prior
 rowan,d_max,100.0,cm,published,"huber2019projections ch. 3 Table S1 p. 176-177 kDMax1 (Sorbus aucuparia; A. Rudow, expert)"
-rowan,kligha,7.0,1 tolerant..9 intolerant,published,treemig2022template (Sorbus aucuparia) kligha
-rowan,lc,0.15,fraction of open light,assumed,prior
 rowan,wl_tol,0.1,0..1,assumed,prior
 rowan,flood_lim,3.5,flood days a year,assumed,prior: as the least tolerant of dister1983
-rowan,ntol,1.0,kNTol class 1 (tolerant of low N) to 3,published,bugmann1994ecology Tab. A-9 kNTol: Sorbus aucuparia
-rowan,max_age,150.0,yr,published,10.1007/s00442-012-2502-x upper limit
+rowan,sat_lim,120.0,growing-season (Apr-Sep) days of saturation within 0.3 m,adapted,"frye1992growth Table I (120 d under 10 cm of standing water, March-July, 1-yr seedlings; plots drained before measuring): S. aucuparia 17/20 alive; diameter 0.00 against 0.16 cm; 120 d is the span tested, a lower bound"
 rowan,maturity_yr,15.0,yr,published,European Atlas of Forest Tree Species Sorbus aucuparia
 rowan,canopy_yr,35.0,yr,assumed,prior Forest Research Agroforestry Tree Species Guide 20-50 yr midpoint
 rowan,tw_seed,0.0,degC,assumed,prior
 rowan,seed_m2,300.0,seeds m-2 crown yr-1,assumed,prior
-rowan,est_max,0.15,saplings m-2 yr-1,assumed,prior
-rowan,disp_m,19.1,m,assumed,prior ETH Zurich Sorbus aucuparia 30 m as mean
 rowan,h_max,15.0,m,assumed,prior
-rowan,root_depth,1.58,m,measured,"tumberdavila2022rsip (HF426): median max rooting depth, S. aucuparia, n = 2 plants >= 2 m"
-rowan,ellenberg_r,3.0,1..9,published,hill2004plantatt
-rowan,kddmin,500.0,degC d above 5.5 C,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia"
 rowan,kddmin94,498.0,degC d above 5.5 C (ForClim 1994 sum),published,bugmann1994ecology Tab. 3.10 p. 84: Sorbus aucuparia; on ForClim 1994 degree days (eq. 3.72)
 rowan,kdrtol,0.25,1 - AET/PET,published,"huber2019projections ch. 4 Table S1.1 (expert judgement, A. Rudow): Sorbus aucuparia"
-rowan,cpa_a1,-0.8,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia
-rowan,cpa_b1,1.15,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia
-rowan,cpa_a2,0.26,ln m2,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia
-rowan,cpa_b2,1.07,-,published,huber2019projections ch. 3 Table S4 p. 189 (Pretzsch 2014): Sorbus aucuparia
-rowan,fol_a1max,0.1084,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-rowan,fol_a1min,0.025,kg cm^-a2,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-rowan,fol_a2,1.7,-,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-rowan,fol_c1,0.35,dry/fresh,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
 rowan,fol_c2,12.0,m2 kg-1,published,huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b
-rowan,fire_f,0.094,m (kW/m)^-0.667,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-rowan,bark_slope,0.0347,cm/cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
-rowan,bark_0,0.1086,cm,assumed,prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald
 rowan,fol94_a1,0.06,kg cm^-a2,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
 rowan,fol94_a2,1.7,-,assumed,"prior: as the broadleaf group (Fagus sylvatica, Quercus spp.); bugmann1994ecology Tab. A-3 p. 202 (mean curve)"
-rowan,tcmax_est,7.0,degC,published,"huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Sorbus aucuparia"
 rowan,kla94,7.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Sorbus aucuparia
 rowan,kly94,6.0,1 tolerant..9 intolerant,published,bugmann1994ecology Tab. 3.11 p. 84: Sorbus aucuparia

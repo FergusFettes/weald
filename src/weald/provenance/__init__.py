@@ -79,7 +79,7 @@ def _row(kind, name, r, value=None):
 
 def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
     """rules, constants and traits for one recipe, plus a count by status."""
-    from ..run.recipe import _names, check, to_config
+    from ..run.recipe import _names, to_config
 
     rec = records()
     cfg = to_config(recipe)
@@ -96,9 +96,8 @@ def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
     rules += [_row("component", k, rec["components"][k]) for k in COMPONENTS]
     consts = [_const_row(k, rec["constants"][k], v) for k, v in module_constants(cfg).items()]
     classes = trait_classes()
-    read = set(check(recipe, lib)["traits"]) | {"kdrtol"}
-    if cfg.drought_scale == "forclim":
-        read.discard("alpha_min")
+    got = traced_reads(cfg, lib)
+    read = {t for t, v in got.items() if v != "unread"}
     traits = []
     for t, d in lib.taxa.items():
         for k, v in d.items():
@@ -117,7 +116,20 @@ def tables(recipe: dict, lib) -> dict[str, pd.DataFrame]:
         name: df["status"].value_counts().reindex(STATUSES, fill_value=0)
         for name, df in (("rules", rules), ("constants", consts), ("traits", traits))
     }).T
-    return {"rules": rules, "constants": consts, "traits": traits, "count": count}
+    unread = pd.DataFrame({"trait": sorted(t for t, v in got.items() if v == "unread")})
+    return {"rules": rules, "constants": consts, "traits": traits, "count": count, "unread": unread}
+
+
+def traced_reads(cfg, lib) -> dict[str, str]:
+    """trait -> read | built | unread for this config, from the traced step on three small synthetic sites."""
+    from ..core.reads import trait_reads
+    from ..ground.synthetic import SyntheticGround
+    from ..processes import rates
+    from ..run.runner import Runner
+
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 800.0}, {"t_mean": 11.0, "precip": 450.0, "soil_depth": 0.3},
+                               {"t_mean": 5.0, "precip": 1500.0, "wetness": 0.6}])
+    return trait_reads(Runner(cfg, lib, g), lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS))
 
 
 def _md_table(df: pd.DataFrame, cols) -> list[str]:
@@ -133,4 +145,6 @@ def markdown(tabs: dict, title: str) -> str:
     L += ["## Rules and components", ""] + _md_table(tabs["rules"], ["kind", "name", "equation", "status", "cite", "how / why"]) + [""]
     L += ["## Constants", ""] + _md_table(tabs["constants"], ["name", "value", "status", "cite", "how / why", "range"]) + [""]
     L += ["## Taxon traits", ""] + _md_table(tabs["traits"], ["taxon", "trait", "value", "unit", "status", "cite"])
+    if "unread" in tabs and len(tabs["unread"]):
+        L += ["", "## Traits this recipe does not read", "", ", ".join(tabs["unread"]["trait"])]
     return "\n".join(L) + "\n"
