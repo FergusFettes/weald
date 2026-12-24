@@ -43,7 +43,7 @@ NOT_RULES = {
     "processes.rates": {"CANOPIES", "STRESS_AS", "OPTIONAL_TRAITS", "FIRE_TRAITS", "WARM_TRAITS", "B94_TRAITS", "CANOPY_TRAITS",
                         "BOUND_TRAITS", "KG_RULES", "ALLOMETRIES", "DBH_GROWTH", "DISTURBANCES", "COMBINE_SRC"},
     "processes.water": {"MELT_RULES"},
-    "processes.ground_layer": {"FIELDS", "MONTHLY", "SCALAR", "STATE", "DATA"},
+    "processes.ground_layer": {"FIELDS", "MONTHLY", "SCALAR", "STATE", "DATA", "OPTIONAL"},
     "ground.tiles": {"FORMAT", "WETNESS", "CLASS_KEYS"},
     "ground.contract": {"CLASS_FIELDS", "OPTIONAL_CLASS_FIELDS", "SITE_CLASSES", "SUPPLIED_FIELDS", "TRACKED_FIELDS"},
     "ground.parts": {"AREAS"},

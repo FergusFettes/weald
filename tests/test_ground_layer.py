@@ -164,3 +164,11 @@ def test_full_light_grows_no_more_than_the_measured_potential():
     grew = np.asarray(row[..., ground_layer.FIELDS.index("growth")]).ravel()
     pot = np.asarray(gl["g"] * gl["grow"][:, m])
     assert (grew <= pot * (1 + 1e-9)).all() and np.allclose(grew[pot > 0], pot[pot > 0], rtol=0.05)
+
+
+def test_ground5_is_ground4_and_bramble_with_its_own_light_curve():
+    n4, p4, _ = ground_layer.load("ground4")
+    n5, p5, _ = ground_layer.load("ground5")
+    assert n5 == n4 + ["bramble"] and (p5["k_light"][:-1] == 0).all() and p5["k_light"][-1] > 0
+    for k in p4:
+        np.testing.assert_array_equal(p5[k][:-1], p4[k])
