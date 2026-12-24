@@ -109,6 +109,8 @@ PRESETS = {
     "graded-drought": dict(drought_form="graded"),  # drought gate as a Hill curve with a tail
     "graded-growth": dict(drought_form="graded_growth"),  # the Hill curve on growth only; establishment keeps the gate
     "graded-est": dict(drought_form="graded_est"),  # the Hill curve on establishment only; growth keeps ForClim's
+    "top-height": dict(height_growth="top_height"),  # height from yield-table top height at R; hazel seed lag 3
+    "top-height-nolag": dict(height_growth="top_height", hazel_seed_lag=0.0),
     "size-plus-age": dict(mortality_form="size_plus_age"),  # Huber size term plus ForClim age hazard
     "size-at-age": dict(mortality_form="size_at_age"),  # size term on the open-grown diameter at max_age
 }
