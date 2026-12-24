@@ -5,6 +5,7 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
+from weald.core.model import RAW
 from weald.processes import browse
 
 Z = np.load(Path(__file__).parent / "data" / "browse_cases.npz")
@@ -96,3 +97,22 @@ def test_deer_read_grass_by_kind_over_its_months_not_one_month_of_every_kind():
     land_c = frac * (1 - np.asarray(m.treeless))
     want = (cover * (1 - crown) * land_c).sum(-1) / np.maximum(land_c.sum(-1), 1e-9)
     np.testing.assert_allclose(np.asarray(got["grass"]), want, rtol=1e-9)
+
+
+@pytest.mark.parametrize("kw", [dict(), dict(ground_layer="simple", ground_kinds="ground5", ground_fields=("live", "growth", "cover"),
+                                            browse_bramble="counted")])
+def test_compact_stepping_carries_browsing(kw):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    g = _Deer(SyntheticGround.landform("island", n=10), 8.0)
+    out = []
+    for compact in (False, True):
+        r = runner("bins", g, compact=compact, number="whole", seed_rain=1.0, n_bins=6, bin_move="mean", browse="middle", **kw)
+        st, raw, area = r.run(range(30), seed=2)
+        out.append((st, np.asarray(raw), np.asarray(area)))
+    (sa, ra, aa), (sb, rb, ab) = out
+    assert ra[..., RAW.index("eaten")].sum() > 0
+    np.testing.assert_allclose(rb, ra, rtol=1e-9, atol=1e-9)
+    for k in set(sa) - {"gl_age", "gl_here", "gl_ref_age"}:  # these the compact step keeps on stepped stands only, deer or not
+        np.testing.assert_allclose(np.asarray(sb[k]), np.asarray(sa[k]), rtol=1e-9, atol=1e-9, err_msg=k)

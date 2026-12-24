@@ -1607,7 +1607,7 @@ class Model:
         cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
         cols.append(jnp.zeros_like(rec) if could is None else could)
         cols += self._light_obs(state, h, n, pe, area) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
-        if deer is None:
+        if deer is None or dense is not None:
             cols += [jnp.zeros_like(rec)] * 4
         else:
             one = jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None] * jax.nn.one_hot(0, self.T, dtype=rec.dtype)
@@ -1616,6 +1616,12 @@ class Model:
         raw = jnp.stack(cols, -1)
         if dense is not None:
             raw, area = dense(raw), dense.area
+            if deer is not None:
+                cells = int(np.prod(dense.lead))
+                put = lambda x: jnp.zeros((cells,) + x.shape[1:], x.dtype).at[dense.cell].set(x).reshape(dense.lead + x.shape[1:])  # noqa: E731
+                for k in ("eaten", "offered", "grass"):
+                    raw = raw.at[..., 0, 0, RAW.index(k)].set(put(deer[k]))
+                raw = raw.at[..., 0, :, RAW.index("bitten")].set(put(deer["browse_lost"][:, 0]))
         if self.cfg.observe != "stand":  # reduce a materialised array, so the compact step sums alike
             raw = jax.lax.optimization_barrier(raw)
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
@@ -1635,13 +1641,7 @@ class Model:
             state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
-        deer = self.deer(state, f, p) if self.cfg.browse != "off" else None
-        if deer is not None:
-            f = f | {k: deer[k] for k in ("browsed", "browse_lost", "est_scale")}
-            if "bramble_bitten" in deer:
-                kb = list(self.gl_names).index("bramble")
-                live = state["gl_live"]
-                state = state | {"gl_live": live.at[..., kb].multiply(1 - deer["bramble_bitten"][..., None])}
+        state, f, deer = self._browse(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
@@ -1662,42 +1662,60 @@ class Model:
             state = state | {"rec_last": rec}
         return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"])
 
-    def deer(self, state, f, p):
+    def _browse(self, state, f, p, lay=None):
+        if self.cfg.browse == "off":
+            return state, f, None
+        deer = self.deer(state, f, p, lay)
+        f = f | {k: deer[k] for k in ("browsed", "browse_lost", "est_scale")}
+        if "bramble_bitten" in deer:
+            kb = list(self.gl_names).index("bramble")
+            live = state["gl_live"]
+            state = state | {"gl_live": live.at[..., kb].multiply(1 - deer["bramble_bitten"][..., None])}
+        return state, f, deer
+
+    def deer(self, state, f, p, lay=None):
         """A year's browsing by a held herd on each cell, from the stands at the top of the year: wights' browse.taken,
         split among trees, and its effect, the same for every stand of a cell. All per ha of land (water left out).
-        Returns forcing (..., C, T) browsed, browse_lost, est_scale, and per cell eaten, offered (kg/ha of land) and known."""
+        Returns forcing (..., C, T) browsed, browse_lost, est_scale, and per cell eaten, offered (kg/ha of land) and known.
+        lay: compact stands (S, 1, ...); a cell's sums are then taken over its stands, and per-cell values come per stand (S,)."""
         h, n, pe, _ = self._elements(state, p)
         frac = state["frac"]
+        if lay is None:
+            tot = lambda x: x.sum(frac.ndim - 1)  # noqa: E731
+        else:
+            cells = int(np.prod(lay.lead))
+            tot = lambda x: jax.ops.segment_sum(x[:, 0], lay.cell, num_segments=cells)[lay.cell]  # noqa: E731
         area = jnp.maximum(frac * self.cell_area, 1e-9)
-        land_c = frac * (1 - self.treeless)  # (..., C)
-        land = jnp.maximum(land_c.sum(-1), 1e-9)
+        land_c = frac * (1 - self._cw(self.treeless, None if lay is None else lay.cls))  # (..., C)
+        land = jnp.maximum(tot(land_c), 1e-9)
         per_ha = 1e4 / area[..., None]
         d = rates.stem_dbh(h, pe)
         seedlings = state["rec_last"] * browse.SEEDLING_YEARS * per_ha
         on_c = browse.offer(n * per_ha[..., None], d, h, seedlings, self.cfg.browse_h, xp=jnp)  # (..., C, T)
-        on = (on_c * land_c[..., None]).sum(-2) / land[..., None]  # (..., T) per ha of land
+        on = tot(on_c * land_c[..., None]) / land[..., None]  # (..., T) per ha of land
         crown_c = jnp.minimum(self._per_taxon(state, n * rates.crown_area(h, pe)).sum(-1) / area, 1.0)
-        crowns = (crown_c * land_c).sum(-1) / land
+        crowns = tot(crown_c * land_c) / land
         if self.cfg.ground_layer != "off":
             fields, kinds = list(self.cfg.ground_fields), list(self.gl_names)
             gm = state["gl_month"][..., kinds.index("grass"), :, :]  # (..., C, 12, F)
             grown = gm[..., fields.index("growth")].sum(-1)
             cover = gm[..., fields.index("cover")].mean(-1)
             under = crown_c * land_c
-            floor = (grown * under).sum(-1) / jnp.maximum(under.sum(-1), 1e-9)
+            floor = tot(grown * under) / jnp.maximum(tot(under), 1e-9)
             grass_c = cover * (1 - crown_c)
         else:
-            wet = jnp.broadcast_to(self._wetness(f, None)[..., 0], frac.shape)
-            base = jnp.broadcast_to(f.get("base_status", 0.5), frac.shape)
+            wet = jnp.broadcast_to(self._wetness(f, None if lay is None else lay.cls)[..., 0], frac.shape)
+            base = jnp.asarray(f.get("base_status", 0.5))
+            base = jnp.broadcast_to(base[..., None] if base.ndim == frac.ndim - 1 else base, frac.shape)
             floor = jnp.zeros_like(land)
             grass_c = (1 - wet) * base * (1 - crown_c)
-        grass = (grass_c * land_c).sum(-1) / land
+        grass = tot(grass_c * land_c) / land
         deer = jnp.broadcast_to(f["deer"], land.shape)
         grass_round = f.get("grass_round", grass)
         out = {}
         if self.cfg.browse_bramble == "counted" and self.cfg.ground_layer != "off" and "bramble" in self.gl_names:
             kb = list(self.gl_names).index("bramble")
-            bram = (state["gl_live"][..., kb] * land_c).sum(-1) / land  # all of it within reach (under 1 m, balandier2013)
+            bram = tot(state["gl_live"][..., kb] * land_c) / land  # all of it within reach (under 1 m, balandier2013)
             eaten = browse.taken(deer, browse.counted(on.sum(-1), bram, xp=jnp), crowns, floor, grass, grass_round,
                                  browse.HELD[self.cfg.browse], xp=jnp)
             both = browse.split(eaten, jnp.concatenate([on, bram[..., None]], -1),
@@ -1718,6 +1736,7 @@ class Model:
         cls = lay.cls
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p, lay)}
+        state, f, deer = self._browse(state, f, p, lay)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
@@ -1734,7 +1753,9 @@ class Model:
         if "seed_near" in f:
             dens = dens + f["seed_near"][:, None, :] * drv["seed_ok"]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
-        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, could=deaths["could"])
+        if deer is not None:
+            state = state | {"rec_last": rec}
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"])
 
 
 @jax.tree_util.register_pytree_node_class
