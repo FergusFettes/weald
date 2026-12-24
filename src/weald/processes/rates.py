@@ -243,6 +243,15 @@ STOOL_D = {"hazel": 17.8}
 SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 200), "alder": (1.0, 10, 200),
           "oak": (1.0, 10, 400), "birch": (0.08, 10, 120), "beech": (0.08, 10, 300), "holly": (1.0, 10, 300),
           "rowan": (1.0, 10, 100), "willow": (1.0, 10, 70)}
+# Measured on cut stumps in standing woods, seen after up to three seasons (librarian, stumps-1.md): birch 0.87 rydberg2000
+# (larger trees left; hytonen2019 73-91 % at 10-24 years); aspen 0.24 rydberg2000 (trees left; root suckers not counted);
+# lime 320 of 321 and oak by size matula2012; hazel 199 of 200 neglected stools harmer2004. No lower limit was found:
+# 5 years, the youngest stands tested (rydberg2000), for all. Beech, ash, alder, holly, rowan, willow and the oldest ages
+# as SPROUT. Oak's share by stump diameter (cm), matula2012 Fig. 1a, times 0.62/0.68 for large trees left standing.
+SPROUT_STUMPS = {"hazel": (1.0, 5, 80), "lime": (1.0, 5, None), "ash": (1.0, 5, 200), "alder": (1.0, 5, 200),
+                 "oak": (1.0, 5, 400), "birch": (0.87, 5, 120), "beech": (0.08, 5, 300), "holly": (1.0, 5, 300),
+                 "rowan": (1.0, 5, 100), "willow": (1.0, 5, 70), "aspen": (0.24, 5, 100)}
+SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.68, 3) for v in (0.85, 0.78, 0.66, 0.50, 0.36)))}
 # Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
 # and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
 # Huber's kDistP, read as wind throw, which lifts the root plate; a browsed stem keeps its root. Storm and fire kills

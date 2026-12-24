@@ -205,7 +205,8 @@ class Config:
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
     # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
     sprout_from: str = "age"
-    sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of rates.SPROUT's; () all of them
+    sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
+    sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
@@ -341,7 +342,8 @@ class Model:
             hm = np.asarray(p_["h_max"], float)
             g_s = np.broadcast_to(np.asarray(g_s, float), hm.shape).copy()
             ma = np.asarray(traits["max_age"], float)
-            sp = [rates.SPROUT.get(t, (0.0, 0, 0)) for t in self.taxa]
+            table = {"stumps": rates.SPROUT_STUMPS, "2015": rates.SPROUT}[cfg.sprout_table]
+            sp = [table.get(t, (0.0, 0, 0)) for t in self.taxa]
             a1 = np.array([int(min(s_[2] if s_[2] is not None else m, m)) if s_[0] > 0 else 1 for s_, m in zip(sp, ma)])
             if cfg.height_growth == "top_height":
                 ds = rates.grow_top_height_np(hm, np.asarray(p_["th_b"], float), np.asarray(p_["th_c"], float), g_s,
@@ -360,6 +362,8 @@ class Model:
             else:
                 raise ValueError("sprout_from: age | recruit")
             self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
+            by_d = rates.SPROUT_BY_D if cfg.sprout_table == "stumps" else {}
+            self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d]
         if cfg.stool_size:
             if cfg.growth_state != "diameter":
                 raise ValueError("stool_size needs growth_state='diameter'")
@@ -1203,7 +1207,11 @@ class Model:
         causes = causes | {c: self._per_taxon(state, v) for c, v in by_cause.items() if not isinstance(v, float)}
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
             in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
-            state = state | {"sprouts": (stumps * in_w * pe["sprout_p"]).sum(-1)}
+            p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
+            for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
+                is_i = (jnp.arange(self.T) == i)[:, None]  # bins: (..., T, K)
+                p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
+            state = state | {"sprouts": (stumps * in_w * p_sp).sum(-1)}
         return state, seeds_t, floor, drv, {"deaths": deaths_t} | causes, area
 
     @staticmethod

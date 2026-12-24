@@ -15,7 +15,8 @@ def test_sprouts_wait_for_the_youngest_age_and_only_listed_taxa_sprout():
     age, rec = _params(), _params(sprout_from="recruit")
     assert (age["sprout_d0"][:2] > rec["sprout_d0"][:2]).all()
     hazel = _params(sprout_taxa=("hazel",))
-    np.testing.assert_allclose(hazel["sprout_p"], [0.95, 0.0, 0.0])
+    np.testing.assert_allclose(hazel["sprout_p"], [1.0, 0.0, 0.0])
+    np.testing.assert_allclose(_params(sprout_table="2015", sprout_taxa=("hazel",))["sprout_p"], [0.95, 0.0, 0.0])
 
 
 def _sprouts(mortality):
@@ -35,3 +36,10 @@ def _sprouts(mortality):
 def test_a_stem_dead_of_slow_growth_leaves_no_sprout_and_one_dead_of_age_does():
     assert _sprouts(("slow_growth_forclim",)) == 0.0
     assert _sprouts(("background_max_age",)) > 0.0
+
+
+def test_oak_sprouts_less_from_big_stumps():
+    from weald.processes import rates
+
+    xs, ys = rates.SPROUT_BY_D["oak"]
+    assert list(ys) == sorted(ys, reverse=True) and ys[0] < 0.85 and xs[0] == 2.0
