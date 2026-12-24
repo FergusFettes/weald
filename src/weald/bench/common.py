@@ -102,6 +102,8 @@ PRESETS = {
     **{name: dict(establishment="huber2019_shared", sapling_dbh_sd=0.1, cohort_sizes=20, slots=32, **kw)
        for name, kw in (("candidate-5-cohorts", {}), ("candidate-6-groups", dict(kg_rule="g1_listed")),
                         ("candidate-6", dict(kg_rule="g1_listed", h_max_set="huber2019")))},
+    # ForClim 1994 eq. 3.28: light times the cube root of the other growth factors
+    "candidate-4": dict(combine="geometric_light_outside"),
 }
 AS_INDIVIDUALS = ("joint", "joint-low", "joint-high", "candidate-5-cohorts", "candidate-6-groups", "candidate-6")
 BINS_EXTRA = {"candidate-1": dict(bin_axis="dbh", bin_flux="face"),
