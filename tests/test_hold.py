@@ -20,3 +20,15 @@ def test_hold_reads_the_ground_once_a_chunk_and_matches_a_ground_that_does_not_c
         np.testing.assert_allclose(rb, ra, rtol=1e-10, atol=1e-12)
     else:
         assert np.isfinite(rb).all() and rb.shape == ra.shape
+
+
+def test_frames_keep_each_chunks_last_year_and_change_nothing_else():
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2)
+    a = runner("bins", g)
+    b = runner("bins", g)
+    b.frames = True
+    sa, ra, _ = a.run(range(0, 30))
+    sb, rb, _ = b.run(range(0, 30))
+    assert rb.shape[0] == 3
+    np.testing.assert_allclose(rb, ra[9::10], rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(np.asarray(sb["n"]), np.asarray(sa["n"]), rtol=1e-12, atol=1e-12)
