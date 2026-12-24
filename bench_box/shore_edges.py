@@ -1,6 +1,6 @@
 """Seed's entry dates by the coast each edge faces: the date by which the earliest quarter of sound continental cores have
-the tree at Lisitsyna 2011's 'stands in the region' share (librarian trees-on-the-shore-1.md, its rule and its cores);
-early and late files take the earliest tenth and the middle. An edge with under 4 cores keeps today's date. Run: uv run python -I shore_edges.py <cores.csv> <edges.json> <out dir>"""
+the tree at Lisitsyna 2011's 'stands in the region' share (librarian trees-on-the-shore-1.md, its rule, its tests and its cores, shore-dates-2.csv);
+early and late files take the earliest tenth and the middle. An edge with under 4 cores keeps today's date. Run: uv run python -I shore_edges.py <shore-dates-2.csv> <edges.json> <out dir>"""
 import csv
 import json
 import sys
@@ -11,24 +11,6 @@ MIN_CORES = 4  # the note's bold rows; fewer is a guide only
 QUANT = {"": 0.25, "_early": 0.10, "_late": 0.50}
 
 
-def coast(lon, lat):
-    if 46.5 <= lat <= 50.5 and -5.5 <= lon < 2:
-        return 0  # south shore, NW France: weald's south edge
-    if 49.5 <= lat <= 53.7 and 2 <= lon <= 8:
-        return 1  # east shore, Belgium, Netherlands, Rhineland: the east edge
-
-
-def sound(r):
-    f = lambda x: float(x) if x not in ("", "NA") else None  # noqa: E731
-    a, b, alt = f(r["first_bp"]), f(r["sample_before_bp"]), f(r["alt_m"]) or 0
-    if a is None or b is None or a > 12000 or b - a > 500 or alt > 450 or (f(r["core_starts_bp"]) or 0) < a + 200:
-        return None
-    y = f(r["years_to_nearest_14c"])
-    if not r["age_type"].startswith(("Varve", "Calendar")) and (y is None or y > 500):
-        return None
-    return a
-
-
 def q(v, p):
     v = sorted(v, reverse=True)
     i = (len(v) - 1) * p
@@ -37,13 +19,14 @@ def q(v, p):
 
 
 rows, base, out = list(csv.DictReader(open(sys.argv[1]))), json.load(open(sys.argv[2])), sys.argv[3]
-dates = {t: ([], []) for t in SHARE}
-for r in rows:
+dates, best = {t: ([], []) for t in SHARE}, {}
+for r in rows:  # the librarian's passes_and_early_start already holds the rule's tests; one date a place, its earliest
     t = r["tree"]
-    if t in SHARE and float(r["share_pct"]) == SHARE[t]:
-        c, a = coast(float(r["lon"]), float(r["lat"])), sound(r)
-        if c is not None and a is not None:
-            dates[t][c].append(a)
+    if t in SHARE and float(r["share_pct"]) == SHARE[t] and r["passes_and_early_start"] == "1":
+        k = (t, r["shore"], r["site"])
+        best[k] = max(best.get(k, 0.0), float(r["first_bp"]))
+for (t, shore, _), a in best.items():
+    dates[t][0 if shore == "south" else 1].append(a)
 for tag, p in QUANT.items():
     e = dict(base)
     se, said = [list(x) for x in base["south_east_bp"]], {}
