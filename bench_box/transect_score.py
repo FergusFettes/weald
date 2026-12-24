@@ -5,6 +5,9 @@ absolute difference in years over taxon-bands that arrive in either; one that ne
 Mix distance: half the summed absolute difference in shares (the share of the mix in the wrong tree, %), over the whole
 line, in the worst 50 km band, and the worst taxon's own share difference, each as a mean over centuries.
 
+A band with trees in one run and none in the other is a full miss (100). Each run is scored with the joined run's bog squares
+in and out.
+
 uv run python bench_box/transect_score.py <joined run frames> <transect frames> [...]"""
 import json
 import sys
@@ -28,21 +31,35 @@ def load(d, window=None):
     return m, out
 
 
-def score(full, tx):
+def bog_squares(F, taxa, frac=0.9, after=8500):
+    """Squares the joined run gives to alder (at least frac of the crowns in at least half the frames after `after` BP):
+    its grown bog, where wold handed peat over as rock."""
+    a = list(taxa).index("alder")
+    late = [b for b in F if b <= after]
+    hits = sum((F[b][..., a] >= frac * F[b].sum(-1)) & (F[b].sum(-1) > 0) for b in late)
+    return hits >= 0.5 * len(late)
+
+
+def score(full, tx, drop_bog=False):
     fm = np.load(Path(full) / "meta.npz")
     tm = np.load(Path(tx) / "meta.npz")
     y0, x0 = int((fm["north"] - tm["north"]) // 1000), int((tm["west"] - fm["west"]) // 1000)
-    land = tm["land"]
+    land = tm["land"].copy()
     win = (slice(y0, y0 + land.shape[0]), slice(x0, x0 + land.shape[1]))
     _, F = load(full, win)
     _, X = load(tx)
     bps = sorted(set(F) & set(X), reverse=True)
+    if drop_bog:
+        land &= ~bog_squares(F, tm["taxa"])
     share = lambda ca: ca[land].sum(0) / max(ca[land].sum(), 1e-9)  # noqa: E731
     smae = float(np.mean([np.abs(share(F[b]) - share(X[b])).mean() for b in bps]) * 100)
     along = 0 if land.shape[0] > land.shape[1] else 1  # bands along the long axis
     edges = range(0, land.shape[along], BAND)
     band = lambda e: (slice(e, e + BAND), slice(None)) if along == 0 else (slice(None), slice(e, e + BAND))  # noqa: E731
-    mix = lambda a, b: 0.5 * np.abs(a - b).sum() * 100  # noqa: E731
+    def mix(a, b):  # trees on one side only is a full miss
+        if (a.sum() > 0) != (b.sum() > 0):
+            return 100.0
+        return 0.5 * np.abs(a - b).sum() * 100
     line = float(np.mean([mix(share(F[b]), share(X[b])) for b in bps]))
     worst_taxon = np.mean([np.abs(share(F[b]) - share(X[b])) for b in bps], 0) * 100
     by_band = []
@@ -73,4 +90,5 @@ def score(full, tx):
 
 if __name__ == "__main__":
     for d in sys.argv[2:]:
-        print(json.dumps({"run": Path(d).name} | score(sys.argv[1], d)), flush=True)
+        for nb in (False, True):
+            print(json.dumps({"run": Path(d).name, "bog": "out" if nb else "in"} | score(sys.argv[1], d, nb)), flush=True)
