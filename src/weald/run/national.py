@@ -321,6 +321,7 @@ class National:
         self.beside = {}
         for b in self.bl:
             b.runner = make(b)
+            b.runner.padded = True
             if not hasattr(b.runner.ground, "seed_near"):
                 raise ValueError("the block's ground needs seed_near (neighbour blocks' seed, gated by the year)")
         r = self.bl[0].runner
