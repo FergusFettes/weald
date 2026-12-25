@@ -72,6 +72,19 @@ def test_birds_carry_a_share_of_oak_out_to_their_hop_and_rooks_only_onto_open_gr
     assert np.isclose(on.K_rook[1].sum(), 1.0) and on.K_rook[1][np.hypot(yy, xx) < 900].sum() < 0.05
 
 
+def test_rooks_take_hazel_only_by_name():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    g = SyntheticGround.landform("island", n=12, cell_m=1000.0)
+    kw = dict(lib=load("british15").subset(["birch", "hazel", "oak"]), dispersal="two_dt", support_m=12000.0, seed_rain=0.0, n_bins=6, bin_move="mean", bird_carry="high")
+    off, on = (runner("bins", g, rook_hazel=v, **kw).model for v in (False, True))
+    np.testing.assert_allclose(off.rook_share, [0, 0, 0.1], rtol=1e-6)
+    np.testing.assert_allclose(on.rook_share, [0, 0.1, 0.1], rtol=1e-6)
+    assert np.array_equal(off.K[2], on.K[2]) and np.isclose(on.K[1].sum(), 0.9)
+
+
 def test_a_run_with_birds_steps_alike_compact_or_not():
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
