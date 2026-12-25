@@ -139,9 +139,10 @@ def test_oak_young_by_name():
     from weald.taxa.library import load
     g, lib = SyntheticGround.sites([{}], patches=1), load("british15").subset(["oak", "birch"])
     for end, v in (("counted", 0.002), ("by_seeds", 0.065), ("bench_high", 0.13)):
-        r = runner("individuals", g, lib=lib, establishment="counted_young", young_oak=end)
+        r = runner("individuals", g, lib=lib, establishment="counted_young", young_oak=end, young_m2=(("birch", 0.38),))
         assert r.model._young_m2[0] == pytest.approx(v)
-    assert runner("individuals", g, lib=lib, establishment="counted_young").model._young_m2[0] == pytest.approx(13 / 200)
+    with pytest.raises(ValueError, match="no young a m2"):
+        runner("individuals", g, lib=lib, establishment="counted_young", young_oak="counted")  # birch has none
     with pytest.raises(ValueError, match="young_oak"):
         runner("individuals", g, lib=lib, establishment="counted_young", young_oak="counted", young_m2=(("oak", 0.002),))
     with pytest.raises(ValueError, match="young_oak"):

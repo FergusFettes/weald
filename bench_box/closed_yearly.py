@@ -18,9 +18,11 @@ from weald.run.national import _crowded
 from weald.taxa.library import load
 
 kind, seed = sys.argv[1], int(sys.argv[2])
-PLACE, WEATHER, ENTRY = int(os.environ.get("PLACE", 0)), os.environ.get("WEATHER", "yearly"), os.environ.get("ENTRY", "candidate")
+PLACE, WEATHER, ENTRY = int(os.environ.get("PLACE", 0)), os.environ.get("WEATHER", "yearly"), os.environ.get("ENTRY")
 END, START, K = os.environ.get("END", "hard"), os.environ.get("START", "bare"), int(os.environ.get("K", 30))
 CROWNS = os.environ.get("CROWNS", "crowded")
+if ENTRY not in ("candidate", "today"):
+    sys.exit("name the entry: ENTRY=candidate | today")
 w = np.load(os.path.expanduser("bench-weather-wold.npz"))
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))

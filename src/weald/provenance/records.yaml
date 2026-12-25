@@ -794,6 +794,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.Runner.__init__
   - run.runner.Runner._batch_fn
   - run.runner.Runner._cells
+  - run.runner.Runner.settings_line
   - run.runner.Runner._check_edits
   - run.runner.Runner._chunk
   - run.runner.Runner._compact_forcing

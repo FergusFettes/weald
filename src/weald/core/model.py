@@ -493,7 +493,9 @@ class Model:
             given = dict(cfg.young_m2) | ({"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {})
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
-            rest = [t for t in taxa if t not in given]  # the old table only for kinds not given
+            rest = [t for t in taxa if t not in given]
+            if rest:
+                raise ValueError(f"counted_young: no young a m2 for {rest}; name each in young_m2 (oak may take young_oak)")
             spt = dict(zip(rest, rates.seeds_per_tree(rest, cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"))) if rest else {}
             self._young_m2 = np.array([given[t] if t in given else c / spt[t] for t, c in zip(taxa, traits["seed_m2"])], float)
             if (self._young_m2 <= 0).any():

@@ -390,9 +390,11 @@ def test_far_founders_follow_young_m2_under_counted_young():
         return dict(zip(National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).taxa,
                         National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).q))
 
-    seed, young = q(establishment="counted_seed"), q(establishment="counted_young")
+    from test_shade import todays_quotients
+    today = todays_quotients(runner("bins", g, lib=lib, est_light="score", establishment="counted_seed"))
+    seed, young = q(establishment="counted_seed"), q(establishment="counted_young", young_m2=today)
     np.testing.assert_allclose([young[k] for k in seed], [seed[k] for k in seed], rtol=1e-9)
-    half = q(establishment="counted_young", young_m2=(("oak", 0.5 * 13.0 / 200.0),))
+    half = q(establishment="counted_young", young_m2=tuple((t, 0.5 * v if t == "oak" else v) for t, v in today))
     np.testing.assert_allclose(half["oak"], 0.5 * seed["oak"], rtol=1e-9)
     assert half["juniper"] == seed["juniper"] == 2e-3
 
