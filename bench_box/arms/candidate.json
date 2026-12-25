@@ -85,7 +85,7 @@
   "patch_m2": 900.0,
   "slots": 768,
   "vigour_sd": 0.1,
-  "young_lump": 0.1,
+  "young_lump": 0.01,
   "observe_light": true,
   "young_light": "counted",
   "young_p0": 0.05,
