@@ -63,7 +63,7 @@ rules:
     read: source
     how: add shade_light to Config.mortality; one curve for every taxon, from beech, ash and sycamore
   mortality/slow_growth_forclim:
-    code: [processes.rates.slow_growth_forclim, processes.rates.slow_growth, core.model.Model.stress_terms, core.model.mix, core.model.fresh]
+    code: [processes.rates.slow_growth_forclim, processes.rates.slow_growth, core.model.Model.stress_terms, core.model.mix, core.model.fresh, core.model._ride, core.model._land, core.model._joined]
     equation: 'yearly probability 0.368 (hazard -ln(1 - 0.368) = 0.459) once growth has been slow for 3 consecutive years; slow: dbh increment < 0.03 cm/yr or R < 0.1'
     status: adapted
     cite: huber2019projections ch. 3 p. 141 and ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 gives >= 2 yr

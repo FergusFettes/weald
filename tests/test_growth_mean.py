@@ -48,9 +48,22 @@ def test_a_planted_tree_starts_with_no_growth_to_its_name():
     assert new.any() and (np.asarray(st2["dd_n"])[new] == 0).all() and np.array_equal(np.asarray(st2["dd_n"])[full], np.asarray(st["dd_n"])[full])
 
 
-def test_the_mean_is_for_single_trees_with_the_table():
-    with pytest.raises(ValueError, match="growth_mean"):
-        _r(10, rep="bins")
+@pytest.mark.parametrize("kw", [dict(n_bins=10, bin_move="mean"), dict()])
+def test_classes_carry_the_mean_with_their_stems_and_read_the_same_under_steady_growth(kw):
+    on, off = _r(10, rep="bins", **kw), _r(0, rep="bins", **kw)
+    st, raw, _ = on.run(range(40), seed=1)
+    n, k, bar = (np.asarray(st[x], float) for x in ("n", "dd_n", "dd_bar"))
+    assert (k[n <= 0] == 0).all() and 0 < k[n > 0].max() <= 10 and (bar[n > 0] > 0).mean() > 0.5
+    a = float(np.asarray(raw)[-1][..., RAW.index("ba")].sum())
+    b = float(np.asarray(off.run(range(40), seed=1)[1])[-1][..., RAW.index("ba")].sum())
+    assert a == pytest.approx(b, rel=0.05), (a, b)
+    st2 = on.model.transfer(st | {"frac": jnp.asarray(st["frac"])}, jnp.asarray(st["frac"])[..., ::-1], jnp.zeros(st["frac"].shape[:-1], jnp.uint32), 1, 40)
+    assert float(np.asarray(st2["n"]).sum()) == pytest.approx(float(n.sum())) and np.isfinite(np.asarray(st2["dd_bar"])).all()
+    kept = lambda x: float((np.asarray(x["n"]) * np.asarray(x["dd_bar"], float)).sum())  # noqa: E731
+    assert kept(st2) == pytest.approx(kept(st), rel=1e-5)
+
+
+def test_the_mean_needs_the_table():
     with pytest.raises(ValueError, match="growth_mean"):
         runner("individuals", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["oak"]), growth_mean=10)
 

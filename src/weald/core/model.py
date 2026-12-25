@@ -45,6 +45,26 @@ def mix(n_a, s_a, n_b, s_b):
                                                   / jnp.where(tot > 0, tot, 1.0)[..., None], 0.0))
 
 
+RIDE = ("dd_bar", "dd_n")  # per-stem quantities that classes carry with their stems, as the slow count
+
+
+def _ride(state, slow):
+    """slow (..., A) with RIDE's fields stacked after it, to move with stems as one; and their names."""
+    ks = [k for k in RIDE if k in state]
+    return (jnp.concatenate([slow] + [state[k][..., None].astype(slow.dtype) for k in ks], -1) if ks else slow), ks
+
+
+def _land(state, packed, ks):
+    """The fields _ride stacked, taken back off state's slow."""
+    return ({"slow": packed[..., :SLOW_CLASSES]} | {k: packed[..., SLOW_CLASSES + i].astype(state[k].dtype) for i, k in enumerate(ks)}) if ks else {}
+
+
+def _joined(state, n_old):
+    """RIDE's fields where stems were added to classes since n_old, the newcomers with no growth to their name."""
+    add = jnp.maximum(state["n"] - n_old, 0.0)
+    return {k: mix(n_old, state[k][..., None], add, jnp.zeros_like(add)[..., None])[..., 0].astype(state[k].dtype) for k in RIDE if k in state}
+
+
 def fresh(n):
     """All stems at 0 slow years."""
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
@@ -410,8 +430,8 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
-        if cfg.growth_mean and (cfg.representation == "bins" or cfg.cohort_sizes or "growth_table" not in cfg.mortality):
-            raise ValueError("growth_mean is each single tree's running mean for growth_table: single trees, no cohort_sizes")
+        if cfg.growth_mean and (cfg.cohort_sizes or "growth_table" not in cfg.mortality):
+            raise ValueError("growth_mean is the running mean of growth for growth_table: no cohort_sizes")
         if cfg.young_slow not in (None, "kind", "hard"):
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
         if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
@@ -671,6 +691,7 @@ class Model:
             st = {"n": z, "slow": jnp.zeros(z.shape + (SLOW_CLASSES,)), "soil": soil, "frac": frac}
             st = st | {"h": z} if self.dbh_bins else st
             st = st | {"d": z} if self.mean_bins else st
+            st = st | ({"dd_bar": z.astype(jnp.float32), "dd_n": z.astype(jnp.float32)} if self.cfg.growth_mean else {})
             return st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
         M = self.cfg.slots
         st = {
@@ -1067,6 +1088,7 @@ class Model:
             tot = state["n"] + add
             h = jnp.where(tot > 0, (state["n"] * state["h"] + add * height) / jnp.where(tot > 0, tot, 1.0), 0.0)
             new = state | {"n": tot, "h": h, "slow": mix(state["n"], state["slow"], add, fresh(add))}
+            new = new | _joined(new, state["n"])
             if self.mean_bins:
                 d2 = (state["n"] * state["d"] ** 2 + add * d ** 2) / jnp.where(tot > 0, tot, 1.0)
                 new = new | {"d": jnp.where(tot > 0, jnp.sqrt(d2), 0.0)}
@@ -1076,6 +1098,7 @@ class Model:
             if self.cfg.number == "whole":
                 add = jnp.floor(add)
             new = state | {"n": state["n"] + add, "slow": mix(state["n"], state["slow"], add, fresh(add))}
+            new = new | _joined(new, state["n"])
         else:
             rec = jnp.floor(stems)[..., None] * jax.nn.one_hot(taxon, self.T)
             if self.cfg.cohort_sizes > 0:  # all the cell's stems as one cohort in one slot
@@ -1119,8 +1142,9 @@ class Model:
         sh = jnp.broadcast_to(share[..., None, None], n.shape)
         moved = self._take(n, sh, hsh) if whole else n * sh
         pool = moved.sum(-3)  # (..., T, K)
-        pool_s = mix(pool, (moved[..., None] * state["slow"]).sum(-4) / jnp.where(pool > 0, pool, 1.0)[..., None],
-                     jnp.zeros_like(pool), fresh(pool))
+        sl, ks = _ride(state, state["slow"])
+        fr = jnp.concatenate([fresh(pool), jnp.zeros(pool.shape + (len(ks),), pool.dtype)], -1)
+        pool_s = mix(pool, (moved[..., None] * sl).sum(-4) / jnp.where(pool > 0, pool, 1.0)[..., None], jnp.zeros_like(pool), fr)
         n = n - moved
         remaining, rem_area = pool, gain.sum(-1)
         gives = []
@@ -1136,9 +1160,10 @@ class Model:
         give = jnp.stack(gives, -3)
         top = jax.nn.one_hot(jnp.argmax(gain, -1), self.C, dtype=n.dtype)[..., :, None, None]
         arrive = give + top * remaining[..., None, :, :]
-        slow = mix(n, jnp.where((n > 0)[..., None], state["slow"], 0.0), arrive,
-                   jnp.broadcast_to(pool_s[..., None, :, :, :], arrive.shape + (SLOW_CLASSES,)))
+        slow = mix(n, jnp.where((n > 0)[..., None], sl, 0.0), arrive,
+                   jnp.broadcast_to(pool_s[..., None, :, :, :], arrive.shape + (sl.shape[-1],)))
         new = state | {"n": n + arrive, "frac": f_new, "slow": slow}
+        new = new | _land(new, slow, ks)
         if self.dbh_bins:  # arrivals bring the pool's mean height per taxon and class
             ph = (moved * state["h"]).sum(-3) / jnp.where(pool > 0, pool, 1.0)
             tot = n + arrive
@@ -1518,6 +1543,9 @@ class Model:
                 stumps = stumps + killed * rates.STUMP_LEFT["reset"]
             n = n - killed
 
+        ks = ()
+        if cfg.representation == "bins":
+            slow, ks = _ride(state, slow)
         if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
             hg = jnp.minimum(h + fh * dd_d, pe["h_max"])
             dg = d_now + dd_d
@@ -1563,6 +1591,7 @@ class Model:
             state = state | {"n": n, "h": jnp.where(n > 0, hh, 0.0), "slow": jnp.where(n > 0, slow, 0.0)}
             if "d0" in state:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
+        state = state | _land(state, state["slow"], ks)
         seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
         could_t = self._per_taxon(state, could) * (1 - self._cw(self.treeless, cls))[..., None]
         deaths_t = self._per_taxon(state, deaths) + burnt
@@ -1720,6 +1749,7 @@ class Model:
         if sp is not None:
             rec = rec + sp
         if cfg.representation == "bins":
+            n_was = state["n"]
             n0 = state["n"][..., 0]
             s_keep = state["slow"][..., 0, :]
             s0 = mix(n0, state["slow"][..., 0, :], rec, fresh(rec))
@@ -1731,6 +1761,7 @@ class Model:
                 tot = n0 + rec
                 h0 = (n0 * state["h"][..., 0] + rec * rates.H0) / jnp.where(tot > 0, tot, 1.0)
                 state = state | {"h": state["h"].at[..., 0].set(jnp.where(tot > 0, h0, 0.0))}
+            state = state | _joined(state, n_was)
         else:
             hp = self._eh(rng.cell_hash(gcell, seed, year, P_PLACE), (self.T + 1,), cls)
             uu = rng.uniform(hp)
