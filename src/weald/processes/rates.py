@@ -1179,12 +1179,20 @@ SOIL_FOOD_CARBONATE = 5.0  # the ground's soil_food at or past this is carbonate
 SOIL_FOOD_M = 0.71  # the middle third's middle over the top third's, 0.625 / 0.875
 
 
-def soil_food_rows(names, under, measured=False):
+def soil_food_rows(names, under, measured=False, lent=()):
     """(T, 6) share of full growth by soil food; under: the share where the guide puts a kind below its middle third; measured:
-    SOIL_FOOD_MEASURED's rows in place of the guide's."""
+    SOIL_FOOD_MEASURED's rows in place of the guide's; lent: ((kind, the kind whose row it takes), ...), a guess by name."""
     table = SOIL_FOOD | (SOIL_FOOD_MEASURED if measured else {})
+    if odd := [k for k, _ in lent if k not in names] + [o for _, o in lent if o not in table]:
+        raise ValueError(f"soil_food_lent: no such kind here, or no row to lend: {odd}")
+    table = table | {k: table[o] for k, o in lent}
     v = {"T": 1.0, "M": SOIL_FOOD_M, "N": float(under)}
     return np.array([[v[c] for c in table.get(t, "TTTTTT")] for t in names], float)
+
+
+def soil_food_missing(names, lent=()):
+    """Kinds with no row, which no ground brakes: an advantage over the rest wherever the others are braked."""
+    return [t for t in names if t not in SOIL_FOOD and t not in dict(lent)]
 
 
 def f_soil_food(food, p):

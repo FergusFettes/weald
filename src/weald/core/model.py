@@ -134,6 +134,7 @@ class Config:
     # | esc (Bulletin 124 as printed) | measured (its cells for lime, oak and beech on poor ground replaced)
     soil_food: str = "off"
     soil_food_under: float = 0.29  # share of growth where the guide puts a kind under its middle third: 0 to 0.57, the middle of 0-0.5 over 0.875
+    soil_food_lent: tuple = ()  # ((kind, kind whose row it takes), ...): a guess for a kind with no row of its own, by name
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
     very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
@@ -463,10 +464,12 @@ class Model:
         if cfg.soil_food in ("esc", "measured"):
             if cfg.very_poor in ("growth", "both"):
                 raise ValueError("soil_food and very_poor's growth are the same brake on bog: use one")
-            food = rates.soil_food_rows(list(self.taxa), cfg.soil_food_under, cfg.soil_food == "measured")
+            food = rates.soil_food_rows(list(self.taxa), cfg.soil_food_under, cfg.soil_food == "measured", cfg.soil_food_lent)
             self.params0 |= {f"sf{i}": jnp.asarray(food[:, i]) for i in range(food.shape[1])}
         elif cfg.soil_food != "off":
             raise ValueError("soil_food: off | esc | measured")
+        elif cfg.soil_food_lent:
+            raise ValueError("soil_food_lent lends rows of soil_food, which is off")
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}

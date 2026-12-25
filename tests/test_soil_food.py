@@ -75,3 +75,16 @@ def test_an_empty_value_and_a_second_brake_on_bog_are_refused():
         _stems(np.nan, soil_food="esc")
     with pytest.raises(ValueError, match="same brake"):
         _stems(1.0, soil_food="esc", very_poor="growth")
+
+
+def test_a_lent_row_is_the_lenders_and_only_the_borrower_changes():
+    names = list(load("british15").names)
+    own, lent = rates.soil_food_rows(names, 0.29, True), rates.soil_food_rows(names, 0.29, True, (("hazel", "elm"), ("aspen", "alder")))
+    i = names.index
+    assert (lent[i("hazel")] == own[i("elm")]).all() and (lent[i("aspen")] == own[i("alder")]).all()
+    rest = [k for k, t in enumerate(names) if t not in ("hazel", "aspen")]
+    assert (lent[rest] == own[rest]).all()
+    assert {"hazel", "yew"} <= set(rates.soil_food_missing(names)) and "hazel" not in rates.soil_food_missing(names, (("hazel", "elm"),))
+    for bad in ((("hazel", "yew"),), (("hazle", "elm"),)):
+        with pytest.raises(ValueError, match="soil_food_lent"):
+            rates.soil_food_rows(names, 0.29, True, bad)
