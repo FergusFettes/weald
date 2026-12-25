@@ -237,7 +237,9 @@ class National:
             stems = np.zeros(ok.shape)
             y, x = np.nonzero((fm[..., t] > 0) & ok.any(-1))
             stems[y, x, first[y, x]] = fm[y, x, t]
+            dt = {k: v.dtype for k, v in st.items()}
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
+            st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
         return st
 
     def _tick(self, part, t0):

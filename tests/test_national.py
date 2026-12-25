@@ -289,6 +289,8 @@ def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square()
     assert np.array_equal(n[..., 1].sum(-1), np.where(want, nat.far_n[..., 1], 0.0)) and n[..., 0].sum() == 0
     assert np.array_equal((n[..., 1] > 0).argmax(-1)[want], ok.argmax(-1)[want])
     assert np.allclose(np.asarray(st["h"])[..., 1, :][np.asarray(st["n"])[..., 1, :] > 0], FOUNDER_H)
+    s32 = {k: v.astype(np.float32) if np.issubdtype(np.asarray(v).dtype, np.floating) else v for k, v in st0.items()}
+    assert all(np.asarray(v).dtype == np.asarray(s32[k]).dtype for k, v in nat._found(r, s32, nat.far_n).items())
 
 
 def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
