@@ -263,7 +263,7 @@ def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_wo
 def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square():
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
-    from weald.run.national import FOUNDER_H, National
+    from weald.run.national import FOUNDER_H, National, compact_put
     from weald.taxa.library import load
 
     lib = load("british15").subset(["birch", "oak"])
@@ -433,3 +433,25 @@ def test_fields_cut_ahead_give_the_same_trees_to_the_bit(drowned):
     assert len(got[0]) == 5 and got[0][-1]["ba"].sum() > 0 and (got[0][0]["ba"][2:].sum() == 0) == drowned
     for a, b in zip(*got):
         assert set(a) == set(b) and all(np.array_equal(a[k], b[k]) for k in a)
+
+
+def test_founders_set_down_in_one_compiled_step_stand_as_when_planted_kind_by_kind():
+    import jax.numpy as jnp
+
+    from weald.run.national import FOUNDER_H, National, compact_put
+
+    nat = _counted_run(False)
+    nat.run(range(20), 5)
+    r = nat.bl[0].runner
+    st = compact_put(nat.bl[0].state)
+    fm = np.random.default_rng(3).integers(0, 4, (2, 4, 2))
+    got = National._found(r, st, fm, np.random.default_rng(5))
+    rng, want, frac = np.random.default_rng(5), st, np.asarray(st["frac"], np.float64)
+    pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
+    pv /= pv.sum(-1, keepdims=True)
+    for t in range(2):
+        stems = rng.multinomial(fm[..., t], pv)[..., :-1] * ((frac > 0) & (np.asarray(r.model.treeless) == 0))
+        new, _ = r.model.plant(want, t, jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
+        want = {k: v.astype(st[k].dtype) for k, v in new.items()}
+    assert float(want["n"].sum()) > float(st["n"].sum())
+    assert all(np.array_equal(got[k], want[k]) for k in want)

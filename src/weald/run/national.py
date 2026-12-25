@@ -218,6 +218,14 @@ def _kept(raw, area, browsing):
     return out
 
 
+def _landing(m, st, stems, some):
+    """Founders of every kind, stems (..., C, T), set down in one compiled step, kind after kind; a kind with none leaves the state alone."""
+    dt = {k: v.dtype for k, v in st.items()}
+    for t in range(stems.shape[-1]):
+        st = jax.lax.cond(some[t], lambda s, t=t: {k: v.astype(dt[k]) for k, v in m.plant(s, t, stems[..., t], FOUNDER_H)[0].items()}, lambda s: s, st)
+    return st
+
+
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
@@ -243,8 +251,10 @@ class National:
             if not hasattr(b.runner.ground, "seed_near"):
                 raise ValueError("the block's ground needs seed_near (neighbour blocks' seed, gated by the year)")
         r = self.bl[0].runner
+        r._landing = jax.jit(functools.partial(_landing, r.model))
         for b in self.bl[1:]:  # same shapes and settings: compile once (gcell and the layout are arguments)
             b.runner._scan, b.runner._scan_c, b.runner._scan_batch = r._scan, r._scan_c, r._scan_batch
+            b.runner._landing = r._landing
         p = r.model.live(r.params)
         self.taxa = list(r.model.taxa)
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])
@@ -288,19 +298,27 @@ class National:
         """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
         the square (rng); one falling on water, treeless ground or off the land is lost. With patch_m2, one lands on its
         stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean."""
+        cfg = getattr(r.model, "cfg", None)
         frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
         ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
         pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
         pv /= pv.sum(-1, keepdims=True)
+        dt, landed = {k: v.dtype for k, v in st.items()}, np.zeros((*frac.shape, fm.shape[-1]))
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
-            if getattr(getattr(r.model, "cfg", None), "patch_m2", None) is not None:
+            if getattr(cfg, "patch_m2", None) is not None:
                 stems = rng.binomial(stems, np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok)
             if not stems.any():
                 continue
-            dt = {k: v.dtype for k, v in st.items()}
+            if getattr(cfg, "representation", None) == "bins":
+                landed[..., t] = stems
+                continue
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
+        if landed.any():
+            if not hasattr(r, "_landing"):
+                r._landing = jax.jit(functools.partial(_landing, r.model))
+            st = r._landing(st, jnp.asarray(landed, st["n"].dtype), landed.any(tuple(range(landed.ndim - 1))))
         return st
 
     def _tick(self, part, t0, into=None):
