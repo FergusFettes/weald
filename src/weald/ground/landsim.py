@@ -58,6 +58,8 @@ class LandsimGround:
     """A window (y0, x0, ny, nx) of landsim's 1300 x 1100 grid. store, caches and run50 are paths to the store zarr,
     the delta-hadcm3 century caches and the unpacked run50 zarr."""
 
+    pet_form = "landsim"  # landsim's alpha: no line's slopes were fitted on it
+
     store: Path
     caches: Path
     run50: Path

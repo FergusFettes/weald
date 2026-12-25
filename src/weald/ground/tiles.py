@@ -70,6 +70,8 @@ class TileGround:
     the land classes, plus water). fallbacks: field -> value for a field that is missing or has gaps on land;
     without one, such a field is an error."""
 
+    pet_form = "runs"  # the drought index is worked on wold's own evaporation
+
     root: str | Path
     bounds: tuple
     profile: str = "open"

@@ -854,18 +854,21 @@ def light_response(L, lc):
 
 # ---- drivers -------------------------------------------------------------------------------------
 
-# drought as a line (wold 2cbd255, experiments/drought_line_ends.yaml): growth 1 - b x shortage, shortage = 1 - the drought index,
-# b a share of growth for each 1 of shortage, fitted on rings at a 170 mm store; (kind end, hard end)
-DROUGHT_LINE = {"oak": (0.41, 1.28), "beech": (0.82, 2.35), "pine": (0.66, 1.50)}
-DROUGHT_LINE_LENT = (0.41, 2.35)  # every kind not counted
+# drought as a line: growth 1 - b x shortage, shortage = 1 - the drought index, b a share of growth for each 1 of shortage, fitted
+# on rings at a 170 mm store; (kind end, hard end); each set belongs to the evaporation its index was worked on, never crossed
+DROUGHT_LINE_SETS = {
+    "thornthwaite": ({"oak": (0.41, 1.28), "beech": (0.82, 2.35), "pine": (0.66, 1.50)}, (0.41, 2.35)),  # wold 2cbd255 drought_line_ends.yaml
+    "runs": ({"oak": (0.36, 1.01), "beech": (0.72, 1.87), "pine": (0.59, 1.21)}, (0.36, 1.87)),  # wold 3b83258 drought_line_ends_runs.yaml: wold's own pet
+}
 YOUNG_DRY_S = (0.08, 0.27)  # shortage of an ordinary year (Bavaria 2006-17) and of a dry one (2018-20), the reviewer's sums at 170 mm; the young's dry-year death runs between; assumed
 
 
-def drought_line_b(names, end, over=()):
-    """(T,) slopes for the end (kind | hard); over: ((taxon, b), ...) in their place."""
+def drought_line_b(names, end, slopes, over=()):
+    """(T,) slopes of the set (DROUGHT_LINE_SETS) for the end (kind | hard); over: ((taxon, b), ...) in their place."""
     i = {"kind": 0, "hard": 1}[end]
+    counted, lent = DROUGHT_LINE_SETS[slopes]
     o = dict(over)
-    return np.array([o.get(t, DROUGHT_LINE.get(t, DROUGHT_LINE_LENT)[i]) for t in names], float)
+    return np.array([o.get(t, counted.get(t, lent)[i]) for t in names], float)
 
 
 

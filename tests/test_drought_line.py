@@ -11,7 +11,7 @@ KINDS = ["oak", "beech", "pine", "birch", "alder"]
 
 
 def _r(**kw):
-    kw = dict(drought_form="line", drought_end="hard") | kw
+    kw = dict(drought_form="line", drought_end="hard", drought_slopes="runs") | kw
     return runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(KINDS), **kw)
 
 
@@ -32,7 +32,7 @@ def test_a_grown_tree_loses_what_the_rings_lost_at_full_and_poor_light(light):
         d, p = _drv(r, s)
         g[s] = np.asarray(rates.optimum_times_reduction(jnp.full(len(KINDS), 3.0), jnp.full(len(KINDS), light), d, p, "square_root")[0])
     assert g[0.3] / g[0.0] == pytest.approx(1 - 0.3 * b, abs=1e-6)
-    assert b.tolist() == [1.28, 2.35, 1.5, 2.35, 2.35]
+    assert b.tolist() == [1.01, 1.87, 1.21, 1.87, 1.87]
 
 
 def test_entry_takes_the_line_itself_or_todays_door_and_alder_may_keep_its_limit():
@@ -42,7 +42,7 @@ def test_entry_takes_the_line_itself_or_todays_door_and_alder_may_keep_its_limit
     est = np.asarray(d["est_ok"])
     assert est[:4] == pytest.approx(1 - 0.3 * b[:4])
     door, _ = _drv(r, 0.3)
-    today = _r(drought_form="gate", drought_end=None)
+    today = _r(drought_form="gate", drought_end=None, drought_slopes=None)
     t, _ = _drv(today, 0.3)
     assert est[4] == float(np.asarray(t["est_ok"])[4]) and float(np.asarray(d["f_drought"])[4]) == pytest.approx(float(np.asarray(t["f_drought"])[4]))
     door_r = _r(drought_entry="door")
@@ -70,3 +70,21 @@ def test_dry_years_kill_young_stems_only_up_to_the_end_and_slow_growth_on_a_run(
     d, p = _drv(r, 0.54)
     hz = rates.drought_young(jnp.ones(5), {"young_dry": d["young_dry"], "dbh": jnp.asarray([1.0, 1.0, 1.0, 1.0, 20.0])}, p)
     assert np.asarray(hz)[:4] == pytest.approx(-np.log1p(-0.1)) and float(hz[4]) == 0.0
+
+
+def test_a_line_run_names_its_index_and_never_crosses_it():
+    from weald.processes import rates
+    with pytest.raises(ValueError, match="drought_slopes"):
+        _r(drought_slopes=None)
+    assert rates.drought_line_b(["beech", "elm"], "hard", "runs").tolist() == [1.87, 1.87]
+    assert rates.drought_line_b(["beech", "elm"], "hard", "thornthwaite").tolist() == [2.35, 2.35]
+    from weald.ground.tiles import TileGround
+    from weald.ground.landsim import LandsimGround
+    assert TileGround.pet_form == "runs" and LandsimGround.pet_form == "landsim"
+
+
+def test_a_ground_on_another_evaporation_is_refused():
+    g = SyntheticGround.sites([{}], patches=1)
+    g.pet_form = "thornthwaite"
+    with pytest.raises(ValueError, match="never crossed"):
+        runner("bins", g, lib=load("british15").subset(KINDS), drought_form="line", drought_end="hard", drought_slopes="runs")

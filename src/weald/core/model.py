@@ -142,8 +142,9 @@ class Config:
     # graded_growth: the curve on growth, the gate on establishment; graded_est: the reverse
     entry_fit: str = "inside"  # shared room: est_ok on the offers, so the room refills (inside) | beside light, cutting what a kind wins (outside)
     drought_form: str = "gate"
-    # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE), needs combine square_root
+    # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE_SETS[drought_slopes]), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
+    drought_slopes: str | None = None  # runs | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
     drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
     drought_entry: str = "line"  # line: entry x (1 - b x shortage), no door | door: today's alpha_min door
@@ -448,11 +449,13 @@ class Model:
                 raise ValueError("drought line: its factor is squared for the square-root combine; other combines would cost less")
             if cfg.drought_end not in ("kind", "hard") or cfg.drought_entry not in ("line", "door"):
                 raise ValueError("drought line: drought_end kind | hard, drought_entry line | door")
+            if cfg.drought_slopes not in rates.DROUGHT_LINE_SETS:
+                raise ValueError(f"drought line: name the slopes' index, drought_slopes {sorted(rates.DROUGHT_LINE_SETS)}")
             if not cfg.drivers.startswith("degree_day"):
                 raise ValueError("drought line: degree_day drivers only")
             if cfg.drought_entry == "line" and cfg.est_gate == "top_fraction":
                 raise ValueError("drought line: entry reads the grown trees' shortage, not the top soil's; use drought_entry door with est_gate top_fraction")
-        elif cfg.drought_end or cfg.drought_b or cfg.drought_keep or cfg.drought_young:
+        elif cfg.drought_end or cfg.drought_slopes or cfg.drought_b or cfg.drought_keep or cfg.drought_young:
             raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
         if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):
             raise ValueError("drought_young and mortality 'drought_young' go together")
@@ -541,7 +544,7 @@ class Model:
             names = list(self.taxa)
             if bad := (set(dict(cfg.drought_b)) | set(cfg.drought_keep)) - set(names):
                 raise ValueError(f"drought line: not taxa here: {sorted(bad)}")
-            self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_b)),
+            self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_slopes, cfg.drought_b)),
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
         if cfg.young_slow:

@@ -46,6 +46,8 @@ def _prec(method):
 class Runner:
     @_prec
     def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10, hold: bool = False):
+        if cfg.drought_form == "line" and (pf := getattr(ground, "pet_form", None)) is not None and pf != cfg.drought_slopes:
+            raise ValueError(f"drought line: slopes fitted on {cfg.drought_slopes}'s evaporation, ground's index on {pf}'s; never crossed")
         if getattr(ground, "yearly", False) and chunk != 1:
             raise ValueError(f"{type(ground).__name__} exchanges fields every year: use chunk=1, not {chunk}")
         self.cfg = cfg
