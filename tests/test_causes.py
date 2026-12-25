@@ -32,3 +32,11 @@ def test_causes_sum_to_deaths_with_everything_on(rep):
     for c in ("felled", "burnt", "browsed", "age", "flood", "cold"):
         assert by[c].sum() > 0, c
     assert (by["felled"][:-1] == 0).all() and (by["burnt"][:49] == 0).all()
+
+
+def test_causes_sum_to_deaths_under_the_light_budget():
+    g = SyntheticGround.sites([{}, {}, {}], patches=1, cell_m=30.0)
+    raw = np.asarray(runner("individuals", g, seed_rain=1.0, growth_budget="light").run(range(60), seed=1)[1])
+    by = sum(raw[..., RAW.index(c)] for c in CAUSES)
+    assert not np.isnan(by).any()
+    assert np.allclose(by, raw[..., RAW.index("deaths")], rtol=1e-6, atol=1e-9)

@@ -623,7 +623,7 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
     eps = p["gb_eps"] * p.get("gb_scale", GB_SCALE) * jnp.clip(1 - p.get("gb_fall", GB_FALL) * h / p["h_max"], 0.0, 1.0)
     s = jnp.clip(caught * eps / jnp.maximum(pot, 1e-15), 0.0, 1.0)
-    return s
+    return jnp.where(n > 0, s, 1.0)  # an empty slot's 0 x inf would carry NaN into the cause split
 
 
 def leaf_area(h, p, ka1, ka2):
