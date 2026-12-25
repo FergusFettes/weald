@@ -67,7 +67,14 @@ def ledger(col: Collector, quick=False):
 
     g = SyntheticGround.landform("flat", n=n, fraction_schedule=schedule)
     g.fraction_schedule = schedule
-    for rep, number in (("bins", "whole"), ("bins", "expected"), ("individuals", "whole")):
+    try:
+        runner("individuals", g, seed_rain=1.0, observe="domain").run(range(years), seed=3)
+        refused = False
+    except ValueError:
+        refused = True
+    col.add(Result("invariant", "stem_ledger", "individuals whole", "refuses ground that changes class", float(refused), 1, 0,
+                   refused, note="single trees do not move with ground that changes class"))
+    for rep, number in (("bins", "whole"), ("bins", "expected")):
         with timer() as t:
             run = runner(rep, g, seed_rain=1.0, observe="domain", number=number)
             _, raw, _ = run.run(range(years), seed=3)
@@ -78,7 +85,7 @@ def ledger(col: Collector, quick=False):
         resid = np.abs(tot[1:] - (tot[:-1] - dead[1:] + rec[1:]))
         err = float(resid.max() / max(tot.max(), 1))
         tol = 0.0 if number == "whole" else 1e-12
-        note = "class fractions change every year" if rep == "bins" else "fractions change; individuals do not transfer stems (v0)"
+        note = "class fractions change every year"
         col.add(Result("invariant", "stem_ledger", f"{rep} {number}", "max rel residual", err, 0, tol,
                        err <= tol, runtime_s=t["s"], note=note))
 

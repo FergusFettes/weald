@@ -213,6 +213,9 @@ class Config:
     # correlation vigour_keep, so the fast stay fast and it fades (tree-to-tree-1.md: 0.7 over ten years). 0: all trees of a size grow alike
     vigour_sd: float = 0.0
     vigour_keep: float = 0.965  # 0.7 over ten years
+    # individuals: each stand's trees stand on a patch of this many m2 that speaks for the stand's ground (seed out and all
+    # observed times ground over patch); off, the stand is its ground and must hold at most SLOT_M2 m2 a slot
+    patch_m2: float | None = None
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -269,6 +272,9 @@ class Config:
 
 
 
+SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
+
+
 def _normal(u):
     """Standard normal from uniform u, finite in float32 too (1 - 1e-12 rounds to 1 there)."""
     e = jnp.finfo(u.dtype).eps
@@ -287,6 +293,8 @@ class Model:
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
         if cfg.vigour_sd > 0 and (cfg.representation != "individuals" or cfg.cohort_sizes or cfg.growth_state != "diameter"):
             raise ValueError("vigour needs single trees (individuals, no cohort_sizes) growing in diameter")
+        if cfg.patch_m2 is not None and (cfg.representation != "individuals" or not 0 < cfg.patch_m2 <= SLOT_M2 * cfg.slots):
+            raise ValueError(f"patch_m2: single trees only, up to {SLOT_M2} m2 a slot")
         if cfg.number == "expected" and cfg.representation == "individuals":
             raise ValueError("individuals run whole stems only in v0")
         if cfg.stress_as not in rates.STRESS_AS:
@@ -339,6 +347,8 @@ class Model:
         self.C = len(self.classes)
         self.cell_m = cell_m
         self.cell_area = cell_m * cell_m
+        if cfg.representation == "individuals" and not cfg.cohort_sizes and cfg.est_cap > 0 and cfg.patch_m2 is None and self.cell_area > SLOT_M2 * cfg.slots:
+            raise ValueError(f"single trees on {cell_m:g} m cells hold under one tree in {self.cell_area / cfg.slots:.0f} m2: set patch_m2")
         if cfg.h_max_set not in ("library", "huber2019"):
             raise ValueError("h_max_set: library | huber2019")
         self.traits_in = dict(traits)
@@ -861,7 +871,7 @@ class Model:
         top, k = self._canopy(h, n)
         nb = jnp.maximum(top, f["h_nb"]) if "h_nb" in f else top
         nb = stand(nb)
-        spacing = stand(jnp.sqrt(jnp.maximum(self.cell_area * state["frac"], 1.0) / jnp.maximum(k, 1.0)))
+        spacing = stand(jnp.sqrt(jnp.maximum(self.stand_area(state["frac"]), 1.0) / jnp.maximum(k, 1.0)))
         hs = jnp.maximum(h, rates.GALES_H_MIN)
         b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
         depth = rates.CROWN_FRAC * hs
@@ -917,12 +927,24 @@ class Model:
         h, n, pe, _ = self._elements(state, self.live(p))
         m = n * (h < height)
         ca = m * rates.crown_area(h, pe)
-        area = jnp.maximum(state["frac"] * self.cell_area, 1e-9)[..., None]
+        area = jnp.maximum(self.stand_area(state["frac"]), 1e-9)[..., None]
         ca_t = self._per_taxon(state, ca)
         return {"stems": self._per_taxon(state, m), "crown_cover": ca_t / area,
                 "leaf_area": ca_t * rates.LAI_CROWN / area}
 
-    def plant(self, state, taxon: int, stems, height: float, dbh: float | None = None):
+    def stand_area(self, frac):
+        """m2 the trees of each stand grow on: its ground, or a patch that speaks for it."""
+        if self.cfg.patch_m2 is None:
+            return frac * self.cell_area
+        return jnp.where(frac > 0, self.cfg.patch_m2, 0.0)
+
+    def speaks(self, frac):
+        """Ground a stand's trees stand for over the ground they grow on (1 without patches)."""
+        if self.cfg.patch_m2 is None:
+            return jnp.ones_like(frac)
+        return frac * self.cell_area / self.cfg.patch_m2
+
+    def plant(self, state, taxon: int, stems, height: float, dbh: float | None = None, key: int = 0):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
         area. Bins: into the height's bin, at 0 slow years. Individuals:
         whole stems into free slots, slow 0; stems beyond the free slots are not planted. dbh (cm,
@@ -972,6 +994,10 @@ class Model:
                     raise ValueError("a planted dbh is a size, not below 0 cm")
                 d0 = 0.0 if dbh is None else float(dbh) - float(rates.dbh(jnp.asarray(height), h_max))  # slender stems below 0
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
+            if "vig" in new:  # planted trees draw their vigour as recruits do, by cell, stand and slot
+                lead = new["n"].shape[:-2]
+                ch = rng.cell_hash(jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead), key, taxon, P_VIGOUR)
+                new = new | {"vig": jnp.where(put, _normal(rng.uniform(rng.element_hash(ch, new["n"].shape[-2:]))), new["vig"])}
         return new, self._per_taxon(new, new["n"]) - before
 
     # ---- class change ----------------------------------------------------------------------------
@@ -1109,7 +1135,7 @@ class Model:
 
     def _rates(self, state, f, p, cls=None):
         cfg = self.cfg
-        area = state["frac"] * self.cell_area
+        area = self.stand_area(state["frac"])
         h, n, pe, gather = self._elements(state, p)
         tau = self._tau(state, h, n, pe, area)
         light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
@@ -1658,7 +1684,7 @@ class Model:
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
                 (area * open_at)[..., None] * first]
 
-    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None, speak=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
         first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
@@ -1682,6 +1708,9 @@ class Model:
             cols += [deer[k][..., None, None] * one for k in ("eaten", "offered", "grass")]
             cols.append(deer["browse_lost"] * jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None])
         raw = jnp.stack(cols, -1)
+        if speak is not None:  # a patch's sums for the ground it stands for; the tallest tree is not a sum
+            raw = raw * jnp.where(jnp.arange(len(RAW)) == RAW.index("hmax"), 1.0, speak[..., None, None])
+            area = area * speak
         if dense is not None:
             raw, area = dense(raw), dense.area
             if deer is not None:
@@ -1716,7 +1745,8 @@ class Model:
             state, est = state | {"gl_floor": floor}, state["gl_est"]
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, gcell, seed, year)
-        dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
+        sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
+        dens = self.seed_density(seeds_t if sp is None else seeds_t * sp[..., None], area if sp is None else area * sp, tiled=self.cfg.tiles)
         if self.K is not None and self.K_rook is not None:  # rooks bury in the open
             dens = dens + self.rook_density(seeds_t) * floor[..., None]
         rain = self.cfg.seed_rain
@@ -1730,7 +1760,7 @@ class Model:
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"])
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp)
 
     def _browse(self, state, f, p, lay=None):
         if self.cfg.browse == "off":
@@ -1755,7 +1785,7 @@ class Model:
         else:
             cells = int(np.prod(lay.lead))
             tot = lambda x: jax.ops.segment_sum(x[:, 0], lay.cell, num_segments=cells)[lay.cell]  # noqa: E731
-        area = jnp.maximum(frac * self.cell_area, 1e-9)
+        area = jnp.maximum(self.stand_area(frac), 1e-9)
         land_c = frac * (1 - self._cw(self.treeless, None if lay is None else lay.cls))  # (..., C)
         land = jnp.maximum(tot(land_c), 1e-9)
         per_ha = 1e4 / area[..., None]
@@ -1813,7 +1843,8 @@ class Model:
             state, est = state | {"gl_floor": floor}, state["gl_est"]
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
-        dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
+        sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
+        dens = lay.gather(self.seed_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]), lay.area, tiled=self.cfg.tiles))
         if self.K is not None and self.K_rook is not None:
             dens = dens + lay.gather(self.rook_density(lay(seeds_t))) * floor[..., None]
         rain = self.cfg.seed_rain
@@ -1827,7 +1858,7 @@ class Model:
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"])
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp)
 
 
 @jax.tree_util.register_pytree_node_class
