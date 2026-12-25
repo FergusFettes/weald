@@ -16,7 +16,7 @@ def _stand(kinds, plant, years=1, sites=None, rep="bins", **kw):
     young = dict(young_light="counted", young_hazel_l0=0.008, mortality=MORT) | kw
     extra = dict(n_bins=10, bin_move="mean") if rep == "bins" else dict(vigour_sd=0.0)
     r = runner(rep, g, lib=load("british15").subset(kinds), seed_rain=0.0, number="expected" if rep == "bins" else "whole",
-               growth_budget="light", est_light="score", disturbance_interval=None, **extra, **young)
+               growth_budget="light", light_even=True, est_light="score", disturbance_interval=None, **extra, **young)
     st = r.init_state()
     for k, (n, h) in plant.items():
         st, _ = r.plant(st, k, np.full(st["frac"].shape, n), h)

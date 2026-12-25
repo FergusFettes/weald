@@ -57,7 +57,7 @@ def _stools(rep, keep):
     g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
     kw = dict(stool_keep=True, resprout="stump", sprout_from="age") if keep else {}
     r = runner(rep, g, lib=load("british15").subset(["oak", "hazel"]), growth_state="diameter", seed_rain=0.0,
-               disturbance_interval=None, growth_budget="light", **kw)
+               disturbance_interval=None, growth_budget="light", light_even=True, **kw)
     st = r.init_state()
     st, _ = r.plant(st, "oak", np.full(g.grid.shape, 9.0), 18.0, seed=1)
     st, _ = r.plant(st, "hazel", np.full(g.grid.shape, 18.0), 4.0, seed=1)

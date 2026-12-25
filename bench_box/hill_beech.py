@@ -29,6 +29,9 @@ w = np.load(os.path.expanduser("bench-weather-wold.npz"))
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))
 tas = tas - 0.6 * UP / 100.0
+WET = os.environ.get("WET") == "1"  # no water shortage on the hill: the drought index at 1, the wet end of any place
+if WET:
+    idx = np.ones_like(idx)
 if WEATHER == "steady":
     tas, pr, pet, idx = (np.broadcast_to(a.mean(0), a.shape) for a in (tas, pr, pet, idx))
 NY = tas.shape[0]
@@ -68,7 +71,7 @@ CAND = dict(establishment="counted_young", seeds_end="low", young_m2=tuple((k, Y
             young_slow=YS, young_slow_with_shade=bool(YS), slow_mean=SLOW in ("mean", "both-kind", "both-hard"))  # young_slow FOR shade_young: its deaths set to nought (p0 0), counted growth and door kept
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 r = runner("individuals", g2, lib=load("british15").subset(KINDS), beech_cold=None if BC == "off" else BC, seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
-           number="whole", growth_budget="light", est_light="score", climate="yearly", growth_mean=10,
+           number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY))
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
@@ -95,5 +98,5 @@ for t in (100, 150, 200, 250, 300):
     for j, k in enumerate(KINDS):
         big = (dd >= 7) & (tx == j)
         out[t][k] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
-print(json.dumps({"up_m": UP, "bc": BC, "gdd": round(float(np.asarray(r.model._gdd({"tas": jnp.asarray(tas)})).mean())), "young_beech_ha": young, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS, "slow": SLOW,
+print(json.dumps({"up_m": UP, "bc": BC, "wet": WET, "gdd": round(float(np.asarray(r.model._gdd({"tas": jnp.asarray(tas)})).mean())), "young_beech_ha": young, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS, "slow": SLOW,
                   "at": out, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)

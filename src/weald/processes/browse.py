@@ -72,6 +72,9 @@ def split(eaten, on_offer, choice, xp=np):
     return -xp.expm1(-choice * hi) * (want > 0)
 
 
+SHELTER = {"none": 0.0, "half": 0.5, "full": 1.0}  # share of a stand's bite its bramble cover turns away; assumed, no count found
+
+
 def effect(bitten, xp=np):
     """What a year's biting does to each tree: share of growth lost by stems within reach, share of them killed, and share of seedlings that still come through to 1.3 m, each held back longer among its dangers."""
     b = xp.clip(bitten, 0.0, 1.0)

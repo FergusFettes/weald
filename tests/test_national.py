@@ -787,3 +787,25 @@ def test_a_second_weighted_founder_on_a_patch_holding_only_a_sliver_adds_its_sha
     for k in range(4):  # every draw of the second landing tells the same: one more founder's share, not luck
         twice = National._found(r, once, fm, np.random.default_rng(10 + k), year=25, weighted=True, compiled=compiled)
         assert _told(r, twice) == pytest.approx(2 * fm.sum(), rel=1e-5)
+
+
+def test_a_checkpoint_carries_each_block_s_weather_means_and_an_old_one_is_refused(tmp_path):
+    import pickle
+
+    import pytest
+
+    now = _counted_run(False)
+    now.run(range(10), 5)
+    for b in now.bl:
+        b.runner._hist = {"t_cold": {y: np.full(b.runner.grid.shape, float(y), np.float32) for y in range(5, 10)}}
+    now.save(tmp_path / "half", 10)
+    again = _counted_run(False)
+    assert again.load(tmp_path / "half") == 10
+    for a, b in zip(now.bl, again.bl):
+        h0, h1 = a.runner._hist["t_cold"], b.runner._hist["t_cold"]
+        assert h0.keys() == h1.keys() and all(np.array_equal(h0[y], h1[y]) and h0[y].dtype == h1[y].dtype for y in h0)
+    d = pickle.load(open(tmp_path / "half", "rb"))
+    del d["hist"]
+    pickle.dump(d, open(tmp_path / "old", "wb"))
+    with pytest.raises(ValueError, match="running means"):
+        _counted_run(False).load(tmp_path / "old")

@@ -18,7 +18,7 @@ g = SyntheticGround.sites([{}] * K, patches=1)
 REP = os.environ.get("REP", "bins")  # individuals: single trees, vigour VIG (0.1)
 form = {"slots": 1024, "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {"n_bins": 10, "bin_move": "mean"}
 r = runner(REP, g, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, **form,
-           number="whole", growth_budget="light", est_light="score",
+           number="whole", growth_budget="light", light_even=True, est_light="score",
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
            **({"young_light": "counted"} if os.environ.get("YL") else {}))
 base = dict(r.params)

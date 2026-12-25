@@ -22,7 +22,7 @@ def _wood(side, years, n_sites=4, own_seed=False, **kw):
             return g0.forcing(yy) | {"seed_in": np.full((len(yy), *g0.grid.shape, len(KINDS)), 5.0)}
 
     r = runner("individuals", G(), lib=load("british15").subset(KINDS), dtype="float32", seed_rain=0.0, disturbance_interval=None,
-               growth_budget="light", est_light="score", establishment="counted_seed", vigour_sd=0.1,
+               growth_budget="light", light_even=True, est_light="score", establishment="counted_seed", vigour_sd=0.1,
                mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
     if not own_seed:
         r.params = dict(r.params) | {"seed_m2": r.params["seed_m2"] * 0}

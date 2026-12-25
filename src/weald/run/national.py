@@ -531,7 +531,7 @@ class National:
         tmp = Path(str(path) + ".tmp")
         with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
             pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [self._packed(b.state) for b in self.bl],
-                         "seed": self.seed}, fh, protocol=5)
+                         "seed": self.seed, "hist": [b.runner.hist() for b in self.bl]}, fh, protocol=5)
         os.replace(tmp, path)
 
     def load(self, path) -> int:
@@ -540,6 +540,10 @@ class National:
             d = pickle.load(fh)
         if len(d["states"]) != len(self.bl) or d["seed"] != self.seed or d["P"].shape != self.P.shape:
             raise ValueError(f"{path}: saved for another layout or seed")
+        if "hist" not in d:
+            raise ValueError(f"{path}: saved without the weather's running means (before 2026-12-25); rerun it from the start")
+        for b, h in zip(self.bl, d["hist"]):
+            b.runner.take_hist(h)
         self.P, self.Pn = d["P"], d.get("Pn", d["P"])
         for b, st in zip(self.bl, d["states"]):
             b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
