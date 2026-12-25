@@ -163,3 +163,48 @@ def test_ash_is_counted_only_where_it_waits_for_light():
     with pytest.raises(ValueError):
         rates.seeds_per_tree(["ash"])
     assert abs(float(rates.score_bar(load("british15").subset(["ash"]).arrays(("shade_score",))["shade_score"])[0]) - 0.137) < 0.001
+
+
+def _counted(**kw):
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * 3, patches=1, cell_m=30.0)
+    r = runner("bins", g, lib=load("british15").subset(["birch", "oak", "elm", "hazel"]), seed_rain=1.0, n_bins=10, bin_move="mean",
+               est_light="score", seeds_end="low", **kw)
+    return r, np.asarray(r.run(range(80), seed=1)[1]), RAW
+
+
+def test_counted_young_with_todays_quotients_is_counted_seed():
+    _, a, RAW = _counted(establishment="counted_seed")
+    r, b, _ = _counted(establishment="counted_young")
+    np.testing.assert_allclose(b[..., :RAW.index("capped")], a[..., :RAW.index("capped")], rtol=1e-5, atol=1e-6)
+    assert b[..., RAW.index("capped")].sum() > 0 and a[..., RAW.index("capped")].sum() > 0
+
+
+def test_counted_young_entry_does_not_hang_on_the_crop(monkeypatch):
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * 6, patches=1, cell_m=30.0)
+
+    def young(crop):
+        monkeypatch.setitem(rates.CROP_COUNTED, "oak", crop)
+        r = runner("bins", g, lib=load("british15").subset(["oak"]), seed_rain=0.0, n_bins=10, bin_move="mean", number="expected",
+                   est_light="score", establishment="counted_young", young_m2=(("oak", 0.002),), disturbance_interval=None)
+        st, _ = r.plant(r.init_state(), "oak", np.full(g.grid.shape, 0.5), 20.0)
+        return float(np.asarray(r.run(range(5), state=st, seed=1)[1])[..., RAW.index("recruits")].sum())
+
+    a, b = young(13.0), young(26.0)
+    assert a > 0 and abs(b / a - 1) < 0.02
+
+
+def test_young_m2_needs_counted_young():
+    import pytest
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    with pytest.raises(ValueError, match="young_m2"):
+        runner("bins", SyntheticGround.sites([{}]), young_m2=(("oak", 0.05),))

@@ -58,7 +58,8 @@ CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_
 # crowns get); "floor" stand area x floor light and "gap" stand area with GAP_LIGHT or more at GAP_H, both in the first
 # taxon's column only, so a sum over taxa is the stand's.
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "could", "lit", "floor", "gap",
-       "eaten", "offered", "grass", "bitten")
+       "eaten", "offered", "grass", "bitten", "capped")
+CAPPED = 3.0  # counted entry within 5 % of est_max: seed past three halves
 GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
 
 
@@ -206,6 +207,9 @@ class Config:
     # counted_seed: est_max (1 - exp(-seed / half)) x light, half = est_max x the seeds needed for one young tree; no shared cap
     seeds_end: str | None = None  # counted_seed: low | high end of rates.SEEDS_PER_TREE_RANGE (elm, lime), under seeds_per_tree
     seeds_per_tree: tuple = ()  # ((taxon, seeds fallen for one young tree of 1.3 m in the open), ...); overrides rates.SEEDS_PER_TREE. Not the age at first seed
+    # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
+    # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
+    young_m2: tuple = ()
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
     sapling_dbh_sd: float = 0.0
@@ -315,8 +319,10 @@ class Model:
             raise ValueError(f"canopy from {rates.CANOPIES}")
         if cfg.light_curve not in ("weald", "forclim1994", "saturating"):
             raise ValueError("light_curve: weald | forclim1994 | saturating")
-        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded", "counted_seed"):
-            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed")
+        if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded", "counted_seed", "counted_young"):
+            raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed | counted_young")
+        if cfg.young_m2 and cfg.establishment != "counted_young":
+            raise ValueError("young_m2 needs establishment='counted_young'")
         if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
             raise ValueError("storm+reset needs reset_besides_wind, the years between clearings by all but wind, by name")
         if cfg.disturbance not in rates.DISTURBANCES:
@@ -371,10 +377,19 @@ class Model:
             traits["seed_m2"][i] *= m["female"]
             traits["maturity_yr"][i] = m["maturity_yr"]
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], np.nan)
-        if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and cfg.establishment != "counted_seed"):
-            raise ValueError("seeds_end: low | high, with counted_seed")
-        if cfg.establishment == "counted_seed":
+        counted = cfg.establishment in ("counted_seed", "counted_young")
+        if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and not counted):
+            raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
+        if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
+        if cfg.establishment == "counted_young":
+            spt = rates.seeds_per_tree(list(taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score")
+            given = dict(cfg.young_m2)
+            if set(given) - set(taxa):
+                raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
+            self._young_m2 = np.array([given.get(t, c / n) for t, c, n in zip(taxa, traits["seed_m2"], spt)], float)
+            if (self._young_m2 <= 0).any():
+                raise ValueError("young_m2 must be positive for every kind")
         if cfg.h_max_set == "huber2019":
             traits["h_max"] = np.where(np.isfinite([h for h, _ in s1]), [h for h, _ in s1], traits["h_max"])
         if cfg.lc_rule == "niinemets_rank":
@@ -1497,9 +1512,14 @@ class Model:
             n_new = rates.huber_recruits(floor, drv, p, area, standing, sd, ev[..., 0], ev[..., 1],
                                          cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
             rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
-        elif cfg.establishment == "counted_seed":
-            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"), p["est_max"].dtype)
+        elif cfg.establishment in ("counted_seed", "counted_young"):
+            if cfg.establishment == "counted_seed":
+                spt = rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score")
+            else:  # seeds for one young tree: the kind's crop over its young a m2 of crown, so the crop cancels where seed is thin
+                spt = p["seed_m2"] / jnp.asarray(self._young_m2, p["seed_m2"].dtype)
+            half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)
             rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
+            state = state | {"_capped": area[..., None] * (dens >= CAPPED * half)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
@@ -1691,7 +1711,7 @@ class Model:
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
                 (area * open_at)[..., None] * first]
 
-    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None, speak=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None, speak=None, capped=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
         first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
@@ -1714,6 +1734,7 @@ class Model:
             one = jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None] * jax.nn.one_hot(0, self.T, dtype=rec.dtype)
             cols += [deer[k][..., None, None] * one for k in ("eaten", "offered", "grass")]
             cols.append(deer["browse_lost"] * jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None])
+        cols.append(jnp.zeros_like(rec) if capped is None else capped.astype(rec.dtype))  # stand area where counted entry sits at its cap
         raw = jnp.stack(cols, -1)
         if speak is not None:  # a patch's sums for the ground it stands for; the tallest tree is not a sum
             keep = np.isin(np.arange(len(RAW)), [RAW.index(k) for k in ("hmax", "eaten", "offered", "grass", "bitten")])
@@ -1766,9 +1787,10 @@ class Model:
         if "seed_near" in f:  # neighbour blocks' seed, set only in years this cell's own climate lets it set
             dens = dens + f["seed_near"][..., None, :] * drv["seed_ok"]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
+        capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp)
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped)
 
     def _browse(self, state, f, p, lay=None):
         if self.cfg.browse == "off":
@@ -1864,9 +1886,10 @@ class Model:
         if "seed_near" in f:
             dens = dens + f["seed_near"][:, None, :] * drv["seed_ok"]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
+        capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp)
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped)
 
 
 @jax.tree_util.register_pytree_node_class

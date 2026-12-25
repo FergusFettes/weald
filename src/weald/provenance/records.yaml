@@ -764,6 +764,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.save
   - run.runner.to_table
 tables:     # lookup tables and names in the modules
+  core.model.CAPPED: {status: assumed, cite: '', read: none, what: 'seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule'}
   core.model.SLOT_M2: {status: assumed, cite: 'weald; reviewer 25 Dec: 256 slots on a 25 ha stand were ten trees a ha; at 4 m2 a slot a 30 m patch holds 2,844 a ha, the young wood counted entry fills', read: none, what: 'most ground a single-tree slot may stand for'}
   core.model.ENTRY_Z: {status: published, cite: standard, read: none, what: 'means of the standard normal''s quintiles, where mean-class entries and cohorts are placed'}
   core.spatial.DENSITIES: {status: adapted, cite: 'clark1999seed eq. 8 p. 1478 (2Dt, p = 1); exponential and Gaussian: standard kernels', read: source, what: 'radial seed densities per m2 by dispersal kernel'}

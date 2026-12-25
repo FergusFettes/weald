@@ -211,6 +211,7 @@ def _kept(raw, area, browsing):
     out |= {f: National._seeds_out(None, None, a, f) for f in ("seeds", "could")}
     out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
     out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
+    out |= {"capped": raw[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
     if browsing:
         out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
         out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
@@ -253,7 +254,7 @@ class National:
         self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
         # far seed counted from the counted crop (rates.counted_crop), as far_q's shares and seeds a young tree are counted
         # seed; 1 where the model's own crop already is the counted one
-        counted = r.cfg.establishment == "counted_seed" or far_crop == "model"
+        counted = r.cfg.establishment in ("counted_seed", "counted_young") or far_crop == "model"
         self.far_crop = np.ones(len(self.taxa)) if counted else rates.counted_crop(self.taxa, self.seed_m2) / np.where(self.seed_m2 > 0, self.seed_m2, 1.0)
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
