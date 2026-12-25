@@ -3,6 +3,7 @@ ground is handed what the trees export. Runs batch over seeds or parameters with
 
 from __future__ import annotations
 
+import sys
 import functools
 from dataclasses import replace
 import warnings
@@ -62,6 +63,8 @@ class Runner:
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
         self.params = dict(self.model.params0)  # its own dict: an edit to it is checked against params0
+        self.settings = self.settings_line()
+        print(self.settings, file=sys.stderr, flush=True)
         self._static = ground.static()
         gcell = self.grid.global_cells()
         self.gcell = jnp.asarray(tile(gcell, *cfg.tiles) if cfg.tiles else gcell)
@@ -450,6 +453,20 @@ class Runner:
             raw = untile(raw, *self.cfg.tiles, axis=2)
             area = untile(area, *self.cfg.tiles, axis=2)
         return state, np.asarray(raw), np.asarray(area)
+
+    def settings_line(self) -> str:
+        """One line of what decides entry, light, death, crowns and drought, with each kind's young and where it came from."""
+        c, names = self.cfg, list(self.lib.names)
+        young = ""
+        if c.establishment == "counted_young":
+            young = " young " + ",".join(f"{t}={v:.3g}({'young_oak:' + c.young_oak if t == 'oak' and c.young_oak else 'young_m2'})"
+                                         for t, v in zip(names, self.model._young_m2))
+        hz = f" hazel l0={c.young_hazel_l0} seed={c.young_hazel_seed} leaf_crown={dict(c.leaf_crown).get('hazel')}" if "hazel" in names else ""
+        dr = f" drought={c.drought_form}" + (f"/{c.drought_end}/{c.drought_slopes}" if c.drought_form == "line" else "")
+        return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
+                f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
+                f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
+                f" disturbance={c.disturbance}{young}")
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (or aggregate) this year."""

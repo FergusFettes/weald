@@ -44,6 +44,11 @@ SEED_HALF = 1.0  # seeds per m2 at which establishment is 63 % seed-saturated; p
 # Lime's crop as a fraction of a full one (the expected share of years its flowers are fertilised), by the mean daily
 # maximum of its flowering months: Pigott & Huntley 1981's 30 degree-hours above 19 C within 3 days, with daily spread
 # from HadCET; tools/lime_fertility.py. 0 below 10 C, 1 above 24 C.
+# beech-seed-cold-1.md (MASTREE+ V2, CC BY): seed left a 100 m up; gentle France (18 trap sets), steep England (12 mast sites).
+# Giant Mountains' 0.4 at the tree line is not used: the entry cliff at gdd_min (720) stands for the tree line.
+BEECH_COLD = {"gentle": 0.92, "steep": 0.71}
+BEECH_COLD_W0 = 1650.0  # forclim1994 degree days at the coolest English site (Fish Hill, 270 m): Breckland's 2019 (bench weather 1971-2010, 30 m) less 240 m at 0.6 C a 100 m
+BEECH_COLD_STEP = 155.0  # forclim1994 degree days in 0.6 C (100 m) on Breckland's weather; the page's 100 is plain day-degrees by its own conversion
 LIME_TX = (10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21,
            21.5, 22, 22.5, 23, 23.5, 24)
 LIME_P = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.002, 0.005, 0.010, 0.019, 0.036, 0.063, 0.103, 0.162, 0.242, 0.339, 0.451,
@@ -424,6 +429,10 @@ CROWN_COUNTED = {"beech": (-0.1196, 1.1510, 5.0), "oak": (-1.3929, 1.4607, 8.1),
                  "rowan": (1.2543, 0.3976, 5.0)}
 CROWN_ASH_HEMERY = (-2.2438, 1.6946, 10.0)  # hemery2005 open-grown British ash, fitted by weald on its points at 10-60 cm
 HAZEL_TRUNK_CM2 = 19.0
+# Young oaks of 1.3 m a year by m2 of oak crown, frozen before their judges (reviewer young-oak-marks.md) are opened: two ends, no
+# middle. Counted: 0.002 (young-ruler-1, two storm woods, one parent oak at Halliku). By seeds: 0.065 (13 acorns a m2 of crown over
+# 200 a young oak, librarian young-oaks-and-jays-1.md; the seed route's own number, so never beside it). 0.13 once, on the bench.
+YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13}
 CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
 
 
@@ -950,6 +959,8 @@ def degree_day_drought(env, p, off=frozenset()):
         seed_ok = jnp.where(p["tw_seed"] > 0, fert, 1.0)
     else:
         seed_ok = env.get("t_warm_seed", env["t_warm"]) >= p["tw_seed"]
+    if "bc_f" in p:  # beech's seed by summer warmth: today's number at and above BEECH_COLD_W0, never more
+        seed_ok = seed_ok * p["bc_f"] ** (jnp.clip(BEECH_COLD_W0 - env["gdd5"], 0, None) / BEECH_COLD_STEP)
     s0, s1 = YOUNG_DRY_S
     extra = {"young_dry": p["dl_young"] * jnp.clip((1 - env["moisture"] - s0) / (s1 - s0), 0, None)} if line else {}
     return extra | {

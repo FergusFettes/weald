@@ -144,6 +144,7 @@ class Config:
     drought_form: str = "gate"
     # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE_SETS[drought_slopes]), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
+    beech_cold: str | None = None  # None | gentle | steep: beech's seed falls below rates.BEECH_COLD_W0 by its end's share a 100 m of cooling (rates.BEECH_COLD)
     drought_slopes: str | None = None  # runs | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
     drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
@@ -262,6 +263,7 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
     entry_room: float | None = None
@@ -486,11 +488,15 @@ class Model:
             if nought := [t for t, c in cfg.crops if not c > 0]:  # a nought crop stops every kind's entry
                 raise ValueError(f"crops: {nought} not over nought; drop the kind instead")
             traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}
+        if cfg.young_oak is not None and (cfg.establishment != "counted_young" or cfg.young_oak not in rates.YOUNG_OAK_ENDS or "oak" in dict(cfg.young_m2)):
+            raise ValueError(f"young_oak: {sorted(rates.YOUNG_OAK_ENDS)} under establishment counted_young, with oak not also in young_m2")
         if cfg.establishment == "counted_young":
-            given = dict(cfg.young_m2)
+            given = dict(cfg.young_m2) | ({"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {})
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
-            rest = [t for t in taxa if t not in given]  # the old table only for kinds not given
+            rest = [t for t in taxa if t not in given]
+            if rest:
+                raise ValueError(f"counted_young: no young a m2 for {rest}; name each in young_m2 (oak may take young_oak)")
             spt = dict(zip(rest, rates.seeds_per_tree(rest, cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"))) if rest else {}
             self._young_m2 = np.array([given[t] if t in given else c / spt[t] for t, c in zip(taxa, traits["seed_m2"])], float)
             if (self._young_m2 <= 0).any():
@@ -552,6 +558,9 @@ class Model:
             self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_slopes, cfg.drought_b)),
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
+        if cfg.beech_cold not in (None, *rates.BEECH_COLD):
+            raise ValueError(f"beech_cold: None | {' | '.join(rates.BEECH_COLD)}, not {cfg.beech_cold!r}")
+        self.params0["bc_f"] = jnp.asarray([rates.BEECH_COLD[cfg.beech_cold] if cfg.beech_cold and t == "beech" else 1.0 for t in self.taxa])
         if cfg.young_slow:
             self.params0["ys_who"] = jnp.asarray([{"birch": 1, "pine": 2}.get(t, 0) for t in self.taxa])
         if "growth_table" in cfg.mortality:
@@ -1532,7 +1541,7 @@ class Model:
             if cfg.slow_mean:  # three slow years running stands for a mean under SLOW_DD over five, once a tree has five
                 slow_read = jnp.where(d_e >= rates.SAPLING_D, rates.SLOW_YEARS * ((bars["dd_bar5"] < rates.SLOW_DD) & (k_all >= rates.YOUNG_SLOW_YEARS)), slow)
             if cfg.young_slow:
-                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow)),
+                drv_e = drv_e | {"young_slow_hz": jnp.where(n > 0, -jnp.log1p(-rates.young_slow_p(jnp.where(n > 0, bars["dd_bar5"], 0.0), pe["ys_who"], cfg.young_slow)), 0.0),  # empty slots hold no mean
                                  "young_slow_on": (k_all >= rates.YOUNG_SLOW_YEARS).astype(d_e.dtype)}  # none before five years to its mean
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
