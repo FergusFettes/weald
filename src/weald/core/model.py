@@ -894,7 +894,8 @@ class Model:
         """Per stand (..., C): mean height and stem count of the canopy layer (stems at least half the tallest)."""
         axes = (-2, -1) if self.cfg.representation == "bins" else (-1,)
         live = n > 0
-        top = jnp.max(jnp.where(live, h, 0.0), axis=axes, keepdims=True)
+        # a slot counting for under a tenth of a tree (a far founder, weighted) is not the wood's top
+        top = jnp.max(jnp.where(n >= (0.1 if self.cfg.representation == "individuals" else 0.0) * live, jnp.where(live, h, 0.0), 0.0), axis=axes, keepdims=True)
         w = n * (live & (h >= 0.5 * top))
         k = w.sum(axes)
         return (w * h).sum(axes) / jnp.maximum(k, 1e-9), k

@@ -585,3 +585,47 @@ def test_a_weighted_founders_young_come_as_one_trees_would_in_classes():
     finally:
         nt.FOUNDER_H = old
     assert young["bins"] > 0 and young["individuals"] == pytest.approx(young["bins"], rel=0.2), young
+
+
+def test_three_thousand_founders_of_a_new_kind_tell_three_thousand_and_hold_one_slot_a_stand():
+    from weald.run.national import National
+    r = _founder_land("individuals")
+    st0 = r.init_state(0)
+    sp = np.asarray(r.model.speaks(jnp_asarray(st0["frac"])))
+    fm = np.full((*st0["frac"].shape[:2], 1), 3000.0)
+    w = National._found(r, st0, fm, np.random.default_rng(1), weighted=True)
+    ok = (np.asarray(st0["frac"]) > 0) & (np.asarray(r.model.treeless) == 0)
+    held = np.asarray(w["n"] > 0).sum(-1)
+    assert _told(r, w) == pytest.approx(fm.sum(), rel=1e-5)
+    assert (held[ok] == np.ceil(3000 / sp[ok])).all()  # two whole patch trees and one slot for the rest
+
+
+def jnp_asarray(x):
+    import jax.numpy as jnp
+    return jnp.asarray(x)
+
+
+def test_birch_founders_raining_on_fruiting_oaks_leave_the_oaks_young_as_without_them():
+    from weald.core.model import RAW
+    from weald.run.national import National
+    young = {}
+    for arm in ("none", "thinned", "weighted"):
+        r = _founder_land("individuals", kinds=("birch", "oak"), squares=10)
+        st, _ = r.plant(r.init_state(0), "oak", np.full(r.init_state(0)["frac"].shape, 40.0), 16.0, seed=1)
+        got, rng = 0.0, np.random.default_rng(9)
+        for y0 in (0, 25, 50):
+            if arm != "none":
+                fm = np.zeros((*st["frac"].shape[:2], 2)); fm[..., 0] = 1000.0
+                st = National._found(r, st, fm, rng, year=y0, weighted=arm == "weighted")
+            st, raw, _ = r.run(range(y0, y0 + 25), state=st, seed=1)
+            got += float(np.asarray(raw)[..., RAW.index("recruits")][..., 1].sum())
+        young[arm] = got
+    assert young["none"] > 0 and young["weighted"] == pytest.approx(young["none"], rel=0.25), young
+
+
+def test_a_tall_slot_counting_for_a_sliver_of_a_tree_is_not_the_woods_top():
+    r = _founder_land("individuals", squares=2)
+    h = jnp_asarray(np.array([[22.0, 6.0, 5.0, 0.0]]))
+    n = jnp_asarray(np.array([[1 / 4444, 1.0, 1.0, 0.0]]))
+    top, k = r.model._canopy(h, n)
+    assert float(top[0]) == pytest.approx(5.5, rel=1e-3) and float(k[0]) == pytest.approx(2.0, rel=1e-3)  # the sliver still counts as its sliver

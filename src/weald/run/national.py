@@ -342,21 +342,31 @@ class National:
         dt, landed = {k: v.dtype for k, v in st.items()}, np.zeros((*frac.shape, fm.shape[-1]))
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
-            share = np.ones_like(frac)
+            share, e = np.ones_like(frac), None
             if getattr(cfg, "patch_m2", None) is not None:
                 share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
-                if not weighted:
+                bins = getattr(cfg, "representation", None) == "bins"
+                here = None if bins else np.asarray(((st["n"] > 0) & (st["tx"] == t)).any(-1))
+                if weighted and not bins:  # a kind new to the patch: whole patch trees, then one slot for the rest; one already there: thinned
+                    e = np.where(here, 0.0, stems * share)
+                    stems = np.where(here, rng.binomial(stems, share), np.floor(e))
+                    e = e - np.floor(e)
+                elif not weighted:
                     stems = rng.binomial(stems, share)
-            if not stems.any():
+            if not stems.any() and (e is None or not e.any()):
                 continue
             if getattr(cfg, "representation", None) == "bins":
                 landed[..., t] = stems * share if weighted else stems
                 continue
-            before = st["n"]
-            st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
-            if weighted:
+            def plant(st, stems):
+                return r.model.plant(st, int(t), stems, FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
+            if stems.any():
+                st, _ = plant(st, jnp.asarray(stems, st["n"].dtype))
+            if e is not None and e.any():
+                before = st["n"]
+                st, _ = plant(st, jnp.asarray(e > 0, st["n"].dtype))
                 put = (st["n"] > 0) & (before <= 0)
-                st = st | {"n": jnp.where(put, jnp.asarray(share, st["n"].dtype)[..., None], st["n"])}
+                st = st | {"n": jnp.where(put, jnp.asarray(e, st["n"].dtype)[..., None], st["n"])}
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
         if landed.any():
             if not hasattr(r, "_landing"):
