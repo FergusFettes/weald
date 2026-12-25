@@ -171,6 +171,7 @@ class Part:
 
     def __init__(self, g, b):
         self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+        self.pet_form = "runs" if arm.get("evaporation", "warmth") == "warmth" else None  # the index the runs' slopes were fitted on (wold 3b83258)
         self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
         self.classes, self.seed_add, self.seed_near = tuple(c for c in g.classes for _ in range(SPLIT)), None, None
         self.add_fields = {}
