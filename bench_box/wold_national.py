@@ -191,6 +191,7 @@ class Part:
 
 
 lib = load("british15").subset([k for k in ["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "juniper", "aspen", "yew", "holly"] if k not in arm.get("drop", [])])
+print(f"entry_room {arm.get('model', {}).get('entry_room')}", flush=True)
 if arm.get("model", {}).get("establishment") == "counted_young":  # every kind on the one ruler, or no run
     ym = dict(arm["model"].get("young_m2", []))
     for k in lib.names:

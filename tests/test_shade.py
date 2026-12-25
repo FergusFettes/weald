@@ -289,3 +289,46 @@ def test_the_order_of_kinds_changes_nothing_in_one_room():
     b = _stand(["hazel", "birch", "oak"], plant, ym, entry_room=0.15)
     for k in a:
         assert abs(a[k] - b[k]) <= 1e-6 * max(abs(a[k]), 1.0), k
+
+
+def _room(offer, light, room=0.15):
+    import jax.numpy as jnp
+    o, l_ = jnp.asarray(offer, float), jnp.asarray(light, float)
+    li, lj = l_[:, None], l_[None, :]
+    seen = jnp.where(li > 0, jnp.minimum(1.0, lj / jnp.where(li > 0, li, 1.0)), 0.0)
+    E = seen @ o
+    return np.asarray(jnp.where((E > 0) & (l_ > 0), room * -jnp.expm1(-E / room) * o / jnp.where(E > 0, E, 1.0) * l_, 0.0))
+
+
+def test_birch_without_light_neither_gives_hazel_places_nor_keeps_it_out():
+    for oh, ob in ((0.02, 0.2), (0.02, 2.0), (0.0005, 0.2), (0.0005, 2.0)):
+        alone = _room([oh], [1.0])[0]
+        assert _room([oh, ob], [1.0, 0.0])[0] == pytest.approx(alone, rel=1e-6)
+        half = _room([oh, ob], [1.0, 0.5])[0]
+        full = _room([oh, ob], [1.0, 1.0])[0]
+        assert full < half < alone  # a kind with half the light, between the two
+
+
+def test_the_room_never_gives_a_kind_more_than_alone_and_order_and_light_behave():
+    rng = np.random.default_rng(0)
+    for _ in range(2000):
+        T = int(rng.integers(1, 8))
+        o, l_ = 10 ** rng.uniform(-4, 1, T), rng.uniform(0, 1, T) * (rng.random(T) > 0.2)
+        got = _room(o, l_)
+        for i in range(T):
+            assert got[i] <= _room([o[i]], [l_[i]])[0] * (1 + 1e-6) + 1e-12
+        assert got.sum() <= 0.15 * l_.max() * (1 + 1e-6) + 1e-12
+        perm = rng.permutation(T)
+        assert np.allclose(_room(o[perm], l_[perm]), got[perm], rtol=1e-6, atol=1e-12)
+        j = int(rng.integers(T)); l2 = l_.copy(); l2[j] = min(1.0, l2[j] * 1.5 + 0.01)
+        assert _room(o, l2)[j] >= got[j] * (1 - 1e-6) - 1e-12
+
+
+def test_the_models_room_follows_the_rule_on_a_stand():
+    plant = {"hazel": (100, 6.0), "oak": (60, 20.0)}
+    alone = _stand(["hazel", "oak"], plant, (("hazel", 0.11), ("oak", 0.002)), entry_room=0.15)
+    with_birch = _stand(["hazel", "oak", "birch"], plant | {"birch": (40, 14.0)}, (("hazel", 0.11), ("oak", 0.002), ("birch", 0.38)), entry_room=0.15)
+    assert with_birch["hazel"] <= alone["hazel"] * 1.0001, (alone, with_birch)
+    big = _stand(["hazel", "oak"], plant, (("hazel", 0.11), ("oak", 0.002)), entry_room=1e6)  # a room never full: each kind its offer x light
+    for k in alone:
+        assert alone[k] <= big[k] * 1.0001, (k, alone, big)

@@ -1602,12 +1602,14 @@ class Model:
             if cfg.entry_room is None:
                 rate = p["est_max"] * -jnp.expm1(-dens / half) * lit
                 state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
-            else:  # one room filled by the offers as in the open, shared by offer x light, and each kind's share then cut by its own light
+            else:  # one room: each kind meets the others' offers only so far as they have its light
                 light = rates.light_response(floor[..., None], rates.est_threshold(p))
                 offer = dens / jnp.asarray(spt, p["est_max"].dtype) * drv["est_ok"] * (cfg.est_cap > 0)
-                tot, tl = offer.sum(-1, keepdims=True), (offer * light).sum(-1, keepdims=True)
-                rate = cfg.entry_room * -jnp.expm1(-tot / cfg.entry_room) * offer * light / jnp.where(tl > 0, tl, 1.0) * light
-                state = state | {"_capped": land[..., None] * (tot >= CAPPED * cfg.entry_room) * (offer > 0)}
+                li, lj = light[..., :, None], light[..., None, :]
+                seen = jnp.where(li > 0, jnp.minimum(1.0, lj / jnp.where(li > 0, li, 1.0)), 0.0)
+                E = jnp.einsum("...ij,...j->...i", seen, offer)
+                rate = jnp.where((E > 0) & (light > 0), cfg.entry_room * -jnp.expm1(-E / cfg.entry_room) * offer / jnp.where(E > 0, E, 1.0) * light, 0.0)
+                state = state | {"_capped": land[..., None] * (E >= CAPPED * cfg.entry_room) * (offer > 0)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
