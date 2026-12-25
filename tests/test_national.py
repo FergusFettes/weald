@@ -743,8 +743,8 @@ def test_area_door_is_ground_lit_over_each_kinds_bar():
     from weald.core.model import RAW
     from weald.run.national import _kept
     raw = np.zeros((1, 1, 1, 2, 2, len(RAW)))
-    raw[..., 0, 0, RAW.index("floor")] = 0.1  # stand area 1 x floor light 0.1
-    raw[..., 1, 0, RAW.index("floor")] = 0.01
-    area = np.ones((1, 1, 1, 2))
+    raw[..., 0, 0, RAW.index("floor")] = 300.0 * 0.1  # stand area x floor light
+    raw[..., 1, 0, RAW.index("floor")] = 500.0 * 0.01
+    area = np.array([[[[300.0, 500.0]]]])
     out = _kept(jnp.asarray(raw), jnp.asarray(area), False, True, None, jnp.asarray([0.05, 0.005]))
-    assert np.asarray(out["area_door"]).tolist() == [[[1.0, 2.0]]]
+    assert np.asarray(out["area_door"]).tolist() == [[[300.0, 800.0]]]

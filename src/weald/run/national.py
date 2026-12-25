@@ -241,7 +241,7 @@ def _kept(raw, area, browsing, lit=False, dry=None, bar=None):
         out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * under[..., None]).sum(-2).mean(0),
                 "area_open": (land * open_).sum(-1).mean(0), "area_under": (land * under).sum(-1).mean(0)}
         if bar is not None:  # the door: ground a year whose floor light lets each kind enter (its entry bar, (T,))
-            out["area_door"] = (land[..., None] * (raw[..., 0, k("floor")] / a_c)[..., None] >= bar).sum(-2).mean(0)
+            out["area_door"] = (land[..., None] * ((raw[..., 0, k("floor")] / a_c)[..., None] >= bar)).sum(-2).mean(0)
     if browsing:
         out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
         out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
