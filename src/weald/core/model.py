@@ -944,7 +944,7 @@ class Model:
             return jnp.ones_like(frac)
         return frac * self.cell_area / self.cfg.patch_m2
 
-    def plant(self, state, taxon: int, stems, height: float, dbh: float | None = None, key: int = 0):
+    def plant(self, state, taxon: int, stems, height: float, dbh: float | None = None, gcell=None, seed=0, year=0):
         """Add stems (..., C) of one taxon at one height; none on treeless classes or classes with no
         area. Bins: into the height's bin, at 0 slow years. Individuals:
         whole stems into free slots, slow 0; stems beyond the free slots are not planted. dbh (cm,
@@ -996,7 +996,8 @@ class Model:
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
             if "vig" in new:  # planted trees draw their vigour as recruits do, by cell, stand and slot
                 lead = new["n"].shape[:-2]
-                ch = rng.cell_hash(jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead), key, taxon, P_VIGOUR)
+                gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
+                ch = rng.cell_hash(rng.cell_hash(gc, seed, year, P_VIGOUR), taxon, 0, P_VIGOUR)
                 new = new | {"vig": jnp.where(put, _normal(rng.uniform(rng.element_hash(ch, new["n"].shape[-2:]))), new["vig"])}
         return new, self._per_taxon(new, new["n"]) - before
 
@@ -1709,7 +1710,8 @@ class Model:
             cols.append(deer["browse_lost"] * jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None])
         raw = jnp.stack(cols, -1)
         if speak is not None:  # a patch's sums for the ground it stands for; the tallest tree is not a sum
-            raw = raw * jnp.where(jnp.arange(len(RAW)) == RAW.index("hmax"), 1.0, speak[..., None, None])
+            keep = np.isin(np.arange(len(RAW)), [RAW.index(k) for k in ("hmax", "eaten", "offered", "grass", "bitten")])
+            raw = raw * jnp.where(jnp.asarray(keep), 1.0, speak[..., None, None])
             area = area * speak
         if dense is not None:
             raw, area = dense(raw), dense.area
@@ -1748,7 +1750,7 @@ class Model:
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
         dens = self.seed_density(seeds_t if sp is None else seeds_t * sp[..., None], area if sp is None else area * sp, tiled=self.cfg.tiles)
         if self.K is not None and self.K_rook is not None:  # rooks bury in the open
-            dens = dens + self.rook_density(seeds_t) * floor[..., None]
+            dens = dens + self.rook_density(seeds_t if sp is None else seeds_t * sp[..., None]) * floor[..., None]
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
@@ -1846,7 +1848,7 @@ class Model:
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
         dens = lay.gather(self.seed_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]), lay.area, tiled=self.cfg.tiles))
         if self.K is not None and self.K_rook is not None:
-            dens = dens + lay.gather(self.rook_density(lay(seeds_t))) * floor[..., None]
+            dens = dens + lay.gather(self.rook_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]))) * floor[..., None]
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)

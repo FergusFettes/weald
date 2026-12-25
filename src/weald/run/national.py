@@ -276,19 +276,22 @@ class National:
             g.forcing = timed
 
     @staticmethod
-    def _found(r, st, fm, rng):
+    def _found(r, st, fm, rng, year=0, seed=0):
         """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
-        the square (rng); one falling on water, treeless ground or off the land is lost."""
+        the square (rng); one falling on water, treeless ground or off the land is lost. With patch_m2, one lands on its
+        stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean."""
         frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
         ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
         pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
         pv /= pv.sum(-1, keepdims=True)
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
+            if getattr(getattr(r.model, "cfg", None), "patch_m2", None) is not None:
+                stems = rng.binomial(stems, np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok)
             if not stems.any():
                 continue
             dt = {k: v.dtype for k, v in st.items()}
-            st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
+            st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
         return st
 
@@ -400,7 +403,7 @@ class National:
                 fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
                     rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
-                    st = self._found(r, r.init_state(start) if st is None else st, fm, rng)
+                    st = self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st)
                 st = jax.block_until_ready(st)

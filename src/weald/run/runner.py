@@ -169,7 +169,7 @@ class Runner:
     def clear(self, state, area, taxa=None, seed=0, year=0, heights=None):
         """Remove stems over a mask or area fraction per cell (ny, nx), or per cell and class (ny, nx, C),
         of all taxa or the named ones, and if heights = (lo, hi) only stems in that height range (m).
-        Returns (state, stems removed (ny, nx, C, T))."""
+        Returns (state, stems removed (ny, nx, C, T)); with patch_m2, stems of the patch."""
         tm = np.ones(self.model.T) if taxa is None else np.isin(self.lib.names, list(taxa)).astype(float)
         share = jnp.clip(self._cells(area, self.model.C), 0.0, 1.0)
         st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year),
@@ -180,7 +180,7 @@ class Runner:
     def blow(self, state, gust, seed=0, year=0, gust_50=None, gleyed=None):
         """A storm between years: the year's strongest gust per cell (ny, nx), m/s (and the place's 50-year gust, for
         quine's storm_adapt; and the share of gleyed ground, 0-1, per cell or per cell and class (ny, nx, C)). The rule
-        and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T))."""
+        and draws of disturbance="storm". Returns (state, stems felled (ny, nx, C, T)); with patch_m2, stems of the patch."""
         cells = lambda x: jnp.asarray(np.broadcast_to(np.asarray(x, float), self.grid.shape))  # noqa: E731
         g50 = None if gust_50 is None else cells(gust_50)
         wet = None if gleyed is None else self._cells(gleyed, self.model.C)
@@ -190,7 +190,7 @@ class Runner:
     @_prec
     def burn(self, state, burned, intensity, seed=0, year=0):
         """A fire lit between years: burned share per cell (ny, nx) or per cell and class (ny, nx, C), intensity
-        kW/m per cell (ny, nx). The curve and draws of disturbance="fire". Returns (state, stems killed (ny, nx, C, T))."""
+        kW/m per cell (ny, nx). The curve and draws of disturbance="fire". Returns (state, stems killed (ny, nx, C, T)); with patch_m2, stems of the patch."""
         share = jnp.clip(self._cells(burned, self.model.C), 0.0, 1.0)
         kw = jnp.asarray(np.broadcast_to(np.asarray(intensity, float), self.grid.shape))
         st, killed = self.model.burn(state, share, kw, self.params, self.gcell, _u32(seed), _u32(year))
@@ -243,11 +243,12 @@ class Runner:
         return {k: self._out(v) for k, v in self.model.below(state, float(height), self.params).items()}
 
     @_prec
-    def plant(self, state, taxon: str, stems, height: float = 1.3, dbh: float | None = None):
+    def plant(self, state, taxon: str, stems, height: float = 1.3, dbh: float | None = None, seed=0, year=0):
         """Add stems per cell (ny, nx) or per cell and class (ny, nx, C) of one taxon at one height (m),
-        optionally at a measured dbh (cm, individuals). Returns (state, stems added (ny, nx, C, T))."""
+        optionally at a measured dbh (cm, individuals). Returns (state, stems added (ny, nx, C, T)); with patch_m2,
+        the stems stand on the patch."""
         st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height,
-                                     dbh)
+                                     dbh, self.gcell, _u32(seed), _u32(year))
         return st, self._out(added)
 
     def _check_edits(self, p):
@@ -359,7 +360,7 @@ class Runner:
         frac0 = state["frac"][0] if batch else state["frac"]
         if self.cfg.representation == "individuals" and "site_fraction" in f:
             sf = np.concatenate([np.asarray(frac0)[None], np.asarray(f["site_fraction"])])
-            if ((np.diff(sf, axis=0) > 1e-6) & (np.asarray(self.model.treeless) < 1)).any():  # water and bare may gain
+            if ((np.diff(sf, axis=0) > 1e-6) & (sf[:-1] > 0) & (np.asarray(self.model.treeless) < 1)).any():  # from nothing, or water and bare, may
                 raise ValueError("single trees do not move with ground that changes class: a class may lose ground, not gain it")
         lay = self._layout(frac0, f)
         if lay is None and self.hold and self.cfg.compact and len(yrs) > 1:  # classes move in the first year; the rest is compact

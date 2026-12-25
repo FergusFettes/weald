@@ -300,7 +300,7 @@ def test_founders_land_in_stands_by_their_share_of_the_square():
             treeless = np.array([1, 0, 0, 0])  # water, then three stands that hold trees
 
         @staticmethod
-        def _plant(st, t, stems, h):
+        def _plant(st, t, stems, h, **kw):
             return st | {"n": st["n"] + stems}, None
 
     R.model.plant = R._plant
