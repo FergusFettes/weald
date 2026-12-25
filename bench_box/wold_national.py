@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json
@@ -205,8 +205,9 @@ WEALD_HEAD = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1
 
 
 def make(b):
-    r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "fft"),
-               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10, "bin_move": "mean"} | {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
+    rep = arm.get("rep", "bins")
+    r = runner(rep, Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "fft"),
+               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **(({"n_bins": 10, "bin_move": "mean"} if rep == "bins" else {}) | {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
     r.frames = True
     if not FIRST:
         FIRST.append(r)
@@ -214,7 +215,7 @@ def make(b):
         from weald.processes import rates as _rt
         if SPLIT_GROUND and c.soil_food not in ("esc", "measured"):
             raise SystemExit("split_ground hands soil_food, which the model reads only with soil_food esc or measured")
-        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
+        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("representation", "slots", "vigour_sd", "seeds_per_tree", "soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
               "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
               | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
                  "split": SPLIT, "split_ground": SPLIT_GROUND, "sweet": arm.get("sweet", SWEET_PLAIN),
