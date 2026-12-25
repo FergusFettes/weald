@@ -4,6 +4,7 @@ entry) or a thick start (5,000 a ha); trunk area and stems from 7 cm at 100 to 3
 args: kind seed   env PLACE=0|1 (Breckland | middle square) WEATHER=yearly|steady END=kind|hard START=bare|thick K=30
 ENTRY=candidate (the joined strips' entry, light and young deaths, entry_fit outside; soil_food and the ground layer left out) | today
 CROWNS=crowded | counted | today
+SLOW=none | mean (slow_mean) | young-kind | young-hard (young_slow FOR shade_young) | both-kind | both-hard (the two together)
 The line's slopes are the runs' set, on wold's own index (aet_pet_tm, all months for pine).
 Weather: bench-weather-wold.npz (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
 import json, os, sys
@@ -21,6 +22,9 @@ kind, seed = sys.argv[1], int(sys.argv[2])
 PLACE, WEATHER, ENTRY = int(os.environ.get("PLACE", 0)), os.environ.get("WEATHER", "yearly"), os.environ.get("ENTRY")
 END, START, K = os.environ.get("END", "hard"), os.environ.get("START", "bare"), int(os.environ.get("K", 30))
 CROWNS = os.environ.get("CROWNS", "crowded")
+SLOW = os.environ.get("SLOW", "none")
+assert SLOW in ("none", "mean", "young-kind", "young-hard", "both-kind", "both-hard"), SLOW
+YS = SLOW.split("-")[1] if "-" in SLOW else None
 if ENTRY not in ("candidate", "today"):
     sys.exit("name the entry: ENTRY=candidate | today")
 w = np.load(os.path.expanduser("bench-weather-wold.npz"))
@@ -29,7 +33,7 @@ tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet"
 if WEATHER == "steady":
     tas, pr, pet, idx = (np.broadcast_to(a.mean(0), a.shape) for a in (tas, pr, pet, idx))
 NY = tas.shape[0]
-CROP = {"oak": 13, "pine": 77, "birch": 3800, "beech": 145}[kind]  # seed a m2 a year from outside, die_fit's counted crops
+CROP = {"oak": 13, "pine": 77, "birch": 3800, "beech": 145, "lime": 300}[kind]  # seed a m2 a year from outside, die_fit's counted crops
 SHIFT = 13 * seed
 DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 g = SyntheticGround.sites([{}] * K, patches=1)
@@ -58,10 +62,11 @@ def forcing(years, read=g.forcing):
 
 g2 = type("G", (), {"pet_form": "runs", "grid": g.grid, "classes": g.classes, "static": g.static, "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
 MORT = ("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress")
-YOUNG_M2 = {"birch": 0.38, "pine": 0.19, "oak": 0.002, "beech": 0.3}  # the strips' (arm-*-usual-1536.json)
+YOUNG_M2 = {"birch": 0.38, "pine": 0.19, "oak": 0.002, "beech": 0.3, "lime": 0.05}  # the strips' (arm-*-usual-1536.json)
 CAND = dict(establishment="counted_young", seeds_end="low", young_m2=((kind, YOUNG_M2[kind]),), entry_room=0.15, entry_fit="outside",
-            young_lump=0.1, observe_light=True, young_light="counted", young_p0=0.05, young_m=10.0, young_k="today",
-            mortality=MORT + ("shade_young",), disturbance="storm+reset", reset_besides_wind=1200)
+            young_lump=0.1, observe_light=True, young_light="counted", young_p0=0.0 if YS else 0.05, young_m=10.0, young_k="today",
+            mortality=MORT + ("shade_young",) + (("slow_young",) if YS else ()), disturbance="storm+reset", reset_besides_wind=1200,
+            young_slow=YS, young_slow_with_shade=bool(YS), slow_mean=SLOW in ("mean", "both-kind", "both-hard"))  # young_slow FOR shade_young: its deaths set to nought (p0 0), counted growth and door kept
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
            number="whole", growth_budget="light", est_light="score", climate="yearly", growth_mean=10,
@@ -88,5 +93,5 @@ for t in (100, 150, 200, 250, 300):
     light[t] = [round(float(np.median(at13[occ])) * 100, 2), round(float(np.median(np.asarray(fl)[occ])) * 100, 2)]  # % at 1.3 m, on the floor
     big = dd >= 7
     out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
-print(json.dumps({"kind": kind, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS,
+print(json.dumps({"kind": kind, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS, "slow": SLOW,
                   "at": out, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)
