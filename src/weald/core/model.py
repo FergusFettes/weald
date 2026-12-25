@@ -226,6 +226,8 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
+    # leader: height by the same tables at the tree's own height, times R in the light at its layer's top; diameter as kg by the light in its crown,
+    # wood short of both pays the height first (budget_first "height")
     height_growth: str = "kg"
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
     # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
@@ -414,9 +416,11 @@ class Model:
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
-        if cfg.height_growth == "top_height":
+        if cfg.height_growth in ("top_height", "leader"):
             if cfg.growth_state != "diameter":
-                raise ValueError("height_growth='top_height' needs growth_state='diameter'")
+                raise ValueError("height_growth='top_height' and 'leader' need growth_state='diameter'")
+            if cfg.height_growth == "leader" and cfg.budget_first != "height":
+                raise ValueError("height_growth='leader' needs budget_first='height'")
             hm = np.asarray(self.params0["h_max"], float)
             b_, c_ = rates.top_height_params(self.taxa, hm, cfg.hazel_seed_lag)
             self.params0["th_b"], self.params0["th_c"] = jnp.asarray(b_, float), jnp.asarray(c_, float)
@@ -1146,6 +1150,9 @@ class Model:
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
         g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
+        if cfg.height_growth == "leader":
+            top = self._light_at(jnp.exp(-(jnp.cumsum(tau[..., ::-1], -1)[..., ::-1] - tau)), h)  # under the layers above its own
+            drv_e = drv_e | {"R_top": get("growth", "optimum_times_reduction").fn(h, top, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)[1]}
         if cfg.growth_budget == "light" and cfg.growth_state != "diameter":
             s = self._budget(state, f, h, n, g, L, pe, floor, area)
             g, R = g * s, R * s
@@ -1204,9 +1211,12 @@ class Model:
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
-                s = self._budget(state, f, h, n, fh * dd_d, L, pe, floor, area, dd_d)
+                up = fh * dd_d
+                if cfg.height_growth == "leader":
+                    up = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * drv_e["R_top"], pe["h_max"] - h)
+                s = self._budget(state, f, h, n, up, L, pe, floor, area, dd_d)
                 if cfg.budget_first == "height":
-                    dh_d, dd_d = rates.height_first(h, d_now, fh * dd_d, dd_d, s)
+                    dh_d, dd_d = rates.height_first(h, d_now, up, dd_d, s)
                     g, R = g * s, R * s
                 else:
                     dd_d, g, R = dd_d * s, g * s, R * s
