@@ -1,4 +1,5 @@
 table,what,status,source,read,value
+run.runner.HIST,"name under which a saved state keeps the weather's running means; a file key, not a rule",assumed,,none,_weather_means
 run.national.SOW_STANDS,"stands of single trees planted with founders in one compiled step; a batch, not a rule",assumed,,none,2048
 run.national.TREE_FIELDS,"the fields a single tree carries, all of which a planted founder sets",assumed,,none,in the code
 run.national.OPEN_FLOOR,"floor light over which a stand counts as open in the report of young entering; a report, not a rule",assumed,core.model.GAP_LIGHT (light-under-oak-1.md),none,0.2

@@ -802,6 +802,9 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.Runner._batch_fn
   - run.runner.Runner._cells
   - run.runner.Runner.settings_line
+  - run.runner.Runner.hist
+  - run.runner.Runner.save
+  - run.runner.Runner.take_hist
   - run.runner.Runner._check_edits
   - run.runner.Runner._chunk
   - run.runner.Runner._compact_forcing
@@ -827,6 +830,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.save
   - run.runner.to_table
 tables:     # lookup tables and names in the modules
+  run.runner.HIST: {status: assumed, cite: '', read: none, what: 'name under which a saved state keeps the weather''s running means; a file key, not a rule'}
   run.national.SOW_STANDS: {status: assumed, cite: '', read: none, what: 'stands of single trees planted with founders in one compiled step; a batch, not a rule'}
   run.national.TREE_FIELDS: {status: assumed, cite: '', read: none, what: 'the fields a single tree carries, all of which a planted founder sets'}
   run.national.OPEN_FLOOR: {status: assumed, cite: 'core.model.GAP_LIGHT (light-under-oak-1.md)', read: none, what: 'floor light over which a stand counts as open in the report of young entering; a report, not a rule'}
