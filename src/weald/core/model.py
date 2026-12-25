@@ -238,6 +238,7 @@ class Config:
     young_k: str = "today"  # today: k_light as given | low: elm and ash by their counted height growth at lowest light
     young_lent: str = "with_ash"  # with_ash | without_ash: the line uncounted kinds are read on
     young_hazel_l0: float | None = None  # hazel's darkest living light, no count: name an end, 0.008 or 0.026
+    young_hazel_seed: float | None = None  # hazel from seed at 0.8 m (librarian hazel-two-counts-1.md: about 0.10, 0.05-0.15); the grown bush keeps young_hazel_l0 from 2 m
     young_p0: float = 0.30  # chance a year of dying of shade at the darkest living light
     young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
@@ -564,6 +565,8 @@ class Model:
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])
         elif cfg.est_light != "kly94":
             raise ValueError("est_light: kly94 | score")
+        if cfg.young_hazel_seed is not None and (cfg.young_light != "counted" or cfg.young_hazel_l0 is None):
+            raise ValueError("young_hazel_seed: hazel's light from seed beside its grown bush's, under young_light counted with young_hazel_l0")
         if cfg.young_light == "counted":
             if cfg.growth_state != "diameter":
                 raise ValueError("young_light counted needs growth_state diameter")
@@ -571,9 +574,11 @@ class Model:
                 raise ValueError("young_light counted: name 'shade_young' among mortality")
             if cfg.young_lent not in ("with_ash", "without_ash") or cfg.young_k not in ("today", "low"):
                 raise ValueError("young_lent: with_ash | without_ash; young_k: today | low")
-            tab = rates.young_l0_table(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.young_lent, cfg.young_hazel_l0)
+            tab = rates.young_l0_table(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.young_lent, cfg.young_hazel_l0, cfg.young_hazel_seed)
             self.params0 |= {f"yl{j}": jnp.asarray(tab[:, j], float) for j in range(3)}
             self.params0["est_bar"] = rates.young_l0_at(jnp.asarray(rates.YOUNG_ENTRY_H), *(self.params0[f"yl{j}"] for j in range(3)))
+            if cfg.young_hazel_seed is not None and "hazel" in self.taxa:  # hazel enters only where its seedlings live
+                self.params0["est_bar"] = self.params0["est_bar"].at[list(self.taxa).index("hazel")].set(cfg.young_hazel_seed)
             if "k_light" not in self.params0:
                 k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
                 over = dict(cfg.k_light_over)

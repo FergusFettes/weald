@@ -702,8 +702,9 @@ YOUNG_DH_LOW = {"elm": 0.15, "ash": 0.08}
 YOUNG_K_LOW = {"elm": 0.090}
 
 
-def young_l0_table(names, scores, lent="with_ash", hazel=None):
-    """(T, 3) darkest living light at YOUNG_H. Counted kinds their own; hazel its given end at every height; the rest
+def young_l0_table(names, scores, lent="with_ash", hazel=None, hazel_seed=None):
+    """(T, 3) darkest living light at YOUNG_H. Counted kinds their own; hazel its given end at every height, or hazel_seed at
+    the lowest and its end above (two lights: a seedling needs about oak's light, a grown bush holds on in the dark); the rest
     on a straight line of log light on shade score through the counted (with or without ash), scores past lime's held there."""
     pool = [k for k in YOUNG_L0 if lent == "with_ash" or k != "ash"]
     x = np.array([YOUNG_SCORE[k] for k in pool])
@@ -714,7 +715,7 @@ def young_l0_table(names, scores, lent="with_ash", hazel=None):
         elif t == "hazel":
             if hazel is None:
                 raise ValueError("young_light counted: hazel has no count; name its end in young_hazel_l0 (0.008 or 0.026)")
-            out.append((hazel,) * 3)
+            out.append((hazel,) * 3 if hazel_seed is None else (hazel_seed, hazel, hazel))
         else:
             row = []
             for j in range(3):

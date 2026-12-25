@@ -114,3 +114,20 @@ def test_a_nought_crop_is_refused():
     with pytest.raises(ValueError, match="not over nought"):
         runner("bins", g, lib=load("british15").subset(["hazel", "elm"]), establishment="counted_young", crops=(("hazel", 2.0), ("elm", 0.0)),
                young_m2=(("hazel", 0.11), ("elm", 0.036)))
+
+
+def test_hazel_from_seed_needs_more_light_than_the_grown_bush():
+    from weald.processes import rates
+    t = rates.young_l0_table(["hazel"], [5.0], hazel=0.008, hazel_seed=0.10)
+    assert t[0].tolist() == [0.10, 0.008, 0.008]
+    assert rates.young_l0_table(["hazel"], [5.0], hazel=0.008)[0].tolist() == [0.008] * 3
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    kw = dict(lib=load("british15").subset(["hazel", "oak"]), young_light="counted", mortality=("background_max_age", "shade_young"), young_hazel_l0=0.008)
+    g = SyntheticGround.sites([{}], patches=1)
+    two, one = runner("individuals", g, young_hazel_seed=0.10, **kw).params, runner("individuals", g, **kw).params
+    assert float(two["est_bar"][0]) == pytest.approx(0.10) and float(one["est_bar"][0]) == pytest.approx(0.008)
+    assert float(two["est_bar"][1]) == float(one["est_bar"][1]) and float(two["yl2"][0]) == pytest.approx(0.008)
+    with pytest.raises(ValueError, match="young_hazel_seed"):
+        runner("individuals", g, young_hazel_seed=0.10, lib=load("british15").subset(["hazel"]))
