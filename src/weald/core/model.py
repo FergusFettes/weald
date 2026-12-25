@@ -127,6 +127,9 @@ class Config:
     # soil nitrogen: none | forclim1994 (rates.f_nitrogen on the ground's n_avail, a fourth factor beside degree
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
+    # growth by soil food (rates.f_soil_food on the ground's soil_food per class, 0 very poor to 4 very rich, 5 carbonate): off | esc
+    soil_food: str = "off"
+    soil_food_under: float = 0.29  # share of growth where the guide puts a kind under its middle third: 0 to 0.57, the middle of 0-0.5 over 0.875
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
     very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
@@ -380,6 +383,11 @@ class Model:
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
+        if cfg.soil_food == "esc":
+            food = rates.soil_food_rows(list(self.taxa), cfg.soil_food_under)
+            self.params0 |= {f"sf{i}": jnp.asarray(food[:, i]) for i in range(food.shape[1])}
+        elif cfg.soil_food != "off":
+            raise ValueError("soil_food: off | esc")
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
@@ -1102,6 +1110,10 @@ class Model:
         if cfg.fertility == "forclim1994":
             n_av = jnp.broadcast_to(f.get("n_avail", cfg.n_avail), full[:-1])
             drv = drv | {"f_n": rates.f_nitrogen(n_av, p["ntol"]).astype(state["frac"].dtype)}
+        if cfg.soil_food == "esc":
+            if "soil_food" not in f:
+                raise ValueError("soil_food needs the ground's soil_food, per cell and class")
+            drv = drv | {"f_food": jnp.broadcast_to(rates.f_soil_food(f["soil_food"], p), full).astype(state["frac"].dtype)}
         if cfg.very_poor != "off":
             vp = rates.very_poor(env["base_status"], p, cfg.very_poor_unsuitable, cfg.very_poor)
             dt = state["frac"].dtype

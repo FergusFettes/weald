@@ -425,6 +425,14 @@ rules:
     cite: bugmann1994ecology eq. 3.27, Tab. 3.13
     read: source
     how: Config.fertility forclim1994, a fourth factor beside degree days, drought and wetness
+  growth by soil food:
+    code: [processes.rates.f_soil_food, processes.rates.soil_food_rows]
+    equation: 'growth R x the kind''s share at the ground''s soil_food, straight between the guide''s classes; top third 1, middle SOIL_FOOD_M, under it Config.soil_food_under, a kind it does not rate 1'
+    status: adapted
+    cite: pyatt2001esc Fig. 14 p. 33, by the librarian (tree-soil-suitability-1.csv)
+    read: secondhand
+    how: Config.soil_food off | esc; the classes are its makers' judgement for timber, not trials; growth only, entry untouched
+    numbers: {6: the guide's classes}
   Very Poor ground (bog peat):
     code: [processes.rates.very_poor]
     equation: 'on base_status <= VERY_POOR_BASE: growth R x ESC yield ratio (suitable ESC_SUITABLE, unsuitable Config.very_poor_unsuitable, unrated 1); establishment x poor_peat_entry (unrated 1)'
@@ -795,6 +803,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
+  processes.rates.SOIL_FOOD: {status: published, cite: 'pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv', read: secondhand, what: 'third of the yield range by soil food'}
   processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
   processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}
   processes.rates.GROWTH_DEATH_AS: {status: assumed, cite: 'librarian''s guesses (elm, alder, willow, hazel), weald''s (aspen, juniper, yew, holly)', read: secondhand, what: 'kinds without a row'}
@@ -937,7 +946,10 @@ constants:
   national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
   rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}
+  rates.SOIL_FOOD_CARBONATE: {value: 5.0, cite: '', status: assumed, read: none, how: 'code of carbonate ground on the soil food scale'}
+  rates.SOIL_FOOD_M: {value: 0.71, cite: 'pyatt2001esc p. 34: 0.625, the middle of suitable, over 0.875, the middle of very suitable', status: adapted, read: secondhand}
   rates.ESC_SUITABLE: {value: 0.625, cite: 'pyatt2001esc p. 34: suitable 0.5-0.75, the middle', status: adapted, read: source}
+  config.soil_food_under: {value: 0.29, cite: 'pyatt2001esc p. 34: the middle of its band under 0.5 over the top band''s middle 0.875; low 0, high 0.57', status: adapted, range: [0.0, 0.57], read: secondhand}
   config.very_poor_unsuitable: {value: 0.25, cite: 'pyatt2001esc p. 34: unsuitable is a yield ratio under 0.5; low 0, middle 0.25, high 0.5', status: adapted, range: [0.0, 0.5], read: source}
   config.n_bins: {status: assumed, cite: '', read: none, how: 'numerical: classes of the bins representation'}
   config.d_top: {status: assumed, cite: '', read: none, how: 'cm, top of the shared diameter classes'}
