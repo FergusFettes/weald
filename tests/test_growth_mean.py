@@ -110,8 +110,9 @@ def test_slow_mean_reads_the_five_year_mean_for_stems_from_4_cm_and_leaves_the_c
     on = _r(10, slow_mean=True)
     st, raw, _ = on.run(range(40), seed=1)
     assert "dd_bar5" in st and int(np.asarray(st["dd_n"]).max()) == 10
-    d_on = float(np.asarray(raw)[..., RAW.index("slow")].sum())
-    d_off = float(np.asarray(_r(10).run(range(40), seed=1)[1])[..., RAW.index("slow")].sum())
-    assert d_on != d_off  # the reading changed what dies of slowness
+    still = st | {"dd_bar5": jnp.full_like(st["dd_bar5"], -1.0),  # held far down, past one good year
+                  "dd_n": jnp.where(st["n"] > 0, 10, 0).astype(st["dd_n"].dtype)}
+    dead = lambda s0: float(np.asarray(on.run(range(40, 41), state=s0, seed=2)[1])[..., RAW.index("slow")].sum())  # noqa: E731
+    assert dead(still) > dead(st)  # five still years read as slow
     with pytest.raises(ValueError, match="slow_mean"):
         _r(10, rep="bins", slow_mean=True)
