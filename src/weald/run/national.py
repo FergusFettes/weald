@@ -20,7 +20,8 @@ import numpy as np
 
 from weald.processes import rates
 
-from weald.core.model import CAUSES, GAP_LIGHT, RAW
+from weald.core import rng as hashes
+from weald.core.model import CAUSES, GAP_LIGHT, P_VIGOUR, RAW, _normal
 from weald.processes import browse
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
@@ -260,20 +261,36 @@ def _crowded(n, frac, treeless):
     return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
 
 
-SOW_SQUARES = 64  # squares planted in one compiled step
+SOW_STANDS = 2048  # stands planted in one compiled step
 
 
-def _sow(m, st, t, there, new, rest, some, seed, year, gcell):
-    """One kind's founders among single trees, in one compiled step: stands (..., C) that hold the kind take `there` whole
-    trees, the others `new`, then one slot counting `rest` of a tree where `some`. The answer of planting them one by one."""
-    dt = {k: v.dtype for k, v in st.items()}
-    here = ((st["n"] > 0) & (st["tx"] == t)).any(-1)
-    put = functools.partial(m.plant, taxon=t, height=FOUNDER_H, gcell=gcell, seed=seed, year=year)
-    st, _ = put(st, stems=jnp.where(here, there, new))
-    before = st["n"]
-    st, _ = put(st, stems=jnp.where(here, 0, some))
-    st = st | {"n": jnp.where((st["n"] > 0) & (before <= 0), rest[..., None], st["n"])}
-    return {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
+def _sow(st, w, cls, g, there, new, rest, height, seed, year):
+    """Founders of every kind (S, T) among single trees on the stands at w, (y, x, class) each (S,), kind after kind: a stand that
+    holds the kind takes `there` whole trees, another `new` and one slot counting `rest` of a tree. Model.plant's answer; w past
+    the block's edge is padding."""
+    ch0 = hashes.cell_hash(g, seed, year, P_VIGOUR)
+
+    def kind(s, x):
+        t, there, new, rest = x
+        here = ((s["n"] > 0) & (s["tx"] == t)).any(-1)
+
+        def put(s, k, count):
+            free = s["n"] <= 0
+            on = free & (jnp.cumsum(free, -1) <= k[:, None])
+            out = s | {"n": jnp.where(on, count[:, None], s["n"]), "h": jnp.where(on, height, s["h"]), "tx": jnp.where(on, t, s["tx"]), "slow": jnp.where(on, 0, s["slow"])}
+            if "d0" in s:
+                out["d0"] = jnp.where(on, 0, s["d0"])
+            if "vig" in s:
+                u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch0, t, 0, P_VIGOUR), cls[:, None], s["n"].shape[-1:]))[:, 0]
+                out["vig"] = jnp.where(on, _normal(u), s["vig"])
+            return {k: v.astype(s[k].dtype) for k, v in out.items()}
+
+        s = put(s, jnp.where(here, there, new), jnp.ones_like(rest))
+        return put(s, jnp.where(here, 0, rest > 0), rest), None
+
+    slots = [k for k in ("n", "h", "tx", "slow", "d0", "vig") if k in st]
+    part, _ = jax.lax.scan(kind, {k: st[k].at[w].get(mode="clip") for k in slots}, (jnp.arange(there.shape[-1]), there.T, new.T, rest.T))
+    return st | {k: st[k].at[w].set(part[k], mode="drop") for k in slots}
 
 
 class National:
@@ -369,7 +386,7 @@ class National:
             share = np.ones_like(frac)
             if cfg.patch_m2 is not None:
                 share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
-            draws = {}  # by kind, on the host; none of them reads the trees
+            draws = np.zeros((3, *frac.shape, fm.shape[-1]))  # there, new, rest by kind, on the host: none of them reads the trees
             for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
                 stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
                 there = new = stems
@@ -380,33 +397,22 @@ class National:
                         e = stems * share
                         new = np.floor(e)
                         e = e - new
-                if stems.any():
-                    draws[t] = [x.reshape(-1, x.shape[-1]) for x in (there, new, e, e > 0)]
-            if not draws:
+                draws[..., t] = there, new, e
+            # only the stands where one lands, SOW_STANDS at a time
+            w = np.nonzero(draws.any((0, -1)))
+            if not len(w[0]):
                 return st
             if not hasattr(r, "_sowing"):
-                r._sowing = jax.jit(functools.partial(_sow, r.model))
-            # only the squares where one lands, SOW_SQUARES at a time: planting needs several times its stands' own memory
-            lead = frac.shape[:-1]
-            at = np.flatnonzero(np.any([x.any(-1) for d in draws.values() for x in d], 0))
-            if not len(at):
-                return st
+                r._sowing = jax.jit(_sow, donate_argnums=0)
             g = getattr(r, "gcell", None)
-            g = np.arange(int(np.prod(lead)), dtype=np.uint32) if g is None else np.asarray(g).reshape(-1)
-            out = []
-            for i in range(0, len(at), SOW_SQUARES):
-                sq = at[i : i + SOW_SQUARES]
-                k = len(sq)
-                sq = np.pad(sq, (0, SOW_SQUARES - k), mode="edge")
-                w = np.unravel_index(sq, lead)
-                part = {q: v[w] for q, v in st.items()}
-                for t, d in draws.items():
-                    d = [np.where(np.arange(SOW_SQUARES)[:, None] < k, x[sq], 0) for x in d]
-                    if any(x.any() for x in d):
-                        part = r._sowing(part, jnp.int32(t), *(jnp.asarray(x, st["n"].dtype) for x in d), jnp.uint32(seed), jnp.uint32(year), jnp.asarray(g[sq]))
-                out.append({q: v[:k] for q, v in part.items()})
-            w = np.unravel_index(at, lead)
-            st = {q: v.at[w].set(jnp.concatenate([o[q] for o in out])) for q, v in st.items()}
+            g = np.arange(int(np.prod(frac.shape[:-1])), dtype=np.uint32).reshape(frac.shape[:-1]) if g is None else np.asarray(g)
+            st = {k: jnp.copy(v) for k, v in st.items()}  # given up to the planting, batch after batch
+            for i in range(0, len(w[0]), SOW_STANDS):
+                at = tuple(x[i : i + SOW_STANDS] for x in w)
+                pad = (0, SOW_STANDS - len(at[0]))
+                there, new, e = (jnp.asarray(np.pad(d[at], (pad, (0, 0))), st["n"].dtype) for d in draws)
+                past = tuple(jnp.asarray(np.pad(x, pad, constant_values=n)) for x, n in zip(at, frac.shape))
+                st = r._sowing(st, past, jnp.asarray(np.pad(at[-1], pad)), jnp.asarray(np.pad(g[at[:-1]], pad)), there, new, e, FOUNDER_H, jnp.uint32(seed), jnp.uint32(year))
             return st
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
