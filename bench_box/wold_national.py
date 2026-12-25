@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), sent (true: each frame holds the seeds a year leaving each square, all kinds, to seed a finer run inside this one), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
+bounds [W, S, E, N] m for a window, seed (draws, default 0), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
@@ -316,15 +316,21 @@ tick("weald build", t)
 print(json.dumps({"far_q_used": dict(zip(nat.taxa, np.asarray(nat.q).tolist())) if nat.far else None, "far_crop": dict(zip(nat.taxa, np.round(nat.far_crop, 4).tolist())) if nat.far else None}), flush=True)
 FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders landed and stems standing, each period, for these kinds
 FL = []
+SENT = []  # each period's mean year of seed since the last frame
+
+
 def on_frame(y, fr):
+    if arm.get("sent"):
+        SENT.append(nat.P_mean.astype(np.float32).copy())
     if out is not None and FT:
         FL.append((start - y, nat.far_n[..., FT].astype(np.float32), fr["stems"][..., FT].astype(np.float32), nat.P[..., FT].astype(np.float32)))
         if y % 1000 == 0 or y >= years:  # sent: seeds a year leaving each square, the far founders' source
             np.savez_compressed(out / "founders.npz", taxa=np.asarray(arm["founders"]), bp=np.array([a[0] for a in FL]), landed=np.stack([a[1] for a in FL]), stems=np.stack([a[2] for a in FL]), sent=np.stack([a[3] for a in FL]))
     if out is None or y % 100:
         return
-    np.savez_compressed(out / f"frame_{start - y:05d}.npz", **({"sent": nat.P.astype(np.float32)} if arm.get("sent") else {}), ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
+    np.savez_compressed(out / f"frame_{start - y:05d}.npz", **({"sent": np.mean(SENT, 0)} if SENT else {}), ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
                         hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under", "area_door") if k in fr}, bp=start - y)
+    SENT.clear()
     full = nat.stands_full  # single trees: over 3 % after the first century and the run is not read
     print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), **({"patches_full": round(full, 4)} if full is not None else {}),
                      **({"door": {t: round(float(fr["area_door"][..., i].sum() / max(float((fr["area_open"] + fr["area_under"]).sum()), 1e-9)), 4) for i, t in enumerate(nat.taxa) if t in arm.get("founders", ["elm"])}} if "area_door" in fr else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)

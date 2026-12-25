@@ -231,6 +231,7 @@ def _kept(raw, area, browsing, lit=False, dry=None, bar=None):
     on = jnp.where(on > 0, on, 1.0)
     out = {f: a[..., k(f)].sum(-2) for f in ("ba", "ca", "stems", "lit")}
     out |= {f: National._seeds_out(None, None, a, f) for f in ("seeds", "could")}
+    out |= {"seeds_mean": raw[..., k("seeds")].mean(0).sum(-2)}  # the period's mean year, cool summers with the warm
     out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
     out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
     out |= {"capped": raw[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
@@ -359,6 +360,7 @@ class National:
         T = len(self.taxa)
         self.far_outer = None  # year -> (NY, NX, T): far seeds a year landing on each cell from an outer run's trees, its counted crop in
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)
+        self.P_mean = np.zeros((NY, NX, T))  # the last period's mean year of P, for a finer run inside this one
         self.Pn = np.zeros((NY, NX, T))  # and what ripe crowns would set in a seed year (neighbours', gated where it lands)
         self.events = []
         self._main = threading.current_thread()
@@ -589,7 +591,7 @@ class National:
                     if i + 1 < len(self.bl):
                         coming = self._ahead.submit(self._cut, self.bl[i + 1].runner, yrs)
                 if cut is None if self._ahead else self._drowned(r, start):
-                    self.P[sl] = self.Pn[sl] = 0.0
+                    self.P[sl] = self.Pn[sl] = self.P_mean[sl] = 0.0
                     continue
                 t = time.perf_counter()
                 if b.state is None or self.state_copy == "device":
@@ -633,6 +635,7 @@ class National:
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
                 self.P[sl], self.Pn[sl] = got["seeds"], got["could"]
+                self.P_mean[sl] = got["seeds_mean"]
                 ba[sl], ca[sl], stems[sl], lit[sl], floor[sl], gap[sl], hmax[sl] = (got[k] for k in ("ba", "ca", "stems", "lit", "floor", "gap", "hmax"))
                 capped[sl] = got["capped"]
                 for k_, v_ in split.items():
