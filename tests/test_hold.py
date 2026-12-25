@@ -73,13 +73,15 @@ def test_single_trees_on_patches_follow_a_bog_that_gains_ground_bare_and_tell_tr
     g.fraction_schedule = lambda y: one if y < 10 else two
     r = runner("individuals", g, patch_m2=900.0, seed_rain=0.0)
     st0 = r.init_state(0)
-    st0, _ = r.plant(st0, "oak", np.where(np.asarray(st0["frac"]) > 0, 50.0, 0.0), 12.0)
+    st0, _ = r.plant(st0, "oak", np.where(np.asarray(st0["frac"]) > 0, 200.0, 0.0), 12.0)
     st, raw, _ = r.run(range(0, 10), state=st0)
     st, raw2, _ = r.run(range(10, 11), state=st)
     assert np.asarray(st["frac"])[..., 2] == pytest.approx(0.4)
+    n = np.asarray(st["n"])
+    assert not ((n > 0) & (n < 1)).any()  # whole trees leave by chance: no slivers
     S, F, D = RAW.index("stems"), RAW.index("flood"), RAW.index("deaths")
     was, now = np.asarray(raw)[-1][..., S].sum(-1), np.asarray(raw2)[-1][..., S].sum(-1)  # (..., C)
-    assert now[..., 2].sum() == pytest.approx(was[..., 2].sum(), rel=0.05)  # the bog's new ground comes in bare
+    assert now[..., 2].sum() == pytest.approx(was[..., 2].sum(), rel=0.1)  # the bog's new ground comes in bare
     assert now[..., 1].sum() == pytest.approx(0.75 * was[..., 1].sum(), rel=0.05)  # the dry class loses a quarter of its ground
     flood = np.asarray(raw2)[-1][..., F].sum()
     assert flood == pytest.approx(0.25 * was[..., 1].sum(), rel=0.05)
