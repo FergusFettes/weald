@@ -73,7 +73,10 @@ if arm.get("probe"):  # the ground the trees would meet in the first year, then 
     sys.exit(0)
 if arm.get("sway"):  # ground only, no trees: each class's share gained in all against its net change, per century and square
     land, cls, rows_ = g.grid.land, list(getattr(g, "classes", [])), []
-    prev = np.asarray(g.forcing(range(0, 1))["site_fraction"])[0]
+    f0 = g.forcing(range(0, 1))
+    print(json.dumps(dict(shape=list(np.shape(f0["site_fraction"])), keys=sorted(f0.keys()))), flush=True)
+    prev = np.asarray(f0["site_fraction"])[0]
+    first = prev.copy()
     gain = np.zeros(prev.shape); c0, out_ = prev.copy(), []
     for y0 in range(1, years, N):
         fr = np.asarray(g.forcing(range(y0, min(y0 + N, years)))["site_fraction"])
@@ -89,7 +92,7 @@ if arm.get("sway"):  # ground only, no trees: each class's share gained in all a
                              excess_max=[round(float((gross[..., c] - net[..., c])[sel[..., c]].max()), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])]))
             print(json.dumps(out_[-1]), flush=True)
             gain[:] = 0.0; c0 = prev.copy()
-    print(json.dumps(dict(sway=True, classes=[str(c) for c in cls])), flush=True)
+    print(json.dumps(dict(sway=True, first_to_last_max=float(np.abs(prev - first).max()), squares_changed=int((np.abs(prev - first).max(-1) > 1e-6).sum()), classes=[getattr(c, "name", str(c)) for c in cls])), flush=True)
     sys.exit(0)
 edge_mask = edge_bp = None
 if arm.get("edges"):
