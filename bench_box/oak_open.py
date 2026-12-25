@@ -1,5 +1,7 @@
 """Does oak hold where ground is cleared, on sour, sweet and mixed ground? 8 x 8 cells of 30 m, seed passing between, 900 years.
-args: seed   env CLEAR=storm|300|150 (years between clearings of a stand)  DROP=beech,ash  OAK=full (no brake for oak on poor ground)  YEW=elm (yew braked as elm)  SOIL=esc|measured  SPROUT=hazel|all (dying stems come back from the base)"""
+args: seed   env CLEAR=storm|300|150 (years between clearings of a stand)  DROP=beech,ash  OAK=full (no brake for oak on poor ground)  YEW=elm (yew braked as elm)  SOIL=esc|measured  SPROUT=hazel|all (dying stems come back from the base)
+FIRST=1 (300 years of hazel, birch, pine, willow, aspen and juniper alone, hazel's outside seed whole, before the rest arrive)
+HALF=375 (a stand loses 40 to 60 % of its crowns at once, tallest first, once in so many years, beside CLEAR)"""
 import json, os, sys, time
 import numpy as np
 import jax.numpy as jnp
@@ -28,16 +30,31 @@ class G:
         yy = np.asarray(list(years)); s = (len(yy), *self.grid.shape)
         food = {"sweet": np.full((K, K), 3.0), "sour": np.full((K, K), 1.0), "mixed": np.where(sweet, 3.0, 1.0)}[now["g"]]
         out = g0.forcing(years) | {"seed_in": np.broadcast_to(crop / 50, (*s, len(T))).copy(), "soil_food": np.broadcast_to(food[..., None], (*s, C)).copy()}
+        if os.environ.get("FIRST"):
+            early = (yy < 300)[:, None, None, None]; pio = np.isin(T, ["hazel", "birch", "pine", "willow", "aspen", "juniper"])
+            out["seed_in"] = np.where(early, out["seed_in"] * pio * np.where(np.array(T) == "hazel", 50.0, 1.0), out["seed_in"])
         return out | {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (*s, C)).copy(), "gust_50": np.full((*s, C), G50)}
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
 r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
            establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("elm", 400.0), ("lime", 400.0)),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}; r.params = p; m = r.model; live = m.live(p); ha = K * K * .09
+HALF, draw = float(os.environ.get("HALF", 0)), np.random.default_rng([seed, 375])
+def halve(st):
+    """Each stand with chance 5 in HALF: its tallest elements go until 40 to 60 % of its crowns are gone."""
+    h, n, q, _ = m._elements(st, live); N = np.array(st["n"]); c = np.broadcast_to(np.asarray(n * rates.crown_area(h, q)), N.shape); H = np.broadcast_to(np.asarray(h), N.shape)
+    for i, j in zip(*np.nonzero(draw.random((K, K)) < 5 / HALF)):
+        cc, want = c[i, j].ravel(), draw.uniform(.4, .6) * c[i, j].sum(); order = np.argsort(-H[i, j].ravel()); before = np.cumsum(cc[order]) - cc[order]
+        keep = np.ones(cc.size); keep[order] = 1 - np.clip((want - before) / np.maximum(cc[order], 1e-12), 0, 1); left = N[i, j] * keep.reshape(N[i, j].shape)
+        N[i, j] = np.floor(left + draw.random(left.shape))
+    return st | {"n": jnp.asarray(N, st["n"].dtype)}
 for gr in ("sour", "sweet", "mixed"):
     t0, now["g"], st, at, out = time.time(), gr, None, 0, {}
     for t in range(100, Y + 1, 100):
-        st, _, _ = r.run(range(at, t), state=st, seed=seed); at = t
+        while at < t:
+            to = min(at + 5, t) if HALF else t
+            st, _, _ = r.run(range(at, to), state=st, seed=seed); at = to
+            if HALF: st = halve(st)
         h, n, q, _ = m._elements(st, live); d = np.asarray(rates.stem_dbh(h, q)); n = np.broadcast_to(np.asarray(n), d.shape)
         c = np.asarray(m._per_taxon(st, h * 0 + n * rates.crown_area(h, q))); c = c.reshape(K, K, -1, len(T)).sum(2); big = d >= 7
         share = lambda w: {k: round(float(v), 3) for k, v in zip(T, c[w].sum(0) / c[w].sum()) if v >= .005}
