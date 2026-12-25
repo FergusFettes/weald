@@ -660,6 +660,8 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Layout.tree_unflatten
   - core.model.Model._cw
   - core.model.Model._eh
+  - core.model._normal
+  - run.national._kept
   - core.model.Model._elements
   - core.model.Model._eshape
   - core.model.Model._gl_init
