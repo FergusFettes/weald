@@ -166,8 +166,8 @@ SPLIT = int(arm.get("split", 1))
 SPLIT_GROUND = bool(arm.get("split_ground"))
 SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
 SWEET_PLAIN = arm.get("sweet_plain")  # one sweet share for every dry class but bog, everywhere and always, in place of a file: a scan
-if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and SPLIT > 1):
-    raise SystemExit("split_ground needs split > 1 and a sweet file or sweet_plain")
+if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and (SPLIT > 1 or arm.get("fine"))):  # with one stand a fine cell is sweet or sour by lot, and a square's cells give its share
+    raise SystemExit("split_ground needs a sweet file or sweet_plain, and split > 1 or fine cells")
 U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
 from weald.ground.contract import FIELDS as _CF  # noqa: E402
 SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
