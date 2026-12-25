@@ -35,3 +35,19 @@ def test_a_lone_young_trees_far_seed_lives_beside_a_full_wood():
     P[45:], P[20, 12] = 1e9, 1e3  # a millionth of a full wood's seed
     by_fft, by_shift = (np.asarray(disperse(jnp.asarray(P), K, "absorbing", m)) for m in ("fft", "shift"))
     np.testing.assert_allclose(by_fft[16:25, 8:17], by_shift[16:25, 8:17], rtol=0.02, atol=1e-6)  # a millionth of one seed a square
+
+
+def test_the_sum_compiled_with_64_bit_off_as_a_single_precision_step_runs_it():
+    import jax
+
+    y, x = np.mgrid[-4:5, -4:5]
+    K = ((1 + 1e4 * np.hypot(y, x) ** 2) ** -2.0)[None]
+    K /= K.sum()
+    P = np.zeros((60, 24, 1), "f4")
+    P[45:], P[20, 12] = 1e9, 1e3
+    exact = np.asarray(disperse(jnp.asarray(P, jnp.float64), K, "absorbing", "shift"))
+    with jax.enable_x64(False):
+        got = np.asarray(jax.jit(lambda p: disperse(p, K, "absorbing", "fft"))(jnp.asarray(P)))
+    assert got.dtype == np.float32
+    assert ((got > 0) <= (exact > 0)).all()
+    np.testing.assert_allclose(got[16:25, 8:17], exact[16:25, 8:17], rtol=0.02, atol=1e-6)
