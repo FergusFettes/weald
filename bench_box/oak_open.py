@@ -36,7 +36,7 @@ class G:
         return out | {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (*s, C)).copy(), "gust_50": np.full((*s, C), G50)}
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
 r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
-           establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("elm", float(os.environ.get("ELM", 400))), ("lime", float(os.environ.get("LIME", 400)))),
+           establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("ash", float(os.environ.get("ASH", 55))), ("elm", float(os.environ.get("ELM", 400))), ("lime", float(os.environ.get("LIME", 400)))),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}
 for a in filter(None, os.environ.get("BARS", "").split(",")):  # BARS=ash:0.3 : the floor light a kind enters from
@@ -63,4 +63,4 @@ for gr in ("sour", "sweet", "mixed"):
         share = lambda w: {k: round(float(v), 3) for k, v in zip(T, c[w].sum(0) / c[w].sum()) if v >= .005}
         out[t] = dict(ba=round(float((n[big] * np.pi * (d[big] / 200) ** 2).sum() / ha), 1), stems=round(float(n[big].sum() / ha)), share=share(np.ones((K, K), bool)))
         if gr == "mixed": out[t] |= dict(on_sour=share(~sweet), on_sweet=share(sweet))
-    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, elm=os.environ.get("ELM", "400"), lime=os.environ.get("LIME", "400"), bars=os.environ.get("BARS", ""), oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)
+    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, ash=os.environ.get("ASH", "55"), elm=os.environ.get("ELM", "400"), lime=os.environ.get("LIME", "400"), bars=os.environ.get("BARS", ""), oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)
