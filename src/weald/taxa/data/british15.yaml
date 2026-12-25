@@ -1,5 +1,6 @@
 library: british15
 from: landsim priors/taxa.yaml (21 Dec 2026)
+# cast is read only by canopy "weald" and "pretzsch"; the default canopy "forclim1994" dims usable light by leaf from stem thickness x K_LATT 0.25
 taxa:
   birch:
     landsim_src: a_adult tree-theory 09 (fcbk034 yield tables over disturbance-weighted adult tenure; touzot2025shade); canopy_yr fcbk034 (years to 15 m top height, mid site class); niche lpjguess2026europeins

@@ -21,8 +21,8 @@
 | rates.H0 | 1.3 | published | source | huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35) |
 | rates.LAYER_M | 1.0 | assumed | none | assumed: numerical resolution of the light profile |
 | rates.N_LAYERS | 48 | assumed | none | assumed: numerical: layers cover 48 m |
-| rates.LAI_CLOSED | 5.0 | assumed | none | assumed: converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37) |
-| rates.LAI_CROWN | 3.0 | assumed | none | assumed: leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max) |
+| rates.LAI_CLOSED | 5.0 | assumed | none | assumed: canopy weald and pretzsch only, not the default forclim1994; converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37) |
+| rates.LAI_CROWN | 3.0 | assumed | none | assumed: canopy weald and pretzsch only, not the default forclim1994; leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max) |
 | rates.ALLOM_S | 1.2 | assumed | none | assumed: ForClim has no static H-D curve: dH = gS (1 - (H-1.3)/(kHMax-1.3)) dDBH with gS = kSMin + kE1 (1 - light), kSMin 1.3 kLa + 39.5, kE1 14 kLa + 13 (huber2019projections ch. 3 App. S1 eqs. 1-5 p. 184), about 0.4-1.9 m/cm; evans2015 (Wytham, Sci. Data) fit this form per taxon, parameters in Dryad data record 7, not obtained |
 | rates.X_MAX | 0.9 | assumed | none | assumed: dbh is frozen past this share of h_max to keep the inverted curve finite |
 | rates.D_REC | 1.27 | published | source | bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only) |

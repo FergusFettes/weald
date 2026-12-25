@@ -2,8 +2,8 @@ kind,name,value,equation,status,cite,how / why,range
 constant,rates.H0,1.3,,published,huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35),,
 constant,rates.LAYER_M,1.0,,assumed,,numerical resolution of the light profile,"[0.5, 2.0]"
 constant,rates.N_LAYERS,48.0,,assumed,,numerical: layers cover 48 m,
-constant,rates.LAI_CLOSED,5.0,,assumed,,"converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)","[3.0, 7.0]"
-constant,rates.LAI_CROWN,3.0,,assumed,,"leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)","[2.0, 5.0]"
+constant,rates.LAI_CLOSED,5.0,,assumed,,"canopy weald and pretzsch only, not the default forclim1994; converts cast into an extinction (0.07-0.6 over the taxa); ForClim uses one extinction, kLAtt 0.25, on leaf area from foliage weight (huber2019projections ch. 1 Table 1 p. 36-37)","[3.0, 7.0]"
+constant,rates.LAI_CROWN,3.0,,assumed,,"canopy weald and pretzsch only, not the default forclim1994; leaf area per m2 of crown; ForClim's leaf area (kC1 kC2 kA1 dbh^kA2, ch. 1 Table 1 p. 36) over weald's crown area gives 1-12 for lime, beech, oak and pine, by light (kA1min to kA1max)","[2.0, 5.0]"
 constant,rates.CPA_MAX,400.0,,published,"huber2019projections ch. 3 Fig. S9 caption p. 189 (canopy pretzsch_l1, pretzsch_l2 only)",,
 constant,rates.K_LATT,0.25,,published,"huber2019projections ch. 1 Table 1 (kLAtt, on double-sided leaf area; canopy forclim1994, forclim2009)",,
 constant,rates.MAX_LAI,11.98,,published,"didion2009gaining p. 1094: kLAImax, double-sided LAI from the light compensation point of Abies alba and Fagus sylvatica (canopy forclim2009 only)",,
