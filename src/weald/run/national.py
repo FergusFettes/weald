@@ -65,10 +65,17 @@ def grass_round(grass, land, cell_m, km=GRASS_ROUND_KM):
     return np.maximum(fftconv(grass * land, K), 0) / np.maximum(fftconv(land, K), 1e-9)
 
 
-def fftconv(P, K):
-    """'same' 2D convolution of P (ny, nx) with an odd square kernel K, zero outside."""
+def fftconv(P, K, wrap_x=False):
+    """'same' 2D convolution of P (ny, nx) with an odd square kernel K, zero outside; wrap_x: round in x, every copy of
+    the map's columns summed onto it."""
     ny, nx = P.shape
     R = K.shape[0] // 2
+    if wrap_x:
+        Kw = np.zeros((K.shape[0], nx))
+        np.add.at(Kw, (slice(None), (np.arange(K.shape[1]) - R) % nx), K)
+        sy = ny + 2 * R
+        out = np.fft.irfft2(np.fft.rfft2(P, (sy, nx)) * np.fft.rfft2(Kw, (sy, nx)), (sy, nx))
+        return out[R : R + ny]
     sy, sx = ny + 2 * R, nx + 2 * R
     out = np.fft.irfft2(np.fft.rfft2(P, (sy, sx)) * np.fft.rfft2(K, (sy, sx)), (sy, sx))
     return out[R : R + ny, R : R + nx]
@@ -229,14 +236,17 @@ class National:
             g.forcing = timed
 
     @staticmethod
-    def _found(r, st, fm):
-        """fm (ny, nx, T) young trees of each founding taxon in each square's first stand that can hold trees."""
-        ok = (np.asarray(st["frac"]) > 0) & (np.asarray(r.model.treeless) == 0)
-        first = np.argmax(ok, -1)
+    def _found(r, st, fm, rng):
+        """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
+        the square (rng); one falling on water, treeless ground or off the land is lost."""
+        frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
+        ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
+        pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
+        pv /= pv.sum(-1, keepdims=True)
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
-            stems = np.zeros(ok.shape)
-            y, x = np.nonzero((fm[..., t] > 0) & ok.any(-1))
-            stems[y, x, first[y, x]] = fm[y, x, t]
+            stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
+            if not stems.any():
+                continue
             dt = {k: v.dtype for k, v in st.items()}
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
@@ -259,10 +269,10 @@ class National:
             u = keyed_uniform(self.seed, period, far_mask.shape)
             for t in range(T):
                 if self.P[..., t].any():
-                    E = np.maximum(fftconv(self.P[..., t], self.Kfar[t]), 0) * q[t] * self.period_len
+                    E = np.maximum(fftconv(self.P[..., t], self.Kfar[t], self.wrap_x), 0) * q[t] * self.period_len
                     far_n[..., t] = np.floor(E) + (u[..., t] < E - np.floor(E))  # founders, E on average, whatever the square's size
                     far_mask[..., t] = far_n[..., t] > 0
-        self.far_mask, self.far_n = far_mask, far_n
+        self.far_mask, self.far_n, self.far_period = far_mask, far_n, period
         out = []
         for b in self.bl:
             far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * (FOUNDER_SEED if getattr(self, "founder", "tree") == "seed" else 0.0)
@@ -349,7 +359,8 @@ class National:
                 self._tick("state to device", t)
                 fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
-                    st = self._found(r, r.init_state(start) if st is None else st, fm)
+                    rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
+                    st = self._found(r, r.init_state(start) if st is None else st, fm, rng)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st)
                 st = jax.block_until_ready(st)

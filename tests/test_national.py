@@ -270,7 +270,7 @@ def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square()
     g = SyntheticGround.landform("island", n=6)
     g.seed_add, g.seed_near = None, None
     make = lambda b: runner("bins", g, lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0)  # noqa: E731
-    nat = National(make, 6, 6, 6, 6, np.ones((6, 6), bool), far="logsech", far_q={"wind": 1e6, "jay": 1e6})
+    nat = National(make, 6, 6, 6, 6, np.ones((6, 6), bool), far="logsech", far_q={"wind": 1e6, "jay": 1e-6})
     nat.period_len = 10
     nat.P[:] = 0.0
     nat.P[0, 0, 1] = 1e9  # oak's seed set in one corner
@@ -284,13 +284,51 @@ def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square()
     want = fm[..., 1] & ok.any(-1)
     assert want.sum() > 1
     assert np.array_equal(nat.far_n > 0, fm)
-    st = nat._found(r, st0, nat.far_n)
+    st = nat._found(r, st0, nat.far_n, np.random.default_rng(1))
     n = np.asarray(st["n"]).sum(-1)  # (ny, nx, C, T)
-    assert np.array_equal(n[..., 1].sum(-1), np.where(want, nat.far_n[..., 1], 0.0)) and n[..., 0].sum() == 0
-    assert np.array_equal((n[..., 1] > 0).argmax(-1)[want], ok.argmax(-1)[want])
+    assert n[..., 0].sum() == 0 and 0 < n[..., 1].sum() <= nat.far_n[..., 1].sum()
     assert np.allclose(np.asarray(st["h"])[..., 1, :][np.asarray(st["n"])[..., 1, :] > 0], FOUNDER_H)
     s32 = {k: v.astype(np.float32) if np.issubdtype(np.asarray(v).dtype, np.floating) else v for k, v in st0.items()}
-    assert all(np.asarray(v).dtype == np.asarray(s32[k]).dtype for k, v in nat._found(r, s32, nat.far_n).items())
+    assert all(np.asarray(v).dtype == np.asarray(s32[k]).dtype for k, v in nat._found(r, s32, nat.far_n, np.random.default_rng(1)).items())
+
+
+def test_founders_land_in_stands_by_their_share_of_the_square():
+    from weald.run.national import National
+
+    class R:
+        class model:
+            treeless = np.array([1, 0, 0, 0])  # water, then three stands that hold trees
+
+        @staticmethod
+        def _plant(st, t, stems, h):
+            return st | {"n": st["n"] + stems}, None
+
+    R.model.plant = R._plant
+    ny, nx, S = 40, 40, 4
+    frac = np.broadcast_to(np.array([0.1, 0.05, 0.25, 0.6]), (ny, nx, S)).copy()
+    st = {"frac": frac, "n": np.zeros((ny, nx, S))}
+    fm = np.full((ny, nx, 1), 5.0)
+    got = np.asarray(National._found(R, st, fm, np.random.default_rng(3))["n"]).sum((0, 1))
+    want = fm.sum() * frac[0, 0] * (1 - R.model.treeless)
+    assert np.allclose(got, want, rtol=0.08, atol=fm.sum() * 0.01) and got[0] == 0  # water's tenth lost
+
+
+def test_far_seed_on_a_wrapped_strip_lands_all_it_sends():
+    from weald.run.national import fftconv
+
+    ny, nx, R = 200, 6, 20
+    yy, xx = np.mgrid[-R : R + 1, -R : R + 1]
+    K = np.exp(-np.hypot(yy, xx) / 6.0)
+    K /= K.sum()
+    P = np.zeros((ny, nx))
+    P[100, 2] = 1.0
+    E = fftconv(P, K, wrap_x=True)
+    assert np.isclose(E.sum(), 1.0) and fftconv(P, K).sum() < 0.5  # unwrapped, most of it leaves sideways
+    wide = np.zeros((ny, 600))
+    wide[100, :] = 1.0  # a strip's row of seed, even across x, against a very wide map's middle
+    Pe = np.zeros((ny, nx))
+    Pe[100, :] = 1.0
+    assert np.allclose(fftconv(Pe, K, wrap_x=True), fftconv(wide, K)[:, 297:303], atol=1e-12)
 
 
 def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
