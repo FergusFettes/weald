@@ -102,7 +102,8 @@ class Runner:
             keep -= {"burned", "fire_intensity"}
         if "storm" not in self.cfg.disturbance:
             keep -= {"gust", "gust_50", "gleyed"}
-        out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        f4 = self.cfg.dtype == "float32"  # cast straight to what the card takes; the running means keep float64 on the host
+        out = {k: np.asarray(v, np.float32 if f4 and k not in ("t_cold", "t_warm") else float) for k, v in f.items() if k in keep}
         if self.cfg.soil_food != "off" and "soil_food" in out and np.isnan(out["soil_food"]).any():
             raise ValueError("soil_food is empty somewhere: give every cell and class a value")
         C, nd = self.model.C, 1 + len(self.grid.shape)
