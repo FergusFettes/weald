@@ -201,11 +201,20 @@ def blocks(NY, NX, by, bx, land):
     return out
 
 
-@functools.partial(jax.jit, static_argnums=1)
-def _kept(raw, mean):
-    """What a period's frame reads of its yearly outputs, cut down on the card: the last year whole, deaths by cause a year, and with mean the years' mean."""
-    dead = raw[..., jnp.asarray([RAW.index(c) for c in CAUSES])].mean(0).sum(-3)
-    return raw[-1], dead, raw.mean(0) if mean else None
+@functools.partial(jax.jit, static_argnums=2)
+def _kept(raw, area, browsing):
+    """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
+    a, k = raw[-1], RAW.index
+    on = area[-1].sum(-1)
+    on = jnp.where(on > 0, on, 1.0)
+    out = {f: a[..., k(f)].sum(-2) for f in ("ba", "ca", "stems", "lit")}
+    out |= {f: National._seeds_out(None, None, a, f) for f in ("seeds", "could")}
+    out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
+    out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
+    if browsing:
+        out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
+        out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
+    return out
 
 
 class National:
@@ -410,23 +419,14 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                a, dead, mean = (None if x is None else np.asarray(x) for x in _kept(raw, browsing))  # a (ny, nx, C, T, RAW), dead (ny, nx, T, cause)
+                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing).items()}
+                dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
-                self.P[sl], self.Pn[sl] = self._seeds_out(b, a), self._seeds_out(b, a, "could")
-                ba[sl] = a[..., RAW.index("ba")].sum(-2)
-                ca[sl] = a[..., RAW.index("ca")].sum(-2)
-                stems[sl] = a[..., RAW.index("stems")].sum(-2)
-                lit[sl] = a[..., RAW.index("lit")].sum(-2)
-                ar = np.asarray(st_area)[-1].sum(-1)
-                on = np.where(ar > 0, ar, 1.0)
-                floor[sl] = a[..., RAW.index("floor")].sum((-1, -2)) / on
-                gap[sl] = a[..., RAW.index("gap")].sum((-1, -2)) / on
-                hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
+                self.P[sl], self.Pn[sl] = got["seeds"], got["could"]
+                ba[sl], ca[sl], stems[sl], lit[sl], floor[sl], gap[sl], hmax[sl] = (got[k] for k in ("ba", "ca", "stems", "lit", "floor", "gap", "hmax"))
                 if browsing:
-                    m = mean
-                    eaten[sl], offered[sl] = m[..., 0, 0, RAW.index("eaten")], m[..., 0, 0, RAW.index("offered")]
-                    grass[sl], bitten[sl] = a[..., 0, 0, RAW.index("grass")], m[..., 0, :, RAW.index("bitten")]
+                    eaten[sl], offered[sl], grass[sl], bitten[sl] = (got[k] for k in ("eaten", "offered", "grass", "bitten"))
                 self._tick("outputs", t)
             if pending is not None:
                 t = time.perf_counter()
