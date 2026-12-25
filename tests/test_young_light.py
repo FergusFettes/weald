@@ -103,3 +103,14 @@ def test_shade_young_must_go_with_counted_and_hazel_must_be_named():
         _stand(["elm"], {}, mortality=MORT[:-1])
     with pytest.raises(ValueError, match="young_hazel_l0"):
         _stand(["hazel"], {}, young_hazel_l0=None)
+
+
+def test_a_nought_crop_is_refused():
+    import pytest
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=1)
+    with pytest.raises(ValueError, match="not over nought"):
+        runner("bins", g, lib=load("british15").subset(["hazel", "elm"]), establishment="counted_young", crops=(("hazel", 2.0), ("elm", 0.0)),
+               young_m2=(("hazel", 0.11), ("elm", 0.036)))

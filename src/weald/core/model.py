@@ -410,6 +410,8 @@ class Model:
                 raise ValueError("crops needs counted entry (counted_seed or counted_young)")
             if set(dict(cfg.crops)) - set(taxa):
                 raise ValueError(f"crops: not taxa here: {sorted(set(dict(cfg.crops)) - set(taxa))}")
+            if nought := [t for t, c in cfg.crops if not c > 0]:  # a nought crop stops every kind's entry
+                raise ValueError(f"crops: {nought} not over nought; drop the kind instead")
             traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}
         if cfg.establishment == "counted_young":
             given = dict(cfg.young_m2)
