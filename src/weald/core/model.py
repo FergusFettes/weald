@@ -1537,7 +1537,7 @@ class Model:
             if cfg.slow_mean:  # three slow years running stands for a mean under SLOW_DD over five, once a tree has five
                 slow_read = jnp.where(d_e >= rates.SAPLING_D, rates.SLOW_YEARS * ((bars["dd_bar5"] < rates.SLOW_DD) & (k_all >= rates.YOUNG_SLOW_YEARS)), slow)
             if cfg.young_slow:
-                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow)),
+                drv_e = drv_e | {"young_slow_hz": jnp.where(n > 0, -jnp.log1p(-rates.young_slow_p(jnp.where(n > 0, bars["dd_bar5"], 0.0), pe["ys_who"], cfg.young_slow)), 0.0),  # empty slots hold no mean
                                  "young_slow_on": (k_all >= rates.YOUNG_SLOW_YEARS).astype(d_e.dtype)}  # none before five years to its mean
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
