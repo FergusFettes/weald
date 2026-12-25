@@ -1,0 +1,67 @@
+import numpy as np
+import pytest
+
+from weald.bench.common import runner
+from weald.ground.synthetic import SyntheticGround
+from weald.processes import rates
+from weald.taxa.library import load
+
+KINDS = ["birch", "pine", "hazel", "alder"]
+
+
+class _Water:
+    def __init__(self, g, depth, base=0.2):
+        self.g, self.depth, self.base = g, depth, base
+
+    def __getattr__(self, k):
+        return getattr(self.g, k)
+
+    def forcing(self, years):
+        f = dict(self.g.forcing(years))
+        sh = np.shape(f["site_fraction"])
+        f["water_depth"] = np.broadcast_to(np.asarray(self.depth, float), sh + (12,)).copy()
+        f["base_status"] = np.full(sh, self.base)
+        return f
+
+
+def _drv(depth, slope, base=0.2):
+    import jax.numpy as jnp
+    g = _Water(SyntheticGround.sites([{"t_mean": 8.0, "precip": 1200}], patches=1), depth, base)
+    r = runner("bins", g, lib=load("british15").subset(KINDS), seeds_per_tree=tuple((k, 1.0) for k in KINDS), wet_slope=slope)
+    st = r.init_state(0)
+    f = {k: jnp.asarray(v)[0] for k, v in g.forcing(range(0, 1)).items()}
+    full = st["frac"].shape + (r.model.T,)
+    drv = {"est_ok": jnp.ones(full), "f_wet": jnp.full(full, 0.5)}
+    out = r.model._wet(f, r.params, None, full, jnp.float64, drv, f["base_status"])
+    i = {k: r.lib.names.index(k) for k in KINDS}
+    c = int(np.argmax(np.asarray(st["frac"])[0, 0]))
+    return {k: {q: float(np.asarray(v)[0, 0, c, i[k]]) for q, v in out.items()} for k in KINDS}
+
+
+def test_pine_and_birch_grow_by_depth_and_enter_where_today_bars_them():
+    today, kind, hard = _drv(0.1, None), _drv(0.1, "kind"), _drv(0.1, "hard")
+    assert today["pine"]["est_ok"] == 0 and today["birch"]["est_ok"] == 0  # water within 0.3 m all season: today's door
+    assert kind["pine"]["f_wet"] == pytest.approx(0.6) and kind["birch"]["f_wet"] == pytest.approx(0.65)  # fed ground, base 0.2
+    assert kind["pine"]["est_ok"] == pytest.approx(0.65) and hard["pine"]["est_ok"] == pytest.approx(0.58 + 0.42 * 0.03 / 0.28)
+    assert _drv(0.1, "kind", base=0.1)["pine"]["f_wet"] == pytest.approx(0.8)  # unfed peat
+    assert hard["pine"]["flood_hazard"] == 0 and _drv(0.0, "hard")["pine"]["flood_hazard"] == pytest.approx(rates.WET_HAZARD)
+    assert _drv(0.0, "kind")["pine"]["flood_hazard"] == 0
+
+
+def test_hazel_keeps_todays_rule_at_the_hard_end_and_takes_pines_fed_curve_at_the_kind_end_alder_keeps_todays_at_both():
+    today, kind, hard = _drv(0.1, None), _drv(0.1, "kind"), _drv(0.1, "hard")
+    same = lambda x, y: {q: x.get(q, 0.5) for q in ("est_ok", "f_wet", "flood_hazard")} == {q: y.get(q, 0.5) for q in ("est_ok", "f_wet", "flood_hazard")}
+    assert same(hard["hazel"], today["hazel"]) and same(hard["alder"], today["alder"]) and same(kind["alder"], today["alder"])
+    assert kind["hazel"]["f_wet"] == pytest.approx(0.6) and kind["hazel"]["est_ok"] == pytest.approx(0.65)
+
+
+def test_months_are_capped_before_the_mean():
+    wd = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 0.0])  # April-May at 0, June-September at 2 m
+    out = _drv(wd, "kind")
+    assert out["pine"]["f_wet"] == pytest.approx(float(rates.wet_slope_growth(1.0 / 3.0, rates.WET_SLOPE_GROWTH[("pine", "fed")])))
+
+
+def test_wet_slope_needs_the_limits_rule():
+    g = SyntheticGround.sites([{}], patches=1)
+    with pytest.raises(ValueError, match="needs wet_rule limits"):
+        runner("bins", g, lib=load("british15").subset(KINDS), seeds_per_tree=tuple((k, 1.0) for k in KINDS), wet_slope="kind", wet_rule="graded")

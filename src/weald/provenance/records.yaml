@@ -403,6 +403,14 @@ rules:
     read: source
     how: 'flags made continuous over one class from the threshold (HUBER_EF_RAMP); listed taxa need seed arriving; huber2019_seeded weights shares and total by seed saturation'
     numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
+  wet ground, slope:
+    code: [processes.rates.wet_capped, processes.rates.wet_slope_growth, processes.rates.wet_slope_entry, processes.rates.wet_slope_hazard, core.model.Model._wet_slope]
+    equation: 'pine and birch: f_wet = WET_SLOPE_GROWTH at the April-September mean of months cut to 0..WET_CAP; entering young x WET_SLOPE_ENTRY (kind: wetter of July and August; hard: May-October mean; birch hard: wetter of July and August); grown trees WET_HAZARD x (WET_SURFACE_D - d) / WET_SURFACE_D at the hard end only; flood days as the limits rule; kinds without a count: hard keeps the limits rule, kind takes pine''s fed curve; alder keeps the limits rule'
+    status: adapted
+    cite: 'huikari1967 (growth, Vilppula and Kivalo rows, via trees-by-water-depth-1.md); pearson2011, saarinen2013 (young pine); mcvean1956 (just-sprouted birch); shared-reviewer 25 Dec (three summers at entry, capped months, the ends)'
+    read: secondhand
+    how: 'off by default (wet_slope None); the young counts end after three summers, so their share is taken once, at entry; f_poor stays on top, pine''s unfed row being a share of the best on the same poor ground'
+    numbers: {6: July (month index), 7: August, 99.0: 'water far down: floods alone through the limits rule'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
     equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / limit, flood days / flood_lim); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
@@ -812,6 +820,9 @@ tables:     # lookup tables and names in the modules
   processes.rates.TOP_HEIGHT_OWN: {status: adapted, cite: 'hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB)', read: source, what: 'the yield table each taxon''s top height is fitted to, its own h_max held'}
   processes.rates.TOP_HEIGHT_STANDIN: {status: assumed, cite: '', read: none, what: 'taxa with no table of their own: the table whose shape they take and the h_max it is fitted at'}
   processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
+  processes.rates.WET_SLOPE_D: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md', read: secondhand, what: 'depths (m) of the growth points: 0, 10, 30, 50 cm'}
+  processes.rates.WET_SLOPE_GROWTH: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian''s sums)', read: secondhand, what: 'share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1'}
+  processes.rates.WET_SLOPE_ENTRY: {status: adapted, cite: 'saarinen2013 (kind), pearson2011 (hard), mcvean1956 (birch hard) via trees-by-water-depth-1.md', read: secondhand, what: 'share of young alive after three summers by depth, taken at entry'}
   processes.rates.WET_SEASON: {status: published, cite: 'niinemets2006tolerance waterlogging scale; dister1983', read: unread, what: 'months of the growing season the waterlogging scale counts: April to September'}
   processes.rates.WL_SCORE_DAYS: {status: published, cite: 'niinemets2006tolerance waterlogging scale', read: unread, what: 'days of growing-season saturation by waterlogging score 1-5'}
   processes.rates.YEW_MEASURED: {status: adapted, cite: 'thomas2010 (synthesis of thomas2003 Biological Flora): UK yews about 45 % female; first viable seed at 30-35 yr in the open; young rings 0.13-2.54 mm a year', read: source, what: 'yew''s female share, first seed (yr) and peak dbh increment (cm/yr) in place of the library''s (Config.yew_measured)'}
@@ -934,6 +945,8 @@ constants:
   rates.STRESS_P_MEASURED: {value: 0.049, cite: 'marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)', status: adapted, read: secondhand}
   rates.ROOT_BETA: {value: 0.966, cite: 'jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait', status: published, read: source}
   rates.WET_WINTER: {value: 0.25, status: assumed, how: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only, range: [0.0, 0.5], cite: '', read: none}
+  rates.WET_CAP: {value: 0.5, cite: 'trees-by-water-depth-1.md: best growth at 50-70 cm; shared-reviewer 25 Dec: cut each month before the mean', status: adapted, read: secondhand}
+  rates.WET_SURFACE_D: {value: 0.04, cite: 'huikari1967 via trees-by-water-depth-1.md: Kivalo birch with wells at 4 cm grew 0.53-0.73 of best, no deaths told', status: adapted, read: secondhand}
   rates.WET_HAZARD: {value: 0.24, cite: 'boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior', status: adapted, read: source}
   rates.WET_RAMP_DAYS: {value: 183.0, cite: 'prior: one slope for every taxon, set so alder (flood_lim 180 d) reaches WET_HAZARD when flooded all year, as boczon2009''s beaver-pond alder; frye1992growth: 1-yr seedlings of most of 22 species survive 120 d of standing water, so death past a limit is slow', status: assumed, read: secondhand}
   rates.N_K1: {value: [-0.016, -0.022, -0.016], cite: 'bugmann1994ecology Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985)', status: published, read: source}

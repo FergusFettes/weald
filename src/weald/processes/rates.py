@@ -1140,6 +1140,44 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score"):
     season = WET_DAYS * (b - a)
     beyond = jnp.maximum((sat - ls) / jnp.maximum(season - ls, 1.0), (fd - lf) / jnp.maximum(365.0 - lf, 1.0))
     return over, jnp.clip(beyond, 0, 1)
+# wet_slope (trees-by-water-depth-1.md): growth by the season's mean water depth, m, months cut at WET_CAP; best from WET_CAP
+WET_CAP = 0.5  # m: no month gains past this; standing water counts as 0
+WET_SLOPE_D = (0.0, 0.1, 0.3, 0.5)  # m, the depths of the points below
+WET_SLOPE_GROWTH = {  # share of best growth at WET_SLOPE_D; huikari1967 middle rows, the librarian's sums
+    ("pine", "poor"): (0.2, 0.8, 0.9, 1.0),  # unfed peat; 0 m has no unfed plot: the fed plot's 0.2
+    ("pine", "fed"): (0.2, 0.6, 0.9, 1.0),
+    ("birch", "hard"): (0.2, 0.65, 0.8, 1.0),  # 0 m a gap: hard as pine
+    ("birch", "kind"): (0.65, 0.65, 0.8, 1.0),
+}
+WET_SLOPE_ENTRY = {  # (depth m, share of young alive after three summers, taken at entry), straight between, all past the last
+    "kind": ((0.1, 0.65), (0.2, 1.0)),  # saarinen2013 sown: 9/22 over 15/24 within 10 cm, highest July-August water
+    "hard": ((0.07, 0.58), (0.35, 1.0)),  # pearson2011 planted: 33 over 57 % at 7 cm, May-October mean
+    "birch_hard": ((0.0, 0.03), (0.07, 0.58), (0.35, 1.0)),  # mcvean1956: 4 of 125 just-sprouted on waterlogged soil
+}
+WET_SURFACE_D = 0.04  # m: grown trees die of water only with the season's mean above this (Kivalo's birch at 4 cm lived)
+
+
+def wet_capped(water_depth, months):
+    """water_depth (..., 12) cut to 0..WET_CAP, the months given; (..., len(months))."""
+    return jnp.clip(water_depth[..., list(months)], 0.0, WET_CAP)
+
+
+def wet_slope_growth(d, points):
+    """Share of best growth at the season's mean depth d (m, capped), from points at WET_SLOPE_D."""
+    return jnp.interp(d, jnp.asarray(WET_SLOPE_D), jnp.asarray(points, float))
+
+
+def wet_slope_entry(d, points):
+    """Share of entering young alive after three summers at depth d (m, capped): straight between points, held at the ends."""
+    x, y = zip(*points)
+    return jnp.interp(d, jnp.asarray(x, float), jnp.asarray(y, float))
+
+
+def wet_slope_hazard(d):
+    """Yearly hazard of grown trees at the season's mean depth d: WET_HAZARD at the surface, nought from WET_SURFACE_D."""
+    return WET_HAZARD * jnp.clip((WET_SURFACE_D - d) / WET_SURFACE_D, 0.0, 1.0)
+
+
 def wet_growth(water_depth, depth, p):
     """Growth factor (..., T) from growing-season days saturated within depth: sat_growth at sat_lim days, straight
     from 1 at none; NaN where a taxon has no sourced figure."""

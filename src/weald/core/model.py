@@ -149,6 +149,9 @@ class Config:
     wet_adults: bool = True
     wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
+    # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
+    # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
+    wet_slope: str | None = None
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
@@ -405,6 +408,10 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
+        if cfg.wet_slope not in (None, "kind", "hard"):
+            raise ValueError(f"wet_slope: None, kind or hard, not {cfg.wet_slope!r}")
+        if cfg.wet_slope is not None and cfg.wet_rule != "limits":
+            raise ValueError("wet_slope replaces the limits rule's door for pine and birch; it needs wet_rule limits")
         if cfg.crops:
             if not counted:  # with other entry rules far founders take the counted table, so a crop given would not be followed
                 raise ValueError("crops needs counted entry (counted_seed or counted_young)")
@@ -1197,7 +1204,7 @@ class Model:
             out["tx_flower"] = cell(f["tx_flower"])
         return out
 
-    def _wet(self, f, p, cls, full, dtype, drv):
+    def _wet(self, f, p, cls, full, dtype, drv, base=None):
         stand = full[:-1]  # the stands' shape, as state["frac"]
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
@@ -1208,7 +1215,37 @@ class Model:
         if self.cfg.wet_growth == "sourced":
             g = rates.wet_growth(wd, self.cfg.wet_depth, p)
             out["f_wet"] = jnp.where(jnp.isnan(g), drv["f_wet"], g).astype(dtype)
+        if self.cfg.wet_slope is not None:
+            out = out | self._wet_slope(wd, fd, p, full, dtype, drv, out, base)
         return out
+
+    def _wet_slope(self, wd, fd, p, full, dtype, drv, today, base):
+        """Pine and birch by depth of water (and, at the kind end, every kind but alder by pine's fed curve): growth by the
+        season's mean, young thinned at entry by late-summer water, grown trees dying only at the surface; flood days as today."""
+        end, names = self.cfg.wet_slope, list(self.taxa)
+        a, b = rates.WET_SEASON
+        d_season = rates.wet_capped(wd, range(a, b)).mean(-1)[..., None]  # (..., 1)
+        d_late = rates.wet_capped(wd, (6, 7)).min(-1)[..., None]  # the wetter of July and August
+        d_mayoct = rates.wet_capped(wd, range(4, 10)).mean(-1)[..., None]
+        poor = (jnp.broadcast_to(base, full[:-1]) <= rates.VERY_POOR_BASE)[..., None] if base is not None else jnp.zeros(full[:-1] + (1,), bool)
+        pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "poor")]),
+                           rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")]))
+        fed_g = rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")])
+        birch_g = rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("birch", end)])
+        pine_e = rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["kind"]) if end == "kind" else rates.wet_slope_entry(d_mayoct, rates.WET_SLOPE_ENTRY["hard"])
+        birch_e = pine_e if end == "kind" else rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["birch_hard"])
+        grown = rates.wet_slope_hazard(d_season) * (end == "hard")
+        s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)  # floods alone
+        flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
+        flood_h = rates.WET_HAZARD * beyond_f * self.cfg.wet_adults
+        is_ = lambda k: jnp.asarray([n == k for n in names])
+        other = jnp.asarray([n not in ("pine", "birch", "alder") for n in names]) & (end == "kind")
+        slope = is_("pine") | is_("birch") | other
+        g = jnp.where(is_("pine"), pine_g, jnp.where(is_("birch"), birch_g, fed_g))
+        e = jnp.where(is_("birch"), birch_e, pine_e)
+        return {"f_wet": jnp.where(slope, g, today.get("f_wet", drv["f_wet"])).astype(dtype),
+                "est_ok": jnp.where(slope, drv["est_ok"] * flood_ok * e, today["est_ok"]).astype(dtype),
+                "flood_hazard": jnp.where(slope, jnp.maximum(flood_h, grown), today["flood_hazard"]).astype(dtype)}
 
     def _wetness(self, f, cls):
         """Per cell and class if the ground supplies it, else the class value."""
@@ -1230,7 +1267,7 @@ class Model:
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         if cfg.wet_rule == "limits":
-            drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv)
+            drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv, env.get("base_status"))
         elif cfg.wet_rule == "graded":
             wd = f.get("water_depth")
             wd = jnp.full(full[:-1] + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, full[:-1] + (12,))
