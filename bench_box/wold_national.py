@@ -175,7 +175,7 @@ def make(b):
         c = r.cfg
         from weald.processes import rates as _rt
         print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
-              "mortality", "disturbance", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
+              "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
               | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
                  "disp_m": dict(zip(lib.names, lib.value("disp_m").tolist())), "weald": WEALD_HEAD, "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)

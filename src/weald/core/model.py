@@ -156,6 +156,7 @@ class Config:
     browse_h: float = rates.BROWSE_H  # m: browsers' reach when the ground sends no browse_h
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
+    reset_besides_wind: float | None = None  # storm+reset: years between whole-stand clearings by all but wind; must be named
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
@@ -173,7 +174,7 @@ class Config:
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
     off: frozenset = field(default_factory=frozenset)
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire |
-    # storm+reset (gales, and the interval for what is not wind, so wind is not counted twice: set it longer than reset's alone)
+    # storm+reset (gales, and reset_besides_wind for what is not wind, so wind is not counted twice)
     disturbance: str = "reset"
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
@@ -290,6 +291,8 @@ class Model:
             raise ValueError("light_curve: weald | forclim1994 | saturating")
         if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded", "counted_seed"):
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed")
+        if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
+            raise ValueError("storm+reset needs reset_besides_wind, the years between clearings by all but wind, by name")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if cfg.ground_layer not in ("off", "simple"):
@@ -1261,7 +1264,7 @@ class Model:
             ct = keep.sum(-1, keepdims=True)
             slow = jax.lax.optimization_barrier(jnp.where(ct > 0, keep / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
-        interval = cfg.disturbance_interval if "reset" in cfg.disturbance else None
+        interval = cfg.reset_besides_wind if cfg.disturbance == "storm+reset" else cfg.disturbance_interval if cfg.disturbance == "reset" else None
         pd = get("disturbance", "patch_reset").fn(interval) if interval else 0.0
         if "scour" in f:  # independent events
             pd = 1 - (1 - pd) * (1 - f["scour"])

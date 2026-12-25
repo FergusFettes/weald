@@ -415,7 +415,7 @@ def crown_area(h, p):
     return p["ca_coef"] * stem_dbh(h, p) ** 1.5
 
 
-DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at disturbance_interval for all else
+DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at reset_besides_wind for all else
 CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (palimpsest models/burnt.py)
 # Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
 # (via palimpsest models/burnt.py; not read by weald)
