@@ -57,6 +57,7 @@ class Runner:
         self.ground = ground
         self.chunk = chunk
         self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
+        self.near = {}  # National's: per-cell fields for every year of the next run, beside the ground's
         self.on_card = False  # run hands back raw and area as device arrays, for a caller that reduces them there
         self.frames = False  # keep each chunk's mean year and its last year only (leading axis 2 a chunk)
         self.padded = False  # National's: pad layouts though the ground is not held, and step whole only the year in which classes move
@@ -84,12 +85,13 @@ class Runner:
         if self.hold:
             years = range(years.start, years.start + 1)
         f = self.ground.forcing(years)
+        f = f | {k: np.broadcast_to(v, (len(years),) + np.shape(v)) for k, v in self.near.items()}
         keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "bramble_cover", "seed_in", "seed_near", "rsds"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")

@@ -425,7 +425,7 @@ def test_young_entering_and_capped_leave_water_out():
     np.testing.assert_allclose(got["rec_open"], 2.0, rtol=1e-6)
 
 
-def _counted_run(ahead, drowned=False, **how):
+def _counted_run(ahead, drowned=False, bird=None, **how):
     from dataclasses import replace
 
     from weald.bench.common import runner
@@ -456,7 +456,7 @@ def _counted_run(ahead, drowned=False, **how):
         def accept(self, year, fields):
             pass
 
-    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, **({"state_copy": "compact"} | how), ahead=ahead)
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0, **({"bird_carry": bird} if bird else {})), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, **({"state_copy": "compact"} | how), ahead=ahead)
     nat.P[:] = 1e9  # seed on the wing from the start, so founders land
     return nat
 
@@ -821,3 +821,24 @@ def test_a_stem_planted_at_the_recruits_height_has_the_recruits_width():
     h, n, pe, _ = r.model._elements(st, r.model.live(r.params))
     d = np.asarray(rates.stem_dbh(h, pe))[np.asarray(n) > 0]
     np.testing.assert_allclose(d, rates.D_REC, rtol=1e-6)
+
+
+def test_rooks_carry_seed_out_of_a_block_onto_open_ground_beyond_it():
+    import jax.numpy as jnp
+
+    from weald.run.national import fftconv
+
+    nat = _counted_run(False, bird="high")
+    m = nat.bl[0].runner.model
+    oak = m.taxa.index("oak")
+    assert nat.K_rook is not None and float(np.asarray(m.rook_share)[oak]) > 0
+    nat.period_len, nat.far = 5, False
+    nat.Pn[:] = 0.0
+    nat.Pn[1, 1, oak] = 1e6  # in the first block (rows 0-1)
+    _, s, rook = nat._inflow(0)[1]  # the second block, rows 2-3
+    whole = fftconv(nat.Pn[..., oak], nat.K[oak] + nat.K_rook[oak])[2:4] / nat.cell_m**2
+    np.testing.assert_allclose(s[..., oak] + rook[..., oak], whole, rtol=1e-5, atol=1e-9)
+    assert rook[..., oak].sum() > 0 and not rook[..., m.taxa.index("birch")].any()
+    nat.far = "logsech"
+    nat.run(range(5), 5)  # the field reaches the step
+    assert "seed_near_rook" in nat.bl[1].runner.near
