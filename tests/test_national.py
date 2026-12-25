@@ -344,3 +344,22 @@ def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
         return nat._inflow(0)[0][1][..., 0]  # the west block's neighbour seed
 
     assert (inflow(False)[:, 0] == 0).all() and (inflow(True)[:, 0] > 0).all() and (abs(inflow(True)[:, 1:3]) < 1e-12).all()
+
+
+def test_far_seed_counts_the_counted_crop_not_the_models_most():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak", "elm"])
+    g = SyntheticGround.landform("island", n=6)
+    g.seed_add, g.seed_near = None, None
+    make = lambda b: runner("bins", g, lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0)  # noqa: E731
+    nat = National(make, 6, 6, 6, 6, np.ones((6, 6), bool), far="logsech", far_q={"wind": 1.0, "jay": 1.0})
+    crop = dict(zip(nat.taxa, nat.far_crop * nat.seed_m2))
+    assert np.isclose(crop["birch"], rates.CROP_COUNTED["birch"]) and np.isclose(crop["oak"], rates.CROP_COUNTED["oak"])
+    assert np.isclose(nat.far_crop[nat.taxa.index("elm")], rates.CROP_CUT)
+    old = National(make, 6, 6, 6, 6, np.ones((6, 6), bool), far="logsech", far_q={"wind": 1.0}, far_crop="model")
+    assert np.all(old.far_crop == 1.0)

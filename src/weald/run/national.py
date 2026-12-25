@@ -16,6 +16,8 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
+from weald.processes import rates
+
 from weald.core.model import CAUSES, RAW
 from weald.processes import browse
 
@@ -184,7 +186,7 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False, founder="tree"):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False, founder="tree", far_crop="counted"):
         if far and far_q is None:
             raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
@@ -215,6 +217,10 @@ class National:
         # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
         self.founder = founder  # tree: a far seed that takes is one young tree | seed: FOUNDER_SEED over the square for a period
         self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
+        # far seed counted from the counted crop (rates.counted_crop), as far_q's shares and seeds a young tree are counted
+        # seed; 1 where the model's own crop already is the counted one
+        counted = r.cfg.establishment == "counted_seed" or far_crop == "model"
+        self.far_crop = np.ones(len(self.taxa)) if counted else rates.counted_crop(self.taxa, self.seed_m2) / np.where(self.seed_m2 > 0, self.seed_m2, 1.0)
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
@@ -269,7 +275,7 @@ class National:
             u = keyed_uniform(self.seed, period, far_mask.shape)
             for t in range(T):
                 if self.P[..., t].any():
-                    E = np.maximum(fftconv(self.P[..., t], self.Kfar[t], self.wrap_x), 0) * q[t] * self.period_len
+                    E = np.maximum(fftconv(self.P[..., t], self.Kfar[t], self.wrap_x), 0) * self.far_crop[t] * q[t] * self.period_len
                     far_n[..., t] = np.floor(E) + (u[..., t] < E - np.floor(E))  # founders, E on average, whatever the square's size
                     far_mask[..., t] = far_n[..., t] > 0
         self.far_mask, self.far_n, self.far_period = far_mask, far_n, period
