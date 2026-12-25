@@ -30,7 +30,7 @@ a[:, : int(EDGE // c)] = 50 * min(c * c / k, 900.0) / 1e4  # 50 a ha on each sta
 st, _ = r.plant(st, kind, a, 18.0, seed=seed, year=0)
 x_km = (np.arange(nx) + 0.5) * c / 1e3
 band = (x_km > EDGE / 1e3 + 2) & (x_km < EDGE / 1e3 + 10)
-front, due, placed, yr = {}, {}, {}, 0
+front, due, placed, places, yr = {}, {}, {}, {}, 0
 for t in (25, 50, 75, 100):
     st, raw, _ = r.run(range(yr, t), state=st, seed=seed)
     raw = np.asarray(raw)  # (years, ny, nx, C, T, RAW) for stand obs
@@ -44,5 +44,7 @@ for t in (25, 50, 75, 100):
     cols = per_ha.mean(0)
     on = np.flatnonzero(cols >= 1)
     front[t] = round(float((on.max() + 1) * c / 1e3), 2) if on.size else 0.0
+    used = (n > 0).sum(-1)  # places taken a stand, of the slots
+    places[t] = [round(float(used.mean()), 1), int(used.max())]
 print(json.dumps({"kind": kind, "cell_m": c, "stands": k, "seed": seed, "front_km": front, "due_a_yr_2_10km": due,
-                  "placed_a_yr_2_10km": placed, "end_km": LONG / 1e3, "young_lump": LUMP}), flush=True)
+                  "placed_a_yr_2_10km": placed, "end_km": LONG / 1e3, "young_lump": LUMP, "places_mean_max": places}), flush=True)
