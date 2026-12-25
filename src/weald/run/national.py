@@ -450,10 +450,11 @@ class National:
                 self._tick("state to device", t)
                 fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
-                    t = time.perf_counter()
+                    t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                     rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
                     st = jax.block_until_ready(self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed))
                     self._tick("far founders planted", t)
+                    self.timing["far founders planted"] -= self.timing.get("ground forcing", 0.0) - f0
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st, **({"fields": cut} if self._ahead else {}))
                 st = jax.block_until_ready(st)

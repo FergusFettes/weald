@@ -419,7 +419,7 @@ def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
         t = time.perf_counter()
         nat.run(range(10), 5, lambda y, f: time.sleep(0.05))
         whole = time.perf_counter() - t
-        assert abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0
+        assert -0.01 < nat.timing["not clocked"] < 0.05 * whole and abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0
         assert ("ground forcing" in nat.beside, "waiting for fields" in nat.timing) == (ahead, ahead)
 
 
