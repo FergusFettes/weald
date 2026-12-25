@@ -719,3 +719,9 @@ def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weig
         assert a.keys() == b.keys() and float(np.asarray(a["n"]).sum()) > 0
         for q in a:
             assert np.asarray(a[q]).dtype == np.asarray(b[q]).dtype and np.array_equal(np.asarray(a[q]), np.asarray(b[q])), (q, year)
+
+
+def test_full_stands_are_counted_among_those_that_can_bear_trees():
+    from weald.run.national import _crowded
+    n = jnp_asarray(np.array([[[1.0, 0.2], [1.0, 0.0], [1.0, 1.0], [1.0, 1.0]]]))  # full, not full, no ground, treeless
+    assert np.asarray(_crowded(n, jnp_asarray(np.array([[0.5, 0.3, 0.0, 0.2]])), jnp_asarray(np.array([0.0, 0.0, 0.0, 1.0])))).tolist() == [1, 2]

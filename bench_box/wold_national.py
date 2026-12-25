@@ -249,7 +249,8 @@ def on_frame(y, fr):
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
                         hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under") if k in fr}, bp=start - y)
-    print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
+    full = {} if nat.stands_full is None else {"stands_full_pct": round(100 * nat.stands_full, 2)}
+    print(json.dumps(full | dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 
 ck = None if out is None else out / "state.pkl"

@@ -253,6 +253,13 @@ def _landing(m, st, stems, some):
     return st
 
 
+@jax.jit
+def _crowded(n, frac, treeless):
+    """Stands of single trees with every place taken, and all stands that can bear trees."""
+    on = (frac > 0) & (treeless == 0)
+    return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
+
+
 SOW_SQUARES = 64  # squares planted in one compiled step
 
 
@@ -284,6 +291,7 @@ class National:
         # accelerator), or overlap (copied
         # to the host in a thread while the next block steps, at most one copy pending)
         self.state_copy = state_copy
+        self.stands_full = None  # single trees: share of stands with no free place at the last period's end
         self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
         # ahead: a thread cuts the next block's fields while this one steps, one block ahead and never past the period, whose
         # water waits for the crowns of the last. Same answer to the bit; its seconds go to `beside`, not into `timing`'s sum.
@@ -381,6 +389,8 @@ class National:
             # only the squares where one lands, SOW_SQUARES at a time: planting needs several times its stands' own memory
             lead = frac.shape[:-1]
             at = np.flatnonzero(np.any([x.any(-1) for d in draws.values() for x in d], 0))
+            if not len(at):
+                return st
             g = getattr(r, "gcell", None)
             g = np.arange(int(np.prod(lead)), dtype=np.uint32) if g is None else np.asarray(g).reshape(-1)
             out = []
@@ -527,6 +537,7 @@ class National:
             self._tick("seed between blocks and far", t)
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
+            crowded = np.zeros(2)
             stems = np.zeros((self.NY, self.NX, T), np.float32)
             lost = np.zeros((len(CAUSES), self.NY, self.NX), np.float32)  # stems lost a year by cause, period mean
             lost_sp = np.zeros((len(BY_SPECIES), self.NY, self.NX, T), np.float32)
@@ -580,6 +591,8 @@ class National:
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st, **({"fields": cut} if self._ahead else {}))
                 st = jax.block_until_ready(st)
+                if "tx" in st:  # single trees: how many stands have no free place, of how many
+                    crowded += np.asarray(_crowded(st["n"], st["frac"], r.model.treeless))
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
                 t = time.perf_counter()
@@ -612,6 +625,7 @@ class National:
                 pending[0].state = pending[1].result()
                 pending = None
                 self._tick("state to host", t)
+            self.stands_full = crowded[0] / crowded[1] if crowded[1] else None  # at the period's end; None with classes
             frame = {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap, "capped": capped} | split
             if browsing:
                 self.grass = grass
