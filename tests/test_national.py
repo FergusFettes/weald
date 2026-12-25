@@ -375,8 +375,7 @@ def test_far_q_sets_follow_the_share_past_12_km_over_the_group_kernels_and_seeds
     assert "willow" not in mid and nt.far_q_set("low")["hazel"] == 0.0
 
 
-def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
-    import time
+def _counted_run(ahead, drowned=False):
     from dataclasses import replace
 
     from weald.bench.common import runner
@@ -384,7 +383,7 @@ def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
     from weald.run.national import National
     from weald.taxa.library import load
 
-    g = SyntheticGround.sites([{}] * 4, patches=4, cell_m=1000.0)
+    g = SyntheticGround.sites([{"t_mean": 7.0 + i} for i in range(4)], patches=4, cell_m=1000.0)
     lib = load("british15").subset(["birch", "oak"])
 
     class Part:
@@ -396,14 +395,41 @@ def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
             return {k: v[self.sl] for k, v in g.static().items()}
 
         def forcing(self, years):
-            return {k: v[(slice(None),) + self.sl] if v.ndim > 2 else v for k, v in g.forcing(years).items()}
+            f = {k: v[(slice(None),) + self.sl] if v.ndim > 2 else v for k, v in g.forcing(years).items()}
+            n = (len(years), self.grid.ny, self.grid.nx)
+            near = 0.0 if self.seed_near is None else self.seed_near
+            f["seed_near"] = np.broadcast_to(near, (*n, 2)).astype("f4")
+            if drowned and self.sl[0].start == 2 and years.start < 10:
+                f["site_fraction"] = np.zeros_like(f["site_fraction"])
+            return f
 
         def accept(self, year, fields):
             pass
 
-    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3})
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, state_copy="compact", ahead=ahead)
     nat.P[:] = 1e9  # seed on the wing from the start, so founders land
-    t = time.perf_counter()
-    nat.run(range(4), 2, lambda y, f: time.sleep(0.05))
-    whole = time.perf_counter() - t
-    assert abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0
+    return nat
+
+
+def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
+    import time
+
+    for ahead in (False, True):
+        nat = _counted_run(ahead)
+        t = time.perf_counter()
+        nat.run(range(10), 5, lambda y, f: time.sleep(0.05))
+        whole = time.perf_counter() - t
+        assert abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0
+        assert ("ground forcing" in nat.beside, "waiting for fields" in nat.timing) == (ahead, ahead)
+
+
+@pytest.mark.parametrize("drowned", [False, True])
+def test_fields_cut_ahead_give_the_same_trees_to_the_bit(drowned):
+    got = []
+    for ahead in (False, True):
+        nat, kept = _counted_run(ahead, drowned), []
+        nat.run(range(25), 5, lambda y, f: kept.append({k: np.array(v) for k, v in f.items()}))
+        got.append(kept)
+    assert len(got[0]) == 5 and got[0][-1]["ba"].sum() > 0 and (got[0][0]["ba"][2:].sum() == 0) == drowned
+    for a, b in zip(*got):
+        assert set(a) == set(b) and all(np.array_equal(a[k], b[k]) for k in a)

@@ -228,7 +228,7 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False), ahead=arm.get("ahead", False))
 tick("weald build", t)
 print(json.dumps({"far_q_used": dict(zip(nat.taxa, np.asarray(nat.q).tolist())) if nat.far else None, "far_crop": dict(zip(nat.taxa, np.round(nat.far_crop, 4).tolist())) if nat.far else None}), flush=True)
 FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders landed and stems standing, each period, for these kinds
@@ -255,4 +255,4 @@ water = T.pop("water (wold, whole country)", 0.0)
 inside = {"ground forcing: water": water, "ground forcing: fields cut and handed": T.pop("fields cut and handed (wold to weald)", 0.0) - water, "steps: crowns handed back": T.pop("crowns handed back", 0.0)}
 parts = {k: round(v, 1) for k, v in (T | {f"weald: {k}": v for k, v in nat.timing.items()}).items()}
 print(json.dumps(dict(arm=arm, grid=[NY, NX], land=int(g.grid.land.sum()), blocks=len(nat.bl), s_per_yr={k: round(v / years, 3) for k, v in parts.items()},
-                      totals=parts, whole=round(time.perf_counter() - t0, 1), inside={k: round(v, 1) for k, v in inside.items()}, gpu_peak_gb=round((jax.devices()[0].memory_stats() or {}).get("peak_bytes_in_use", 0) / 1e9, 2))), flush=True)
+                      totals=parts, whole=round(time.perf_counter() - t0, 1), inside={k: round(v, 1) for k, v in inside.items()}, beside={k: round(v, 1) for k, v in nat.beside.items()}, gpu_peak_gb=round((jax.devices()[0].memory_stats() or {}).get("peak_bytes_in_use", 0) / 1e9, 2))), flush=True)

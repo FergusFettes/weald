@@ -396,8 +396,10 @@ class Runner:
         return self._scan_batch[key]
 
     @_prec
-    def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None):
-        """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...))."""
+    def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None):
+        """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...)). fields: what `forcing(years)` gave, cut before; only for years that are one chunk."""
+        if fields is not None and len(years) > self.chunk:
+            raise ValueError(f"fields cut before are for one chunk of {self.chunk} years, not {len(years)}")
         state = self.init_state(years.start) if state is None else state
         p = self.params if params is None else params
         self.model.check_params(p)
@@ -405,7 +407,7 @@ class Runner:
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
-            f = self.forcing(yrs)
+            f = self.forcing(yrs) if fields is None else fields
             state, (raw, area) = self._chunk(state, f, yrs, p, _u32(seed))
             raws.append(raw)
             areas.append(area)
