@@ -1227,7 +1227,11 @@ class Model:
         d_season = rates.wet_capped(wd, range(a, b)).mean(-1)[..., None]  # (..., 1)
         d_late = rates.wet_capped(wd, (6, 7)).min(-1)[..., None]  # the wetter of July and August
         d_mayoct = rates.wet_capped(wd, range(4, 10)).mean(-1)[..., None]
-        poor = (jnp.broadcast_to(base, full[:-1]) <= rates.VERY_POOR_BASE)[..., None] if base is not None else jnp.zeros(full[:-1] + (1,), bool)
+        if base is None:
+            poor = jnp.zeros(full[:-1] + (1,), bool)
+        else:
+            base = jnp.asarray(base)
+            poor = jnp.broadcast_to(base if base.ndim == len(full) else base[..., None], full[:-1] + (1,)) <= rates.VERY_POOR_BASE
         pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "poor")]),
                            rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")]))
         fed_g = rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")])
