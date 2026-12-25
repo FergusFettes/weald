@@ -1,5 +1,6 @@
 | table | what | status | source | read | value |
 |---|---|---|---|---|---|
+| run.runner.HIST | name under which a saved state keeps the weather's running means; a file key, not a rule | assumed |  | none | _weather_means |
 | run.national.SOW_STANDS | stands of single trees planted with founders in one compiled step; a batch, not a rule | assumed |  | none | 2048 |
 | run.national.TREE_FIELDS | the fields a single tree carries, all of which a planted founder sets | assumed |  | none | in the code |
 | run.national.OPEN_FLOOR | floor light over which a stand counts as open in the report of young entering; a report, not a rule | assumed | core.model.GAP_LIGHT (light-under-oak-1.md) | none | 0.2 |
@@ -32,6 +33,8 @@
 | processes.rates.TOP_HEIGHT_STANDIN | taxa with no table of their own: the table whose shape they take and the h_max it is fitted at | assumed |  | none | in the code |
 | processes.rates.TOP_HEIGHT_TABLES | top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice | published | hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3 | source | in the code |
 | processes.rates.CROWN_COUNTED | (a, b, d_lo): crown m2 = exp(a) d^b from d_lo cm, by kind | adapted | Tallo, Jucker et al. 2022, reports/canopy-crown-at-dbh.csv (librarian's fits to the trees) | secondhand | in the code |
+| processes.rates.BEECH_COLD | two ends, no middle; the Giant Mountains tree-line 0.4 left to the entry cliff | adapted | librarian beech-seed-cold-1.md (MASTREE+ V2, Hacket-Pain 2022, CC BY): seed left a 100 m up, France 18 trap sets 0.92, England 12 mast sites 0.71 | secondhand | in the code |
+| processes.rates.YOUNG_OAK_ENDS | young oaks of 1.3 m a year a m2 of oak crown: counted 0.002, by seeds 0.065, bench high 0.13 | adapted | young-ruler-1 (counted, 0.002); librarian young-oaks-and-jays-1.md way A (by seeds, 13 a m2 of crown over 200 acorns a young oak, 0.065; high 0.13); reviewer young-oak-marks.md (two ends, no middle) | secondhand | in the code |
 | processes.rates.CROWN_ASH_HEMERY | (a, b, d_lo) for ash's wide end: trees with no neighbours | adapted | hemery2005 via canopy-crown-at-dbh.csv (open-grown British ash), fitted by weald | secondhand | in the code |
 | processes.rates.DROUGHT_LINE_SETS | share of growth lost for each 1 of shortage at a 170 mm store, kind/hard end; thornthwaite: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50, lent 0.41/2.35; runs: oak 0.36/1.01, beech 0.72/1.87, pine 0.59/1.21, lent 0.36/1.87 | adapted | wold 2cbd255 experiments/drought_line_ends.yaml (thornthwaite); wold 3b83258 experiments/drought_line_ends_runs.yaml (runs, carried to the runs' own index, no fresh proof) | secondhand | in the code |
 | processes.rates.YOUNG_SLOW_PINE_TO | mm of ring where pine's 0.091 ends and where it reaches 0.017 | assumed | shared-reviewer 25 Dec: dekker2009 gives pine 9.1 % to 2 mm with no link to growth; the run down to birch's last by 3 mm is assumed | secondhand | in the code |

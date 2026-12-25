@@ -3,6 +3,8 @@ ground is handed what the trees export. Runs batch over seeds or parameters with
 
 from __future__ import annotations
 
+import json
+import sys
 import functools
 from dataclasses import replace
 import warnings
@@ -62,6 +64,8 @@ class Runner:
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
         self.params = dict(self.model.params0)  # its own dict: an edit to it is checked against params0
+        self.settings = self.settings_line()
+        print(self.settings, file=sys.stderr, flush=True)
         self._static = ground.static()
         gcell = self.grid.global_cells()
         self.gcell = jnp.asarray(tile(gcell, *cfg.tiles) if cfg.tiles else gcell)
@@ -84,7 +88,7 @@ class Runner:
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seed_in", "seed_near", "rsds"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "bramble_cover", "seed_in", "seed_near", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")
@@ -145,8 +149,25 @@ class Runner:
         return self.model.d_bins if self.model.dbh_bins else self.model.h_bins
 
     def load(self, path):
-        """A saved state, refused if it was saved under another bin layout."""
+        """A saved state, refused if it was saved under another bin layout or, under yearly climate, without the
+        running means of the weather; those are taken up with it."""
+        d = np.load(Path(path), allow_pickle=False)
+        if HIST in d.files:
+            self.take_hist({k: {int(y): d[f"{HIST}|{k}|{y}"] for y in json.loads(str(d[f"{HIST}|{k}"]))} for k in json.loads(str(d[HIST]))})
+        elif self.cfg.climate == "yearly":
+            raise ValueError(f"{path} was saved without the weather's running means; save with save(state, path, hist=runner.hist())")
         return load_state(Path(path), self._geometry())
+
+    def save(self, state, path):
+        """state and this runner's running means of the weather, so a run taken up in a new process goes on as the unbroken one."""
+        save(state, Path(path), self._geometry(), hist=self.hist())
+
+    def hist(self):
+        """The running means' years so far: {key: {year: array}}, copies, dtype kept."""
+        return {k: {int(y): np.array(v) for y, v in h.items()} for k, h in self._hist.items()}
+
+    def take_hist(self, h):
+        self._hist = {k: {int(y): np.array(v) for y, v in hh.items()} for k, hh in h.items()}
 
     @_prec
     def init_state(self, year0: int = 0):
@@ -300,7 +321,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "water_depth"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
     STAND = ("n", "slow", "h", "tx", "d0", "vig", "dd_bar", "dd_bar5", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last")
 
@@ -451,6 +472,20 @@ class Runner:
             area = untile(area, *self.cfg.tiles, axis=2)
         return state, np.asarray(raw), np.asarray(area)
 
+    def settings_line(self) -> str:
+        """One line of what decides entry, light, death, crowns and drought, with each kind's young and where it came from."""
+        c, names = self.cfg, list(self.lib.names)
+        young = ""
+        if c.establishment == "counted_young":
+            young = " young " + ",".join(f"{t}={v:.3g}({'young_oak:' + c.young_oak if t == 'oak' and c.young_oak else 'young_m2'})"
+                                         for t, v in zip(names, self.model._young_m2))
+        hz = f" hazel l0={c.young_hazel_l0} seed={c.young_hazel_seed} leaf_crown={dict(c.leaf_crown).get('hazel')}" if "hazel" in names else ""
+        dr = f" drought={c.drought_form}" + (f"/{c.drought_end}/{c.drought_slopes}" if c.drought_form == "line" else "")
+        return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
+                f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
+                f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
+                f" disturbance={c.disturbance}{young}")
+
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (or aggregate) this year."""
         ca = raw[..., RAW.index("ca")].sum(-1)
@@ -504,10 +539,19 @@ def to_table(raw, area, years, taxa, level, member=0, classes=None):
 GEOMETRY = "_bin_centres"
 
 
-def save(state, path: Path, h_bins=None):
-    """Save a state; bins states carry their bin centres so a resume under another layout is refused."""
+HIST = "_weather_means"
+
+
+def save(state, path: Path, h_bins=None, hist=None):
+    """Save a state; bins states carry their bin centres so a resume under another layout is refused; hist, a runner's
+    running means of the weather (Runner.hist), so yearly climate goes on as unbroken."""
     path.parent.mkdir(parents=True, exist_ok=True)
     extra = {} if h_bins is None else {GEOMETRY: np.asarray(h_bins)}
+    if hist is not None:
+        extra[HIST] = np.asarray(json.dumps(sorted(hist)))
+        for k, h in hist.items():
+            extra[f"{HIST}|{k}"] = np.asarray(json.dumps(sorted(h)))
+            extra |= {f"{HIST}|{k}|{y}": np.asarray(v) for y, v in h.items()}
     np.savez(path, **{k: np.asarray(v) for k, v in state.items()}, **extra)
 
 
@@ -518,7 +562,7 @@ def load_state(path: Path, h_bins=None):
         saved = d[GEOMETRY] if GEOMETRY in d.files else None
         if saved is None or saved.shape != np.shape(h_bins) or not np.allclose(saved, np.asarray(h_bins), rtol=0, atol=1e-12):
             raise ValueError(f"{path} was saved under another bin layout (or none recorded); rerun it from the start")
-    return {k: jnp.asarray(d[k]) for k in d.files if k != GEOMETRY}
+    return {k: jnp.asarray(d[k]) for k in d.files if k != GEOMETRY and not k.startswith(HIST)}
 
 
 def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, hold: bool = False, **overrides) -> Runner:

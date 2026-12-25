@@ -80,7 +80,7 @@ def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
 
-    r = runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["oak"]), growth_budget="light")
+    r = runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["oak"]), growth_budget="light", light_even=True)
     p = r.model.live(r.params)
     p = {k: (v[None, :] if jnp.ndim(v) == 1 else v) for k, v in p.items()}
     h, g, L = jnp.array([[15.0]]), jnp.array([[0.3]]), jnp.array([[1.0]])
@@ -112,7 +112,7 @@ def test_light_budget_reads_sunshine_by_cell_alike_on_every_class():
     def ba(sun):
         g = Sunny.sites([{}, {}], patches=3)
         g.sun = sun
-        r = runner("bins", g, lib=load("british15").subset(["oak"]), seed_rain=50.0, growth_budget="light")
+        r = runner("bins", g, lib=load("british15").subset(["oak"]), seed_rain=50.0, growth_budget="light", light_even=True)
         from weald.core.model import RAW
 
         return float(np.asarray(r.run(range(30), seed=1)[1])[-1][..., RAW.index("ba")].sum())
@@ -165,6 +165,14 @@ def test_ash_is_counted_only_where_it_waits_for_light():
     assert abs(float(rates.score_bar(load("british15").subset(["ash"]).arrays(("shade_score",))["shade_score"])[0]) - 0.137) < 0.001
 
 
+def todays_quotients(r):
+    """((kind, crop / seeds a young tree), ...) of a counted_seed runner: counted_young named so is counted_seed."""
+    from weald.processes import rates
+    names = list(r.model.taxa)
+    spt = rates.seeds_per_tree(names, r.cfg.seeds_per_tree, r.cfg.seeds_end, r.cfg.est_light == "score")
+    return tuple((t, float(c) / float(s)) for t, c, s in zip(names, np.asarray(r.params["seed_m2"]), spt))
+
+
 def _counted(**kw):
     from weald.bench.common import runner
     from weald.core.model import RAW
@@ -177,8 +185,8 @@ def _counted(**kw):
 
 
 def test_counted_young_with_todays_quotients_is_counted_seed():
-    _, a, RAW = _counted(establishment="counted_seed")
-    r, b, _ = _counted(establishment="counted_young")
+    r0, a, RAW = _counted(establishment="counted_seed")
+    r, b, _ = _counted(establishment="counted_young", young_m2=todays_quotients(r0))
     np.testing.assert_allclose(b[..., :RAW.index("capped")], a[..., :RAW.index("capped")], rtol=1e-5, atol=1e-6)
     assert b[..., RAW.index("capped")].sum() > 0 and a[..., RAW.index("capped")].sum() > 0
 

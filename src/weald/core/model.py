@@ -144,6 +144,7 @@ class Config:
     drought_form: str = "gate"
     # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE_SETS[drought_slopes]), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
+    beech_cold: str | None = None  # None | gentle | steep: beech's seed falls below rates.BEECH_COLD_W0 by its end's share a 100 m of cooling (rates.BEECH_COLD)
     drought_slopes: str | None = None  # runs | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
     drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
@@ -247,6 +248,7 @@ class Config:
     young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
+    light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
@@ -262,6 +264,7 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
     entry_room: float | None = None
@@ -329,6 +332,9 @@ class Config:
     # where the ground layer holds bramble: unseen (trees browsed as if it stood not there: the high end of what trees lose)
     # | counted (browse.counted, then split over trees and bramble, its share taken off its live mass: the low end)
     browse_bramble: str = "unseen"
+    # none | half | full: each stand's bite cut by its bramble cover (forcing bramble_cover, 0-1) times 0, 0.5, 1, the bites
+    # spared moved to the cell's open stands by offer, so the cell's share eaten stands; assumed, no count (browse.SHELTER)
+    browse_shelter: str = "none"
     ground_fields: tuple = ("live", "dead", "cover", "height")  # kept by month for the last year (ground_layer.FIELDS)
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
@@ -464,6 +470,10 @@ class Model:
             raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
         if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):
             raise ValueError("drought_young and mortality 'drought_young' go together")
+        if cfg.browse_shelter not in browse.SHELTER:
+            raise ValueError(f"browse_shelter: none | half | full, not {cfg.browse_shelter!r}")
+        if cfg.storm_adapt > 0 and cfg.storm_rule == "gales":
+            raise ValueError("storm_adapt moves the start gust of quine and lift; gales has no start gust, so it would do nothing")
         if cfg.young_slow not in (None, "kind", "hard"):
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
         if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
@@ -486,11 +496,15 @@ class Model:
             if nought := [t for t, c in cfg.crops if not c > 0]:  # a nought crop stops every kind's entry
                 raise ValueError(f"crops: {nought} not over nought; drop the kind instead")
             traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}
+        if cfg.young_oak is not None and (cfg.establishment != "counted_young" or cfg.young_oak not in rates.YOUNG_OAK_ENDS or "oak" in dict(cfg.young_m2)):
+            raise ValueError(f"young_oak: {sorted(rates.YOUNG_OAK_ENDS)} under establishment counted_young, with oak not also in young_m2")
         if cfg.establishment == "counted_young":
-            given = dict(cfg.young_m2)
+            given = dict(cfg.young_m2) | ({"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {})
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
-            rest = [t for t in taxa if t not in given]  # the old table only for kinds not given
+            rest = [t for t in taxa if t not in given]
+            if rest:
+                raise ValueError(f"counted_young: no young a m2 for {rest}; name each in young_m2 (oak may take young_oak)")
             spt = dict(zip(rest, rates.seeds_per_tree(rest, cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"))) if rest else {}
             self._young_m2 = np.array([given[t] if t in given else c / spt[t] for t, c in zip(taxa, traits["seed_m2"])], float)
             if (self._young_m2 <= 0).any():
@@ -552,6 +566,9 @@ class Model:
             self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_slopes, cfg.drought_b)),
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
+        if cfg.beech_cold not in (None, *rates.BEECH_COLD):
+            raise ValueError(f"beech_cold: None | {' | '.join(rates.BEECH_COLD)}, not {cfg.beech_cold!r}")
+        self.params0["bc_f"] = jnp.asarray([rates.BEECH_COLD[cfg.beech_cold] if cfg.beech_cold and t == "beech" else 1.0 for t in self.taxa])
         if cfg.young_slow:
             self.params0["ys_who"] = jnp.asarray([{"birch": 1, "pine": 2}.get(t, 0) for t in self.taxa])
         if "growth_table" in cfg.mortality:
@@ -1425,6 +1442,8 @@ class Model:
     def _budget(self, state, f, h, n, g, L, pe, floor, area, dd=None):
         """rates.light_budget's scale; rsds per cell, the same for every class of a cell."""
         rsds = rates.RSDS
+        if "rsds" not in f and not self.cfg.light_even:
+            raise ValueError("growth_budget light: the forcing gives no rsds; send it, or name light_even=True for rates.RSDS everywhere")
         if "rsds" in f:
             rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
             rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]
@@ -1532,7 +1551,7 @@ class Model:
             if cfg.slow_mean:  # three slow years running stands for a mean under SLOW_DD over five, once a tree has five
                 slow_read = jnp.where(d_e >= rates.SAPLING_D, rates.SLOW_YEARS * ((bars["dd_bar5"] < rates.SLOW_DD) & (k_all >= rates.YOUNG_SLOW_YEARS)), slow)
             if cfg.young_slow:
-                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow)),
+                drv_e = drv_e | {"young_slow_hz": jnp.where(n > 0, -jnp.log1p(-rates.young_slow_p(jnp.where(n > 0, bars["dd_bar5"], 0.0), pe["ys_who"], cfg.young_slow)), 0.0),  # empty slots hold no mean
                                  "young_slow_on": (k_all >= rates.YOUNG_SLOW_YEARS).astype(d_e.dtype)}  # none before five years to its mean
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
@@ -2076,7 +2095,36 @@ class Model:
             state = state | {"rec_last": rec}
         return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped)
 
+    def _shelter(self, state, f, p, lay=None):
+        """Bites moved off bramble-sheltered stands onto open ones in the same cell, the cell's offer-weighted share kept."""
+        s = browse.SHELTER[self.cfg.browse_shelter]
+        h, n, pe, _ = self._elements(state, p)
+        frac = state["frac"]
+        if lay is None:
+            tot = lambda x: x.sum(-1, keepdims=True)  # noqa: E731
+        else:
+            tot = lambda x: jax.ops.segment_sum(x[:, 0], lay.cell, num_segments=int(np.prod(lay.lead)))[lay.cell][:, None]  # noqa: E731
+        area = jnp.maximum(self.stand_area(frac), 1e-9)
+        per_ha = 1e4 / area[..., None]
+        seedlings = state["rec_last"] * browse.SEEDLING_YEARS * per_ha if "rec_last" in state else 0.0
+        on = browse.offer(n * per_ha[..., None], rates.stem_dbh(h, pe), h, seedlings, self.cfg.browse_h, xp=jnp)
+        on = on.sum(-1) if on.ndim > frac.ndim else on
+        land = frac * (1 - self._cw(self.treeless, None if lay is None else lay.cls)) * on
+        w = 1 - s * jnp.clip(jnp.broadcast_to(f["bramble_cover"], frac.shape), 0, 1)
+        held = tot(land)
+        r = jnp.where(held > 0, w / jnp.maximum(tot(w * land) / jnp.where(held > 0, held, 1.0), 1e-9), 1.0)  # (..., C): 1 where nothing is sheltered or offered
+        b = jnp.clip(f["browse_lost"], 0, 1)
+        r = r if b.ndim == r.ndim else r[..., None]
+        b2 = jnp.clip(b * r, 0, 1)
+        e0, e1 = browse.effect(b, xp=jnp), browse.effect(b2, xp=jnp)
+        out = {"browse_lost": b2, "browsed": jnp.where(b > 0, f["browsed"] * b2 / jnp.where(b > 0, b, 1.0), 0.0) if "browsed" in f else e1["browsed"]}
+        if "est_scale" in f:
+            out["est_scale"] = f["est_scale"] * e1["est_scale"] / jnp.maximum(e0["est_scale"], 1e-9)
+        return f | out
+
     def _browse(self, state, f, p, lay=None):
+        if self.cfg.browse_shelter != "none" and "browse_lost" in f:
+            f = self._shelter(state, f, p, lay)
         if self.cfg.browse == "off":
             return state, f, None
         deer = self.deer(state, f, p, lay)

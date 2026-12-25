@@ -30,7 +30,7 @@ class G:
         out = g0.forcing(years) | {"seed_in": np.broadcast_to(crop / 50, (*s, len(T))).copy(), "soil_food": np.broadcast_to(food[..., None], (*s, C)).copy()}
         return out | {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (*s, C)).copy(), "gust_50": np.full((*s, C), G50)}
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
-r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped",
+r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", light_even=True, est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped",
            establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("elm", 400.0), ("lime", 400.0)),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}; r.params = p; m = r.model; live = m.live(p); ha = K * K * .09

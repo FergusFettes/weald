@@ -390,9 +390,11 @@ def test_far_founders_follow_young_m2_under_counted_young():
         return dict(zip(National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).taxa,
                         National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).q))
 
-    seed, young = q(establishment="counted_seed"), q(establishment="counted_young")
+    from test_shade import todays_quotients
+    today = todays_quotients(runner("bins", g, lib=lib, est_light="score", establishment="counted_seed"))
+    seed, young = q(establishment="counted_seed"), q(establishment="counted_young", young_m2=today)
     np.testing.assert_allclose([young[k] for k in seed], [seed[k] for k in seed], rtol=1e-9)
-    half = q(establishment="counted_young", young_m2=(("oak", 0.5 * 13.0 / 200.0),))
+    half = q(establishment="counted_young", young_m2=tuple((t, 0.5 * v if t == "oak" else v) for t, v in today))
     np.testing.assert_allclose(half["oak"], 0.5 * seed["oak"], rtol=1e-9)
     assert half["juniper"] == seed["juniper"] == 2e-3
 
@@ -785,3 +787,25 @@ def test_a_second_weighted_founder_on_a_patch_holding_only_a_sliver_adds_its_sha
     for k in range(4):  # every draw of the second landing tells the same: one more founder's share, not luck
         twice = National._found(r, once, fm, np.random.default_rng(10 + k), year=25, weighted=True, compiled=compiled)
         assert _told(r, twice) == pytest.approx(2 * fm.sum(), rel=1e-5)
+
+
+def test_a_checkpoint_carries_each_block_s_weather_means_and_an_old_one_is_refused(tmp_path):
+    import pickle
+
+    import pytest
+
+    now = _counted_run(False)
+    now.run(range(10), 5)
+    for b in now.bl:
+        b.runner._hist = {"t_cold": {y: np.full(b.runner.grid.shape, float(y), np.float32) for y in range(5, 10)}}
+    now.save(tmp_path / "half", 10)
+    again = _counted_run(False)
+    assert again.load(tmp_path / "half") == 10
+    for a, b in zip(now.bl, again.bl):
+        h0, h1 = a.runner._hist["t_cold"], b.runner._hist["t_cold"]
+        assert h0.keys() == h1.keys() and all(np.array_equal(h0[y], h1[y]) and h0[y].dtype == h1[y].dtype for y in h0)
+    d = pickle.load(open(tmp_path / "half", "rb"))
+    del d["hist"]
+    pickle.dump(d, open(tmp_path / "old", "wb"))
+    with pytest.raises(ValueError, match="running means"):
+        _counted_run(False).load(tmp_path / "old")

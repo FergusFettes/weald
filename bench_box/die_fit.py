@@ -1,6 +1,8 @@
 """Death fit on woods left alone: one stand from bare ground, counted entry at sourced middles, to 150 years; basal area and stems
 from 7 cm at 100 and 150 against the 25 building reserves (beech, oak) and unthinned pine's 56.5. args: kind d b e a k seed."""
-import json, sys, numpy as np
+import json, os, sys, numpy as np
+if os.environ.get("ENTRY") not in ("today", "seed"):
+    sys.exit("die_fit: name the entry, ENTRY=today (forclim1994_seeded) | seed (counted_seed, seed a tree); neither is the candidate's")
 from weald.processes import rates
 import jax.numpy as jnp
 kind, seed = sys.argv[1], int(sys.argv[2])
@@ -35,11 +37,12 @@ g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "f
 REP = os.environ.get("REP", "bins")  # individuals: single trees, vigour VIG (0.1)
 form = {"slots": 1024, "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {"n_bins": 10, "bin_move": "mean"}
 r = runner(REP, g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, **form,
-           number="whole", growth_budget="light", est_light="score",
+           number="whole", growth_budget="light", light_even=True, est_light="score",
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
            **({"young_light": "counted"} if os.environ.get("YL") else {}),
-           growth_mean=int(os.environ.get("GM", 0)),  # the table on each tree's (or class's) running mean over GM years
+           growth_mean=int(os.environ.get("GM", 0)),
+           crowns=os.environ.get("CROWNS", "today"),  # crowns counted | crowded: each kind's own counted line  # the table on each tree's (or class's) running mean over GM years
            **({"disturbance": "storm+reset", "reset_besides_wind": float(RESET)} if RESET else {"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2

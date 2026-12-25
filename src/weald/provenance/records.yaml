@@ -477,6 +477,13 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Shelter from browsing in bramble:
+    code: [core.model.Model._shelter]
+    equation: 'each stand''s share bitten x (1 - SHELTER x bramble_cover) / the cell''s offer-weighted mean of that, so the cell''s share eaten stands; est_scale and browsed follow by browse.effect'
+    status: assumed
+    cite: naturalist reports 2026-12-25 (claude, neon); no count of how much bramble cuts browsing found
+    read: none
+    how: Config.browse_shelter none | half | full; forcing bramble_cover per stand; only on bites given in the forcing
   Browsing by a held herd:
     code: [core.model.Model.deer, core.model.Model._browse, run.national.grass_round]
     equation: 'each cell, per ha of land: offer from stems by tree and size and last year''s recruits x SEEDLING_YEARS; browse.taken from deer, offer, crowns, grass under crowns, open grass and its 5 km mean; split among trees by choice; effect gives browsed, browse_lost and est_scale for every stand of the cell'
@@ -794,6 +801,10 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.Runner.__init__
   - run.runner.Runner._batch_fn
   - run.runner.Runner._cells
+  - run.runner.Runner.settings_line
+  - run.runner.Runner.hist
+  - run.runner.Runner.save
+  - run.runner.Runner.take_hist
   - run.runner.Runner._check_edits
   - run.runner.Runner._chunk
   - run.runner.Runner._compact_forcing
@@ -819,6 +830,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.save
   - run.runner.to_table
 tables:     # lookup tables and names in the modules
+  run.runner.HIST: {status: assumed, cite: '', read: none, what: 'name under which a saved state keeps the weather''s running means; a file key, not a rule'}
   run.national.SOW_STANDS: {status: assumed, cite: '', read: none, what: 'stands of single trees planted with founders in one compiled step; a batch, not a rule'}
   run.national.TREE_FIELDS: {status: assumed, cite: '', read: none, what: 'the fields a single tree carries, all of which a planted founder sets'}
   run.national.OPEN_FLOOR: {status: assumed, cite: 'core.model.GAP_LIGHT (light-under-oak-1.md)', read: none, what: 'floor light over which a stand counts as open in the report of young entering; a report, not a rule'}
@@ -851,6 +863,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.TOP_HEIGHT_STANDIN: {status: assumed, cite: '', read: none, what: 'taxa with no table of their own: the table whose shape they take and the h_max it is fitted at'}
   processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
   processes.rates.CROWN_COUNTED: {status: adapted, cite: 'Tallo, Jucker et al. 2022, reports/canopy-crown-at-dbh.csv (librarian''s fits to the trees)', read: secondhand, what: '(a, b, d_lo): crown m2 = exp(a) d^b from d_lo cm, by kind'}
+  processes.rates.BEECH_COLD: {status: adapted, cite: 'librarian beech-seed-cold-1.md (MASTREE+ V2, Hacket-Pain 2022, CC BY): seed left a 100 m up, France 18 trap sets 0.92, England 12 mast sites 0.71', read: secondhand, what: 'two ends, no middle; the Giant Mountains tree-line 0.4 left to the entry cliff'}
+  processes.rates.YOUNG_OAK_ENDS: {status: adapted, cite: 'young-ruler-1 (counted, 0.002); librarian young-oaks-and-jays-1.md way A (by seeds, 13 a m2 of crown over 200 acorns a young oak, 0.065; high 0.13); reviewer young-oak-marks.md (two ends, no middle)', read: secondhand, what: 'young oaks of 1.3 m a year a m2 of oak crown: counted 0.002, by seeds 0.065, bench high 0.13'}
   processes.rates.CROWN_ASH_HEMERY: {status: adapted, cite: 'hemery2005 via canopy-crown-at-dbh.csv (open-grown British ash), fitted by weald', read: secondhand, what: '(a, b, d_lo) for ash''s wide end: trees with no neighbours'}
   processes.rates.DROUGHT_LINE_SETS: {status: adapted, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (thornthwaite); wold 3b83258 experiments/drought_line_ends_runs.yaml (runs, carried to the runs'' own index, no fresh proof)', read: secondhand, what: 'share of growth lost for each 1 of shortage at a 170 mm store, kind/hard end; thornthwaite: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50, lent 0.41/2.35; runs: oak 0.36/1.01, beech 0.72/1.87, pine 0.59/1.21, lent 0.36/1.87'}
   processes.rates.YOUNG_SLOW_PINE_TO: {status: assumed, cite: 'shared-reviewer 25 Dec: dekker2009 gives pine 9.1 % to 2 mm with no link to growth; the run down to birch''s last by 3 mm is assumed', read: secondhand, what: 'mm of ring where pine''s 0.091 ends and where it reaches 0.017'}
@@ -928,6 +942,8 @@ constants:
   rates.X_MAX: {value: 0.9, status: assumed, how: dbh is frozen past this share of h_max to keep the inverted curve finite, range: [0.85, 0.95], cite: '', read: none}
   rates.D_REC: {value: 1.27, cite: 'bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)', status: published, read: source}
   rates.DD_TOP: {value: 4.0, how: 'the largest dbh increment, cm/yr, diameter classes'' substeps keep under one class a substep; ForClim''s peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)', status: assumed, cite: '', read: none}
+  rates.BEECH_COLD_W0: {value: 1650.0, cite: 'Fish Hill, 270 m, the coolest English mast site in beech-seed-cold-1.md (MASTREE+ V2); warmth from Breckland bench weather (HadUK-Grid, OGL v3) less 240 m at 0.6 C a 100 m', status: assumed, read: secondhand}
+  rates.BEECH_COLD_STEP: {value: 155.0, cite: 'forclim1994 degree days in 0.6 C on Breckland bench weather 1971-2010; 0.6 C a 100 m from beech-seed-cold-1.md', status: assumed, read: secondhand}
   rates.HAZEL_TRUNK_CM2: {value: 19.0, cite: 'Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape', status: adapted, range: [11.0, 27.0], read: secondhand}
   rates.CROWN_CROWDED: {value: 0.45, cite: 'Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo''s all standings', status: adapted, read: secondhand}
   rates.CROWN_FRAC: {value: 0.3333333333333333, cite: 'palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)', status: assumed, range: [0.25, 0.5], read: source}
