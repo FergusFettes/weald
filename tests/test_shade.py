@@ -146,3 +146,11 @@ def test_counted_seed_refuses_a_kind_with_no_seeds_per_tree():
     with pytest.raises(ValueError, match="rowan"):
         rates.seeds_per_tree(["oak", "rowan"])
     assert rates.seeds_per_tree(["rowan"], (("rowan", 300.0),))[0] == 300.0
+
+
+def test_elm_and_lime_enter_counted_only_at_an_end_of_their_printed_range():
+    from weald.processes import rates
+    with pytest.raises(ValueError):
+        rates.seeds_per_tree(["elm", "oak"])
+    assert rates.seeds_per_tree(["elm", "lime", "oak"], end="low").tolist() == [50.0, 50.0, 200.0]
+    assert rates.seeds_per_tree(["elm", "lime"], (("lime", 7.0),), end="high").tolist() == [1100.0, 7.0]
