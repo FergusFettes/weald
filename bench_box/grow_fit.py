@@ -1,6 +1,6 @@
 """Booklet 34 growth fit: a stand started at the table's first row, felled from below to the table's stems at each age; top height and
 quadratic girth against the table. args: kind e a k seed -> one json line."""
-import csv, json, sys, numpy as np, jax.numpy as jnp
+import csv, json, os, sys, numpy as np, jax.numpy as jnp
 from pathlib import Path
 from weald.processes import rates
 kind, seed = sys.argv[1], int(sys.argv[2])
@@ -17,7 +17,8 @@ K = 20
 g = SyntheticGround.sites([{}] * K, patches=1)
 r = runner("bins", g, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
            number="whole", growth_budget="light", est_light="score",
-           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
+           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
+           **({"young_light": "counted"} if os.environ.get("YL") else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2
 for e, a, k in SETS:

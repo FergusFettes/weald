@@ -490,17 +490,9 @@ class Model:
                 k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
                 over = dict(cfg.k_light_over)
                 self.params0["k_light"] = jnp.asarray([over.get(t, kk) for t, kk in zip(self.taxa, k)], float)
-            if cfg.young_k == "low":  # k giving the counted height growth at the lowest light, 2 m tall, all else open
+            if cfg.young_k == "low":  # elm's k by its counted height growth at its darkest light (rates.YOUNG_K_LOW)
                 k = np.array(self.params0["k_light"], float)
-                for i, t in enumerate(self.taxa):
-                    if t in rates.YOUNG_DH_LOW:
-                        h, hm, r = 2.0, float(self.params0["h_max"][i]), float(self.params0["r"][i])
-                        full = float(rates.light_response_94(jnp.asarray(1.0), self.params0["kla94"][i]))
-                        f = rates.YOUNG_DH_LOW[t] / (r * h * (1 - h / hm)) / full
-                        L = float(tab[i, 1])
-                        if not L < f < 1:
-                            raise ValueError(f"young_k low: {t} needs {f:.3f} of open growth at {L:.3f} light; no k gives it")
-                        k[i] = L * (1 - f) / (f - L)
+                k = np.array([rates.YOUNG_K_LOW.get(t, kk) for t, kk in zip(self.taxa, k)])
                 self.params0["k_light"] = jnp.asarray(k, float)
         elif cfg.young_light != "forclim":
             raise ValueError("young_light: forclim | counted")

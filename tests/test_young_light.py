@@ -52,16 +52,31 @@ def test_young_lime_dies_of_shade_far_less_than_young_pine_at_one_percent():
     assert float(p_pine) == pytest.approx(0.9) and float(p_lime) < 0.3 * float(p_pine)
 
 
-def test_a_young_birch_on_ground_too_cold_dry_or_wet_still_counts_slow():
-    from weald.core.model import RAW
-    for site in ({"gdd5": 400.0}, {"moisture": 0.15}):
+def test_a_young_birch_on_ground_too_cold_or_dry_dies_as_under_todays_rule():
+    for site in ({"t_mean": -1.0}, {"precip": 120.0}):  # wet ground does not kill birch under today's rule either
         got = {}
         for yl in ("forclim", "counted"):
             kw = {} if yl == "counted" else dict(young_light="forclim", mortality=MORT[:-1])
             r, st = _stand(["birch"], {"birch": (20.0, 1.5)}, sites=[site] * 4, **kw)
-            st, raw, _ = r.run(range(8), state=st, seed=1)
-            got[yl] = float(np.asarray(st["n"]).sum())
-        assert got["counted"] <= got["forclim"] * 1.05 + 1e-6, (site, got)
+            n0 = float(np.asarray(st["n"]).sum())
+            st, raw, _ = r.run(range(12), state=st, seed=1)
+            got[yl] = float(np.asarray(st["n"]).sum()) / n0
+        assert got["forclim"] < 0.5, (site, got)  # today's rule kills there
+        assert got["counted"] <= got["forclim"] * 1.1 + 0.01, (site, got)
+
+
+def test_no_kind_dies_of_shade_in_full_light_at_any_height_or_m():
+    for t, row in rates.YOUNG_L0.items():
+        for h in (0.5, 1.5, 3.5, 5.0, 8.0):
+            l0 = rates.young_l0_at(jnp.asarray(h), *(jnp.asarray(v) for v in row))
+            for m in (3.0, 10.0, 30.0):
+                assert float(rates.young_shade_p(jnp.asarray(1.0), l0, 0.3, m)) == 0.0, (t, h, m)
+
+
+def test_sites_refuse_a_setting_they_do_not_know():
+    from weald.ground.synthetic import SyntheticGround
+    with pytest.raises(ValueError, match="gdd5"):
+        SyntheticGround.sites([{"gdd5": 400.0}])
 
 
 def test_an_open_hazel_thicket_still_thins():

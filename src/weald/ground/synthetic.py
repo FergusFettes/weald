@@ -174,6 +174,9 @@ class SyntheticGround:
         """One row per site, one column per patch (replicate stand). Each site dict sets any of
         t_mean, t_amp, precip, soil_depth, wetness (0..1 share of the wet class)."""
         n = len(sites)
+        unknown = sorted({k for s_ in sites for k in s_} - {"t_mean", "t_amp", "precip", "soil_depth", "wetness", "set", "name"})  # set, name: labels
+        if unknown:
+            raise ValueError(f"sites: no such setting {unknown}")
         grid = Grid(n, patches, cell_m)
 
         def col(key, default):

@@ -35,7 +35,8 @@ g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "f
 r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
            number="whole", growth_budget="light", est_light="score",
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
-           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"),
+           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
+           **({"young_light": "counted"} if os.environ.get("YL") else {}),
            **({"disturbance": "storm+reset", "reset_besides_wind": float(RESET)} if RESET else {"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2

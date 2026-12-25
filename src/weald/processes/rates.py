@@ -696,8 +696,10 @@ YOUNG_SCORE = {"pine": 1.67, "birch": 1.94, "willow": 2.16, "aspen": 2.22, "oak"
 YOUNG_D = (3.0, 5.0)  # cm: wholly young below, wholly grown above, linear between (the reviewer's fade)
 YOUNG_ENTRY_H = 1.3  # m: a young tree is set down, and enters, at this height
 YOUNG_SLOW_D = 4.0  # cm: the slow-year count changes rule here, where STRESS_P_SAPLING gives way to stress_p
-# counted height growth at the lowest light, 2 m tall (evstigneev2018 via the librarian, secondhand), m/yr: young_k "low"
+# counted height growth at the lowest light, 2 m tall (evstigneev2018 via the librarian, secondhand), m/yr
 YOUNG_DH_LOW = {"elm": 0.15, "ash": 0.08}
+# young_k "low": elm's k giving YOUNG_DH_LOW at its darkest light, 2 m, by the model's own step (ash's today's k passes)
+YOUNG_K_LOW = {"elm": 0.090}
 
 
 def young_l0_table(names, scores, lent="with_ash", hazel=None):
@@ -739,8 +741,9 @@ def young_weight(d):
 
 def young_shade_p(L, l0, p0, m):
     """Chance a year a young stem dies of shade: p0 at its darkest living light l0, straight on log light to nought at
-    m x l0, running on below l0 to 0.9 at most."""
-    return jnp.clip(p0 * (1 - jnp.log(jnp.maximum(L, 1e-9) / l0) / np.log(m)), 0.0, 0.9)
+    the lesser of m x l0 and full light, running on below l0 to 0.9 at most."""
+    top = jnp.log(jnp.minimum(m * l0, 1.0) / l0)
+    return jnp.clip(p0 * (1 - jnp.log(jnp.maximum(L, 1e-9) / l0) / jnp.where(top > 0, top, 1.0)), 0.0, 0.9) * (L < jnp.minimum(m * l0, 1.0))
 
 
 def _nearest(t, table, among):
