@@ -116,3 +116,4 @@ def test_slow_mean_reads_the_five_year_mean_for_stems_from_4_cm_and_leaves_the_c
     assert dead(still) > dead(st)  # five still years read as slow
     with pytest.raises(ValueError, match="slow_mean"):
         _r(10, rep="bins", slow_mean=True)
+

@@ -262,6 +262,7 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
     entry_room: float | None = None
@@ -486,8 +487,10 @@ class Model:
             if nought := [t for t, c in cfg.crops if not c > 0]:  # a nought crop stops every kind's entry
                 raise ValueError(f"crops: {nought} not over nought; drop the kind instead")
             traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}
+        if cfg.young_oak is not None and (cfg.establishment != "counted_young" or cfg.young_oak not in rates.YOUNG_OAK_ENDS or "oak" in dict(cfg.young_m2)):
+            raise ValueError(f"young_oak: {sorted(rates.YOUNG_OAK_ENDS)} under establishment counted_young, with oak not also in young_m2")
         if cfg.establishment == "counted_young":
-            given = dict(cfg.young_m2)
+            given = dict(cfg.young_m2) | ({"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {})
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
             rest = [t for t in taxa if t not in given]  # the old table only for kinds not given

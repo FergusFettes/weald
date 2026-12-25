@@ -424,6 +424,10 @@ CROWN_COUNTED = {"beech": (-0.1196, 1.1510, 5.0), "oak": (-1.3929, 1.4607, 8.1),
                  "rowan": (1.2543, 0.3976, 5.0)}
 CROWN_ASH_HEMERY = (-2.2438, 1.6946, 10.0)  # hemery2005 open-grown British ash, fitted by weald on its points at 10-60 cm
 HAZEL_TRUNK_CM2 = 19.0
+# Young oaks of 1.3 m a year by m2 of oak crown, frozen before their judges (reviewer young-oak-marks.md) are opened: two ends, no
+# middle. Counted: 0.002 (young-ruler-1, two storm woods, one parent oak at Halliku). By seeds: 0.065 (13 acorns a m2 of crown over
+# 200 a young oak, librarian young-oaks-and-jays-1.md; the seed route's own number, so never beside it). 0.13 once, on the bench.
+YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13}
 CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
 
 
