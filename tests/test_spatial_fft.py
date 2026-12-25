@@ -14,3 +14,14 @@ def test_no_seed_of_one_kind_lands_as_another_at_any_size():
         by_fft, by_shift = (np.asarray(disperse(jnp.asarray(P), K, "absorbing", m)) for m in ("fft", "shift"))
         assert by_fft[..., 1:].max() == 0
         np.testing.assert_allclose(by_fft, by_shift, rtol=1e-4, atol=1e-2)
+
+
+def test_no_seed_lands_out_of_reach_of_every_source():
+    y, x = np.mgrid[-4:5, -4:5]
+    K = np.exp(-np.hypot(y, x))[None] / np.exp(-np.hypot(y, x)).sum()
+    P = np.zeros((2, 60, 24, 1), "f4")
+    P[0, 45:, :, 0], P[1, 50, 3, 0] = 1e3 * np.random.default_rng(1).random((15, 24)), 1e3
+    for edges in ("absorbing", "wrapped", "wrapped_y"):
+        by_fft, by_shift = (np.asarray(disperse(jnp.asarray(P), K, edges, m)) for m in ("fft", "shift"))
+        assert ((by_fft > 0) <= (by_shift > 0)).all()
+        np.testing.assert_allclose(by_fft, by_shift, rtol=1e-3, atol=1e-2)
