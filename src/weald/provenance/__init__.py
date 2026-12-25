@@ -39,7 +39,7 @@ FIELDS = {"config": ("core.model", "Config"), "synthetic_ground": ("ground.synth
 # Names, indices and copies of recorded numbers.
 NOT_RULES = {
     "core.model": {"P_MORT", "P_GROW", "P_RECRUIT", "P_DIST", "P_TRANSFER", "P_EDIT", "P_PLACE", "P_FIRE", "P_STORM", "P_GROUND",
-                   "P_EST_EVENT", "P_SAPLING_DBH", "P_SPREAD", "P_SPROUT", "P_VIGOUR", "SLOW_CLASSES", "RAW", "CAUSES", "CAUSE_OF", "GAP_H", "GAP_LIGHT"},
+                   "P_EST_EVENT", "P_SAPLING_DBH", "P_SPREAD", "P_SPROUT", "P_VIGOUR", "P_LUMP", "SLOW_CLASSES", "RAW", "CAUSES", "CAUSE_OF", "GAP_H", "GAP_LIGHT"},
     "processes.rates": {"CANOPIES", "STRESS_AS", "OPTIONAL_TRAITS", "FIRE_TRAITS", "WARM_TRAITS", "B94_TRAITS", "CANOPY_TRAITS",
                         "BOUND_TRAITS", "KG_RULES", "ALLOMETRIES", "DBH_GROWTH", "DISTURBANCES", "COMBINE_SRC"},
     "processes.water": {"MELT_RULES"},

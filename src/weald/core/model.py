@@ -28,6 +28,7 @@ from .spatial import BIRD_HOPS, BIRD_SHARE, disperse, disperse_tiled, hop_kernel
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
+P_LUMP = 16
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -234,6 +235,9 @@ class Config:
     # individuals: each stand's trees stand on a patch of this many m2 that speaks for the stand's ground (seed out and all
     # observed times ground over patch); off, the stand is its ground and must hold at most SLOT_M2 m2 a slot
     patch_m2: float | None = None
+    # individuals, whole: a kind expecting under young_lump young on a patch in a year gets one with chance e / young_lump,
+    # counting young_lump trees, so the year a rare kind takes hold rests on many small draws, not one
+    young_lump: float | None = None
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -310,6 +314,8 @@ class Model:
     ):
         if cfg.representation not in ("bins", "individuals"):
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
+        if cfg.young_lump is not None and not (cfg.representation == "individuals" and cfg.number == "whole" and not cfg.cohort_sizes and 0 < cfg.young_lump <= 1):
+            raise ValueError("young_lump needs individuals, number whole, no cohort_sizes, and 0 < young_lump <= 1")
         if cfg.vigour_sd > 0 and (cfg.representation != "individuals" or cfg.cohort_sizes or cfg.growth_state != "diameter"):
             raise ValueError("vigour needs single trees (individuals, no cohort_sizes) growing in diameter")
         if cfg.patch_m2 is not None and (cfg.representation != "individuals" or not 0 < cfg.patch_m2 <= SLOT_M2 * cfg.slots):
@@ -1622,11 +1628,18 @@ class Model:
             rec = rng.poisson(exp_n, hr)
         else:
             rec = rng.sround(exp_n, hr)
+        lump = None
+        if cfg.young_lump is not None:
+            lump = (exp_n > 0) & (exp_n < cfg.young_lump)
+            ul = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_LUMP), exp_n.shape[-1:], cls))
+            rec = jnp.where(lump, (ul < exp_n / cfg.young_lump).astype(rec.dtype), rec)
         if "sprouts" in state:  # past the seed and establishment gates, not the light they grow in
             sp = state["sprouts"]
             state = {k: v for k, v in state.items() if k != "sprouts"}
             if cfg.number == "whole":
                 sp = rng.sround(sp, self._eh(rng.cell_hash(gcell, seed, year, P_SPROUT), sp.shape[-1:], cls))
+            if lump is not None:
+                lump = lump & (sp <= 0)
             rec = rec + sp
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
@@ -1648,6 +1661,10 @@ class Model:
             was_free = state["n"] <= 0
             if not cfg.cohort_sizes:
                 state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if lump is not None:
+                lumped = was_free & (state["n"] > 0) & jnp.take_along_axis(lump, state["tx"], -1)
+                state = state | {"n": jnp.where(lumped, cfg.young_lump, state["n"])}
+                rec = jnp.where(lump, rec * cfg.young_lump, rec)
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
                 z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep

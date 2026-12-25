@@ -629,3 +629,44 @@ def test_a_tall_slot_counting_for_a_sliver_of_a_tree_is_not_the_woods_top():
     n = jnp_asarray(np.array([[1 / 4444, 1.0, 1.0, 0.0]]))
     top, k = r.model._canopy(h, n)
     assert float(top[0]) == pytest.approx(5.5, rel=1e-3) and float(k[0]) == pytest.approx(2.0, rel=1e-3)  # the sliver still counts as its sliver
+
+
+def test_lumped_young_of_rare_founders_tell_as_classes_and_take_hold_in_more_squares_sooner():
+    import weald.run.national as nt
+    from weald.core.model import RAW
+    old = nt.FOUNDER_H
+    nt.FOUNDER_H = 14.0
+    try:
+        young, where = {}, {}
+        for rep, lump in (("bins", None), ("individuals", None), ("individuals", 0.03)):  # oak: few young a founder
+            r = _founder_land(rep, ("oak",), squares=30) if lump is None else _founder_land_lump(lump)
+            st = r.init_state(0)
+            fm = np.ones((*st["frac"].shape[:2], 1))
+            st = nt.National._found(r, st, fm, np.random.default_rng(3), weighted=True)
+            raw = np.asarray(r.run(range(15), state=st, seed=1)[1])[..., RAW.index("recruits")]
+            young[rep, lump] = float(raw.sum())
+            where[rep, lump] = float((raw.sum(0).reshape(raw.shape[1], raw.shape[2], -1).sum(-1) > 0).mean())
+    finally:
+        nt.FOUNDER_H = old
+    assert young["individuals", 0.03] == pytest.approx(young["bins", None], rel=0.2), (young, where)
+    assert where["individuals", 0.03] > 5 * where["individuals", None], where
+
+
+def _founder_land_lump(p):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * 30, patches=30, cell_m=1000.0)
+    return runner("individuals", g, lib=load("british15").subset(["oak"]), seed_rain=0.0, establishment="counted_seed", est_light="score",
+                  disturbance_interval=None, dispersal="none", patch_m2=900.0, vigour_sd=0.1, young_lump=p)
+
+
+def test_young_lump_refuses_classes_and_bad_sizes():
+    from weald.ground.synthetic import SyntheticGround
+    from weald.bench.common import runner
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}], patches=1)
+    for kw in (dict(rep="bins", young_lump=0.1), dict(rep="individuals", young_lump=1.5), dict(rep="individuals", young_lump=0.0)):
+        rep = kw.pop("rep")
+        with pytest.raises(ValueError, match="young_lump"):
+            runner(rep, g, lib=load("british15").subset(["birch"]), **kw)
