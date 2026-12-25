@@ -258,7 +258,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
 # kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
               "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -854,6 +854,20 @@ def light_response(L, lc):
 
 # ---- drivers -------------------------------------------------------------------------------------
 
+# drought as a line (wold 2cbd255, experiments/drought_line_ends.yaml): growth 1 - b x shortage, shortage = 1 - the drought index,
+# b a share of growth for each 1 of shortage, fitted on rings at a 170 mm store; (kind end, hard end)
+DROUGHT_LINE = {"oak": (0.41, 1.28), "beech": (0.82, 2.35), "pine": (0.66, 1.50)}
+DROUGHT_LINE_LENT = (0.41, 2.35)  # every kind not counted
+YOUNG_DRY_S = 0.27  # shortage taken as a dry year for the young's dry-year death: Bavaria 2018-20's mean (the reviewer's sum); assumed
+
+
+def drought_line_b(names, end, over=()):
+    """(T,) slopes for the end (kind | hard); over: ((taxon, b), ...) in their place."""
+    i = {"kind": 0, "hard": 1}[end]
+    o = dict(over)
+    return np.array([o.get(t, DROUGHT_LINE.get(t, DROUGHT_LINE_LENT)[i]) for t in names], float)
+
+
 
 @register(
     "drivers",
@@ -871,6 +885,10 @@ def degree_day_drought(env, p, off=frozenset()):
     hill = lambda d: 1 / (1 + (jnp.maximum(d, 0) / DROUGHT_HALF) ** DROUGHT_N)  # noqa: E731
     grow_graded = graded and not env.get("drought_growth_gate", False)
     f_drought = one if "drought" in off else (hill(dr) if grow_graded else jnp.sqrt(jnp.clip(1 - dr, 0, 1)))
+    line = env.get("drought_line", False) and "drought" not in off
+    if line:  # squared, as the square-root combine takes its root; kinds keeping their own limit as they were
+        lin = jnp.clip(1 - p["dl_b"] * jnp.clip(1 - env["moisture"], 0, 1), 0, 1)
+        f_drought = jnp.where(p["dl_keep"] > 0, f_drought, lin ** 2)
     f_wet = one if "wet" in off else jnp.clip(1 - env["wetness"] * (1 - p["wl_tol"]), 0, 1)
     if "cold" in off:
         est_cold, cold_hz = one, 0 * one
@@ -881,13 +899,16 @@ def degree_day_drought(env, p, off=frozenset()):
         est_cold = est_cold * (env["t_cold_year"] <= p["tcmax_est"])
     m_est = env.get("moisture_est", env["moisture"])
     est_dry = hill((1 - m_est) / (1 - p["alpha_min"])) if graded and not env.get("drought_est_gate", False) else (m_est >= p["alpha_min"])
+    if line and env.get("drought_line_entry", False):  # entry by the line itself, no door
+        est_dry = jnp.where(p["dl_keep"] > 0, est_dry, lin)
     est_ok = est_cold * (env["gdd5"] >= p["gdd_min"]) * est_dry
     if "tx_flower" in env:  # taxa with a warmth limit on seed set crop this fraction of a full crop
         fert = jnp.interp(env["tx_flower"], jnp.asarray(LIME_TX, float), jnp.asarray(LIME_P, float))
         seed_ok = jnp.where(p["tw_seed"] > 0, fert, 1.0)
     else:
         seed_ok = env.get("t_warm_seed", env["t_warm"]) >= p["tw_seed"]
-    return {
+    extra = {"young_dry": p["dl_young"] * jnp.clip(1 - env["moisture"], 0, 1) / YOUNG_DRY_S} if line else {}
+    return extra | {
         "f_gdd": f_gdd,
         "f_drought": f_drought,
         "f_wet": f_wet,
@@ -1092,6 +1113,12 @@ def young_slow_p(dd, who, end):
     other = birch if end == "hard" else birch * (YOUNG_SLOW_LOW / YOUNG_SLOW_BIRCH[0][1])
     p = jnp.where(who == 1, birch, jnp.where(who == 2, YOUNG_SLOW_PINE, other))
     return jnp.where(ring > YOUNG_SLOW_LENT_MM, YOUNG_SLOW_BIRCH[-1][1], p)
+
+
+@register("mortality", "drought_young", src="young-drought-deaths-1.md: planted young only; one number for all kinds at two ends, a guess")
+def drought_young(R, drv, p):
+    """Stems under SAPLING_D: up to the end's yearly death in a year as dry as YOUNG_DRY_S, straight in shortage, capped there."""
+    return -jnp.log1p(-jnp.minimum(drv.get("young_dry", 0.0 * R), p["dl_young"])) * (drv["dbh"] < SAPLING_D)
 
 
 @register("mortality", "slow_young", src="dekker2009 via slow-young-stems-1.md: stems under SAPLING_D by the five-year mean of growth")

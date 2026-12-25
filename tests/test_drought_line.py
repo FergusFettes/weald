@@ -1,0 +1,71 @@
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from weald.bench.common import runner
+from weald.ground.synthetic import SyntheticGround
+from weald.processes import rates
+from weald.taxa.library import load
+
+KINDS = ["oak", "beech", "pine", "birch", "alder"]
+
+
+def _r(**kw):
+    kw = dict(drought_form="line", drought_end="hard") | kw
+    return runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(KINDS), **kw)
+
+
+def _drv(r, s, h=20.0):
+    p = r.model.live(r.params)
+    T = len(KINDS)
+    env = {"t_cold": jnp.full(T, 2.0), "t_warm": jnp.full(T, 16.0), "gdd5": jnp.full(T, 2000.0), "moisture": jnp.full(T, 1.0 - s),
+           "wetness": jnp.zeros(T), "drought_line": r.model.cfg.drought_form == "line", "drought_line_entry": r.model.cfg.drought_entry == "line"}
+    return rates.degree_day_drought(env, p), p
+
+
+@pytest.mark.parametrize("light", [1.0, 0.6])  # 0.6: over birch's compensation
+def test_a_grown_tree_loses_what_the_rings_lost_at_full_and_poor_light(light):
+    r = _r()
+    b = np.asarray(r.params["dl_b"])
+    g = {}
+    for s in (0.0, 0.3):
+        d, p = _drv(r, s)
+        g[s] = np.asarray(rates.optimum_times_reduction(jnp.full(len(KINDS), 3.0), jnp.full(len(KINDS), light), d, p, "square_root")[0])
+    assert g[0.3] / g[0.0] == pytest.approx(1 - 0.3 * b, abs=1e-6)
+    assert b.tolist() == [1.28, 2.35, 1.5, 2.35, 2.35]
+
+
+def test_entry_takes_the_line_itself_or_todays_door_and_alder_may_keep_its_limit():
+    r = _r(drought_end="kind", drought_keep=("alder",))
+    d, _ = _drv(r, 0.3)
+    b = np.asarray(r.params["dl_b"])
+    est = np.asarray(d["est_ok"])
+    assert est[:4] == pytest.approx(1 - 0.3 * b[:4])
+    door, _ = _drv(r, 0.3)
+    today = _r(drought_form="gate", drought_end=None)
+    t, _ = _drv(today, 0.3)
+    assert est[4] == float(np.asarray(t["est_ok"])[4]) and float(np.asarray(d["f_drought"])[4]) == pytest.approx(float(np.asarray(t["f_drought"])[4]))
+    door_r = _r(drought_entry="door")
+    dd, _ = _drv(door_r, 0.3)
+    assert np.array_equal(np.asarray(dd["est_ok"]), np.asarray(t["est_ok"]))
+
+
+def test_birch_at_nought_arm_and_refusals():
+    r = _r(drought_b=(("birch", 0.0),))
+    assert float(r.params["dl_b"][KINDS.index("birch")]) == 0.0
+    with pytest.raises(ValueError, match="square-root"):
+        _r(combine="cube_root")
+    with pytest.raises(ValueError, match="kind | hard"):
+        _r(drought_end=None)
+    with pytest.raises(ValueError, match="drought_young"):
+        _r(drought_young=0.1)
+    with pytest.raises(ValueError, match="belong to drought_form line"):
+        _r(drought_form="gate")
+
+
+def test_dry_years_kill_young_stems_only_up_to_the_end_and_slow_growth_on_a_run():
+    r = _r(drought_young=0.1, mortality=("background_max_age", "slow_growth_forclim", "drought_young"))
+    d, p = _drv(r, 0.54)
+    assert np.asarray(d["young_dry"]) == pytest.approx(0.2)
+    hz = rates.drought_young(jnp.ones(5), {"young_dry": d["young_dry"], "dbh": jnp.asarray([1.0, 1.0, 1.0, 1.0, 20.0])}, p)
+    assert np.asarray(hz)[:4] == pytest.approx(-np.log1p(-0.1)) and float(hz[4]) == 0.0

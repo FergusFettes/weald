@@ -79,6 +79,7 @@
 | rates.STRESS_P_MEASURED | 0.049 | adapted | secondhand | marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022) |
 | rates.ROOT_BETA | 0.966 | published | source | jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait |
 | rates.WET_WINTER | 0.25 | assumed | none | assumed: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only |
+| rates.YOUNG_DRY_S | 0.27 | assumed | none | assumed: shared-reviewer 25 Dec: Bavaria 2018-20 mean shortage, as a dry year for the young |
 | rates.YOUNG_SLOW_YEARS | 5 | published | secondhand | dekker2009 pp. 457-458: last five rings, deaths five years' worth |
 | rates.YOUNG_SLOW_PINE | 0.091 | published | secondhand | dekker2009 p. 461: 38 % in five years, no link with growth |
 | rates.YOUNG_SLOW_LOW | 0.044 | adapted | secondhand | adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %; lent to kinds without a count at the kind end |

@@ -403,6 +403,13 @@ rules:
     read: source
     how: 'flags made continuous over one class from the threshold (HUBER_EF_RAMP); listed taxa need seed arriving; huber2019_seeded weights shares and total by seed saturation'
     numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
+  drought line:
+    code: [processes.rates.drought_line_b, processes.rates.drought_young, processes.rates.degree_day_drought]
+    equation: 'f_drought = (1 - b x shortage)^2, nought past 1/b, shortage = 1 - the drought index (raw, not over alpha_min), so the square-root combine leaves 1 - b x shortage on the whole growth; entry x (1 - b x shortage) itself (drought_entry line) or today''s alpha_min door (door); kinds in drought_keep keep today''s limit for both; stems under SAPLING_D die at up to drought_young a year, straight in shortage to YOUNG_DRY_S'
+    status: adapted
+    cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (rings, fitted on one half, judged on the other and 1976); young-drought-deaths-1.md (the young, planted only)'
+    read: secondhand
+    how: 'off by default (drought_form gate); refused under any combine but square_root; under the line alpha_min sets nothing for kinds on it (neither growth nor, with drought_entry line, entry) and stays whole for drought_keep kinds; slopes counted at a 170 mm store'
   slow young stems:
     code: [processes.rates.young_slow_p, processes.rates.slow_young]
     equation: 'stems under SAPLING_D: hazard -ln(1 - p) with p by the five-year mean ring (5 x diameter growth): birch YOUNG_SLOW_BIRCH (held at its ends), pine YOUNG_SLOW_PINE, kinds without a count birch''s curve (hard) or its shape at YOUNG_SLOW_LOW (kind); past YOUNG_SLOW_LENT_MM all birch''s last; the three-year count is off under SAPLING_D'
@@ -828,6 +835,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.TOP_HEIGHT_OWN: {status: adapted, cite: 'hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB)', read: source, what: 'the yield table each taxon''s top height is fitted to, its own h_max held'}
   processes.rates.TOP_HEIGHT_STANDIN: {status: assumed, cite: '', read: none, what: 'taxa with no table of their own: the table whose shape they take and the h_max it is fitted at'}
   processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
+  processes.rates.DROUGHT_LINE: {status: adapted, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml', read: secondhand, what: 'share of growth lost for each 1 of shortage at a 170 mm store, kind and hard end: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50'}
+  processes.rates.DROUGHT_LINE_LENT: {status: assumed, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (lent)', read: secondhand, what: 'the widest counted range, 0.41/2.35, for every kind not counted'}
   processes.rates.YOUNG_SLOW_BIRCH: {status: adapted, cite: 'dekker2009 fig. 3 by eye, via slow-young-stems-1.md', read: secondhand, what: 'silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2'}
   processes.rates.WET_SLOPE_D: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md', read: secondhand, what: 'depths (m) of the growth points: 0, 10, 30, 50 cm'}
   processes.rates.WET_SLOPE_GROWTH: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian''s sums)', read: secondhand, what: 'share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1'}
@@ -954,6 +963,7 @@ constants:
   rates.STRESS_P_MEASURED: {value: 0.049, cite: 'marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)', status: adapted, read: secondhand}
   rates.ROOT_BETA: {value: 0.966, cite: 'jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait', status: published, read: source}
   rates.WET_WINTER: {value: 0.25, status: assumed, how: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only, range: [0.0, 0.5], cite: '', read: none}
+  rates.YOUNG_DRY_S: {value: 0.27, cite: 'shared-reviewer 25 Dec: Bavaria 2018-20 mean shortage, as a dry year for the young', status: assumed, read: none}
   rates.YOUNG_SLOW_YEARS: {value: 5, cite: 'dekker2009 pp. 457-458: last five rings, deaths five years'' worth', status: published, read: secondhand}
   rates.YOUNG_SLOW_PINE: {value: 0.091, cite: 'dekker2009 p. 461: 38 % in five years, no link with growth', status: published, read: secondhand}
   rates.YOUNG_SLOW_LOW: {value: 0.044, cite: 'adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %', status: adapted, how: 'lent to kinds without a count at the kind end', read: secondhand}

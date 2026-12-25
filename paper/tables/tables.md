@@ -31,6 +31,8 @@
 | processes.rates.TOP_HEIGHT_OWN | the yield table each taxon's top height is fitted to, its own h_max held | adapted | hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB) | source | in the code |
 | processes.rates.TOP_HEIGHT_STANDIN | taxa with no table of their own: the table whose shape they take and the h_max it is fitted at | assumed |  | none | in the code |
 | processes.rates.TOP_HEIGHT_TABLES | top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice | published | hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3 | source | in the code |
+| processes.rates.DROUGHT_LINE | share of growth lost for each 1 of shortage at a 170 mm store, kind and hard end: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50 | adapted | wold 2cbd255 experiments/drought_line_ends.yaml | secondhand | in the code |
+| processes.rates.DROUGHT_LINE_LENT | the widest counted range, 0.41/2.35, for every kind not counted | assumed | wold 2cbd255 experiments/drought_line_ends.yaml (lent) | secondhand | in the code |
 | processes.rates.YOUNG_SLOW_BIRCH | silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2 | adapted | dekker2009 fig. 3 by eye, via slow-young-stems-1.md | secondhand | in the code |
 | processes.rates.WET_SLOPE_D | depths (m) of the growth points: 0, 10, 30, 50 cm | adapted | huikari1967 via trees-by-water-depth-1.md | secondhand | in the code |
 | processes.rates.WET_SLOPE_GROWTH | share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1 | adapted | huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian's sums) | secondhand | in the code |

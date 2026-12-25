@@ -71,7 +71,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -141,6 +141,12 @@ class Config:
     # modifier, half where ForClim's is half, with a tail past the tolerance; its steepness is a prior;
     # graded_growth: the curve on growth, the gate on establishment; graded_est: the reverse
     drought_form: str = "gate"
+    # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE), needs combine square_root
+    drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
+    drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
+    drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
+    drought_entry: str = "line"  # line: entry x (1 - b x shortage), no door | door: today's alpha_min door
+    drought_young: float = 0.0  # yearly death of stems under SAPLING_D in a year as dry as rates.YOUNG_DRY_S (mortality "drought_young"); 0 | 0.10
     # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
     # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
     # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
@@ -432,6 +438,17 @@ class Model:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
         if cfg.growth_mean and (cfg.cohort_sizes or "growth_table" not in cfg.mortality):
             raise ValueError("growth_mean is the running mean of growth for growth_table: no cohort_sizes")
+        if cfg.drought_form == "line":
+            if cfg.combine != "square_root":
+                raise ValueError("drought line: its factor is squared for the square-root combine; other combines would cost less")
+            if cfg.drought_end not in ("kind", "hard") or cfg.drought_entry not in ("line", "door"):
+                raise ValueError("drought line: drought_end kind | hard, drought_entry line | door")
+            if not cfg.drivers.startswith("degree_day"):
+                raise ValueError("drought line: degree_day drivers only")
+        elif cfg.drought_end or cfg.drought_b or cfg.drought_keep or cfg.drought_young:
+            raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
+        if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):
+            raise ValueError("drought_young and mortality 'drought_young' go together")
         if cfg.young_slow not in (None, "kind", "hard"):
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
         if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
@@ -509,6 +526,13 @@ class Model:
             raise ValueError("soil_food: off | esc | measured")
         elif cfg.soil_food_lent:
             raise ValueError("soil_food_lent lends rows of soil_food, which is off")
+        if cfg.drought_form == "line":
+            names = list(self.taxa)
+            if bad := (set(dict(cfg.drought_b)) | set(cfg.drought_keep)) - set(names):
+                raise ValueError(f"drought line: not taxa here: {sorted(bad)}")
+            self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_b)),
+                             "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
+                             "dl_young": jnp.full(len(names), float(cfg.drought_young))}
         if cfg.young_slow:
             self.params0["ys_who"] = jnp.asarray([{"birch": 1, "pine": 2}.get(t, 0) for t in self.taxa])
         if "growth_table" in cfg.mortality:
@@ -1305,6 +1329,8 @@ class Model:
         if cfg.drought_form in ("graded", "graded_growth", "graded_est"):
             env = env | {"drought_graded": True, "drought_est_gate": cfg.drought_form == "graded_growth",
                          "drought_growth_gate": cfg.drought_form == "graded_est"}
+        elif cfg.drought_form == "line":
+            env = env | {"drought_line": True, "drought_line_entry": cfg.drought_entry == "line"}
         elif cfg.drought_form != "gate":
             raise ValueError(f"unknown drought_form {cfg.drought_form!r}")
         drv = get("drivers", cfg.drivers).fn(env, p, cfg.off)
