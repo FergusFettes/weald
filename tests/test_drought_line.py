@@ -12,7 +12,7 @@ KINDS = ["oak", "beech", "pine", "birch", "alder"]
 
 def _r(**kw):
     kw = dict(drought_form="line", drought_end="hard", drought_slopes="runs") | kw
-    return runner("bins", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(KINDS), **kw)
+    return runner("bins", SyntheticGround.sites([{}], patches=1, pet_form="runs"), lib=load("british15").subset(KINDS), **kw)
 
 
 def _drv(r, s, h=20.0):
@@ -84,7 +84,14 @@ def test_a_line_run_names_its_index_and_never_crosses_it():
 
 
 def test_a_ground_on_another_evaporation_is_refused():
-    g = SyntheticGround.sites([{}], patches=1)
-    g.pet_form = "thornthwaite"
+    from weald.ground.parts import PartedGround
+    kw = dict(lib=load("british15").subset(KINDS), drought_form="line", drought_end="hard", drought_slopes="runs")
+    for g in (SyntheticGround.sites([{}], patches=1), PartedGround(SyntheticGround.sites([{}], patches=1), 2)):  # its own Thornthwaite
+        with pytest.raises(ValueError, match="never crossed"):
+            runner("bins", g, **kw)
+    nameless = type("G", (), {k: getattr(SyntheticGround.sites([{}], patches=1), k) for k in ("grid", "classes", "static", "forcing", "accept")})()
     with pytest.raises(ValueError, match="never crossed"):
-        runner("bins", g, lib=load("british15").subset(KINDS), drought_form="line", drought_end="hard", drought_slopes="runs")
+        runner("bins", nameless, **kw)
+    split = PartedGround(SyntheticGround.sites([{}], patches=1, pet_form="runs"), 2)
+    assert split.pet_form == "runs"
+    runner("bins", split, **kw)

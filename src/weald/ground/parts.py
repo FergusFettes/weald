@@ -29,6 +29,7 @@ class PartedGround:
             raise ValueError("parts must be at least 1")
         self.classes = tuple(replace(c, name=f"{c.name}.{i}") for c in classes_of(self.inner) for i in range(self.parts))
         self.yearly = getattr(self.inner, "yearly", False)
+        self.pet_form = getattr(self.inner, "pet_form", None)
 
     @property
     def grid(self) -> Grid:

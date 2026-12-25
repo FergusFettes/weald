@@ -83,8 +83,11 @@ class SyntheticGround:
     lat: float = 52.0  # degrees north, for Thornthwaite day length
     pet: str = "thornthwaite"  # thornthwaite | degree (PET_PER_DEG x T, the v0-v0.3 prior)
     melt: str = "forclim"  # snowmelt in the ForClim bucket: forclim | degree_days (water.thaw)
+    pet_form: str | None = None  # the evaporation its drought index is worked on; None: its own pet. A bench laying another index by hand names it
 
     def __post_init__(self):
+        if self.pet_form is None:
+            self.pet_form = self.pet
         s = self.grid.shape
         for k in ("t_mean", "t_amp", "precip", "soil_depth", "elevation", "soil_maturity"):
             setattr(self, k, _bc(getattr(self, k), s))

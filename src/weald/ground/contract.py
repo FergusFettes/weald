@@ -183,6 +183,10 @@ class RecordingGround:
     received: list = field(default_factory=list)
 
     @property
+    def pet_form(self):
+        return getattr(self.inner, "pet_form", None)
+
+    @property
     def grid(self) -> Grid:
         return self.inner.grid
 
