@@ -253,6 +253,9 @@ def _landing(m, st, stems, some):
     return st
 
 
+SOW_SQUARES = 64  # squares planted in one compiled step
+
+
 def _sow(m, st, t, there, new, rest, some, seed, year, gcell):
     """One kind's founders among single trees, in one compiled step: stands (..., C) that hold the kind take `there` whole
     trees, the others `new`, then one slot counting `rest` of a tree where `some`. The answer of planting them one by one."""
@@ -358,9 +361,7 @@ class National:
             share = np.ones_like(frac)
             if cfg.patch_m2 is not None:
                 share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
-            if not hasattr(r, "_sowing"):
-                r._sowing = jax.jit(functools.partial(_sow, r.model))
-            gcell, num = getattr(r, "gcell", None), lambda x: jnp.asarray(x, st["n"].dtype)
+            draws = {}  # by kind, on the host; none of them reads the trees
             for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
                 stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
                 there = new = stems
@@ -372,7 +373,30 @@ class National:
                         new = np.floor(e)
                         e = e - new
                 if stems.any():
-                    st = r._sowing(st, jnp.int32(t), num(there), num(new), num(e), num(e > 0), jnp.uint32(seed), jnp.uint32(year), gcell)
+                    draws[t] = [x.reshape(-1, x.shape[-1]) for x in (there, new, e, e > 0)]
+            if not draws:
+                return st
+            if not hasattr(r, "_sowing"):
+                r._sowing = jax.jit(functools.partial(_sow, r.model))
+            # only the squares where one lands, SOW_SQUARES at a time: planting needs several times its stands' own memory
+            lead = frac.shape[:-1]
+            at = np.flatnonzero(np.any([x.any(-1) for d in draws.values() for x in d], 0))
+            g = getattr(r, "gcell", None)
+            g = np.arange(int(np.prod(lead)), dtype=np.uint32) if g is None else np.asarray(g).reshape(-1)
+            out = []
+            for i in range(0, len(at), SOW_SQUARES):
+                sq = at[i : i + SOW_SQUARES]
+                k = len(sq)
+                sq = np.pad(sq, (0, SOW_SQUARES - k), mode="edge")
+                w = np.unravel_index(sq, lead)
+                part = {q: v[w] for q, v in st.items()}
+                for t, d in draws.items():
+                    d = [np.where(np.arange(SOW_SQUARES)[:, None] < k, x[sq], 0) for x in d]
+                    if any(x.any() for x in d):
+                        part = r._sowing(part, jnp.int32(t), *(jnp.asarray(x, st["n"].dtype) for x in d), jnp.uint32(seed), jnp.uint32(year), jnp.asarray(g[sq]))
+                out.append({q: v[:k] for q, v in part.items()})
+            w = np.unravel_index(at, lead)
+            st = {q: v.at[w].set(jnp.concatenate([o[q] for o in out])) for q, v in st.items()}
             return st
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok

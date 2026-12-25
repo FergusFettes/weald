@@ -709,7 +709,7 @@ def test_a_kind_with_a_whole_tree_on_the_patch_enters_whole_and_p_is_never_under
 @pytest.mark.parametrize("weighted", [True, False])
 def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weighted):
     from weald.run.national import National
-    r = _founder_land("individuals", kinds=("birch", "oak", "elm"), squares=6)
+    r = _founder_land("individuals", kinds=("birch", "oak", "elm"), squares=10)  # 100 squares: more than one batch
     a = b = r.plant(r.init_state(0), "oak", np.full(r.init_state(0)["frac"].shape, 250.0), 12.0, seed=1)[0]  # nearly full stands: some founders find no place
     draw = np.random.default_rng(8)
     for k, year in enumerate((0, 25, 50)):  # none, a few and thousands; kinds new to a stand and kinds already there
