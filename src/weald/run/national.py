@@ -464,6 +464,21 @@ class National:
             out.append((far, s.astype(np.float32)))
         return out
 
+    def full_share(self):
+        """Share of stands that can hold trees whose every slot is taken (single trees; None for classes)."""
+        if self.bl[0].runner.cfg.representation != "individuals":
+            return None
+        wood = np.asarray(self.bl[0].runner.model.treeless) < 1
+        full = tot = 0
+        for b in self.bl:
+            st = unpack(self._packed(b.state))
+            if st is None:
+                continue
+            n, live = np.asarray(st["n"]), (np.asarray(st["frac"]) > 0) & wood
+            full += int(((n > 0).sum(-1) >= n.shape[-1])[live].sum())
+            tot += int(live.sum())
+        return full / max(tot, 1)
+
     def _packed(self, st):
         """A waiting block's state on the host with only its occupied stands."""
         if self.state_copy == "kept" and st is not None:

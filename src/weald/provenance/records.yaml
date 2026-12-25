@@ -666,6 +666,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.national._kept
   - run.national._landing
   - run.national._sow
+  - run.national.National.full_share
   - processes.rates.young_l0_table
   - processes.rates.young_l0_at
   - processes.rates.young_weight

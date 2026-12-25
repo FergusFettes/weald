@@ -719,3 +719,14 @@ def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weig
         assert a.keys() == b.keys() and float(np.asarray(a["n"]).sum()) > 0
         for q in a:
             assert np.asarray(a[q]).dtype == np.asarray(b[q]).dtype and np.array_equal(np.asarray(a[q]), np.asarray(b[q])), (q, year)
+
+
+def test_full_share_counts_stands_with_every_slot_taken():
+    from weald.run.national import National
+    r = _founder_land("individuals")
+    nat = type("N", (), {"bl": [type("B", (), {"runner": r, "state": None})()], "state_copy": "sync", "_packed": lambda self, st: st})()
+    st = r.init_state(0)
+    n = np.zeros(np.shape(st["n"])); n[0, 0, 1, :] = 1.0
+    nat.bl[0].state = st | {"n": n}
+    wood = (np.asarray(st["frac"]) > 0) & (np.asarray(r.model.treeless) < 1)
+    assert National.full_share(nat) == pytest.approx(1 / wood.sum())
