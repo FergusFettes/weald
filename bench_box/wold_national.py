@@ -106,6 +106,7 @@ def timed_year(y, work=work):
 g._year = timed_year
 
 
+from weald.processes import rates  # noqa: E402
 SPLIT = int(arm.get("split", 1))
 # split_ground: stand j of a habitat's SPLIT is sweet (soil_food SWEET_FOOD) while (j + u)/SPLIT is under the class's sweet_share, else sour; u drawn once a square
 SPLIT_GROUND = bool(arm.get("split_ground"))
@@ -166,7 +167,8 @@ class Part:
             if SPLIT_GROUND:
                 j = np.tile(np.arange(SPLIT), ss.shape[-1])
                 sweet = (j + U_SQ[self.part][..., None]) / SPLIT < np.repeat(ss, SPLIT, axis=-1)
-                f["soil_food"] = np.where(sweet, SWEET_FOOD, SOUR_FOOD).astype("f4")
+                base = np.asarray(f["base_status"])
+                f["soil_food"] = np.where(base <= rates.VERY_POOR_BASE, 0.0, np.where(sweet, SWEET_FOOD, SOUR_FOOD)).astype("f4")  # bog peat: very poor
         tick("fields cut and handed (wold to weald)", t)
         return f
 
@@ -201,9 +203,12 @@ def make(b):
         FIRST.append(r)
         c = r.cfg
         from weald.processes import rates as _rt
-        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
+        if SPLIT_GROUND and c.soil_food not in ("esc", "measured"):
+            raise SystemExit("split_ground hands soil_food, which the model reads only with soil_food esc or measured")
+        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
               "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
               | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
+                 "split": SPLIT, "split_ground": SPLIT_GROUND, "sweet": arm.get("sweet", SWEET_PLAIN),
                  "disp_m": dict(zip(lib.names, lib.value("disp_m").tolist())), "weald": WEALD_HEAD, "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)
     if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
