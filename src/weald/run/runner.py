@@ -279,6 +279,7 @@ class Runner:
                                      dbh, self.gcell, _u32(seed), _u32(year))
         return st, self._out(added)
 
+    @_prec
     def _check_edits(self, p):
         """Refuse an edit to a parameter nothing in this config reads, and a config whose own trait changes (against
         the default config's) are all unread; warn on those that are partly unread."""

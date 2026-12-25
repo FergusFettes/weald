@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), whole_years (true: a frame's means are of every year of its periods, not of each period's last; sent turns it on), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
+bounds [W, S, E, N] m for a window, seed (draws, default 0), whole_years (true: a frame's means are of every year of its periods, not of each period's last; sent turns it on), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), checkpoint (path of the saved trees; the water goes beside it), save_every (years, 1000), resume (true: go on from them), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
@@ -337,10 +337,27 @@ def on_frame(y, fr):
 
 
 ck = Path(arm["checkpoint"]) if arm.get("checkpoint") else None if out is None else out / "state.pkl"
-y0 = nat.load(ck) if arm.get("resume") and ck is not None and ck.exists() else 0
+y0 = 0
+if arm.get("resume") and ck is not None and ck.exists():
+    for b in nat.bl:  # weald's check of its settings reads year 0's ground, so it goes before trees and water are taken up
+        b.runner._check_edits(b.runner.params)
+    y0 = nat.load(ck)
+water_ck = None if ck is None else ck.with_name(ck.stem + "-water.npz")  # wold's water has a memory of its own: kept beside the trees, or no run is taken up
+if y0:
+    if not water_ck.exists() or (w0 := g.load(water_ck)) != y0:
+        raise SystemExit(f"the trees are kept at year {y0} and the water at {w0 if water_ck.exists() else 'none'}: start the run afresh")
+    print(f"taken up at year {y0}, trees and water", flush=True)
+if hasattr(g, "save"):
+    trees_save = nat.save
+
+    def save_both(path, year):
+        trees_save(path, year)
+        g.save(water_ck, year)
+
+    nat.save = save_both
 if out is not None:
     np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * km, north=north - g.grid.y0 * km, start=start, cell_m=km, ca_unit="cover")
-nat.run(range(y0, years), N, on_frame, checkpoint=ck)
+nat.run(range(y0, years), N, on_frame, checkpoint=ck, every=arm.get("save_every", 1000))
 # One clock: building, then weald's parts, whose "not clocked" fills them up to the whole of its run. The rest of T is told as inside: those seconds are in weald's parts already.
 water = T.pop("water (wold, whole country)", 0.0)
 inside = {"ground forcing: water": water, "ground forcing: fields cut and handed": T.pop("fields cut and handed (wold to weald)", 0.0) - water, "steps: crowns handed back": T.pop("crowns handed back", 0.0)}
