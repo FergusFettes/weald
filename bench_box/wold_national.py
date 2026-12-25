@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, subprocess, sys, time
@@ -47,7 +47,7 @@ else:
     corner_at = g.at
 weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
 g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
-              rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **arm.get("mapground", {}))
+              rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
 km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
@@ -107,6 +107,12 @@ g._year = timed_year
 
 
 SPLIT = int(arm.get("split", 1))
+# split_ground: stand j of a habitat's SPLIT is sweet (soil_food SWEET_FOOD) while (j + u)/SPLIT is under the class's sweet_share, else sour; u drawn once a square
+SPLIT_GROUND = bool(arm.get("split_ground"))
+SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
+if SPLIT_GROUND and not ("sweet" in arm and SPLIT > 1):
+    raise SystemExit("split_ground needs split > 1 and a sweet file")
+U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
 from weald.ground.contract import FIELDS as _CF  # noqa: E402
 SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
 
@@ -152,6 +158,12 @@ class Part:
             for k in list(f):
                 if k.split("[")[0] in SPLIT_FIELDS and np.ndim(f[k]) >= 4 and np.shape(f[k])[3] == len(self.g.classes):
                     f[k] = np.repeat(np.asarray(f[k]), SPLIT, axis=3) / (SPLIT if k == "site_fraction" else 1)
+        if "sweet_share" in f:
+            ss = np.asarray(f.pop("sweet_share"))
+            if SPLIT_GROUND:
+                j = np.tile(np.arange(SPLIT), ss.shape[-1])
+                sweet = (j + U_SQ[self.part][..., None]) / SPLIT < np.repeat(ss, SPLIT, axis=-1)
+                f["soil_food"] = np.where(sweet, SWEET_FOOD, SOUR_FOOD).astype("f4")
         tick("fields cut and handed (wold to weald)", t)
         return f
 
