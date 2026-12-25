@@ -373,3 +373,34 @@ def test_far_q_sets_follow_the_share_past_12_km_over_the_group_kernels_and_seeds
     assert mid["oak"] == pytest.approx(0.01 / 1160.0 / 200.0)
     assert hi["ash"] == pytest.approx(0.3 / 1.13 / 1100.0) and mid["elm"] / hi["elm"] == pytest.approx(0.5 / 3.0)
     assert "willow" not in mid and nt.far_q_set("low")["hazel"] == 0.0
+
+
+def test_far_founders_follow_young_m2_under_counted_young():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak", "juniper"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=2)
+    g.seed_add, g.seed_near = None, None
+
+    def q(**kw):
+        make = lambda b: runner("bins", g, lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0, est_light="score", **kw)  # noqa: E731
+        return dict(zip(National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).taxa,
+                        National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "thrush": 2e-3}).q))
+
+    seed, young = q(establishment="counted_seed"), q(establishment="counted_young")
+    np.testing.assert_allclose([young[k] for k in seed], [seed[k] for k in seed], rtol=1e-9)
+    half = q(establishment="counted_young", young_m2=(("oak", 0.5 * 13.0 / 200.0),))
+    np.testing.assert_allclose(half["oak"], 0.5 * seed["oak"], rtol=1e-9)
+    assert half["juniper"] == seed["juniper"] == 2e-3
+
+
+def test_young_m2_alone_needs_no_seeds_per_tree():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    r = runner("bins", SyntheticGround.sites([{}]), lib=load("british15").subset(["elm", "lime"]), establishment="counted_young",
+               est_light="score", young_m2=(("elm", 0.2), ("lime", 0.3)))
+    np.testing.assert_allclose(np.asarray(r.model.params0["young_m2"]), [0.2, 0.3])

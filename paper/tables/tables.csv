@@ -1,4 +1,5 @@
 table,what,status,source,read,value
+run.national.OPEN_FLOOR,"floor light over which a stand counts as open in the report of young entering; a report, not a rule",assumed,core.model.GAP_LIGHT (light-under-oak-1.md),none,0.2
 core.model.CAPPED,"seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule",assumed,,none,3.0
 core.model.SLOT_M2,most ground a single-tree slot may stand for,assumed,"weald; reviewer 25 Dec: 256 slots on a 25 ha stand were ten trees a ha; at 4 m2 a slot a 30 m patch holds 2,844 a ha, the young wood counted entry fills",none,4.0
 core.model.ENTRY_Z,"means of the standard normal's quintiles, where mean-class entries and cohorts are placed",published,standard,none,in the code

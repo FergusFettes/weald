@@ -19,7 +19,7 @@ import numpy as np
 
 from weald.processes import rates
 
-from weald.core.model import CAUSES, RAW
+from weald.core.model import CAUSES, GAP_LIGHT, RAW
 from weald.processes import browse
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
@@ -49,6 +49,7 @@ def far_q_set(level: str) -> dict:
     return {k: v[i] / FAR_GROUP_12KM[FAR_MODE.get(k, "wind")] / FAR_SEEDS_YOUNG[k] for k, v in FAR_SHARE_12KM.items()}
 
 
+OPEN_FLOOR = GAP_LIGHT  # floor light over which a stand counts as open, for the young-entering report
 FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
 FOUNDER_H = 1.3  # founder "tree": one stem of this height (m) in the square's first stand that can hold trees, the young tree seeds_per_tree counts
 
@@ -201,8 +202,8 @@ def blocks(NY, NX, by, bx, land):
     return out
 
 
-@functools.partial(jax.jit, static_argnums=2)
-def _kept(raw, area, browsing):
+@functools.partial(jax.jit, static_argnums=(2, 3))
+def _kept(raw, area, browsing, lit=False):
     """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
     a, k = raw[-1], RAW.index
     on = area[-1].sum(-1)
@@ -212,6 +213,12 @@ def _kept(raw, area, browsing):
     out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
     out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
     out |= {"capped": raw[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
+    if lit:  # young entering by stand where floor light is over OPEN_FLOOR and where it is not, yearly means
+        a_c = jnp.where(area > 0, area, 1.0)
+        open_ = (raw[..., 0, k("floor")] / a_c > OPEN_FLOOR) & (area > 0)
+        rec = raw[..., k("recruits")]
+        out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * (~open_ & (area > 0))[..., None]).sum(-2).mean(0),
+                "area_open": (area * open_).sum(-1).mean(0), "area_under": (area * (~open_)).sum(-1).mean(0)}
     if browsing:
         out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
         out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
@@ -252,6 +259,10 @@ class National:
         # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
         self.founder = founder  # tree: a far seed that takes is one young tree | seed: FOUNDER_SEED over the square for a period
         self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
+        if far and r.cfg.establishment == "counted_young":  # one number a kind: a far seed takes as the kind's own seed does, young_m2 over its crop
+            ym = np.asarray(r.model.params0["young_m2"], float)
+            on = np.array([t in FAR_SEEDS_YOUNG for t in self.taxa]) & (self.seed_m2 > 0)  # kinds far_q gives by travel keep it
+            self.q = self.q * np.where(on, np.array([FAR_SEEDS_YOUNG.get(t, 1.0) for t in self.taxa]) * ym / np.where(on, self.seed_m2, 1.0), 1.0)
         # far seed counted from the counted crop (rates.counted_crop), as far_q's shares and seeds a young tree are counted
         # seed; 1 where the model's own crop already is the counted one
         counted = r.cfg.establishment in ("counted_seed", "counted_young") or far_crop == "model"
@@ -378,6 +389,9 @@ class National:
             gap = np.zeros((self.NY, self.NX), np.float32)  # share of the cell's stand area open above GAP_H
             hmax = np.zeros((self.NY, self.NX), np.float32)
             browsing = self.bl[0].runner.cfg.browse != "off"
+            obs_lit = bool(self.bl[0].runner.cfg.observe_light)
+            capped = np.zeros((self.NY, self.NX, T), np.float32)
+            split = {k: np.zeros((self.NY, self.NX, T), np.float32) for k in ("rec_open", "rec_under")} | {k: np.zeros((self.NY, self.NX), np.float32) for k in ("area_open", "area_under")} if obs_lit else {}
             if browsing:  # yearly means over the period, per ha of land; bitten: share of growth within reach browsed off
                 eaten, offered = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX), np.float32)
                 grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
@@ -423,12 +437,15 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing).items()}
+                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit).items()}
                 dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
                 self.P[sl], self.Pn[sl] = got["seeds"], got["could"]
                 ba[sl], ca[sl], stems[sl], lit[sl], floor[sl], gap[sl], hmax[sl] = (got[k] for k in ("ba", "ca", "stems", "lit", "floor", "gap", "hmax"))
+                capped[sl] = got["capped"]
+                for k_, v_ in split.items():
+                    v_[sl] = got[k_]
                 if browsing:
                     eaten[sl], offered[sl], grass[sl], bitten[sl] = (got[k] for k in ("eaten", "offered", "grass", "bitten"))
                 self._tick("outputs", t)
@@ -437,7 +454,7 @@ class National:
                 pending[0].state = pending[1].result()
                 pending = None
                 self._tick("state to host", t)
-            frame = {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap}
+            frame = {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap, "capped": capped} | split
             if browsing:
                 self.grass = grass
                 used = grass_round(grass, self.land, self.cell_m) if gr is None else gr

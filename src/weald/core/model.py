@@ -210,6 +210,7 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    crops: tuple = ()  # ((taxon, seeds a m2 of ripe crown a year), ...): replaces the crop (after counted_crop), for spread and entry alike
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
     sapling_dbh_sd: float = 0.0
@@ -382,12 +383,17 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
+        if cfg.crops:
+            if set(dict(cfg.crops)) - set(taxa):
+                raise ValueError(f"crops: not taxa here: {sorted(set(dict(cfg.crops)) - set(taxa))}")
+            traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}
         if cfg.establishment == "counted_young":
-            spt = rates.seeds_per_tree(list(taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score")
             given = dict(cfg.young_m2)
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
-            self._young_m2 = np.array([given.get(t, c / n) for t, c, n in zip(taxa, traits["seed_m2"], spt)], float)
+            rest = [t for t in taxa if t not in given]  # the old table only for kinds not given
+            spt = dict(zip(rest, rates.seeds_per_tree(rest, cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"))) if rest else {}
+            self._young_m2 = np.array([given[t] if t in given else c / spt[t] for t, c in zip(taxa, traits["seed_m2"])], float)
             if (self._young_m2 <= 0).any():
                 raise ValueError("young_m2 must be positive for every kind")
         if cfg.h_max_set == "huber2019":
@@ -398,6 +404,8 @@ class Model:
             raise ValueError(f"unknown lc_rule {cfg.lc_rule!r}")
         self.traits = traits
         self.params0 = {k: jnp.asarray(v, float) for k, v in rates.bind(traits).items()}
+        if cfg.establishment == "counted_young":  # a param, so a fit's points share one compiled step
+            self.params0["young_m2"] = jnp.asarray(self._young_m2, float)
         if cfg.browse != "off":
             if cfg.browse not in browse.HELD or cfg.representation != "bins":
                 raise ValueError("browse: off | low | middle | high, with bins")
@@ -1516,10 +1524,11 @@ class Model:
             if cfg.establishment == "counted_seed":
                 spt = rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score")
             else:  # seeds for one young tree: the kind's crop over its young a m2 of crown, so the crop cancels where seed is thin
-                spt = p["seed_m2"] / jnp.asarray(self._young_m2, p["seed_m2"].dtype)
+                spt = p["seed_m2"] / p["young_m2"]
             half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)
             rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
-            state = state | {"_capped": area[..., None] * (dens >= CAPPED * half)}
+            land = area * (1 - self._cw(self.treeless, cls))  # ground where seed is past the cap, whether or not anything can enter there
+            state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":

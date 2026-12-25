@@ -208,3 +208,15 @@ def test_young_m2_needs_counted_young():
     from weald.ground.synthetic import SyntheticGround
     with pytest.raises(ValueError, match="young_m2"):
         runner("bins", SyntheticGround.sites([{}]), young_m2=(("oak", 0.05),))
+
+
+def test_crops_replace_the_crop_and_must_name_kinds_here():
+    import pytest
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    lib = load("british15").subset(["elm", "hazel"])
+    r = runner("bins", SyntheticGround.sites([{}]), lib=lib, establishment="counted_seed", est_light="score", seeds_end="low", crops=(("elm", 232.5),))
+    assert np.asarray(r.model.params0["seed_m2"]).tolist() == [232.5, 7.0]
+    with pytest.raises(ValueError, match="crops"):
+        runner("bins", SyntheticGround.sites([{}]), lib=lib, crops=(("oak", 1.0),))
