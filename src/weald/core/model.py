@@ -1628,18 +1628,21 @@ class Model:
             rec = rng.poisson(exp_n, hr)
         else:
             rec = rng.sround(exp_n, hr)
-        lump = None
-        if cfg.young_lump is not None:
-            lump = (exp_n > 0) & (exp_n < cfg.young_lump)
-            ul = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_LUMP), exp_n.shape[-1:], cls))
-            rec = jnp.where(lump, (ul < exp_n / cfg.young_lump).astype(rec.dtype), rec)
+        sp = None
         if "sprouts" in state:  # past the seed and establishment gates, not the light they grow in
             sp = state["sprouts"]
             state = {k: v for k, v in state.items() if k != "sprouts"}
             if cfg.number == "whole":
                 sp = rng.sround(sp, self._eh(rng.cell_hash(gcell, seed, year, P_SPROUT), sp.shape[-1:], cls))
-            if lump is not None:
-                lump = lump & (sp <= 0)
+        lump = None
+        if cfg.young_lump is not None:  # small only while the kind has under one tree's worth here and no sprout this year
+            spk = self.speaks(state["frac"])
+            pl = jnp.broadcast_to(jnp.maximum(cfg.young_lump, 1.0 / jnp.where(spk > 0, spk, 1.0))[..., None], exp_n.shape)
+            have = (state["n"][..., None, :] * (state["tx"][..., None, :] == jnp.arange(self.T)[:, None])).sum(-1)
+            lump = (exp_n > 0) & (exp_n < pl) & (have < 1.0) & ((sp <= 0) if sp is not None else True)
+            ul = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_LUMP), exp_n.shape[-1:], cls))
+            rec = jnp.where(lump, (ul < exp_n / pl).astype(rec.dtype), rec)
+        if sp is not None:
             rec = rec + sp
         if cfg.representation == "bins":
             n0 = state["n"][..., 0]
@@ -1663,8 +1666,8 @@ class Model:
                 state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
             if lump is not None:
                 lumped = was_free & (state["n"] > 0) & jnp.take_along_axis(lump, state["tx"], -1)
-                state = state | {"n": jnp.where(lumped, cfg.young_lump, state["n"])}
-                rec = jnp.where(lump, rec * cfg.young_lump, rec)
+                state = state | {"n": jnp.where(lumped, jnp.take_along_axis(pl, state["tx"], -1), state["n"])}
+                rec = jnp.where(lump, rec * pl, rec)
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
                 z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep

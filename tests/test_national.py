@@ -670,3 +670,37 @@ def test_young_lump_refuses_classes_and_bad_sizes():
         rep = kw.pop("rep")
         with pytest.raises(ValueError, match="young_lump"):
             runner(rep, g, lib=load("british15").subset(["birch"]), **kw)
+
+
+def _lump_land(lump, kinds=("hazel", "oak"), squares=20, cell_m=1000.0, patch=900.0, seed_rain=2e-4):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * squares, patches=squares, cell_m=cell_m)
+    return runner("individuals", g, lib=load("british15").subset(list(kinds)), seed_rain=seed_rain, establishment="counted_seed", est_light="score",
+                  disturbance_interval=None, dispersal="none", patch_m2=patch, vigour_sd=0.1, young_lump=lump)
+
+
+def test_beside_a_sprout_the_young_come_whole_as_without_lumps(monkeypatch):
+    import jax.numpy as jnp
+    from weald.core.model import RAW, Model
+    real = Model.phase_b
+    monkeypatch.setattr(Model, "phase_b", lambda self, state, *a, **k: real(self, state | {"sprouts": jnp.full(state["n"].shape[:-1] + (2,), 0.999999, state["n"].dtype)}, *a, **k))
+    got = {}
+    for lump in (None, 0.1):
+        r = _lump_land(lump)
+        got[lump] = np.asarray(r.run(range(1), state=r.init_state(0), seed=1)[1], float)[..., RAW.index("recruits")].sum()
+    assert got[0.1] == pytest.approx(got[None], rel=1e-9), got
+
+
+def test_a_kind_with_a_whole_tree_on_the_patch_enters_whole_and_p_is_never_under_one_tree():
+    r = _lump_land(0.1, kinds=("oak",))
+    st = r.init_state(0)
+    st, _ = r.plant(st, "oak", np.where(np.asarray(st["frac"]) > 0, 1.0, 0.0), 1.3)
+    st2, _, _ = r.run(range(3), state=st, seed=1)
+    n = np.asarray(st2["n"])
+    assert not ((n > 0) & (n < 1)).any()
+    r = _lump_land(0.03, kinds=("oak",), cell_m=30.0, patch=900.0)  # the patch speaks for itself: a part is a whole tree
+    st2, _, _ = r.run(range(20), state=r.init_state(0), seed=1)
+    n = np.asarray(st2["n"])
+    assert not ((n > 0) & (n < 1)).any()
