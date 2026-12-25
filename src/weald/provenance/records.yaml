@@ -621,8 +621,8 @@ rules:
     how: coarse by design; continental edge cells seed once a taxon's date has come (EDGE_SEED)
     numbers: {60.0: 'mm, a month''s rain where landsim has none', 0.1: 'm, the thinnest soil read; deepest water table of the peat class', 1000000000.0: 'years BP of a taxon with no edge date: it never opens', 99: 'rounds a year up to its century', 0.3: 'm, deepest water table of the wet class', 1.5: 'm, the soil depth awc counts to; shallowest water table of the dry class', 250.0: 'landsim''s byte scale of shares', 30.4: 'days in a flood month'}
   far seed:
-    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out]
-    equation: 'E = conv(seeds leaving, K_far beyond support_m) x far_q x period; a cell gets a founder with chance 1 - exp(-E), then FOUNDER_SEED for the period; seed also crosses block edges by the local kernel'
+    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
+    equation: 'E = conv(seeds leaving, K_far beyond support_m) x far_q x period; a cell gets a founder with chance 1 - exp(-E): one young tree of FOUNDER_H in its first stand that can hold trees (founder seed: FOUNDER_SEED for the period); seed also crosses block edges by the local kernel'
     status: adapted
     cite: Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech and exponential-power group kernels
     read: source
@@ -925,6 +925,7 @@ constants:
   landsim.START_BP: {status: published, cite: 'landsim (year 0 = 11,700 BP)', read: source, how: 'years BP of year 0'}
   landsim.EDGE_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a continental edge cell once its taxon''s date has come; as seed_rain'}
   national.FOUNDER_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain'}
+  national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
   rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}
   rates.ESC_SUITABLE: {value: 0.625, cite: 'pyatt2001esc p. 34: suitable 0.5-0.75, the middle', status: adapted, read: source}
