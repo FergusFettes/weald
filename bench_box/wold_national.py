@@ -39,10 +39,15 @@ m = load_manifest(store, "open")
 bounds = tuple(arm.get("bounds", m["bounds"]))
 EV = {"every": arm["every"]} if arm.get("every", 1) != 1 else {}  # one square in each every x every worked, for them all (wold's MapGround)
 g = MapGround(store, bounds, **EV)
-rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
-weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, g.at, start, model=arm.get("air", "hadcm3")), years)
-g = MapGround(store, bounds, N, weather, 4, Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
-              rivers=O / "rivers.npz", **EV, **arm.get("mapground", {}))
+if hasattr(g, "squares"):  # wold with every (palimpsest-sim's 672d54b)
+    rows, cols = g.squares
+    corner_at = rows - round((m["bounds"][3] - bounds[3]) / 1000), cols - round((bounds[0] - m["bounds"][0]) / 1000)
+else:
+    rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
+    corner_at = g.at
+weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3")), years)
+g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
+              rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **arm.get("mapground", {}))
 km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
@@ -62,9 +67,9 @@ if arm.get("edges"):
     from scipy.ndimage import distance_transform_edt
     e = json.loads(Path(arm["edges"]).read_text())
     land = g.grid.land
-    coast = land & (distance_transform_edt(land) <= arm.get("coast_km", 10))
-    northing = north - (np.arange(g.grid.ny) + 0.5) * 1000 - g.grid.y0 * 1000
-    easting = west + (np.arange(g.grid.nx) + 0.5) * 1000 + g.grid.x0 * 1000
+    coast = land & (distance_transform_edt(land) * km / 1000 <= arm.get("coast_km", 10))
+    northing = north - (np.arange(g.grid.ny) + 0.5) * km - g.grid.y0 * km
+    easting = west + (np.arange(g.grid.nx) + 0.5) * km + g.grid.x0 * km
     south = coast & (northing[:, None] < 200_000)
     east = coast & (easting[None, :] > 500_000) & (northing[:, None] < 390_000)
     edge_mask = np.stack([south, east], -1).astype("f4")
