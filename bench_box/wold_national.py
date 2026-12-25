@@ -71,6 +71,26 @@ if arm.get("probe"):  # the ground the trees would meet in the first year, then 
         np.savez(arm["probe"], poor=(fr * (base <= 0.12)).sum(-1) / np.maximum(fr.sum(-1), 1e-9), land=land,
                  **{k: np.asarray(v) for k, v in g.fields.items() if np.ndim(v) == 2})
     sys.exit(0)
+if arm.get("sway"):  # ground only, no trees: each class's share gained in all against its net change, per century and square
+    land, cls, rows_ = g.grid.land, list(getattr(g, "classes", [])), []
+    prev = np.asarray(g.forcing(range(0, 1))["site_fraction"])[0]
+    gain = np.zeros(prev.shape); c0, out_ = prev.copy(), []
+    for y0 in range(1, years, N):
+        fr = np.asarray(g.forcing(range(y0, min(y0 + N, years)))["site_fraction"])
+        for fy in fr:
+            gain += np.maximum(fy - prev, 0.0); prev = fy
+        if (y0 + N - 1) // 100 > (y0 - 1) // 100 or y0 + N >= years:
+            net = np.abs(prev - c0); gross = gain
+            sel = land[..., None] & (np.maximum(c0, prev) > 0)
+            out_.append(dict(bp=start - (y0 + N - 1), gross_med=[round(float(np.median(gross[..., c][sel[..., c]])), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             net_med=[round(float(np.median(net[..., c][sel[..., c]])), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             gross_p99=[round(float(np.quantile(gross[..., c][sel[..., c]], 0.99)), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             excess_p99=[round(float(np.quantile((gross[..., c] - net[..., c])[sel[..., c]], 0.99)), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             excess_max=[round(float((gross[..., c] - net[..., c])[sel[..., c]].max()), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])]))
+            print(json.dumps(out_[-1]), flush=True)
+            gain[:] = 0.0; c0 = prev.copy()
+    print(json.dumps(dict(sway=True, classes=[str(c) for c in cls])), flush=True)
+    sys.exit(0)
 edge_mask = edge_bp = None
 if arm.get("edges"):
     from scipy.ndimage import distance_transform_edt
