@@ -1,137 +1,140 @@
 {
-  "model": {
-    "est_light": "score",
-    "ground_layer": "simple",
-    "ground_kinds": "ground5",
-    "ground_fields": [
-      "live",
-      "growth",
-      "cover"
-    ],
-    "growth_budget": "light",
-    "mortality": [
-      "background_max_age",
-      "slow_growth_forclim",
-      "growth_table",
-      "cold_dieback",
-      "flood_stress",
-      "shade_young"
-    ],
-    "disturbance": "storm+reset",
-    "reset_besides_wind": 1200,
-    "soil_food": "measured",
-    "establishment": "counted_young",
-    "seeds_end": "low",
-    "young_m2": [
-      [
-        "birch",
-        0.38
-      ],
-      [
-        "pine",
-        0.19
-      ],
-      [
-        "hazel",
-        0.11
-      ],
-      [
-        "elm",
-        0.036
-      ],
-      [
-        "alder",
-        0.33
-      ],
-      [
-        "lime",
-        0.05
-      ],
-      [
-        "ash",
-        0.11
-      ],
-      [
-        "beech",
-        0.3
-      ],
-      [
-        "willow",
-        0.04
-      ],
-      [
-        "juniper",
-        0.05
-      ],
-      [
-        "aspen",
-        0.0023
-      ],
-      [
-        "yew",
-        0.05
-      ],
-      [
-        "holly",
-        0.05
-      ]
-    ],
-    "entry_room": 0.15,
-    "patch_m2": 900.0,
-    "slots": 1536,
-    "vigour_sd": 0.1,
-    "young_lump": 0.1,
-    "observe_light": true,
-    "young_light": "counted",
-    "young_p0": 0.05,
-    "young_m": 10.0,
-    "young_k": "today",
-    "young_hazel_l0": 0.026,
-    "soil_food_lent": [
-      [
-        "hazel",
-        "elm"
-      ]
-    ],
-    "young_oak": "counted",
-    "light_even": true,
-    "drought_form": "line",
-    "drought_end": "hard",
-    "drought_slopes": "runs",
-    "entry_fit": "outside",
-    "crowns": "crowded",
-    "crown_elm": "own",
-    "crown_hazel_cm2": 19.0,
-    "leaf_crown": [
-      [
-        "hazel",
-        16.6
-      ]
-    ],
-    "young_hazel_seed": 0.1,
-    "growth_mean": 10
-  },
-  "air": "hadcm3_fine",
-  "edges": "/work/weald/bench_box/edges/edges_shore.json",
-  "mapground": {
-    "held": 2,
-    "storms": 1
-  },
-  "inputs": "peat-nation-68f4a91/in-sea-open.npz",
-  "run": "peat-nation-68f4a91/nation-washes-3.0-lakes.npz",
-  "bare": true,
-  "water_steps": 1,
-  "every": 4,
-  "seed_rain": 0.0,
-  "far": "logsech",
-  "far_q": "middle",
-  "founder": "weighted",
-  "split": 8,
-  "split_ground": true,
-  "sweet": "sweet-share-open/sweet-share-hadcm3-land.npz",
-  "sweet_food": 3.0,
-  "sour_food": 1.0,
-  "N": 25,
-  "rivers": "/work/wold-open/out-box/rivers.npz",
-  "rep": "individuals"
+ "model": {
+  "est_light": "score",
+  "ground_layer": "simple",
+  "ground_kinds": "ground5",
+  "ground_fields": [
+   "live",
+   "growth",
+   "cover"
+  ],
+  "growth_budget": "light",
+  "mortality": [
+   "background_max_age",
+   "slow_growth_forclim",
+   "growth_table",
+   "cold_dieback",
+   "flood_stress",
+   "shade_young"
+  ],
+  "disturbance": "storm+reset",
+  "reset_besides_wind": 1200,
+  "soil_food": "measured",
+  "resprout": "none",
+  "establishment": "counted_young",
+  "seeds_end": "low",
+  "young_m2": [
+   [
+    "birch",
+    0.38
+   ],
+   [
+    "pine",
+    0.19
+   ],
+   [
+    "hazel",
+    0.11
+   ],
+   [
+    "oak",
+    0.002
+   ],
+   [
+    "elm",
+    0.036
+   ],
+   [
+    "alder",
+    0.33
+   ],
+   [
+    "lime",
+    0.05
+   ],
+   [
+    "ash",
+    0.11
+   ],
+   [
+    "beech",
+    0.3
+   ],
+   [
+    "willow",
+    0.04
+   ],
+   [
+    "juniper",
+    0.05
+   ],
+   [
+    "aspen",
+    0.0023
+   ],
+   [
+    "yew",
+    0.05
+   ],
+   [
+    "holly",
+    0.05
+   ]
+  ],
+  "entry_room": 0.15,
+  "patch_m2": 900.0,
+  "slots": 768,
+  "vigour_sd": 0.1,
+  "young_lump": 0.1,
+  "observe_light": true,
+  "young_light": "counted",
+  "young_p0": 0.05,
+  "young_m": 10.0,
+  "young_k": "today",
+  "young_hazel_l0": 0.026,
+  "soil_food_lent": [],
+  "climate": "yearly",
+  "growth_mean": 10,
+  "drought_form": "line",
+  "drought_slopes": "runs",
+  "entry_fit": "outside",
+  "drought_keep": [
+   "alder"
+  ],
+  "young_hazel_seed": 0.1,
+  "crowns": "crowded",
+  "crown_elm": "own",
+  "crown_hazel_cm2": 19.0,
+  "leaf_crown": [
+   [
+    "hazel",
+    16.6
+   ]
+  ]
+ },
+ "air": "hadcm3_fine",
+ "edges": "/work/weald/bench_box/edges/edges_shore.json",
+ "mapground": {
+  "sunshine": true,
+  "held": 2,
+  "storms": 1
+ },
+ "whole_years": true,
+ "inputs": "peat-nation-68f4a91-before/in-sea-open.npz",
+ "bare": true,
+ "water_steps": 1,
+ "every": 4,
+ "seed_rain": 0.0,
+ "far": "logsech",
+ "far_q": "middle",
+ "founder": "weighted",
+ "split": 4,
+ "split_ground": true,
+ "sweet": "sweet-share-open/sweet-share-hadcm3-land.npz",
+ "sweet_food": 3.0,
+ "sour_food": 1.0,
+ "N": 25,
+ "rivers": "/work/wold-open/out-box/rivers.npz",
+ "rep": "individuals",
+ "state_copy": "kept"
 }
