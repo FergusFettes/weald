@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, subprocess, sys, time
@@ -45,7 +45,7 @@ if hasattr(g, "squares"):  # wold with every (palimpsest-sim's 672d54b)
 else:
     rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
     corner_at = g.at
-weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3")), years)
+weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
 g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
               rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **arm.get("mapground", {}))
 km = float(g.grid.cell_m)  # square side, m
