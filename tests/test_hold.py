@@ -61,3 +61,27 @@ def test_padding_the_layout_changes_nothing():
     _, ra, _ = a.run(range(0, 20))
     _, rb, _ = b.run(range(0, 20))
     np.testing.assert_allclose(rb, ra, rtol=1e-12, atol=1e-12)
+
+
+def test_single_trees_on_patches_follow_a_bog_that_gains_ground_and_each_patch_keeps_its_trees_per_m2():
+    import pytest
+    from weald.core.model import RAW
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2, cell_m=1000.0)
+    one, two = np.zeros(g.grid.shape + (5,)), np.zeros(g.grid.shape + (5,))
+    one[..., 1], one[..., 2] = 0.8, 0.2
+    two[..., 1], two[..., 2] = 0.6, 0.4
+    g.fraction_schedule = lambda y: one if y < 10 else two
+    r = runner("individuals", g, patch_m2=900.0, seed_rain=0.0)
+    st0 = r.init_state(0)
+    st0, _ = r.plant(st0, "oak", np.where(np.asarray(st0["frac"]) > 0, 50.0, 0.0), 12.0)
+    st, raw, _ = r.run(range(0, 10), state=st0)
+    st, raw2, _ = r.run(range(10, 11), state=st)
+    assert np.asarray(st["frac"])[..., 2] == pytest.approx(0.4)
+    told = np.asarray(raw2)[-1][..., RAW.index("stems")].sum(-1)  # (..., C)
+    was = np.asarray(raw)[-1][..., RAW.index("stems")].sum(-1)
+    k = (was[..., 2] > 0)
+    assert (told[..., 2][k] / was[..., 2][k]).mean() == pytest.approx(2.0, rel=0.15)  # the bog's ground doubles, its trees a m2 hold
+    g2 = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2)
+    g2.fraction_schedule = g.fraction_schedule
+    with pytest.raises(ValueError, match="without patch_m2"):
+        runner("individuals", g2).run(range(0, 12))

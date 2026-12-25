@@ -358,10 +358,10 @@ class Runner:
     def _chunk(self, state, f, yrs, p, seed, batch=False):
         """One chunk, compact when the fractions hold. state is dense; batch: leading member axis."""
         frac0 = state["frac"][0] if batch else state["frac"]
-        if self.cfg.representation == "individuals" and "site_fraction" in f:
+        if self.cfg.representation == "individuals" and self.cfg.patch_m2 is None and "site_fraction" in f:  # a patch speaks for its class's ground, however much
             sf = np.concatenate([np.asarray(frac0)[None], np.asarray(f["site_fraction"])])
             if ((np.diff(sf, axis=0) > 1e-6) & (sf[:-1] > 0) & (np.asarray(self.model.treeless) < 1)).any():  # from nothing, or water and bare, may
-                raise ValueError("single trees do not move with ground that changes class: a class may lose ground, not gain it")
+                raise ValueError("single trees without patch_m2 do not move with ground that changes class: a class may lose ground, not gain it")
         lay = self._layout(frac0, f)
         if lay is None and self.hold and self.cfg.compact and len(yrs) > 1:  # classes move in the first year; the rest is compact
             state, first = self._chunk(state, f, range(yrs.start, yrs.start + 1), p, seed, batch)

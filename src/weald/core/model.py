@@ -1078,7 +1078,8 @@ class Model:
     # ---- class change ----------------------------------------------------------------------------
 
     def transfer(self, state, frac_new, gcell, seed, year):
-        """Stems move with the ground that changes class; densities hold. Bins only."""
+        """Bins: stems move with the ground that changes class; densities hold. Single trees: each patch speaks for its class's
+        ground, so ground that changes class takes the new class's trees per m2 and the old class's leave the tally."""
         f_old, f_new = state["frac"], frac_new
         if self.cfg.representation != "bins":
             return state | {"frac": f_new}
