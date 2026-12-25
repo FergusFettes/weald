@@ -748,3 +748,13 @@ def test_area_door_is_ground_lit_over_each_kinds_bar():
     area = np.array([[[[300.0, 500.0]]]])
     out = _kept(jnp.asarray(raw), jnp.asarray(area), False, True, None, jnp.asarray([0.05, 0.005]))
     assert np.asarray(out["area_door"]).tolist() == [[[300.0, 800.0]]]
+
+
+def test_near_kernel_reaches_its_support_on_cells_under_a_km_and_keeps_its_cap_on_squares():
+    from weald.core.spatial import kernels
+    assert kernels("two_dt", [30.0], 1000.0, 12000.0)[1] == 12
+    assert kernels("two_dt", [30.0], 4000.0, 12000.0)[1] == 4
+    K, R = kernels("two_dt", [300.0], 100.0, 12000.0)
+    assert R == 121 and K.shape == (1, 243, 243)
+    d = np.hypot(*np.meshgrid(np.arange(-R, R + 1), np.arange(-R, R + 1))) * 100.0
+    assert K[0][(d > 1300) & (d < 11900)].sum() > 0  # seed lands between 1.2 and 12 km

@@ -42,8 +42,10 @@ DENSITIES = {
 
 
 def kernels(kind: str, scales_m, cell_m: float, support_m: float, max_radius: int = 12):
-    """(T, 2R+1, 2R+1) kernels truncated at support_m and renormalised."""
-    radius = min(int(np.ceil(support_m / cell_m)) + 1, max_radius)
+    """(T, 2R+1, 2R+1) kernels truncated at support_m and renormalised. The max_radius cap holds only for cells of 1 km
+    and more; finer cells reach the whole support, so near seed meets the far kernel at support_m."""
+    radius = int(np.ceil(support_m / cell_m)) + 1
+    radius = min(radius, max_radius) if cell_m >= 1000.0 else radius
     ks = []
     for u in np.atleast_1d(scales_m):
         k = tent_kernel(DENSITIES[kind](float(u)), float(u) * 1e-3, support_m, cell_m, radius)
