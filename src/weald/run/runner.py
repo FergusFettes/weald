@@ -54,7 +54,8 @@ class Runner:
         self.chunk = chunk
         self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
         self.frames = False  # keep only each chunk's last year of output
-        self.bucket = 1024  # with hold: stands padded to a multiple of this, so layouts share compiled steps
+        self.padded = False  # National's: pad layouts though the ground is not held, and step whole only the year in which classes move
+        self.bucket = 1024  # with hold or padded: stands padded to a multiple of this, so layouts share compiled steps
         self.grid = ground.grid
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
@@ -310,7 +311,7 @@ class Runner:
             return None
         key = frac.tobytes()
         if key not in self._layouts:
-            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell), bucket=self.bucket if self.hold else 0)
+            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell), bucket=self.bucket if self.hold or self.padded else 0)
             lay.area = jnp.asarray(frac * self.model.cell_area)
             self._layouts = {key: lay}
         return self._layouts[key]
@@ -355,6 +356,12 @@ class Runner:
     def _scan_compact_impl(self, state, f, years, p, seed, lay):
         return self._scan_with(lambda st, fy, y: self.model.step_compact(st, fy, y, p, seed, lay), state, f, years)
 
+    @staticmethod
+    def _still(fraction):
+        """Whether the classes keep one share from the chunk's first year to its last."""
+        fraction = np.asarray(fraction)
+        return np.array_equal(fraction, np.broadcast_to(fraction[:1], fraction.shape))
+
     def _chunk(self, state, f, yrs, p, seed, batch=False):
         """One chunk, compact when the fractions hold. state is dense; batch: leading member axis."""
         frac0 = state["frac"][0] if batch else state["frac"]
@@ -363,9 +370,9 @@ class Runner:
             if ((np.diff(sf, axis=0) > 1e-6) & (sf[:-1] > 0) & (np.asarray(self.model.treeless) < 1)).any():  # from nothing, or water and bare, may
                 raise ValueError("single trees without patch_m2 do not move with ground that changes class: a class may lose ground, not gain it")
         lay = self._layout(frac0, f)
-        if lay is None and self.hold and self.cfg.compact and len(yrs) > 1:  # classes move in the first year; the rest is compact
-            state, first = self._chunk(state, f, range(yrs.start, yrs.start + 1), p, seed, batch)
-            state, rest = self._chunk(state, f, range(yrs.start + 1, yrs.stop), p, seed, batch)
+        if lay is None and (self.hold or self.padded) and self.cfg.compact and len(yrs) > 1 and "site_fraction" in f and self._still(f["site_fraction"]):  # classes move in the first year; the rest is compact
+            state, first = self._chunk(state, f if self.hold else {k: v[:1] for k, v in f.items()}, range(yrs.start, yrs.start + 1), p, seed, batch)
+            state, rest = self._chunk(state, f if self.hold else {k: v[1:] for k, v in f.items()}, range(yrs.start + 1, yrs.stop), p, seed, batch)
             return state, tuple(jnp.concatenate([a, b], axis=1 if batch else 0) for a, b in zip(first, rest))
         years = jnp.arange(yrs.start, yrs.stop)
         if lay is None:

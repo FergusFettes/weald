@@ -758,3 +758,18 @@ def test_near_kernel_reaches_its_support_on_cells_under_a_km_and_keeps_its_cap_o
     assert R == 121 and K.shape == (1, 243, 243)
     d = np.hypot(*np.meshgrid(np.arange(-R, R + 1), np.arange(-R, R + 1))) * 100.0
     assert K[0][(d > 1300) & (d < 11900)].sum() > 0  # seed lands between 1.2 and 12 km
+
+
+def test_a_far_kernel_cut_to_the_map_lands_the_same_seed():
+    """Cells smaller than the squares make the full table far larger than the map; what cannot land on it need not be worked."""
+    from weald.run.national import FAR_GROUPS, far_kernel
+
+    ab = FAR_GROUPS["logsech"]["wind"]
+    P = np.random.default_rng(0).random((9, 14))
+    whole = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0)
+    cut = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (8, 13))
+    assert whole.shape == (61, 61) and cut.shape == (17, 27)
+    np.testing.assert_allclose(fftconv(P, cut), fftconv(P, whole), rtol=1e-9, atol=1e-18)
+    row = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (8, None))
+    np.testing.assert_allclose(fftconv(P, row, wrap_x=True), fftconv(P, whole, wrap_x=True), rtol=1e-9, atol=1e-18)
+    assert far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (40, 40)).shape == whole.shape  # never past its own reach
