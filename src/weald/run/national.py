@@ -277,7 +277,7 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year):
 
     def kind(s, x):
         t, there, new, rest = x
-        here = ((s["n"] > 0) & (s["tx"] == t)).any(-1)
+        here = jnp.where(s["tx"] == t, jnp.maximum(s["n"], 0), 0).sum(-1) >= 1  # a whole tree of the kind, not a sliver
 
         def put(s, k, count):
             free = s["n"] <= 0
@@ -428,7 +428,7 @@ class National:
             if getattr(cfg, "patch_m2", None) is not None:
                 share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
                 bins = getattr(cfg, "representation", None) == "bins"
-                here = None if bins else np.asarray(((st["n"] > 0) & (st["tx"] == t)).any(-1))
+                here = None if bins else np.asarray(jnp.where(st["tx"] == t, jnp.maximum(st["n"], 0), 0).sum(-1) >= 1)
                 if weighted and not bins:  # a kind new to the patch: whole patch trees, then one slot for the rest; one already there: thinned
                     e = np.where(here, 0.0, stems * share)
                     stems = np.where(here, rng.binomial(stems, share), np.floor(e))

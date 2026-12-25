@@ -773,3 +773,15 @@ def test_a_far_kernel_cut_to_the_map_lands_the_same_seed():
     row = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (8, None))
     np.testing.assert_allclose(fftconv(P, row, wrap_x=True), fftconv(P, whole, wrap_x=True), rtol=1e-9, atol=1e-18)
     assert far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (40, 40)).shape == whole.shape  # never past its own reach
+
+
+@pytest.mark.parametrize("compiled", [True, False])
+def test_a_second_weighted_founder_on_a_patch_holding_only_a_sliver_adds_its_share_not_a_whole_tree_or_none(compiled):
+    from weald.run.national import National
+    r = _founder_land("individuals", squares=10)
+    st = r.init_state(0)
+    fm = np.ones((*st["frac"].shape[:2], 1))
+    once = National._found(r, st, fm, np.random.default_rng(1), weighted=True, compiled=compiled)
+    for k in range(4):  # every draw of the second landing tells the same: one more founder's share, not luck
+        twice = National._found(r, once, fm, np.random.default_rng(10 + k), year=25, weighted=True, compiled=compiled)
+        assert _told(r, twice) == pytest.approx(2 * fm.sum(), rel=1e-5)
