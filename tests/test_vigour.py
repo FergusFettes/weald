@@ -31,3 +31,10 @@ def test_vigour_is_refused_where_trees_are_not_single():
     g = SyntheticGround.sites(SITE, patches=1)
     with pytest.raises(ValueError, match="vigour needs single trees"):
         runner("bins", g, lib=load("british15").subset(["pine"]), vigour_sd=0.3)
+
+
+def test_normal_draws_stay_finite_in_float32():
+    import jax.numpy as jnp
+    from weald.core.model import _normal
+    z = np.asarray(_normal(jnp.asarray([0.0, 1.0, 0.5], jnp.float32)))
+    assert np.isfinite(z).all() and abs(z[2]) < 1e-6 and z[1] > 4

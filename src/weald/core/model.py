@@ -267,6 +267,12 @@ class Config:
     ground_step: str = "year"
 
 
+
+def _normal(u):
+    """Standard normal from uniform u, finite in float32 too (1 - 1e-12 rounds to 1 there)."""
+    e = jnp.finfo(u.dtype).eps
+    return jax.scipy.special.ndtri(jnp.clip(u, e, 1 - e))
+
 class Model:
     def __init__(
         self,
@@ -809,7 +815,7 @@ class Model:
             z = None
             if self.cfg.storm_spread > 0:
                 hz = self._eh(rng.cell_hash(gcell, seed, year, P_SPREAD), (), cls)
-                z = jax.scipy.special.ndtri(jnp.clip(rng.uniform(hz), 1e-12, 1 - 1e-12))[(Ellipsis,) + tail]
+                z = _normal(rng.uniform(hz))[(Ellipsis,) + tail]
             fall = lambda f: self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand, z)  # noqa: E731
         elif self.cfg.storm_rule == "lift":
             def fall(f):
@@ -1505,12 +1511,12 @@ class Model:
             if not cfg.cohort_sizes:
                 state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
-                z = jax.scipy.special.ndtri(jnp.clip(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)), 1e-12, 1 - 1e-12))
+                z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep
                 state = state | {"vig": jnp.where(was_free & (state["n"] > 0), z, k * state["vig"] + (1 - k * k) ** 0.5 * z)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
-                z = jax.scipy.special.ndtri(jnp.clip(u, 1e-12, 1 - 1e-12))
+                z = _normal(u)
                 new = was_free & (state["n"] > 0)
                 state = state | {"d0": state["d0"] + jnp.where(new, cfg.sapling_dbh_sd * z, 0.0)}
         if cfg.soil == "tracked":
