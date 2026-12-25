@@ -707,9 +707,11 @@ def test_a_kind_with_a_whole_tree_on_the_patch_enters_whole_and_p_is_never_under
 
 
 @pytest.mark.parametrize("weighted", [True, False])
-def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weighted):
+def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weighted, monkeypatch):
+    from weald.run import national
     from weald.run.national import National
-    r = _founder_land("individuals", kinds=("birch", "oak", "elm"), squares=6)
+    monkeypatch.setattr(national, "SOW_STANDS", 64)  # several batches, the last one padded
+    r = _founder_land("individuals", kinds=("birch", "oak", "elm"), squares=10)
     a = b = r.plant(r.init_state(0), "oak", np.full(r.init_state(0)["frac"].shape, 250.0), 12.0, seed=1)[0]  # nearly full stands: some founders find no place
     draw = np.random.default_rng(8)
     for k, year in enumerate((0, 25, 50)):  # none, a few and thousands; kinds new to a stand and kinds already there
@@ -721,12 +723,16 @@ def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weig
             assert np.asarray(a[q]).dtype == np.asarray(b[q]).dtype and np.array_equal(np.asarray(a[q]), np.asarray(b[q])), (q, year)
 
 
-def test_full_share_counts_stands_with_every_slot_taken():
+def test_full_stands_are_counted_among_those_that_can_bear_trees():
+    from weald.run.national import _crowded
+    n = jnp_asarray(np.array([[[1.0, 0.2], [1.0, 0.0], [1.0, 1.0], [1.0, 1.0]]]))  # full, not full, no ground, treeless
+    assert np.asarray(_crowded(n, jnp_asarray(np.array([[0.5, 0.3, 0.0, 0.2]])), jnp_asarray(np.array([0.0, 0.0, 0.0, 1.0])))).tolist() == [1, 2]
+
+
+def test_founders_refuse_a_tree_field_they_would_not_set():
     from weald.run.national import National
-    r = _founder_land("individuals")
-    nat = type("N", (), {"bl": [type("B", (), {"runner": r, "state": None})()], "state_copy": "sync", "_packed": lambda self, st: st})()
+    r = _founder_land("individuals", squares=2)
     st = r.init_state(0)
-    n = np.zeros(np.shape(st["n"])); n[0, 0, 1, :] = 1.0
-    nat.bl[0].state = st | {"n": n}
-    wood = (np.asarray(st["frac"]) > 0) & (np.asarray(r.model.treeless) < 1)
-    assert National.full_share(nat) == pytest.approx(1 / wood.sum())
+    fm = np.full((*st["frac"].shape[:2], 1), 50.0)
+    with pytest.raises(ValueError, match="age"):
+        National._found(r, st | {"age": st["h"]}, fm, np.random.default_rng(1), weighted=True)

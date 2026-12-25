@@ -262,6 +262,9 @@ def make(b):
         from weald.processes import rates as _rt
         if SPLIT_GROUND and c.soil_food not in ("esc", "measured"):
             raise SystemExit("split_ground hands soil_food, which the model reads only with soil_food esc or measured")
+        if c.soil_food != "off":
+            print("soil_food: NO ROW, never braked: " + (", ".join(_rt.soil_food_missing(list(lib.names), c.soil_food_lent)) or "none")
+                  + "; LENT, a guess: " + (", ".join(f"{k} as {o}" for k, o in c.soil_food_lent) or "none"), flush=True)
         print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("representation", "slots", "vigour_sd", "seeds_per_tree", "soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
               "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
               | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
@@ -289,7 +292,7 @@ def on_frame(y, fr):
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
                         hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under") if k in fr}, bp=start - y)
-    full = nat.full_share()  # single trees: over 3 % after the first century and the run is not read
+    full = nat.stands_full  # single trees: over 3 % after the first century and the run is not read
     print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), **({"patches_full": round(full, 4)} if full is not None else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 

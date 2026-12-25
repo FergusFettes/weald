@@ -20,7 +20,8 @@ import numpy as np
 
 from weald.processes import rates
 
-from weald.core.model import CAUSES, GAP_LIGHT, RAW
+from weald.core import rng as hashes
+from weald.core.model import CAUSES, GAP_LIGHT, P_VIGOUR, RAW, _normal
 from weald.processes import browse
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
@@ -253,17 +254,44 @@ def _landing(m, st, stems, some):
     return st
 
 
-def _sow(m, st, t, there, new, rest, some, seed, year, gcell):
-    """One kind's founders among single trees, in one compiled step: stands (..., C) that hold the kind take `there` whole
-    trees, the others `new`, then one slot counting `rest` of a tree where `some`. The answer of planting them one by one."""
-    dt = {k: v.dtype for k, v in st.items()}
-    here = ((st["n"] > 0) & (st["tx"] == t)).any(-1)
-    put = functools.partial(m.plant, taxon=t, height=FOUNDER_H, gcell=gcell, seed=seed, year=year)
-    st, _ = put(st, stems=jnp.where(here, there, new))
-    before = st["n"]
-    st, _ = put(st, stems=jnp.where(here, 0, some))
-    st = st | {"n": jnp.where((st["n"] > 0) & (before <= 0), rest[..., None], st["n"])}
-    return {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
+@jax.jit
+def _crowded(n, frac, treeless):
+    """Stands of single trees with every place taken, and all stands that can bear trees."""
+    on = (frac > 0) & (treeless == 0)
+    return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
+
+
+TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig")  # what a single tree carries, all set by _sow
+SOW_STANDS = 2048  # stands planted in one compiled step
+
+
+def _sow(st, w, cls, g, there, new, rest, height, seed, year):
+    """Founders of every kind (S, T) among single trees on the stands at w, (y, x, class) each (S,), kind after kind: a stand that
+    holds the kind takes `there` whole trees, another `new` and one slot counting `rest` of a tree. Model.plant's answer; w past
+    the block's edge is padding."""
+    ch0 = hashes.cell_hash(g, seed, year, P_VIGOUR)
+
+    def kind(s, x):
+        t, there, new, rest = x
+        here = ((s["n"] > 0) & (s["tx"] == t)).any(-1)
+
+        def put(s, k, count):
+            free = s["n"] <= 0
+            on = free & (jnp.cumsum(free, -1) <= k[:, None])
+            out = s | {"n": jnp.where(on, count[:, None], s["n"]), "h": jnp.where(on, height, s["h"]), "tx": jnp.where(on, t, s["tx"]), "slow": jnp.where(on, 0, s["slow"])}
+            if "d0" in s:
+                out["d0"] = jnp.where(on, 0, s["d0"])
+            if "vig" in s:
+                u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch0, t, 0, P_VIGOUR), cls[:, None], s["n"].shape[-1:]))[:, 0]
+                out["vig"] = jnp.where(on, _normal(u), s["vig"])
+            return {k: v.astype(s[k].dtype) for k, v in out.items()}
+
+        s = put(s, jnp.where(here, there, new), jnp.ones_like(rest))
+        return put(s, jnp.where(here, 0, rest > 0), rest), None
+
+    slots = [k for k in TREE_FIELDS if k in st]
+    part, _ = jax.lax.scan(kind, {k: st[k].at[w].get(mode="clip") for k in slots}, (jnp.arange(there.shape[-1]), there.T, new.T, rest.T))
+    return st | {k: st[k].at[w].set(part[k], mode="drop") for k in slots}
 
 
 class National:
@@ -281,6 +309,7 @@ class National:
         # accelerator), or overlap (copied
         # to the host in a thread while the next block steps, at most one copy pending)
         self.state_copy = state_copy
+        self.stands_full = None  # single trees: share of stands with no free place at the last period's end
         self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
         # ahead: a thread cuts the next block's fields while this one steps, one block ahead and never past the period, whose
         # water waits for the crowns of the last. Same answer to the bit; its seconds go to `beside`, not into `timing`'s sum.
@@ -358,9 +387,7 @@ class National:
             share = np.ones_like(frac)
             if cfg.patch_m2 is not None:
                 share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
-            if not hasattr(r, "_sowing"):
-                r._sowing = jax.jit(functools.partial(_sow, r.model))
-            gcell, num = getattr(r, "gcell", None), lambda x: jnp.asarray(x, st["n"].dtype)
+            draws = np.zeros((3, *frac.shape, fm.shape[-1]))  # there, new, rest by kind, on the host: none of them reads the trees
             for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
                 stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
                 there = new = stems
@@ -371,8 +398,24 @@ class National:
                         e = stems * share
                         new = np.floor(e)
                         e = e - new
-                if stems.any():
-                    st = r._sowing(st, jnp.int32(t), num(there), num(new), num(e), num(e > 0), jnp.uint32(seed), jnp.uint32(year), gcell)
+                draws[..., t] = there, new, e
+            # only the stands where one lands, SOW_STANDS at a time
+            w = np.nonzero(draws.any((0, -1)))
+            if not len(w[0]):
+                return st
+            if odd := [k for k, v in st.items() if v.shape[: st["n"].ndim] == st["n"].shape and k not in TREE_FIELDS]:
+                raise ValueError(f"_sow sets no {odd}: a founder would keep the dead tree's")
+            if not hasattr(r, "_sowing"):
+                r._sowing = jax.jit(_sow, donate_argnums=0)
+            g = getattr(r, "gcell", None)
+            g = np.arange(int(np.prod(frac.shape[:-1])), dtype=np.uint32).reshape(frac.shape[:-1]) if g is None else np.asarray(g)
+            st = {k: jnp.copy(v) for k, v in st.items()}  # given up to the planting, batch after batch
+            for i in range(0, len(w[0]), SOW_STANDS):
+                at = tuple(x[i : i + SOW_STANDS] for x in w)
+                pad = (0, SOW_STANDS - len(at[0]))
+                there, new, e = (jnp.asarray(np.pad(d[at], (pad, (0, 0))), st["n"].dtype) for d in draws)
+                past = tuple(jnp.asarray(np.pad(x, pad, constant_values=n)) for x, n in zip(at, frac.shape))
+                st = r._sowing(st, past, jnp.asarray(np.pad(at[-1], pad)), jnp.asarray(np.pad(g[at[:-1]], pad)), there, new, e, FOUNDER_H, jnp.uint32(seed), jnp.uint32(year))
             return st
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
@@ -464,21 +507,6 @@ class National:
             out.append((far, s.astype(np.float32)))
         return out
 
-    def full_share(self):
-        """Share of stands that can hold trees whose every slot is taken (single trees; None for classes)."""
-        if self.bl[0].runner.cfg.representation != "individuals":
-            return None
-        wood = np.asarray(self.bl[0].runner.model.treeless) < 1
-        full = tot = 0
-        for b in self.bl:
-            st = unpack(self._packed(b.state))
-            if st is None:
-                continue
-            n, live = np.asarray(st["n"]), (np.asarray(st["frac"]) > 0) & wood
-            full += int(((n > 0).sum(-1) >= n.shape[-1])[live].sum())
-            tot += int(live.sum())
-        return full / max(tot, 1)
-
     def _packed(self, st):
         """A waiting block's state on the host with only its occupied stands."""
         if self.state_copy == "kept" and st is not None:
@@ -518,6 +546,7 @@ class National:
             self._tick("seed between blocks and far", t)
             ba = np.zeros((self.NY, self.NX, T), np.float32)
             ca = np.zeros((self.NY, self.NX, T), np.float32)
+            crowded = np.zeros(2)
             stems = np.zeros((self.NY, self.NX, T), np.float32)
             lost = np.zeros((len(CAUSES), self.NY, self.NX), np.float32)  # stems lost a year by cause, period mean
             lost_sp = np.zeros((len(BY_SPECIES), self.NY, self.NX, T), np.float32)
@@ -571,6 +600,8 @@ class National:
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st, **({"fields": cut} if self._ahead else {}))
                 st = jax.block_until_ready(st)
+                if "tx" in st:  # single trees: how many stands have no free place, of how many
+                    crowded += np.asarray(_crowded(st["n"], st["frac"], r.model.treeless))
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
                 t = time.perf_counter()
@@ -603,6 +634,7 @@ class National:
                 pending[0].state = pending[1].result()
                 pending = None
                 self._tick("state to host", t)
+            self.stands_full = crowded[0] / crowded[1] if crowded[1] else None  # at the period's end; None with classes
             frame = {"ba": ba, "ca": ca, "stems": stems, "hmax": hmax, "far": self.far_mask, "lost": lost, "lost_sp": lost_sp, "lit": lit, "floor": floor, "gap": gap, "capped": capped} | split
             if browsing:
                 self.grass = grass
