@@ -373,3 +373,37 @@ def test_far_q_sets_follow_the_share_past_12_km_over_the_group_kernels_and_seeds
     assert mid["oak"] == pytest.approx(0.01 / 1160.0 / 200.0)
     assert hi["ash"] == pytest.approx(0.3 / 1.13 / 1100.0) and mid["elm"] / hi["elm"] == pytest.approx(0.5 / 3.0)
     assert "willow" not in mid and nt.far_q_set("low")["hazel"] == 0.0
+
+
+def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
+    import time
+    from dataclasses import replace
+
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{}] * 4, patches=4, cell_m=1000.0)
+    lib = load("british15").subset(["birch", "oak"])
+
+    class Part:
+        def __init__(self, b):
+            self.sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+            self.grid, self.classes, self.seed_add, self.seed_near = replace(g.grid, ny=b.ny, nx=b.nx, y0=b.y0, x0=b.x0, land=np.ones((b.ny, b.nx), bool)), g.classes, None, None
+
+        def static(self):
+            return {k: v[self.sl] for k, v in g.static().items()}
+
+        def forcing(self, years):
+            return {k: v[(slice(None),) + self.sl] if v.ndim > 2 else v for k, v in g.forcing(years).items()}
+
+        def accept(self, year, fields):
+            pass
+
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3})
+    nat.P[:] = 1e9  # seed on the wing from the start, so founders land
+    t = time.perf_counter()
+    nat.run(range(4), 2, lambda y, f: time.sleep(0.05))
+    whole = time.perf_counter() - t
+    assert abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0

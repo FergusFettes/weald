@@ -262,7 +262,7 @@ class National:
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)
         self.Pn = np.zeros((NY, NX, T))  # and what ripe crowns would set in a seed year (neighbours', gated where it lands)
         self.events = []
-        self.timing = {}  # seconds by part, summed over the run
+        self.timing = {}  # seconds by part, summed over the run; with "not clocked" they add up to the whole of run()
         for b in self.bl:
             g = b.runner.ground
             read = g.forcing
@@ -361,7 +361,7 @@ class National:
         to checkpoint each `every` years. Far founders are keyed by the period's index from year 0, so a run taken up
         again draws as the unbroken one would."""
         self.period_len = period
-        T = len(self.taxa)
+        T, whole, told = len(self.taxa), time.perf_counter(), sum(self.timing.values())
         for start in range(years.start, years.stop, period):
             yrs = range(start, min(start + period, years.stop))
             t = time.perf_counter()
@@ -402,8 +402,10 @@ class National:
                 self._tick("state to device", t)
                 fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
+                    t = time.perf_counter()
                     rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
-                    st = self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed)
+                    st = jax.block_until_ready(self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed))
+                    self._tick("far founders planted", t)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st)
                 st = jax.block_until_ready(st)
@@ -442,7 +444,12 @@ class National:
                 used = grass_round(grass, self.land, self.cell_m) if gr is None else gr
                 frame |= {"eaten": eaten, "offered": offered, "grass": grass, "bitten": bitten, "grass_round": used,
                           "browse_known": browse.known(used)}
+            t = time.perf_counter()
             if on_frame is not None:
                 on_frame(yrs.stop, frame)
+            self._tick("frames written", t)
+            t = time.perf_counter()
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)
+            self._tick("state saved", t)
+        self.timing["not clocked"] = self.timing.get("not clocked", 0.0) + time.perf_counter() - whole - (sum(self.timing.values()) - told)
