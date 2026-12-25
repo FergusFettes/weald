@@ -220,3 +220,14 @@ def test_crops_replace_the_crop_and_must_name_kinds_here():
     assert np.asarray(r.model.params0["seed_m2"]).tolist() == [232.5, 7.0]
     with pytest.raises(ValueError, match="crops"):
         runner("bins", SyntheticGround.sites([{}]), lib=lib, crops=(("oak", 1.0),))
+
+
+def test_one_room_is_shared_and_never_overfilled():
+    from weald.core.model import RAW
+    kw = dict(establishment="counted_young", young_m2=(("birch", 40.0), ("elm", 30.0), ("oak", 0.07), ("hazel", 0.007)))
+    _, a, _ = _counted(**kw)
+    _, b, _ = _counted(**kw, entry_room=0.05)
+    ra, rb = a[..., RAW.index("recruits")], b[..., RAW.index("recruits")]
+    assert rb[:5].sum() < ra[:5].sum()  # four kinds no longer fill 0.15 each
+    area = 3 * 900.0
+    assert rb.sum((1, 2, 3, 4)).max() <= 0.05 * area * 1.0001  # recruits a year never past the room

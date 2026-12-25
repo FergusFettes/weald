@@ -210,6 +210,9 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
+    # None: each kind fills est_max by itself
+    entry_room: float | None = None
     crops: tuple = ()  # ((taxon, seeds a m2 of ripe crown a year), ...): replaces the crop (after counted_crop), for spread and entry alike
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
@@ -322,6 +325,8 @@ class Model:
             raise ValueError("light_curve: weald | forclim1994 | saturating")
         if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded", "counted_seed", "counted_young"):
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed | counted_young")
+        if cfg.entry_room is not None and (cfg.establishment not in ("counted_seed", "counted_young") or cfg.entry_room <= 0):
+            raise ValueError("entry_room: a positive number, with counted_seed or counted_young")
         if cfg.young_m2 and cfg.establishment != "counted_young":
             raise ValueError("young_m2 needs establishment='counted_young'")
         if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
@@ -1529,9 +1534,16 @@ class Model:
             else:  # seeds for one young tree: the kind's crop over its young a m2 of crown, so the crop cancels where seed is thin
                 spt = p["seed_m2"] / p["young_m2"]
             half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)
-            rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
+            lit = rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
             land = area * (1 - self._cw(self.treeless, cls))  # ground where seed is past the cap, whether or not anything can enter there
-            state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
+            if cfg.entry_room is None:
+                rate = p["est_max"] * -jnp.expm1(-dens / half) * lit
+                state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
+            else:  # one room: each kind's offer where seed is thin, the room filling as they all press
+                offer = dens / jnp.asarray(spt, p["est_max"].dtype) * lit
+                tot = offer.sum(-1, keepdims=True)
+                rate = cfg.entry_room * -jnp.expm1(-tot / cfg.entry_room) * offer / jnp.where(tot > 0, tot, 1.0)
+                state = state | {"_capped": land[..., None] * (tot >= CAPPED * cfg.entry_room) * (offer > 0)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
             if cfg.establishment == "forclim1994_seeded":
