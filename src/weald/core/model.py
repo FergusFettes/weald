@@ -28,7 +28,7 @@ from .spatial import BIRD_HOPS, BIRD_SHARE, disperse, disperse_tiled, hop_kernel
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
-P_LUMP = 16
+P_LUMP, P_GAIN = 16, 17
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -1863,6 +1863,19 @@ class Model:
 
     def step(self, state, f, year, p, seed, gcell):
         p = self.live(p)
+        gone = None
+        if "site_fraction" in f and self.cfg.representation == "individuals" and self.cfg.patch_m2 is not None:
+            # gained ground comes in bare: each of a gaining class's trees stays with chance old over new ground, so the trees
+            # it tells stay on average; trees on ground lost are told as flood deaths on the stands that gained it, as classes carry them over
+            f_old, f_new = state["frac"], f["site_fraction"]
+            gain, loss = jnp.maximum(f_new - f_old, 0.0), jnp.maximum(f_old - f_new, 0.0)
+            lost = (self._per_taxon(state, state["n"]) * loss[..., None]).sum(-2) * self.cell_area / self.cfg.patch_m2
+            to = gain / jnp.maximum(gain.sum(-1, keepdims=True), 1e-12)
+            spk = self.speaks(f_new)
+            gone = lost[..., None, :] * to[..., None] / jnp.where(spk > 0, spk, 1.0)[..., None]
+            keep = jnp.where((gain > 0) & (f_new > 0), f_old / jnp.where(f_new > 0, f_new, 1.0), 1.0)
+            u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_GAIN), state["n"].shape[-1:], None))
+            state = state | {"n": jnp.where(u < keep[..., None], state["n"], 0.0)}  # whole trees leave by chance, no slivers
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
             moved = jnp.any(f["site_fraction"] != state["frac"])
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
@@ -1875,6 +1888,8 @@ class Model:
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, f, deer = self._browse(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
+        if gone is not None:
+            deaths = deaths | {"deaths": deaths["deaths"] + gone, "flood": deaths.get("flood", jnp.zeros_like(gone)) + gone}
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
             state, est = state | {"gl_floor": floor}, state["gl_est"]

@@ -71,6 +71,26 @@ if arm.get("probe"):  # the ground the trees would meet in the first year, then 
         np.savez(arm["probe"], poor=(fr * (base <= 0.12)).sum(-1) / np.maximum(fr.sum(-1), 1e-9), land=land,
                  **{k: np.asarray(v) for k, v in g.fields.items() if np.ndim(v) == 2})
     sys.exit(0)
+if arm.get("sway"):  # ground only, no trees: each class's share gained in all against its net change, per century and square
+    land, cls, rows_ = g.grid.land, list(getattr(g, "classes", [])), []
+    prev = np.asarray(g.forcing(range(0, 1))["site_fraction"])[0]
+    gain = np.zeros(prev.shape); c0, out_ = prev.copy(), []
+    for y0 in range(1, years, N):
+        fr = np.asarray(g.forcing(range(y0, min(y0 + N, years)))["site_fraction"])
+        for fy in fr:
+            gain += np.maximum(fy - prev, 0.0); prev = fy
+        if (y0 + N - 1) // 100 > (y0 - 1) // 100 or y0 + N >= years:
+            net = np.abs(prev - c0); gross = gain
+            sel = land[..., None] & (np.maximum(c0, prev) > 0)
+            out_.append(dict(bp=start - (y0 + N - 1), gross_med=[round(float(np.median(gross[..., c][sel[..., c]])), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             net_med=[round(float(np.median(net[..., c][sel[..., c]])), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             gross_p99=[round(float(np.quantile(gross[..., c][sel[..., c]], 0.99)), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             excess_p99=[round(float(np.quantile((gross[..., c] - net[..., c])[sel[..., c]], 0.99)), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])],
+                             excess_max=[round(float((gross[..., c] - net[..., c])[sel[..., c]].max()), 4) if sel[..., c].any() else 0 for c in range(gross.shape[-1])]))
+            print(json.dumps(out_[-1]), flush=True)
+            gain[:] = 0.0; c0 = prev.copy()
+    print(json.dumps(dict(sway=True, classes=[str(c) for c in cls])), flush=True)
+    sys.exit(0)
 edge_mask = edge_bp = None
 if arm.get("edges"):
     from scipy.ndimage import distance_transform_edt
@@ -245,15 +265,15 @@ FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders lande
 FL = []
 def on_frame(y, fr):
     if out is not None and FT:
-        FL.append((start - y, nat.far_n[..., FT].astype(np.float32), fr["stems"][..., FT].astype(np.float32)))
-        if y % 1000 == 0 or y >= years:
-            np.savez_compressed(out / "founders.npz", taxa=np.asarray(arm["founders"]), bp=np.array([a for a, _, _ in FL]), landed=np.stack([b for _, b, _ in FL]), stems=np.stack([c for _, _, c in FL]))
+        FL.append((start - y, nat.far_n[..., FT].astype(np.float32), fr["stems"][..., FT].astype(np.float32), nat.P[..., FT].astype(np.float32)))
+        if y % 1000 == 0 or y >= years:  # sent: seeds a year leaving each square, the far founders' source
+            np.savez_compressed(out / "founders.npz", taxa=np.asarray(arm["founders"]), bp=np.array([a[0] for a in FL]), landed=np.stack([a[1] for a in FL]), stems=np.stack([a[2] for a in FL]), sent=np.stack([a[3] for a in FL]))
     if out is None or y % 100:
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
                         hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under") if k in fr}, bp=start - y)
-    full = {} if nat.stands_full is None else {"stands_full_pct": round(100 * nat.stands_full, 2)}
-    print(json.dumps(full | dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
+    full = nat.stands_full  # single trees: over 3 % after the first century and the run is not read
+    print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), **({"patches_full": round(full, 4)} if full is not None else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 
 ck = None if out is None else out / "state.pkl"

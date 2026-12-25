@@ -261,6 +261,7 @@ def _crowded(n, frac, treeless):
     return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
 
 
+TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig")  # what a single tree carries, all set by _sow
 SOW_STANDS = 2048  # stands planted in one compiled step
 
 
@@ -288,7 +289,7 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year):
         s = put(s, jnp.where(here, there, new), jnp.ones_like(rest))
         return put(s, jnp.where(here, 0, rest > 0), rest), None
 
-    slots = [k for k in ("n", "h", "tx", "slow", "d0", "vig") if k in st]
+    slots = [k for k in TREE_FIELDS if k in st]
     part, _ = jax.lax.scan(kind, {k: st[k].at[w].get(mode="clip") for k in slots}, (jnp.arange(there.shape[-1]), there.T, new.T, rest.T))
     return st | {k: st[k].at[w].set(part[k], mode="drop") for k in slots}
 
@@ -402,6 +403,8 @@ class National:
             w = np.nonzero(draws.any((0, -1)))
             if not len(w[0]):
                 return st
+            if odd := [k for k, v in st.items() if v.shape[: st["n"].ndim] == st["n"].shape and k not in TREE_FIELDS]:
+                raise ValueError(f"_sow sets no {odd}: a founder would keep the dead tree's")
             if not hasattr(r, "_sowing"):
                 r._sowing = jax.jit(_sow, donate_argnums=0)
             g = getattr(r, "gcell", None)

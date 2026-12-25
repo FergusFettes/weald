@@ -727,3 +727,12 @@ def test_full_stands_are_counted_among_those_that_can_bear_trees():
     from weald.run.national import _crowded
     n = jnp_asarray(np.array([[[1.0, 0.2], [1.0, 0.0], [1.0, 1.0], [1.0, 1.0]]]))  # full, not full, no ground, treeless
     assert np.asarray(_crowded(n, jnp_asarray(np.array([[0.5, 0.3, 0.0, 0.2]])), jnp_asarray(np.array([0.0, 0.0, 0.0, 1.0])))).tolist() == [1, 2]
+
+
+def test_founders_refuse_a_tree_field_they_would_not_set():
+    from weald.run.national import National
+    r = _founder_land("individuals", squares=2)
+    st = r.init_state(0)
+    fm = np.full((*st["frac"].shape[:2], 1), 50.0)
+    with pytest.raises(ValueError, match="age"):
+        National._found(r, st | {"age": st["h"]}, fm, np.random.default_rng(1), weighted=True)

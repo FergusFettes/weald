@@ -85,6 +85,6 @@ def test_a_lent_row_is_the_lenders_and_only_the_borrower_changes():
     rest = [k for k, t in enumerate(names) if t not in ("hazel", "aspen")]
     assert (lent[rest] == own[rest]).all()
     assert {"hazel", "yew"} <= set(rates.soil_food_missing(names)) and "hazel" not in rates.soil_food_missing(names, (("hazel", "elm"),))
-    for bad in ((("hazel", "yew"),), (("hazle", "elm"),)):
+    for bad in ((("hazel", "yew"),), (("hazle", "elm"),), (("oak", "elm"),)):
         with pytest.raises(ValueError, match="soil_food_lent"):
             rates.soil_food_rows(names, 0.29, True, bad)

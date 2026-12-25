@@ -1185,6 +1185,8 @@ def soil_food_rows(names, under, measured=False, lent=()):
     table = SOIL_FOOD | (SOIL_FOOD_MEASURED if measured else {})
     if odd := [k for k, _ in lent if k not in names] + [o for _, o in lent if o not in table]:
         raise ValueError(f"soil_food_lent: no such kind here, or no row to lend: {odd}")
+    if own := [k for k, _ in lent if k in table]:
+        raise ValueError(f"soil_food_lent: {own} have rows of their own, from a source")
     table = table | {k: table[o] for k, o in lent}
     v = {"T": 1.0, "M": SOIL_FOOD_M, "N": float(under)}
     return np.array([[v[c] for c in table.get(t, "TTTTTT")] for t in names], float)

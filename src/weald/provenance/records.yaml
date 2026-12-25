@@ -665,6 +665,9 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model.stand_area
   - run.national._kept
   - run.national._landing
+  - run.national._sow
+  - run.national._crowded
+  - processes.rates.soil_food_missing
   - processes.rates.young_l0_table
   - processes.rates.young_l0_at
   - processes.rates.young_weight
@@ -777,6 +780,8 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.save
   - run.runner.to_table
 tables:     # lookup tables and names in the modules
+  run.national.SOW_STANDS: {status: assumed, cite: '', read: none, what: 'stands of single trees planted with founders in one compiled step; a batch, not a rule'}
+  run.national.TREE_FIELDS: {status: assumed, cite: '', read: none, what: 'the fields a single tree carries, all of which a planted founder sets'}
   run.national.OPEN_FLOOR: {status: assumed, cite: 'core.model.GAP_LIGHT (light-under-oak-1.md)', read: none, what: 'floor light over which a stand counts as open in the report of young entering; a report, not a rule'}
   core.model.SLIVER: {status: assumed, cite: 'shared-reviewer 25 Dec (weighted founders): leave slots under a tenth of a tree out of the top', read: none, what: 'least share of a tree a slot must count for to be the wood''s top'}
   core.model.CAPPED: {status: assumed, cite: '', read: none, what: 'seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule'}

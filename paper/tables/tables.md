@@ -1,5 +1,7 @@
 | table | what | status | source | read | value |
 |---|---|---|---|---|---|
+| run.national.SOW_STANDS | stands of single trees planted with founders in one compiled step; a batch, not a rule | assumed |  | none | 2048 |
+| run.national.TREE_FIELDS | the fields a single tree carries, all of which a planted founder sets | assumed |  | none | in the code |
 | run.national.OPEN_FLOOR | floor light over which a stand counts as open in the report of young entering; a report, not a rule | assumed | core.model.GAP_LIGHT (light-under-oak-1.md) | none | 0.2 |
 | core.model.SLIVER | least share of a tree a slot must count for to be the wood's top | assumed | shared-reviewer 25 Dec (weighted founders): leave slots under a tenth of a tree out of the top | none | 0.1 |
 | core.model.CAPPED | seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule | assumed |  | none | 3.0 |
