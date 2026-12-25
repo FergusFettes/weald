@@ -2094,6 +2094,8 @@ class Model:
             dens = dens + f["seed_in"][..., None, :]
         if "seed_near" in f:  # neighbour blocks' seed, set only in years this cell's own climate lets it set
             dens = dens + f["seed_near"][..., None, :] * drv["seed_ok"]
+        if "seed_near_rook" in f:  # and what neighbour blocks' rooks bury, in the open
+            dens = dens + f["seed_near_rook"][..., None, :] * drv["seed_ok"] * floor[..., None]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
         if deer is not None:
@@ -2222,6 +2224,8 @@ class Model:
             dens = dens + f["seed_in"][:, None, :]
         if "seed_near" in f:
             dens = dens + f["seed_near"][:, None, :] * drv["seed_ok"]
+        if "seed_near_rook" in f:
+            dens = dens + f["seed_near_rook"][:, None, :] * drv["seed_ok"] * floor[..., None]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
         capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
         if deer is not None:

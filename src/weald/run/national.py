@@ -341,6 +341,8 @@ class National:
         if r.model.K is None:
             raise ValueError("dispersal is 'none': seed from edges, neighbour blocks and founders would never leave its cell")
         self.K = np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
+        # rooks' hops at their share of the crop, buried only in the open where they land; model.K holds the rest
+        self.K_rook = None if r.model.K_rook is None else np.asarray(r.model.K_rook) * np.asarray(r.model.rook_share)[:, None, None]
         self.support = r.cfg.support_m
         self.far = far
         # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
@@ -487,7 +489,8 @@ class National:
         return raw[..., RAW.index(what)].sum(-2)  # (ny, nx, C, T) -> (ny, nx, T)
 
     def _inflow(self, period):
-        """Per block, seeds/m2/yr arriving from outside it: (far founders, local kernel across its edges as a seed year's)."""
+        """Per block, seeds/m2/yr arriving from outside it: (far founders, local kernel across its edges as a seed year's,
+        rooks' across its edges, or None without rooks)."""
         T = len(self.taxa)
         far_mask = np.zeros((self.NY, self.NX, T), bool)
         far_n = np.zeros((self.NY, self.NX, T))
@@ -507,6 +510,7 @@ class National:
         for b in self.bl:
             far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * (FOUNDER_SEED if getattr(self, "founder", "tree") == "seed" else 0.0)
             s = np.zeros_like(far)
+            rook = None if self.K_rook is None else np.zeros_like(far)
             if self.K is not None:
                 R = self.K.shape[-1] // 2
                 ys, ye = max(b.y0 - R, 0), min(b.y0 + b.ny + R, self.NY)
@@ -521,7 +525,10 @@ class National:
                 if P.any():
                     landed = np.stack([fftconv(P[..., t], self.K[t]) for t in range(T)], -1)
                     s = s + landed[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] / self.cell_m**2
-            out.append((far, s.astype(np.float32)))
+                    if rook is not None:
+                        landed = np.stack([fftconv(P[..., t], self.K_rook[t]) for t in range(T)], -1)
+                        rook = rook + landed[b.y0 - ys : b.y0 - ys + b.ny, b.x0 - xs : b.x0 - xs + b.nx] / self.cell_m**2
+            out.append((far, s.astype(np.float32), None if rook is None else rook.astype(np.float32)))
         return out
 
     def _packed(self, st):
@@ -584,9 +591,10 @@ class National:
                 grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
                 gr = None if self.grass is None else grass_round(self.grass, self.land, self.cell_m)
             pending = None
-            for b, (far, s) in zip(self.bl, inflow):  # all that a block's fields take from the others is known here
+            for b, (far, s, rook) in zip(self.bl, inflow):  # all that a block's fields take from the others is known here
                 g = b.runner.ground
                 g.seed_add, g.seed_near = far, s
+                b.runner.near = {} if rook is None else {"seed_near_rook": rook}
                 if browsing:
                     g.add_fields = {} if gr is None else {"grass_round": gr[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx]}
             coming = self._ahead.submit(self._cut, self.bl[0].runner, yrs) if self._ahead else None
