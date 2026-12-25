@@ -1465,7 +1465,7 @@ class Model:
                                          cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
             rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
         elif cfg.establishment == "counted_seed":
-            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end), p["est_max"].dtype)
+            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"), p["est_max"].dtype)
             rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)

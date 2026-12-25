@@ -5,6 +5,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from weald.processes import rates
+from weald.taxa.library import load
 
 
 def test_saturating_light_keeps_full_light_growth_and_grows_in_shade():
@@ -154,3 +155,11 @@ def test_elm_and_lime_enter_counted_only_at_an_end_of_their_printed_range():
         rates.seeds_per_tree(["elm", "oak"])
     assert rates.seeds_per_tree(["elm", "lime", "oak"], end="low").tolist() == [50.0, 50.0, 200.0]
     assert rates.seeds_per_tree(["elm", "lime"], (("lime", 7.0),), end="high").tolist() == [1100.0, 7.0]
+
+
+def test_ash_is_counted_only_where_it_waits_for_light():
+    assert rates.seeds_per_tree(["ash", "oak"], by_light=True).tolist() == [45.0, 200.0]
+    assert rates.seeds_per_tree(["ash"], (("ash", 95.0),), by_light=True).tolist() == [95.0]
+    with pytest.raises(ValueError):
+        rates.seeds_per_tree(["ash"])
+    assert abs(float(rates.score_bar(load("british15").subset(["ash"]).arrays(("shade_score",))["shade_score"])[0]) - 0.137) < 0.001

@@ -954,6 +954,7 @@ constants:
   national.FAR_SEEDS_YOUNG: {status: assumed, cite: 'librarian seeds-to-young-tree-1.md and seeds-beech-hazel-1.md (pine, birch, oak, hazel, beech); alder as birch; elm, lime and ash a hole (ash 55 withdrawn, tapper1992), 1,100 assumed', read: secondhand, what: 'seeds fallen for one young tree, the same at every far level'}
   national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
+  rates.ASH_BY_LIGHT: {value: 45.0, cite: 'librarian ash-waits-1.md: 20 to 95; tapper1992 and 1993 in Sweden, gardner1977 in Derbyshire', status: published, read: secondhand, how: 'ash fruits for one waiting seedling; none rises under closed trees, so counted only with est_light score, bar 0.137'}
   rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}
   rates.SOIL_FOOD_CARBONATE: {value: 5.0, cite: '', status: assumed, read: none, how: 'code of carbonate ground on the soil food scale'}
   rates.SOIL_FOOD_M: {value: 0.71, cite: 'pyatt2001esc p. 34: 0.625, the middle of suitable, over 0.875, the middle of very suitable', status: adapted, read: secondhand}
