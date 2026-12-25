@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import functools
 import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
@@ -198,6 +199,13 @@ def blocks(NY, NX, by, bx, land):
             if land[y0 : y0 + ny, x0 : x0 + nx].any():
                 out.append(Block(y0, x0, ny, nx))
     return out
+
+
+@functools.partial(jax.jit, static_argnums=1)
+def _kept(raw, mean):
+    """What a period's frame reads of its yearly outputs, cut down on the card: the last year whole, deaths by cause a year, and with mean the years' mean."""
+    dead = raw[..., jnp.asarray([RAW.index(c) for c in CAUSES])].mean(0).sum(-3)
+    return raw[-1], dead, raw.mean(0) if mean else None
 
 
 class National:
@@ -402,9 +410,7 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                every_year = np.asarray(raw)
-                a = every_year[-1]  # (ny, nx, C, T, RAW)
-                dead = every_year[..., [RAW.index(c) for c in CAUSES]].mean(0).sum(-3)  # (ny, nx, T, cause)
+                a, dead, mean = (None if x is None else np.asarray(x) for x in _kept(raw, browsing))  # a (ny, nx, C, T, RAW), dead (ny, nx, T, cause)
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
                 self.P[sl], self.Pn[sl] = self._seeds_out(b, a), self._seeds_out(b, a, "could")
@@ -418,7 +424,7 @@ class National:
                 gap[sl] = a[..., RAW.index("gap")].sum((-1, -2)) / on
                 hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
                 if browsing:
-                    m = every_year.mean(0)
+                    m = mean
                     eaten[sl], offered[sl] = m[..., 0, 0, RAW.index("eaten")], m[..., 0, 0, RAW.index("offered")]
                     grass[sl], bitten[sl] = a[..., 0, 0, RAW.index("grass")], m[..., 0, :, RAW.index("bitten")]
                 self._tick("outputs", t)
