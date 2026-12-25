@@ -29,7 +29,8 @@ FAR_MODE = {"oak": "vertebrate", "hazel": "vertebrate", "beech": "vertebrate", "
             "rowan": "vertebrate", "juniper": "vertebrate"}  # the rest: wind
 TRAVEL = {"oak": "jay", "hazel": "jay", "beech": "jay", "yew": "thrush", "holly": "thrush", "rowan": "thrush",
           "juniper": "thrush"}  # the rest: wind; one far_q each (tree-round/12-far-tail-rule.md)
-FOUNDER_SEED = 1.0  # seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
+FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
+FOUNDER_H = 1.3  # founder "tree": one stem of this height (m) in the square's first stand that can hold trees, the young tree seeds_per_tree counts
 
 
 def logsech(r, a, b):
@@ -176,7 +177,7 @@ def blocks(NY, NX, by, bx, land):
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False, founder="tree"):
         if far and far_q is None:
             raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
@@ -205,6 +206,7 @@ class National:
         self.support = r.cfg.support_m
         self.far = far
         # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
+        self.founder = founder  # tree: a far seed that takes is one young tree | seed: FOUNDER_SEED over the square for a period
         self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
@@ -225,6 +227,18 @@ class National:
                 return out
 
             g.forcing = timed
+
+    @staticmethod
+    def _found(r, st, fm):
+        """One young tree of each founding taxon (fm (ny, nx, T) bool) in each square's first stand that can hold trees."""
+        ok = (np.asarray(st["frac"]) > 0) & (np.asarray(r.model.treeless) == 0)
+        first = np.argmax(ok, -1)
+        for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
+            stems = np.zeros(ok.shape)
+            y, x = np.nonzero(fm[..., t] & ok.any(-1))
+            stems[y, x, first[y, x]] = 1.0
+            st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
+        return st
 
     def _tick(self, part, t0):
         self.timing[part] = self.timing.get(part, 0.0) + time.perf_counter() - t0
@@ -247,7 +261,7 @@ class National:
         self.far_mask = far_mask
         out = []
         for b in self.bl:
-            far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * FOUNDER_SEED
+            far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * (FOUNDER_SEED if getattr(self, "founder", "tree") == "seed" else 0.0)
             s = np.zeros_like(far)
             if self.K is not None:
                 R = self.K.shape[-1] // 2
@@ -329,6 +343,9 @@ class National:
                 else:
                     st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
+                fm = self.far_mask[sl]
+                if self.founder == "tree" and fm.any():
+                    st = self._found(r, r.init_state(start) if st is None else st, fm)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                 st, raw, st_area = r.run(yrs, state=st)
                 st = jax.block_until_ready(st)

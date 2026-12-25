@@ -260,6 +260,36 @@ def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_wo
     assert any(near.any() for _, near in inflow[1:])  # neighbours still hear of the crop, to be gated where it lands
 
 
+def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import FOUNDER_H, National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak"])
+    g = SyntheticGround.landform("island", n=6)
+    g.seed_add, g.seed_near = None, None
+    make = lambda b: runner("bins", g, lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0)  # noqa: E731
+    nat = National(make, 6, 6, 6, 6, np.ones((6, 6), bool), far="logsech", far_q={"wind": 1e6, "jay": 1e6})
+    nat.period_len = 10
+    nat.P[:] = 0.0
+    nat.P[0, 0, 1] = 1e9  # oak's seed set in one corner
+    inflow = nat._inflow(0)
+    assert not any(far.any() for far, _ in inflow)  # no seed over the square
+    fm = nat.far_mask
+    assert not fm[..., 0].any()
+    r = nat.bl[0].runner
+    st0 = r.init_state(0)
+    ok = (np.asarray(st0["frac"]) > 0) & (np.asarray(r.model.treeless) == 0)
+    want = fm[..., 1] & ok.any(-1)
+    assert want.sum() > 1
+    st = nat._found(r, st0, fm)
+    n = np.asarray(st["n"]).sum(-1)  # (ny, nx, C, T)
+    assert np.array_equal(n[..., 1].sum(-1), want.astype(float)) and n[..., 0].sum() == 0
+    assert np.array_equal((n[..., 1] > 0).argmax(-1)[want], ok.argmax(-1)[want])
+    assert np.allclose(np.asarray(st["h"])[..., 1, :][np.asarray(st["n"])[..., 1, :] > 0], FOUNDER_H)
+
+
 def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
     from weald.run.national import National, blocks
 
