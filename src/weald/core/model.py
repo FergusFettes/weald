@@ -417,6 +417,8 @@ class Model:
             self.params0 |= {f"sf{i}": jnp.asarray(food[:, i]) for i in range(food.shape[1])}
         elif cfg.soil_food != "off":
             raise ValueError("soil_food: off | esc | measured")
+        if cfg.establishment == "counted_seed":  # a run-time number, so a fit can move it without building the model again
+            self.params0["seeds_per"] = jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end))
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
@@ -1485,7 +1487,7 @@ class Model:
                                          cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
             rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
         elif cfg.establishment == "counted_seed":
-            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end), p["est_max"].dtype)
+            half = p["est_max"] * p["seeds_per"]
             rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)
