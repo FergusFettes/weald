@@ -1101,18 +1101,18 @@ YOUNG_SLOW_YEARS = 5  # dekker2009: growth the last five rings, deaths five year
 YOUNG_SLOW_BIRCH = ((0.33, 0.19), (0.5, 0.14), (1.0, 0.065), (2.0, 0.017))  # dekker2009 fig. 3, silver birch; held at both ends
 YOUNG_SLOW_PINE = 0.091  # dekker2009 p. 461: Scots pine, 38 % in five years, no link with growth
 YOUNG_SLOW_LOW = 0.044  # adult-death-by-growth-1.md: reserve stems 4-15 cm thickening under 0.3 mm a year; the kind end's level for kinds without a count
-YOUNG_SLOW_LENT_MM = 2.0  # past birch's last counted ring every kind takes birch's 0.017
+YOUNG_SLOW_PINE_TO = (2.0, 3.0)  # mm: pine's 0.091 holds to the first, then runs straight to birch's last at the second; assumed
 
 
 def young_slow_p(dd, who, end):
     """Yearly death of a stem under SAPLING_D by its mean diameter growth dd (cm/yr); who 1 birch, 2 pine, 0 a kind without a
-    count: at the hard end birch's curve, at the kind end birch's shape at YOUNG_SLOW_LOW."""
+    count: at the hard end birch's curve, at the kind end birch's shape at YOUNG_SLOW_LOW; each held at its own ends."""
     ring = 5.0 * dd
     x, y = (jnp.asarray(v, float) for v in zip(*YOUNG_SLOW_BIRCH))
     birch = jnp.interp(ring, x, y)
     other = birch if end == "hard" else birch * (YOUNG_SLOW_LOW / YOUNG_SLOW_BIRCH[0][1])
-    p = jnp.where(who == 1, birch, jnp.where(who == 2, YOUNG_SLOW_PINE, other))
-    return jnp.where(ring > YOUNG_SLOW_LENT_MM, YOUNG_SLOW_BIRCH[-1][1], p)
+    pine = jnp.interp(ring, jnp.asarray(YOUNG_SLOW_PINE_TO), jnp.asarray([YOUNG_SLOW_PINE, YOUNG_SLOW_BIRCH[-1][1]]))
+    return jnp.where(who == 1, birch, jnp.where(who == 2, pine, other))
 
 
 @register("mortality", "drought_young", src="young-drought-deaths-1.md: planted young only; one number for all kinds at two ends, a guess")
@@ -1123,7 +1123,7 @@ def drought_young(R, drv, p):
 
 @register("mortality", "slow_young", src="dekker2009 via slow-young-stems-1.md: stems under SAPLING_D by the five-year mean of growth")
 def slow_young(R, drv, p):
-    return drv.get("young_slow_hz", 0.0 * R) * (drv["dbh"] < SAPLING_D)
+    return drv.get("young_slow_hz", 0.0 * R) * (drv["dbh"] < SAPLING_D) * drv.get("young_slow_on", 1.0)
 
 
 def growth_death_rows(names):

@@ -178,6 +178,7 @@ class Config:
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
     wet_slope: str | None = None
+    young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
     growth_mean: int = 0  # growth_table reads 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
@@ -453,6 +454,8 @@ class Model:
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
         if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
             raise ValueError("young_slow and mortality 'slow_young' go together")
+        if cfg.young_slow and "shade_young" in cfg.mortality and not cfg.young_slow_with_shade:
+            raise ValueError("slow_young beside shade_young counts the overtopped twice; set young_slow_with_shade to run the pair")
         if cfg.young_slow and (cfg.representation == "bins" or cfg.cohort_sizes):
             raise ValueError("young_slow is each single tree's five-year mean: single trees, no cohort_sizes")
         if cfg.wet_slope not in (None, "kind", "hard"):
@@ -1498,7 +1501,8 @@ class Model:
             if "dd_bar" in bars:
                 drv_e = drv_e | {"dd_table": bars["dd_bar"]}
             if "dd_bar5" in bars:
-                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow))}
+                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow)),
+                                 "young_slow_on": (k_all >= rates.YOUNG_SLOW_YEARS).astype(d_e.dtype)}  # none before five years to its mean
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)

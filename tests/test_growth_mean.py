@@ -86,8 +86,9 @@ def test_slow_young_birch_and_pine_counted_others_at_two_ends():
     dd = jnp.asarray([0.02, 0.1, 0.2, 0.5])  # ring 0.1, 0.5, 1, 2.5 mm
     one = lambda who, end: np.asarray(rates.young_slow_p(dd, jnp.full(4, who), end))  # noqa: E731
     assert one(1, "kind") == pytest.approx([0.19, 0.14, 0.065, 0.017]) and np.array_equal(one(1, "kind"), one(1, "hard"))
-    assert one(2, "kind") == pytest.approx([0.091, 0.091, 0.091, 0.017])
+    assert one(2, "kind") == pytest.approx([0.091, 0.091, 0.091, 0.054])  # 2.5 mm: halfway down to birch's last
     assert one(0, "hard") == pytest.approx(one(1, "hard")) and one(0, "kind")[0] == pytest.approx(0.044)
+    assert one(0, "kind")[3] == pytest.approx(0.017 * 0.044 / 0.19)  # held at its own last, no step up
 
 
 def test_slow_young_shares_the_count_and_runs():
@@ -96,3 +97,10 @@ def test_slow_young_shares_the_count_and_runs():
     assert st["dd_n"].dtype == jnp.int8 and st["dd_bar5"].dtype == jnp.float32 and int(np.asarray(st["dd_n"]).max()) == 10
     with pytest.raises(ValueError, match="slow_young"):
         _r(10, young_slow="kind")
+    with pytest.raises(ValueError, match="twice"):
+        _r(10, mortality=MORT + ("slow_young", "shade_young"), young_slow="kind", young_light="counted")
+
+
+def test_slow_young_waits_for_five_years_to_a_mean():
+    drv = {"young_slow_hz": jnp.full(2, 0.2), "dbh": jnp.full(2, 1.0), "young_slow_on": jnp.asarray([0.0, 1.0])}
+    assert np.asarray(rates.slow_young(jnp.ones(2), drv, {})).tolist() == [0.0, 0.2]

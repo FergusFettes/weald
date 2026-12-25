@@ -412,7 +412,7 @@ rules:
     how: 'off by default (drought_form gate); refused under any combine but square_root; under the line alpha_min sets nothing for kinds on it (neither growth nor, with drought_entry line, entry) and stays whole for drought_keep kinds; slopes counted at a 170 mm store'
   slow young stems:
     code: [processes.rates.young_slow_p, processes.rates.slow_young]
-    equation: 'stems under SAPLING_D: hazard -ln(1 - p) with p by the five-year mean ring (5 x diameter growth): birch YOUNG_SLOW_BIRCH (held at its ends), pine YOUNG_SLOW_PINE, kinds without a count birch''s curve (hard) or its shape at YOUNG_SLOW_LOW (kind); past YOUNG_SLOW_LENT_MM all birch''s last; the three-year count is off under SAPLING_D'
+    equation: 'stems under SAPLING_D: hazard -ln(1 - p) with p by the five-year mean ring (5 x diameter growth): birch YOUNG_SLOW_BIRCH (held at its ends), pine YOUNG_SLOW_PINE, kinds without a count birch''s curve (hard) or its shape at YOUNG_SLOW_LOW (kind); each held at its own last value past it (pine by YOUNG_SLOW_PINE_TO); only once a tree has YOUNG_SLOW_YEARS to its mean (dekker2009''s dead were 2-2.9 cm, 8-9 years); the three-year count is off under SAPLING_D'
     status: adapted
     cite: 'dekker2009 fig. 3, p. 461 via slow-young-stems-1.md; adult-death-by-growth-1.md (the kind end''s level)'
     read: secondhand
@@ -837,6 +837,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
   processes.rates.DROUGHT_LINE: {status: adapted, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml', read: secondhand, what: 'share of growth lost for each 1 of shortage at a 170 mm store, kind and hard end: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50'}
   processes.rates.DROUGHT_LINE_LENT: {status: assumed, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (lent)', read: secondhand, what: 'the widest counted range, 0.41/2.35, for every kind not counted'}
+  processes.rates.YOUNG_SLOW_PINE_TO: {status: assumed, cite: 'shared-reviewer 25 Dec: dekker2009 gives pine 9.1 % to 2 mm with no link to growth; the run down to birch''s last by 3 mm is assumed', read: secondhand, what: 'mm of ring where pine''s 0.091 ends and where it reaches 0.017'}
   processes.rates.YOUNG_SLOW_BIRCH: {status: adapted, cite: 'dekker2009 fig. 3 by eye, via slow-young-stems-1.md', read: secondhand, what: 'silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2'}
   processes.rates.WET_SLOPE_D: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md', read: secondhand, what: 'depths (m) of the growth points: 0, 10, 30, 50 cm'}
   processes.rates.WET_SLOPE_GROWTH: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian''s sums)', read: secondhand, what: 'share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1'}
@@ -967,7 +968,6 @@ constants:
   rates.YOUNG_SLOW_YEARS: {value: 5, cite: 'dekker2009 pp. 457-458: last five rings, deaths five years'' worth', status: published, read: secondhand}
   rates.YOUNG_SLOW_PINE: {value: 0.091, cite: 'dekker2009 p. 461: 38 % in five years, no link with growth', status: published, read: secondhand}
   rates.YOUNG_SLOW_LOW: {value: 0.044, cite: 'adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %', status: adapted, how: 'lent to kinds without a count at the kind end', read: secondhand}
-  rates.YOUNG_SLOW_LENT_MM: {value: 2.0, cite: 'dekker2009 fig. 3: birch''s last counted ring', status: adapted, how: 'past it every kind takes birch''s 0.017, lent', read: secondhand}
   rates.WET_CAP: {value: 0.5, cite: 'trees-by-water-depth-1.md: best growth at 50-70 cm; shared-reviewer 25 Dec: cut each month before the mean', status: adapted, read: secondhand}
   rates.WET_SURFACE_D: {value: 0.04, cite: 'huikari1967 via trees-by-water-depth-1.md: Kivalo birch with wells at 4 cm grew 0.53-0.73 of best, no deaths told', status: adapted, read: secondhand}
   rates.WET_HAZARD: {value: 0.24, cite: 'boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior', status: adapted, read: source}

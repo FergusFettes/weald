@@ -83,7 +83,6 @@
 | rates.YOUNG_SLOW_YEARS | 5 | published | secondhand | dekker2009 pp. 457-458: last five rings, deaths five years' worth |
 | rates.YOUNG_SLOW_PINE | 0.091 | published | secondhand | dekker2009 p. 461: 38 % in five years, no link with growth |
 | rates.YOUNG_SLOW_LOW | 0.044 | adapted | secondhand | adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %; lent to kinds without a count at the kind end |
-| rates.YOUNG_SLOW_LENT_MM | 2.0 | adapted | secondhand | dekker2009 fig. 3: birch's last counted ring; past it every kind takes birch's 0.017, lent |
 | rates.WET_CAP | 0.5 | adapted | secondhand | trees-by-water-depth-1.md: best growth at 50-70 cm; shared-reviewer 25 Dec: cut each month before the mean |
 | rates.WET_SURFACE_D | 0.04 | adapted | secondhand | huikari1967 via trees-by-water-depth-1.md: Kivalo birch with wells at 4 cm grew 0.53-0.73 of best, no deaths told |
 | rates.WET_HAZARD | 0.24 | adapted | source | boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior |
