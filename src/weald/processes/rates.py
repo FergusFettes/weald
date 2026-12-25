@@ -542,16 +542,22 @@ def _drag(u, taxon="pine"):
 def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
-    canopy top, so the log profile is never taken inside the canopy, nor at or under z0."""
+    canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
+    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h."""
     r = RAUPACH
+    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    a = crown_breadth * crown_depth * c / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
+    c0 = math.log(r["cw"]) - 1 + 1 / r["cw"]
+    top = math.log(10.0) - jnp.log(h)
     u = u10
     for _ in range(4):  # porosity depends on the wind, the wind on the roughness
-        lam = jnp.minimum(2 * (crown_breadth / 2) * crown_depth * _drag(u, taxon) / spacing**2, r["lam_max"])
+        lam = jnp.minimum(a * jnp.clip(u, 10.0, 25.0) ** -n, r["lam_max"])
         q = jnp.sqrt(r["cd1"] * lam)
-        d = h * (1 - (1 - jnp.exp(-q)) / q)
-        z0 = (h - d) * jnp.exp(-VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam) + math.log(r["cw"]) - 1 + 1 / r["cw"])
-        ref = jnp.log(jnp.maximum(10.0, h - d) / z0)
-        u = u10 * jnp.log((h - d) / z0) / ref
+        phi = -jnp.expm1(-q) / q
+        psi = VON_KARMAN * jax.lax.rsqrt(r["cs"] + r["cr"] * lam) - c0
+        ref = jnp.maximum(top - jnp.log(phi), 0.0) + psi  # log(max(10, h - d) / z0)
+        u = u10 * psi / ref
+    d = h * (1 - phi)
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
     gust = jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
