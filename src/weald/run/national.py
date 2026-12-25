@@ -69,10 +69,12 @@ def exppow(r, a, b):
     return np.exp(np.log(b / (2 * np.pi * a**2)) - lgamma(2 / b) - (np.maximum(r, 0) / a) ** b)
 
 
-def far_kernel(family, a, b, cell_m, support_m, radius_km):
-    """Expected seeds per source seed landing in each cell, beyond support_m only (the local kernel covers the rest)."""
+def far_kernel(family, a, b, cell_m, support_m, radius_km, reach=(None, None)):
+    """Expected seeds per source seed landing in each cell, beyond support_m only (the local kernel covers the rest).
+    reach: the most cells (y, x) a seed can go and still land on the map; what lies past it is not worked."""
     R = int(radius_km * 1000 / cell_m)
-    yy, xx = np.mgrid[-R : R + 1, -R : R + 1] * cell_m
+    Ry, Rx = (R if m is None else min(R, m) for m in reach)
+    yy, xx = np.mgrid[-Ry : Ry + 1, -Rx : Rx + 1] * cell_m
     r = np.hypot(yy, xx)
     f = logsech(r, a, b) if family == "logsech" else exppow(r, a, b)
     return np.where(r > support_m, f * cell_m**2, 0.0)
@@ -89,19 +91,19 @@ def grass_round(grass, land, cell_m, km=GRASS_ROUND_KM):
 
 
 def fftconv(P, K, wrap_x=False):
-    """'same' 2D convolution of P (ny, nx) with an odd square kernel K, zero outside; wrap_x: round in x, every copy of
+    """'same' 2D convolution of P (ny, nx) with a kernel K of odd sides, zero outside; wrap_x: round in x, every copy of
     the map's columns summed onto it."""
     ny, nx = P.shape
-    R = K.shape[0] // 2
+    R, Rx = K.shape[0] // 2, K.shape[1] // 2
     if wrap_x:
         Kw = np.zeros((K.shape[0], nx))
-        np.add.at(Kw, (slice(None), (np.arange(K.shape[1]) - R) % nx), K)
+        np.add.at(Kw, (slice(None), (np.arange(K.shape[1]) - Rx) % nx), K)
         sy = ny + 2 * R
         out = np.fft.irfft2(np.fft.rfft2(P, (sy, nx)) * np.fft.rfft2(Kw, (sy, nx)), (sy, nx))
         return out[R : R + ny]
-    sy, sx = ny + 2 * R, nx + 2 * R
+    sy, sx = ny + 2 * R, nx + 2 * Rx
     out = np.fft.irfft2(np.fft.rfft2(P, (sy, sx)) * np.fft.rfft2(K, (sy, sx)), (sy, sx))
-    return out[R : R + ny, R : R + nx]
+    return out[R : R + ny, Rx : Rx + nx]
 
 
 def keyed_uniform(seed, period, shape):
@@ -350,7 +352,7 @@ class National:
         counted = r.cfg.establishment in ("counted_seed", "counted_young") or far_crop == "model"
         self.far_crop = np.ones(len(self.taxa)) if counted else rates.counted_crop(self.taxa, self.seed_m2) / np.where(self.seed_m2 > 0, self.seed_m2, 1.0)
         if far:
-            groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
+            groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km, (NY - 1, None if wrap_x else NX - 1)) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
         T = len(self.taxa)
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)

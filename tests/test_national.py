@@ -748,3 +748,18 @@ def test_area_door_is_ground_lit_over_each_kinds_bar():
     area = np.ones((1, 1, 1, 2))
     out = _kept(jnp.asarray(raw), jnp.asarray(area), False, True, None, jnp.asarray([0.05, 0.005]))
     assert np.asarray(out["area_door"]).tolist() == [[[1.0, 2.0]]]
+
+
+def test_a_far_kernel_cut_to_the_map_lands_the_same_seed():
+    """Cells smaller than the squares make the full table far larger than the map; what cannot land on it need not be worked."""
+    from weald.run.national import FAR_GROUPS, far_kernel
+
+    ab = FAR_GROUPS["logsech"]["wind"]
+    P = np.random.default_rng(0).random((9, 14))
+    whole = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0)
+    cut = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (8, 13))
+    assert whole.shape == (61, 61) and cut.shape == (17, 27)
+    np.testing.assert_allclose(fftconv(P, cut), fftconv(P, whole), rtol=1e-9, atol=1e-18)
+    row = far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (8, None))
+    np.testing.assert_allclose(fftconv(P, row, wrap_x=True), fftconv(P, whole, wrap_x=True), rtol=1e-9, atol=1e-18)
+    assert far_kernel("logsech", *ab, 4000.0, 12000.0, 120.0, (40, 40)).shape == whole.shape  # never past its own reach

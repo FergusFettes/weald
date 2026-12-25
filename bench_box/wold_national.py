@@ -57,6 +57,18 @@ else:
 weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
 g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start, **({"bare": True} if arm.get("bare") else {})),
               rivers=(Path(arm["rivers"]) if isinstance(arm.get("rivers"), str) else O / "rivers.npz") if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
+if arm.get("fine"):  # the same window on the cells of a finer store: {"cells": store under WOLD_OUT, "foreshore": least part of a cell above the sea that is land}
+    from wold.finer import FineGround
+    from wold.history.coast import coast as shore_of
+    from wold.store import fetch
+    if EV or arm.get("mapground", {}).get("storms") is not None:
+        raise SystemExit("fine: every square is worked and the gusts are the cells' own (storms goes in fine, not mapground)")
+    fine, cells = arm["fine"], O / arm["fine"]["cells"]
+    m = load_manifest(cells, "open")
+    fs = fetch(bounds, "open", cells).fields
+    fat = np.nonzero((np.nan_to_num(fs["site_fraction[class]"])[..., [not c["treeless"] for c in m["classes"]]].sum(-1) > 0) & np.isfinite(fs["pr"]).all(-1))
+    shore = shore_of(Raw.default(download=False), fs["land_fraction"], fs["elevation"], bounds, m["res"], fine.get("foreshore", 0.01))
+    g = FineGround(g, cells, bounds, aged(cells, bounds, fat, start, model=arm.get("air", "hadcm3")), shore, storms=fine.get("storms"))
 km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
@@ -128,9 +140,9 @@ tick("wold build", t0)
 work = g._year if hasattr(g, "_year") else None
 
 
-def timed_year(y, work=work):
+def timed_year(*a, work=work):
     t = time.perf_counter()
-    out = work(y)
+    out = work(*a)
     tick("water (wold, whole country)", t)
     return out
 
