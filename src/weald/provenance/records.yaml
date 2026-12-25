@@ -403,6 +403,13 @@ rules:
     read: source
     how: 'flags made continuous over one class from the threshold (HUBER_EF_RAMP); listed taxa need seed arriving; huber2019_seeded weights shares and total by seed saturation'
     numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
+  entry, one shared room:
+    code: [processes.rates.shared_room]
+    equation: 'rate = room x (1 - exp(-E / room)) x offer / E x light, E = sum over kinds j of min(1, light_j / light_i) x offer_j; offer = seed / seeds for one young tree; inside: offer x est_ok; outside: light x est_ok in place of light throughout'
+    status: assumed
+    cite: 'weald 8bdb5c4 (the room); shared-reviewer 25 Dec, willow-entry-closed-stands.md section 2 (the fit outside)'
+    read: none
+    how: 'entry_fit inside (today''s, the room refills where seed is thick) | outside (a cut counts in full, a barred kind takes no place); which is right is a judgement: losses before the young crowd each other are made good, losses after are not'
   drought line:
     code: [processes.rates.drought_line_b, processes.rates.drought_young, processes.rates.degree_day_drought]
     equation: 'f_drought = (1 - b x shortage)^2, nought past 1/b, shortage = 1 - the drought index (raw, not over alpha_min), so the square-root combine leaves 1 - b x shortage on the whole growth; entry x (1 - b x shortage) itself (drought_entry line) or today''s alpha_min door (door); kinds in drought_keep keep today''s limit for both; stems under SAPLING_D die at nought in an ordinary year and drought_young in a dry one, straight between YOUNG_DRY_S, cause drought'

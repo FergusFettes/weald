@@ -140,6 +140,7 @@ class Config:
     # index >= alpha_min; graded: growth and establishment 1 / (1 + (dr / 0.75)^4), a Hill curve as in 3-PG's soil-water
     # modifier, half where ForClim's is half, with a tail past the tolerance; its steepness is a prior;
     # graded_growth: the curve on growth, the gate on establishment; graded_est: the reverse
+    entry_fit: str = "inside"  # shared room: est_ok on the offers, so the room refills (inside) | beside light, cutting what a kind wins (outside)
     drought_form: str = "gate"
     # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
@@ -440,6 +441,8 @@ class Model:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
         if cfg.growth_mean and (cfg.cohort_sizes or "growth_table" not in cfg.mortality):
             raise ValueError("growth_mean is the running mean of growth for growth_table: no cohort_sizes")
+        if cfg.entry_fit not in ("inside", "outside"):
+            raise ValueError("entry_fit: inside | outside")
         if cfg.drought_form == "line":
             if cfg.combine != "square_root":
                 raise ValueError("drought line: its factor is squared for the square-root combine; other combines would cost less")
@@ -1742,13 +1745,10 @@ class Model:
             if cfg.entry_room is None:
                 rate = p["est_max"] * -jnp.expm1(-dens / half) * lit
                 state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
-            else:  # one room: each kind meets the others' offers only so far as they have its light
+            else:  # one room: each kind meets the others' offers only so far as they have its light (and, outside, its fit)
                 light = rates.light_response(floor[..., None], rates.est_threshold(p))
-                offer = dens / jnp.asarray(spt, p["est_max"].dtype) * drv["est_ok"] * (cfg.est_cap > 0)
-                li, lj = light[..., :, None], light[..., None, :]
-                seen = jnp.where(li > 0, jnp.minimum(1.0, lj / jnp.where(li > 0, li, 1.0)), 0.0)
-                E = jnp.einsum("...ij,...j->...i", seen, offer)
-                rate = jnp.where((E > 0) & (light > 0), cfg.entry_room * -jnp.expm1(-E / cfg.entry_room) * offer / jnp.where(E > 0, E, 1.0) * light, 0.0)
+                offer = dens / jnp.asarray(spt, p["est_max"].dtype) * (cfg.est_cap > 0)
+                rate, E, offer = rates.shared_room(offer, light, drv["est_ok"], cfg.entry_room, cfg.entry_fit)
                 state = state | {"_capped": land[..., None] * (E >= CAPPED * cfg.entry_room) * (offer > 0)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)

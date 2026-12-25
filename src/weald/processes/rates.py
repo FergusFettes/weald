@@ -1127,6 +1127,21 @@ def slow_young(R, drv, p):
     return drv.get("young_slow_hz", 0.0 * R) * (drv["dbh"] < SAPLING_D) * drv.get("young_slow_on", 1.0)
 
 
+def shared_room(offer, light, est_ok, room, fit="inside"):
+    """Entry a year (..., T) from one shared room: offers (young a m2 the seed would make) meet each other's only so far as the
+    other has the kind's light; inside: est_ok cuts the offers, so the room refills; outside: est_ok stands beside light,
+    cutting what a kind wins in full. Returns (rate, the offers each kind meets, the offers used)."""
+    if fit == "outside":
+        light = light * est_ok
+    else:
+        offer = offer * est_ok
+    li, lj = light[..., :, None], light[..., None, :]
+    seen = jnp.where(li > 0, jnp.minimum(1.0, lj / jnp.where(li > 0, li, 1.0)), 0.0)
+    E = jnp.einsum("...ij,...j->...i", seen, offer)
+    rate = jnp.where((E > 0) & (light > 0), room * -jnp.expm1(-E / room) * offer / jnp.where(E > 0, E, 1.0) * light, 0.0)
+    return rate, E, offer
+
+
 def growth_death_rows(names):
     """(T, 6) yearly death probabilities by growth step, per taxon."""
     return np.array([GROWTH_DEATH[t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]] for t in names], float) / 100
