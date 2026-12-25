@@ -23,7 +23,7 @@ from ..ground.contract import DEFAULT_CLASSES, SiteClass
 from ..processes import browse, ground_layer, rates, water
 from ..processes.registry import get
 from . import rng
-from .spatial import disperse, disperse_tiled, kernels, tile, untile
+from .spatial import BIRD_HOPS, BIRD_SHARE, disperse, disperse_tiled, hop_kernel, kernels, tile, untile
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
@@ -161,6 +161,10 @@ class Config:
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
     disperse_method: str = "shift"  # shift (fixed offset order) | fft (same sum by FFT; for a wide kernel)
+    # birds carry and bury a share of nuts in one hop (spatial.BIRD_HOPS): off | low | high (shares guessed, spatial.BIRD_SHARE);
+    # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
+    bird_carry: str = "off"
+    nutcracker: bool = False
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
@@ -498,9 +502,27 @@ class Model:
             self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
         if cfg.dispersal != "none":
             K, self.radius = kernels(cfg.dispersal, np.asarray(self.params0["disp_m"]), cell_m, cfg.support_m)
-            self.K = K
+            self.K, self.K_rook = K, None
+            if cfg.bird_carry != "off":
+                share = BIRD_SHARE[cfg.bird_carry]
+                ways = ["jay"] + (["nutcracker"] if cfg.nutcracker else [])
+                for way in ways:
+                    kinds, lo, hi = BIRD_HOPS[way]
+                    ring = hop_kernel(lo, hi, cell_m, self.radius)
+                    for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
+                        K[t] = (1 - share) * K[t] + share * ring
+                kinds, lo, hi = BIRD_HOPS["rook"]
+                if any(k in self.taxa for k in kinds):
+                    if cfg.tiles:
+                        raise ValueError("rooks' hops are not tiled")
+                    on = np.array([float(t in kinds) for t in self.taxa])
+                    self.K_rook = hop_kernel(lo, hi, cell_m, self.radius)[None] * np.ones((len(self.taxa), 1, 1))
+                    self.rook_share = jnp.asarray(on * share)
+                    self.K = K * (1 - (on * share)[:, None, None])
+                else:
+                    self.K = K
         else:
-            self.K, self.radius = None, 0
+            self.K, self.K_rook, self.radius = None, None, 0
 
     # ---- state -----------------------------------------------------------------------------------
 
@@ -1386,6 +1408,11 @@ class Model:
             dens = jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
         return dens
 
+    def rook_density(self, seeds_t):
+        """Seeds per m2 that rooks bury at each stand, (..., C, T), before the landing stand's openness."""
+        landed = disperse(seeds_t.sum(-2) * self.rook_share, self.K_rook, self.cfg.edges, self.cfg.disperse_method)
+        return jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
+
     def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None, est=None):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
         cfg = self.cfg
@@ -1649,6 +1676,8 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, gcell, seed, year)
         dens = self.seed_density(seeds_t, area, tiled=self.cfg.tiles)
+        if self.K is not None and self.K_rook is not None:  # rooks bury in the open
+            dens = dens + self.rook_density(seeds_t) * floor[..., None]
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
@@ -1744,6 +1773,8 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
         dens = lay.gather(self.seed_density(lay(seeds_t), lay.area, tiled=self.cfg.tiles))
+        if self.K is not None and self.K_rook is not None:
+            dens = dens + lay.gather(self.rook_density(lay(seeds_t))) * floor[..., None]
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)

@@ -129,6 +129,8 @@
 | model.MERGE_PASSES | 4 | assumed | none | assumed: passes of cohort merging a year |
 | landsim.START_BP | 11700 | published | source | landsim (year 0 = 11,700 BP); years BP of year 0 |
 | landsim.EDGE_SEED | 1.0 | assumed | none | assumed: seeds/m2/yr on a continental edge cell once its taxon's date has come; as seed_rain |
+| spatial.BIRD_HOPS | {'jay': (('oak', 'hazel', 'beech'), 200.0, 1200.0), 'rook': (('oak',), 1000.0, 4000.0), 'nutcracker': (('hazel',), 2000.0, 6000.0)} | published | secondhand | librarian far-seed-shares-1.md: jay 1.2 km at most counted (0.2 km inner edge assumed), rook 1-4 km, nutcracker 2-6 km; kinds carried and the span (m) a buried nut lands at |
+| spatial.BIRD_SHARE | {'low': 0.01, 'high': 0.1} | assumed | none | assumed: share of the crop carried and buried, low 0.01 and high 0.1, a guess ten times apart |
 | national.FOUNDER_SEED | 1.0 | assumed | none | assumed: seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain |
 | national.FOUNDER_H | 1.3 | assumed | none | assumed: the young tree of 1.3 m that rates.SEEDS_PER_TREE counts; height (m) of the one stem a far founder plants |
 | runner.COLD_MEAN_YEARS | 20 | published | source | lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20 |

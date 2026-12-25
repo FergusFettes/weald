@@ -51,6 +51,20 @@ def kernels(kind: str, scales_m, cell_m: float, support_m: float, max_radius: in
     return np.stack(ks), radius
 
 
+# birds' hops (librarian far-seed-shares-1.md): kinds, and the counted span (m) a carried nut is buried at
+BIRD_HOPS = {"jay": (("oak", "hazel", "beech"), 200.0, 1200.0), "rook": (("oak",), 1000.0, 4000.0),
+             "nutcracker": (("hazel",), 2000.0, 6000.0)}
+BIRD_SHARE = {"low": 0.01, "high": 0.1}  # share of the crop carried and buried, a guess, ten times apart
+
+
+def hop_kernel(r_lo, r_hi, cell_m, radius):
+    """(2R+1)^2 share landing in each cell for seed buried evenly over the ring r_lo < r <= r_hi."""
+    if r_hi > (radius + 0.5) * cell_m:
+        raise ValueError(f"a hop to {r_hi:.0f} m is beyond the kernel's {radius} cells of {cell_m:.0f} m: raise support_m")
+    k = tent_kernel(lambda r: np.full_like(r, 1.0 / (np.pi * (r_hi**2 - r_lo**2))), r_lo, r_hi, cell_m, radius)
+    return k / k.sum()
+
+
 def _pad(P, R, edges):
     """Pad the y, x axes (-3, -2) of (..., ny, nx, T)."""
     z = [(0, 0)] * (P.ndim - 3)

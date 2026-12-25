@@ -51,3 +51,39 @@ def test_the_sum_compiled_with_64_bit_off_as_a_single_precision_step_runs_it():
     assert got.dtype == np.float32
     assert ((got > 0) <= (exact > 0)).all()
     np.testing.assert_allclose(got[16:25, 8:17], exact[16:25, 8:17], rtol=0.02, atol=1e-6)
+
+
+def test_birds_carry_a_share_of_oak_out_to_their_hop_and_rooks_only_onto_open_ground():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak"])
+    g = SyntheticGround.landform("island", n=12, cell_m=1000.0)
+    kw = dict(lib=lib, dispersal="two_dt", support_m=12000.0, seed_rain=0.0, n_bins=6, bin_move="mean")
+    off = runner("bins", g, **kw).model
+    on = runner("bins", g, bird_carry="high", **kw).model
+    assert np.array_equal(off.K[0], on.K[0])  # birch: no birds
+    R = on.radius
+    yy, xx = np.mgrid[-R : R + 1, -R : R + 1] * float(g.grid.cell_m)
+    far = np.hypot(yy, xx) >= 1000
+    assert on.K[1][far].sum() > off.K[1][far].sum() + 0.04  # jays carry 10 % to 0.2-1.2 km, rooks 10 % apart
+    assert np.isclose(on.K[1].sum() + on.rook_share[1], 1.0) and on.rook_share[0] == 0
+    assert np.isclose(on.K_rook[1].sum(), 1.0) and on.K_rook[1][np.hypot(yy, xx) < 900].sum() < 0.05
+
+
+def test_a_run_with_birds_steps_alike_compact_or_not():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "oak", "hazel"])
+    g = SyntheticGround.landform("island", n=10, cell_m=1000.0)
+    out = []
+    for compact in (False, True):
+        r = runner("bins", g, lib=lib, dispersal="two_dt", support_m=12000.0, seed_rain=1.0, n_bins=6, bin_move="mean",
+                   number="whole", compact=compact, bird_carry="high", nutcracker=True)
+        st, raw, _ = r.run(range(25), seed=2)
+        out.append(np.asarray(raw))
+    assert out[0][..., 0].sum() > 0
+    np.testing.assert_allclose(out[1], out[0], rtol=1e-9, atol=1e-9)

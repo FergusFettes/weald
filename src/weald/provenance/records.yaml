@@ -559,6 +559,13 @@ rules:
     read: source
     how: a tiled run equals the untiled run bit for bit (fixed offset order, halo exchange)
     numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature'}
+  seed carried by birds:
+    code: [core.spatial.hop_kernel, core.model.Model.rook_density]
+    equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried evenly over a ring (BIRD_HOPS); jays mix into the local kernel of oak, hazel and beech, rooks carry oak onto the landing stand in proportion to its floor light, the nutcracker carries hazel only by name'
+    status: assumed
+    cite: 'librarian far-seed-shares-1.md: jays with acorns 1.2 km at most counted, rooks 1-4 km over open grass, nutcrackers with hazel 2-6 km (no British record after the ice); how often, not counted'
+    read: secondhand
+    how: the shares are a guess, ten times apart; burial's better chance to grow is folded into them
   class change:
     code: [core.model.Model.transfer]
     equation: 'stems of each shrinking class move into the growing classes of the cell in proportion to their gain; densities hold; arrivals bring the pool''s mean height and slow-year shares'
@@ -924,6 +931,8 @@ constants:
   model.MERGE_PASSES: {status: assumed, cite: '', read: none, how: 'passes of cohort merging a year'}
   landsim.START_BP: {status: published, cite: 'landsim (year 0 = 11,700 BP)', read: source, how: 'years BP of year 0'}
   landsim.EDGE_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a continental edge cell once its taxon''s date has come; as seed_rain'}
+  spatial.BIRD_HOPS: {status: published, cite: 'librarian far-seed-shares-1.md: jay 1.2 km at most counted (0.2 km inner edge assumed), rook 1-4 km, nutcracker 2-6 km', read: secondhand, how: 'kinds carried and the span (m) a buried nut lands at'}
+  spatial.BIRD_SHARE: {status: assumed, cite: '', read: none, how: 'share of the crop carried and buried, low 0.01 and high 0.1, a guess ten times apart'}
   national.FOUNDER_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain'}
   national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
