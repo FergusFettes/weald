@@ -191,6 +191,12 @@ class Part:
 
 
 lib = load("british15").subset([k for k in ["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "juniper", "aspen", "yew", "holly"] if k not in arm.get("drop", [])])
+if arm.get("model", {}).get("establishment") == "counted_young":  # every kind on the one ruler, or no run
+    ym = dict(arm["model"].get("young_m2", []))
+    for k in lib.names:
+        print(f"young_m2 {k:8s} {ym[k]:g}" if k in ym else f"young_m2 {k:8s} ON ITS CROP", flush=True)
+    if missing := [k for k in lib.names if k not in ym]:
+        sys.exit(f"counted_young: no young_m2 for {missing}")
 rain_from = None
 if arm.get("rain_after_edge"):
     e = json.loads(Path(arm["rain_edges"]).read_text())
