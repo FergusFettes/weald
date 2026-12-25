@@ -86,6 +86,27 @@ def test_ground_that_moves_at_a_chunks_start_is_stepped_whole_for_one_year_only_
     np.testing.assert_allclose(np.asarray(sb["n"]), np.asarray(sa["n"]), rtol=1e-9, atol=1e-10)
 
 
+def test_padded_single_trees_on_ground_that_moves_are_the_same_trees():
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=3, cell_m=1000.0)
+
+    def share(y):
+        out = np.zeros(g.grid.shape + (5,))
+        out[..., 1], out[..., 2] = [(0.8, 0.2), (0.6, 0.4)][y >= 10]
+        return out
+
+    g.fraction_schedule = share
+    got = []
+    for padded in (False, True):
+        r = runner("individuals", g, patch_m2=900.0, vigour_sd=0.1, seed_rain=1.0, compact=padded)
+        r.padded = padded
+        got.append(r.run(range(0, 20), seed=2)[:2])
+    (a, ra), (b, rb) = got
+    assert (np.asarray(a["n"]) > 0).sum() > 20
+    np.testing.assert_allclose(rb, ra, rtol=1e-9, atol=1e-10)
+    for k in ("n", "h", "slow", "vig", "frac"):
+        np.testing.assert_allclose(np.asarray(b[k]), np.asarray(a[k]), rtol=1e-9, atol=1e-10, err_msg=k)
+
+
 def test_single_trees_on_patches_follow_a_bog_that_gains_ground_bare_and_tell_trees_lost_with_ground_as_flood_deaths():
     import pytest
     from weald.core.model import RAW

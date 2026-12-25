@@ -766,6 +766,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.Runner._scan_compact_impl
   - run.runner.Runner._scan_impl
   - run.runner.Runner._scan_with
+  - run.runner.Runner._still
   - run.runner.Runner.ground_table
   - run.runner.Runner.init_state
   - run.runner.Runner.load
