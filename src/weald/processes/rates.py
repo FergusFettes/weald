@@ -1084,7 +1084,7 @@ def growth_death_rows(names):
 def growth_table(R, drv, p):
     """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
     (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
-    dd = drv["dd"]
+    dd = drv.get("dd_table", drv["dd"])
     x = GROWTH_DEATH_DD
     y = [p[f"gd{i}"] for i in range(len(x))]
     pr = y[0] + 0 * dd

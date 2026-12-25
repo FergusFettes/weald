@@ -1,0 +1,68 @@
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from weald.bench.common import runner
+from weald.core.model import RAW
+from weald.ground.synthetic import SyntheticGround
+from weald.processes import rates
+from weald.taxa.library import load
+
+MORT = ("background_max_age", "slow_growth_forclim", "growth_table")
+
+
+def _r(mean, rep="individuals", **kw):
+    g = SyntheticGround.sites([{}, {"t_mean": 9.0}], patches=4)
+    extra = dict(slots=256, patch_m2=900.0) if rep == "individuals" else {}
+    return runner(rep, g, lib=load("british15").subset(["oak", "birch"]), seed_rain=20.0, mortality=MORT, growth_mean=mean, **extra, **kw)
+
+
+def test_one_nil_year_moves_the_tables_growth_a_tenth_once_a_tree_has_ten_years():
+    rows = rates.growth_death_rows(["elm"])
+    p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)} | {"mort_bg": jnp.asarray([0.0])}
+    dbh = jnp.full(1, 20.0)
+    year = rates.growth_table(None, {"dd": jnp.zeros(1), "dbh": dbh}, p)
+    mean = rates.growth_table(None, {"dd": jnp.zeros(1), "dd_table": jnp.full(1, 0.36), "dbh": dbh}, p)
+    assert float(mean[0]) < 0.5 * float(year[0])
+
+
+def test_steady_growth_reads_the_same_and_the_count_tops_at_ten():
+    r = _r(10)
+    st = r.init_state(0)
+    st, raw, _ = r.run(range(40), state=st, seed=1)
+    n, k = np.asarray(st["n"]), np.asarray(st["dd_n"])
+    assert k.max() == 10 and (k[n <= 0] == 0).all() and (k[n > 0] >= 1).mean() > 0.9  # nought: this year's recruits
+    a = float(np.asarray(raw)[-1][..., RAW.index("ba")].sum())
+    b = float(np.asarray(_r(0).run(range(40), seed=1)[1])[-1][..., RAW.index("ba")].sum())
+    assert a == pytest.approx(b, rel=0.05), (a, b)  # synthetic weather is steady; size alone moves growth
+
+
+def test_a_planted_tree_starts_with_no_growth_to_its_name():
+    r = _r(10)
+    st = r.init_state(0)
+    st, _, _ = r.run(range(15), state=st, seed=1)
+    full = np.asarray(st["n"]) > 0
+    st2, added = r.plant(st, "oak", np.ones(st["frac"].shape), 1.3, seed=1, year=15)
+    new = (np.asarray(st2["n"]) > 0) & ~full
+    assert new.any() and (np.asarray(st2["dd_n"])[new] == 0).all() and np.array_equal(np.asarray(st2["dd_n"])[full], np.asarray(st["dd_n"])[full])
+
+
+def test_the_mean_is_for_single_trees_with_the_table():
+    with pytest.raises(ValueError, match="growth_mean"):
+        _r(10, rep="bins")
+    with pytest.raises(ValueError, match="growth_mean"):
+        runner("individuals", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["oak"]), growth_mean=10)
+
+
+def test_founders_sown_by_national_start_with_no_growth_to_their_name():
+    from weald.run.national import National
+    g = SyntheticGround.sites([{}] * 4, patches=4, cell_m=1000.0)
+    r = runner("individuals", g, lib=load("british15").subset(["birch"]), seed_rain=0.0, establishment="counted_seed", est_light="score",
+               disturbance_interval=None, dispersal="none", patch_m2=900.0, mortality=MORT, growth_mean=10)
+    st = r.init_state(0)
+    st = st | {"dd_n": st["dd_n"] + 7.0}
+    fm = np.ones((*st["frac"].shape[:2], 1))
+    for compiled in (False, True):
+        out = National._found(r, st, fm, np.random.default_rng(1), weighted=True, compiled=compiled)
+        on = np.asarray(out["n"]) > 0
+        assert on.any() and (np.asarray(out["dd_n"])[on] == 0).all()

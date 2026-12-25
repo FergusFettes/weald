@@ -152,6 +152,7 @@ class Config:
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
     wet_slope: str | None = None
+    growth_mean: int = 0  # growth_table reads 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
@@ -408,6 +409,8 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
+        if cfg.growth_mean and (cfg.representation == "bins" or cfg.cohort_sizes or "growth_table" not in cfg.mortality):
+            raise ValueError("growth_mean is each single tree's running mean for growth_table: single trees, no cohort_sizes")
         if cfg.wet_slope not in (None, "kind", "hard"):
             raise ValueError(f"wet_slope: None, kind or hard, not {cfg.wet_slope!r}")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
@@ -670,8 +673,9 @@ class Model:
             "frac": frac,
         }
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
+        mean = {"dd_bar": jnp.zeros(lead + (C, M)), "dd_n": jnp.zeros(lead + (C, M))} if self.cfg.growth_mean else {}
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
-                | self._gl_init(lead))
+                | mean | self._gl_init(lead))
 
     def _gl_init(self, lead):
         return ground_layer.init(lead, self.C, len(self.gl_names), self.cfg.ground_fields) if self.cfg.ground_layer != "off" else {}
@@ -1074,6 +1078,7 @@ class Model:
                 new, _ = self._place(state, rec)
                 put = (new["n"] > 0) & (state["n"] <= 0)
             new = new | {"h": jnp.where(put, height, new["h"])}
+            new = new | {k: jnp.where(put, 0.0, new[k]) for k in ("dd_bar", "dd_n") if k in new}
             if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
                 if dbh is not None and float(dbh) < 0:
@@ -1420,6 +1425,11 @@ class Model:
         drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - d_e, "dbh": d_e}
         if "growth_table" in cfg.mortality:
             drv_e = drv_e | {"slow_on": (d_e < rates.GROWTH_DEATH_D).astype(d_e.dtype)}
+        if cfg.growth_mean:
+            k_n = jnp.minimum(state["dd_n"] + 1.0, cfg.growth_mean)
+            bar = state["dd_bar"] + (drv_e["dd"] - state["dd_bar"]) / k_n
+            drv_e = drv_e | {"dd_table": bar}
+            state = state | {"dd_bar": jnp.where(n > 0, bar, 0.0), "dd_n": jnp.where(n > 0, k_n, 0.0)}
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)
@@ -1715,6 +1725,9 @@ class Model:
                 lumped = was_free & (state["n"] > 0) & jnp.take_along_axis(lump, state["tx"], -1)
                 state = state | {"n": jnp.where(lumped, jnp.take_along_axis(pl, state["tx"], -1), state["n"])}
                 rec = jnp.where(lump, rec * pl, rec)
+            if "dd_n" in state:  # a new tree has no growth to its name
+                fresh_t = was_free & (state["n"] > 0)
+                state = state | {k: jnp.where(fresh_t, 0.0, state[k]) for k in ("dd_bar", "dd_n")}
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
                 z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep

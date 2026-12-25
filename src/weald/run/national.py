@@ -265,7 +265,7 @@ def _crowded(n, frac, treeless):
     return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
 
 
-TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig")  # what a single tree carries, all set by _sow
+TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "dd_bar", "dd_n")  # what a single tree carries, all set by _sow
 SOW_STANDS = 2048  # stands planted in one compiled step
 
 
@@ -283,8 +283,9 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year):
             free = s["n"] <= 0
             on = free & (jnp.cumsum(free, -1) <= k[:, None])
             out = s | {"n": jnp.where(on, count[:, None], s["n"]), "h": jnp.where(on, height, s["h"]), "tx": jnp.where(on, t, s["tx"]), "slow": jnp.where(on, 0, s["slow"])}
-            if "d0" in s:
-                out["d0"] = jnp.where(on, 0, s["d0"])
+            for f in ("d0", "dd_bar", "dd_n"):
+                if f in s:
+                    out[f] = jnp.where(on, 0, s[f])
             if "vig" in s:
                 u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch0, t, 0, P_VIGOUR), cls[:, None], s["n"].shape[-1:]))[:, 0]
                 out["vig"] = jnp.where(on, _normal(u), s["vig"])
