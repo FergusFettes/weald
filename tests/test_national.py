@@ -842,3 +842,39 @@ def test_rooks_carry_seed_out_of_a_block_onto_open_ground_beyond_it():
     nat.far = "logsech"
     nat.run(range(5), 5)  # the field reaches the step
     assert "seed_near_rook" in nat.bl[1].runner.near
+
+
+def test_a_checkpoint_carries_the_waters_memory_beside_the_trees_and_refuses_two_years():
+    import pickle
+    import tempfile
+    from pathlib import Path
+
+    class Water:
+        def __init__(self):
+            self.said = None
+
+        def save(self, path, year):
+            Path(path).write_text(str(year))
+
+        def load(self, path):
+            self.said = Path(path).name
+            return int(Path(path).read_text())
+
+    with tempfile.TemporaryDirectory() as d:
+        ck = Path(d) / "state.pkl"
+        nat = _counted_run(False)
+        nat.water = Water()
+        nat.run(range(10), 5, checkpoint=ck, every=5)
+        assert sorted(p.name for p in Path(d).iterdir()) == ["state.pkl", "state.pkl.water.10", "state.pkl.water.5"]
+        nat.run(range(10, 15), 5, checkpoint=ck, every=5)  # only the last pair is kept
+        assert sorted(p.name for p in Path(d).iterdir()) == ["state.pkl", "state.pkl.water.10", "state.pkl.water.15"]
+        again = _counted_run(False)
+        again.water = Water()
+        assert again.load(ck) == 15 and again.water.said == "state.pkl.water.15"
+        (Path(d) / "state.pkl.water.15").write_text("10")
+        with pytest.raises(ValueError, match="the water at 10"):
+            _counted_run(False).__class__.load(again, ck)
+        with pytest.raises(ValueError, match="water's memory"):
+            _counted_run(False).load(ck)  # a ground without one
+        with open(ck, "rb") as fh:
+            assert pickle.load(fh)["water"] == "state.pkl.water.15"

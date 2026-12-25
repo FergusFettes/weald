@@ -323,6 +323,8 @@ class National:
         # ahead: a thread cuts the next block's fields while this one steps, one block ahead and never past the period, whose
         # water waits for the crowns of the last. Same answer to the bit; its seconds go to `beside`, not into `timing`'s sum.
         self._ahead = ThreadPoolExecutor(1) if ahead else None
+        self.water = None  # the one ground all blocks share, if it keeps its own memory (save(path, year), load(path) -> year)
+        self._water_files = []
         self.beside = {}
         for b in self.bl:
             b.runner = make(b)
@@ -541,10 +543,20 @@ class National:
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
         tmp = Path(str(path) + ".tmp")
+        water = None
+        if self.water is not None:  # named by year and written first: a crash before the swap leaves the last pair whole
+            water = Path(f"{path}.water.{year}")
+            self.water.save(water, year)
         with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
             pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [self._packed(b.state) for b in self.bl],
-                         "seed": self.seed, "hist": [b.runner.hist() for b in self.bl]}, fh, protocol=5)
+                         "seed": self.seed, "hist": [b.runner.hist() for b in self.bl],
+                         "water": None if water is None else water.name}, fh, protocol=5)
         os.replace(tmp, path)
+        if water is not None:
+            self._water_files = [f for f in self._water_files if f != water] + [water]
+            for old in self._water_files[:-2]:  # keep the last pair
+                old.unlink(missing_ok=True)
+            self._water_files = self._water_files[-2:]
 
     def load(self, path) -> int:
         """Take up a saved run; returns the year to start from."""
@@ -556,6 +568,12 @@ class National:
             raise ValueError(f"{path}: saved without the weather's running means (before 2026-12-25); rerun it from the start")
         for b, h in zip(self.bl, d["hist"]):
             b.runner.take_hist(h)
+        if (d.get("water") is None) != (self.water is None):
+            raise ValueError(f"{path}: saved {'without' if d.get('water') is None else 'with'} the water's memory, taken up {'with' if self.water is not None else 'without'} a ground that keeps one")
+        if self.water is not None:
+            got = self.water.load(Path(path).parent / d["water"])
+            if got != d["year"]:
+                raise ValueError(f"{path}: the trees stand at {d['year']}, the water at {got}")
         self.P, self.Pn = d["P"], d.get("Pn", d["P"])
         for b, st in zip(self.bl, d["states"]):
             b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
