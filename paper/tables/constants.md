@@ -115,6 +115,7 @@
 | synthetic.LAPSE | -0.0065 | assumed | none | assumed: standard lapse rate; synthetic ground only |
 | synthetic.PET_PER_DEG | 6.5 | assumed | none | assumed: synthetic ground only |
 | synthetic.BUCKET_RELEASE | 0.5 | assumed | none | assumed: synthetic ground, v0 one-layer bucket only |
+| config.vigour_keep | 0.965 | adapted | secondhand | librarian tree-to-tree-1.md: a tree's ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965 |
 | config.disturbance_interval | 300.0 | published | source | huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139) |
 | config.soil_food_under | 0.29 | adapted | secondhand | pyatt2001esc p. 34: the middle of its band under 0.5 over the top band's middle 0.875; low 0, high 0.57 |
 | config.very_poor_unsuitable | 0.25 | adapted | source | pyatt2001esc p. 34: unsuitable is a yield ratio under 0.5; low 0, middle 0.25, high 0.5 |

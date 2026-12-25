@@ -932,6 +932,7 @@ constants:
   synthetic.LAPSE: {value: -0.0065, status: assumed, how: standard lapse rate; synthetic ground only, cite: '', read: none}
   synthetic.PET_PER_DEG: {value: 6.5, status: assumed, how: synthetic ground only, cite: '', read: none}
   synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, how: 'synthetic ground, v0 one-layer bucket only', cite: '', read: none}
+  config.vigour_keep: {value: 0.965, cite: 'librarian tree-to-tree-1.md: a tree''s ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965', status: adapted, read: secondhand}
   config.disturbance_interval: {value: 300.0, cite: 'huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)', status: published, range: [150.0, 600.0], read: source}
   ground_layer.K_A: {status: assumed, cite: wights standin.py _growth, read: source, how: 'extinction for the light standing leaf catches; a prior there'}
   ground_layer.K_COVER: {status: assumed, cite: '', read: none, how: 'cover = 1 - exp(-K_COVER LAI), and shading of lower kinds by taller ones'}
