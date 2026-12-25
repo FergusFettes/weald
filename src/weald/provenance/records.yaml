@@ -729,6 +729,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model._gl_init
   - core.model.Model._max_per_taxon
   - core.model.Model._per_taxon
+  - core.model.Model._per_taxon_many
   - core.model.Model._take
   - core.model.Model._wetness
   - core.model.Model.check_params
