@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
+bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
@@ -179,10 +179,13 @@ class Part:
         if feed is not None:
             for i, y in enumerate(years):
                 seed[i] += feed(start - y)[self.grid.y0 : self.grid.y0 + self.grid.ny, self.grid.x0 : self.grid.x0 + self.grid.nx]
+        if inflow is not None:
+            for i, y in enumerate(years):
+                seed[i] += inflow(start - y)[self.part]
         if rain_from is not None:  # seed everywhere, each taxon from its earlier continental edge date
             for i, y in enumerate(years):
                 seed[i] += arm["rain_after_edge"] * (start - y <= rain_from).astype("f4")
-        if self.edge is not None or self.seed_add is not None or rain_from is not None or feed is not None:
+        if self.edge is not None or self.seed_add is not None or rain_from is not None or feed is not None or inflow is not None:
             f["seed_in"] = seed
         if "deer" in arm:  # held deer per km2 of land, every cell and year; grass_round from National each period
             n = (len(years), self.grid.ny, self.grid.nx)
@@ -214,6 +217,20 @@ class Part:
 
 
 lib = load("british15").subset([k for k in ["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "juniper", "aspen", "yew", "holly"] if k not in arm.get("drop", [])])
+inflow = None
+if arm.get("seed_file"):  # seed from an outer run: npz bp (P,), taxa (T,), cell_m, seed (P, ny, nx, T) seeds/m2/yr on this run's grid
+    sf = np.load(arm["seed_file"])
+    if float(sf["cell_m"]) != float(g.grid.cell_m) or sf["seed"].shape[1:3] != (g.grid.ny, g.grid.nx):
+        sys.exit(f"seed_file grid {sf['seed'].shape[1:3]} at {float(sf['cell_m'])} m is not this run's {(g.grid.ny, g.grid.nx)} at {g.grid.cell_m} m")
+    s_bp, s_tx = np.asarray(sf["bp"]), [str(t) for t in sf["taxa"]]
+    s_seed = np.zeros(sf["seed"].shape[:3] + (len(lib.names),), "f4")
+    for i, t in enumerate(lib.names):
+        if t in s_tx:
+            s_seed[..., i] = sf["seed"][..., s_tx.index(t)]
+
+    def inflow(bp):  # the record at or before this year, none before the first
+        j = np.searchsorted(-s_bp, -bp, side="right") - 1
+        return s_seed[j] if j >= 0 else np.zeros_like(s_seed[0])
 print(f"entry_room {arm.get('model', {}).get('entry_room')}", flush=True)
 if arm.get("model", {}).get("establishment") == "counted_young":  # every kind on the one ruler, or no run
     ym = dict(arm["model"].get("young_m2", []))
