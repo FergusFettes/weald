@@ -9,7 +9,7 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 kind, seed, K = sys.argv[1], int(sys.argv[2]), 20
-CROP = {"oak": (13, 200), "pine": (77, 600), "beech": (110, 300)}[kind]; TODAY = os.environ.get("ENTRY", "today") == "today"
+CROP = (float(rates.counted_crop([kind], load("british15").subset([kind]).arrays(("seed_m2",))["seed_m2"])[0]), float(rates.seeds_per_tree([kind])[0])); print(json.dumps(dict(crop=CROP[0], seeds_a_tree=CROP[1])), flush=True); TODAY = os.environ.get("ENTRY", "today") == "today"
 from wold.engine import storm
 G50 = float(storm.fifty_year_gust(np.array([585000.]), np.array([290000.]), np.array([0.0]))[0]); GUSTS = storm.gust(G50, storm.rarity(seed, 400))
 g0 = SyntheticGround.sites([{}] * K, patches=1); ha = K * g0.grid.cell_m ** 2 / 1e4

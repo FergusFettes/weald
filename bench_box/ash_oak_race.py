@@ -9,14 +9,13 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 seed, K = int(sys.argv[1]), 8
-CROP = {"oak": 13.0, "ash": 430.0}
 for kinds in (("oak",), ("ash",), ("oak", "ash")):
     lib = load("british15").subset(list(kinds)); T = list(lib.names)
     g = SyntheticGround.sites([{"t_mean": 10.0, "t_amp": 7.0, "precip": 900}] * K, patches=K)
     r = runner("bins", g, lib=lib, seed_rain=1.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", dispersal="two_dt", edges="wrapped",
-               establishment="counted_seed", disturbance="none", disturbance_interval=None,
+               establishment="counted_seed", seeds_per_tree=tuple(x for x in (("ash", 144.0),) if x[0] in T), disturbance="none", disturbance_interval=None,
                mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
-    p = dict(r.params) | {"seed_m2": jnp.asarray([CROP[t] for t in T], r.params["seed_m2"].dtype)}; r.params = p; m = r.model; live = m.live(p); st, at, out = None, 0, {}
+    p = dict(r.params); print(json.dumps(dict(crops=dict(zip(T, np.asarray(p["seed_m2"]).tolist())))), flush=True); m = r.model; live = m.live(p); st, at, out = None, 0, {}
     for t in (3, 5, 10, 15, 20, 30, 50, 80):
         st, _, _ = r.run(range(at, t), state=st, seed=seed); at = t
         h, n, q, _ = m._elements(st, live); h, d = np.asarray(h), np.asarray(rates.stem_dbh(h, q)); n = np.broadcast_to(np.asarray(n), d.shape)
