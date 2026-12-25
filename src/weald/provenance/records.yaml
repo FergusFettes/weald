@@ -629,7 +629,7 @@ rules:
     numbers: {60.0: 'mm, a month''s rain where landsim has none', 0.1: 'm, the thinnest soil read; deepest water table of the peat class', 1000000000.0: 'years BP of a taxon with no edge date: it never opens', 99: 'rounds a year up to its century', 0.3: 'm, deepest water table of the wet class', 1.5: 'm, the soil depth awc counts to; shallowest water table of the dry class', 250.0: 'landsim''s byte scale of shares', 30.4: 'days in a flood month'}
   far seed:
     code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
-    equation: 'E = conv(seeds leaving, K_far beyond support_m) x far_q x period; a cell gets a founder with chance 1 - exp(-E): one young tree of FOUNDER_H in its first stand that can hold trees (founder seed: FOUNDER_SEED for the period); seed also crosses block edges by the local kernel'
+    equation: 'E = conv(seeds leaving, K_far beyond support_m) x far_q x period; a cell gets E founders on average (E rounded at random), each one young tree of FOUNDER_H in its first stand that can hold trees (founder seed: FOUNDER_SEED for the period); seed also crosses block edges by the local kernel'
     status: adapted
     cite: Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech and exponential-power group kernels
     read: source

@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed}. Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, sys, time
@@ -37,11 +37,13 @@ t0 = time.perf_counter()
 store = O / "natural"
 m = load_manifest(store, "open")
 bounds = tuple(arm.get("bounds", m["bounds"]))
-g = MapGround(store, bounds)
+EV = {"every": arm["every"]} if arm.get("every", 1) != 1 else {}  # one square in each every x every worked, for them all (wold's MapGround)
+g = MapGround(store, bounds, **EV)
 rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
 weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, g.at, start, model=arm.get("air", "hadcm3")), years)
 g = MapGround(store, bounds, N, weather, 4, Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
-              rivers=O / "rivers.npz", **arm.get("mapground", {}))
+              rivers=O / "rivers.npz", **EV, **arm.get("mapground", {}))
+km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
     f = g.forcing(range(0, 1))
@@ -177,12 +179,12 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q=arm.get("far_q"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q=arm.get("far_q"), founder=arm.get("founder", "tree"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
 tick("weald build", t)
 def on_frame(y, fr):
     if out is None or y % 100:
         return
-    np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / 100).astype(np.float16), ca=(fr["ca"] / 1e6).astype(np.float16),
+    np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
                         hmax=fr["hmax"].astype(np.float16), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap") if k in fr}, bp=start - y)
     print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
@@ -190,7 +192,7 @@ def on_frame(y, fr):
 ck = None if out is None else out / "state.pkl"
 y0 = nat.load(ck) if arm.get("resume") and ck is not None and ck.exists() else 0
 if out is not None:
-    np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * 1000, north=north - g.grid.y0 * 1000, start=start)
+    np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * km, north=north - g.grid.y0 * km, start=start, cell_m=km, ca_unit="cover")
 nat.run(range(y0, years), N, on_frame, checkpoint=ck)
 parts = {k: round(v, 1) for k, v in (T | {f"weald: {k}": v for k, v in nat.timing.items()}).items()}
 print(json.dumps(dict(arm=arm, grid=[NY, NX], land=int(g.grid.land.sum()), blocks=len(nat.bl), s_per_yr={k: round(v / years, 3) for k, v in parts.items()},

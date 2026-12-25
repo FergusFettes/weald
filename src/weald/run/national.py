@@ -230,13 +230,13 @@ class National:
 
     @staticmethod
     def _found(r, st, fm):
-        """One young tree of each founding taxon (fm (ny, nx, T) bool) in each square's first stand that can hold trees."""
+        """fm (ny, nx, T) young trees of each founding taxon in each square's first stand that can hold trees."""
         ok = (np.asarray(st["frac"]) > 0) & (np.asarray(r.model.treeless) == 0)
         first = np.argmax(ok, -1)
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = np.zeros(ok.shape)
-            y, x = np.nonzero(fm[..., t] & ok.any(-1))
-            stems[y, x, first[y, x]] = 1.0
+            y, x = np.nonzero((fm[..., t] > 0) & ok.any(-1))
+            stems[y, x, first[y, x]] = fm[y, x, t]
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
         return st
 
@@ -251,14 +251,16 @@ class National:
         """Per block, seeds/m2/yr arriving from outside it: (far founders, local kernel across its edges as a seed year's)."""
         T = len(self.taxa)
         far_mask = np.zeros((self.NY, self.NX, T), bool)
+        far_n = np.zeros((self.NY, self.NX, T))
         if self.far:
             q = self.q
             u = keyed_uniform(self.seed, period, far_mask.shape)
             for t in range(T):
                 if self.P[..., t].any():
                     E = np.maximum(fftconv(self.P[..., t], self.Kfar[t]), 0) * q[t] * self.period_len
-                    far_mask[..., t] = u[..., t] < -np.expm1(-E)
-        self.far_mask = far_mask
+                    far_n[..., t] = np.floor(E) + (u[..., t] < E - np.floor(E))  # founders, E on average, whatever the square's size
+                    far_mask[..., t] = far_n[..., t] > 0
+        self.far_mask, self.far_n = far_mask, far_n
         out = []
         for b in self.bl:
             far = far_mask[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx].astype(np.float32) * (FOUNDER_SEED if getattr(self, "founder", "tree") == "seed" else 0.0)
@@ -343,7 +345,7 @@ class National:
                 else:
                     st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
-                fm = self.far_mask[sl]
+                fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
                     st = self._found(r, r.init_state(start) if st is None else st, fm)
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
