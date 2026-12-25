@@ -210,6 +210,7 @@ class Config:
     # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
     bird_carry: str = "off"
     nutcracker: bool = False
+    rook_hazel: bool = False  # assumed, no source: rooks bury hazelnuts as they do acorns, same share and reach
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
@@ -740,6 +741,7 @@ class Model:
                     for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
                         K[t] = (1 - share) * K[t] + share * ring
                 kinds, lo, hi = BIRD_HOPS["rook"]
+                kinds += ("hazel",) if cfg.rook_hazel else ()
                 if any(k in self.taxa for k in kinds):
                     if cfg.tiles:
                         raise ValueError("rooks' hops are not tiled")
