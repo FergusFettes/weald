@@ -120,8 +120,8 @@ class Block:
 PAD = 16384  # compact copies pad their stand count to a multiple of this, so few gather shapes are compiled
 
 
-def compact_get(st):
-    """A block state copied to the host with only its occupied stands (frac > 0) of each per-stand, per-taxon field that
+def compact_get(st, stay=False):
+    """A block state copied to the host (left on the device with stay) with only its occupied stands (frac > 0) of each per-stand, per-taxon field that
     is zero in every empty stand; other fields are copied whole."""
     frac = np.asarray(jax.device_get(st["frac"]))
     lead = frac.shape
@@ -133,10 +133,11 @@ def compact_get(st):
     for k, v in st.items():
         big = v.ndim > len(lead) and v.shape[: len(lead)] == lead  # per stand and taxon; small fields go whole
         if big and not np.asarray(jax.device_get(jnp.abs(v).reshape(empty.size, -1).sum(-1) > 0))[empty].any():
-            out[k] = np.asarray(jax.device_get(v.reshape((-1,) + v.shape[len(lead):])[pad]))[: len(idx)]
+            rows = v.reshape((-1,) + v.shape[len(lead):])[pad]
+            out[k] = rows if stay else np.asarray(jax.device_get(rows))[: len(idx)]
             led.add(k)
         else:
-            out[k] = np.asarray(jax.device_get(v))
+            out[k] = v if stay else np.asarray(jax.device_get(v))
     return {"lead": lead, "idx": idx, "fields": out, "led": led}
 
 
@@ -182,7 +183,7 @@ def compact_put(c):
     st = {}
     for k, v in c["fields"].items():
         if k in c["led"]:
-            full = np.concatenate([v, np.repeat(v[:1], n - len(idx), 0)]) if len(idx) else np.zeros((n,) + v.shape[1:], v.dtype)
+            full = v if isinstance(v, jax.Array) else np.concatenate([v, np.repeat(v[:1], n - len(idx), 0)]) if len(idx) else np.zeros((n,) + v.shape[1:], v.dtype)
             dense = jnp.zeros((int(np.prod(lead)),) + v.shape[1:], v.dtype).at[pad].set(jnp.asarray(full))
             st[k] = dense.reshape(lead + v.shape[1:])
         else:
@@ -237,7 +238,7 @@ class National:
         self.wrap_x = wrap_x  # neighbour seed leaving the west or east side comes in at the other
         self.land = np.asarray(land, float)
         self.grass = None  # open grass share per cell at the last period's end, for grass_round
-        # block states between periods: sync (copied to the host), compact (only occupied stands copied), device (kept on the
+        # block states between periods: sync (copied to the host), compact (only occupied stands copied), kept (the same, left on the accelerator), device (kept whole on the
         # accelerator), or overlap (copied
         # to the host in a thread while the next block steps, at most one copy pending)
         self.state_copy = state_copy
@@ -377,11 +378,18 @@ class National:
             out.append((far, s.astype(np.float32)))
         return out
 
+    def _packed(self, st):
+        """A waiting block's state on the host with only its occupied stands."""
+        if self.state_copy == "kept" and st is not None:
+            n = len(st["idx"])
+            return st | {"fields": {k: np.asarray(jax.device_get(v))[: n if k in st["led"] else None] for k, v in st["fields"].items()}}
+        return pack(st if self.state_copy == "compact" else jax.device_get(st))
+
     def save(self, path, year):
         """Everything a run needs to take up again at year."""
         tmp = Path(str(path) + ".tmp")
         with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
-            pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [pack(b.state if self.state_copy == "compact" else jax.device_get(b.state)) for b in self.bl],
+            pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [self._packed(b.state) for b in self.bl],
                          "seed": self.seed}, fh, protocol=5)
         os.replace(tmp, path)
 
@@ -393,7 +401,7 @@ class National:
             raise ValueError(f"{path}: saved for another layout or seed")
         self.P, self.Pn = d["P"], d.get("Pn", d["P"])
         for b, st in zip(self.bl, d["states"]):
-            b.state = st if self.state_copy == "compact" else unpack(st)
+            b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
         return d["year"]
 
     def run(self, years, period, on_frame=None, checkpoint=None, every=1000):
@@ -443,7 +451,7 @@ class National:
                 t = time.perf_counter()
                 if b.state is None or self.state_copy == "device":
                     st = b.state
-                elif self.state_copy == "compact":
+                elif self.state_copy in ("compact", "kept"):
                     st = jax.block_until_ready(compact_put(b.state))
                 else:
                     st = jax.block_until_ready(jax.device_put(b.state))
@@ -463,8 +471,8 @@ class National:
                 t = time.perf_counter()
                 if self.state_copy == "device":
                     b.state = st
-                elif self.state_copy == "compact":
-                    b.state = compact_get(st)
+                elif self.state_copy in ("compact", "kept"):
+                    b.state, st = compact_get(st, stay=self.state_copy == "kept"), None
                 elif self._pool is not None:
                     if pending is not None:
                         pending[0].state = pending[1].result()

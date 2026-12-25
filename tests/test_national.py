@@ -263,7 +263,7 @@ def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_wo
 def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square():
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
-    from weald.run.national import FOUNDER_H, National, compact_put
+    from weald.run.national import FOUNDER_H, National
     from weald.taxa.library import load
 
     lib = load("british15").subset(["birch", "oak"])
@@ -375,7 +375,7 @@ def test_far_q_sets_follow_the_share_past_12_km_over_the_group_kernels_and_seeds
     assert "willow" not in mid and nt.far_q_set("low")["hazel"] == 0.0
 
 
-def _counted_run(ahead, drowned=False):
+def _counted_run(ahead, drowned=False, **how):
     from dataclasses import replace
 
     from weald.bench.common import runner
@@ -406,7 +406,7 @@ def _counted_run(ahead, drowned=False):
         def accept(self, year, fields):
             pass
 
-    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, state_copy="compact", ahead=ahead)
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, **({"state_copy": "compact"} | how), ahead=ahead)
     nat.P[:] = 1e9  # seed on the wing from the start, so founders land
     return nat
 
@@ -455,3 +455,23 @@ def test_founders_set_down_in_one_compiled_step_stand_as_when_planted_kind_by_ki
         want = {k: v.astype(st[k].dtype) for k, v in new.items()}
     assert float(want["n"].sum()) > float(st["n"].sum())
     assert all(np.array_equal(got[k], want[k]) for k in want)
+
+
+def test_blocks_kept_squeezed_on_the_card_give_the_same_trees_also_after_a_save(tmp_path):
+    import jax
+
+    from weald.run.national import unpack
+
+    def dense(nat):
+        return [unpack(nat._packed(b.state)) for b in nat.bl]
+
+    was, now = _counted_run(False), _counted_run(False, state_copy="kept")
+    was.run(range(20), 5)
+    now.run(range(10), 5)
+    assert all(isinstance(v, jax.Array) for v in now.bl[0].state["fields"].values())
+    now.save(tmp_path / "half", 10)
+    again = _counted_run(False, state_copy="kept")
+    for n, y0 in ((now, 10), (again, again.load(tmp_path / "half"))):
+        n.run(range(y0, 20), 5)
+        for a, b in zip(dense(was), dense(n)):
+            assert a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
