@@ -1,5 +1,5 @@
 """Does oak hold where ground is cleared, on sour, sweet and mixed ground? 8 x 8 cells of 30 m, seed passing between, 900 years.
-args: seed   env CLEAR=storm|300|150 (years between clearings of a stand)  DROP=beech,ash  OAK=full (no brake for oak on poor ground)  YEW=elm (yew braked as elm)  SOIL=esc|measured"""
+args: seed   env CLEAR=storm|300|150 (years between clearings of a stand)  DROP=beech,ash  OAK=full (no brake for oak on poor ground)  YEW=elm (yew braked as elm)  SOIL=esc|measured  SPROUT=hazel|all (dying stems come back from the base)"""
 import json, os, sys, time
 import numpy as np
 import jax.numpy as jnp
@@ -30,7 +30,7 @@ class G:
         out = g0.forcing(years) | {"seed_in": np.broadcast_to(crop / 50, (*s, len(T))).copy(), "soil_food": np.broadcast_to(food[..., None], (*s, C)).copy()}
         return out | {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (*s, C)).copy(), "gust_50": np.full((*s, C), G50)}
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
-r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped",
+r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
            establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("elm", 400.0), ("lime", 400.0)),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}; r.params = p; m = r.model; live = m.live(p); ha = K * K * .09
