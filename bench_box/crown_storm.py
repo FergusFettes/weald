@@ -66,7 +66,7 @@ CAND = dict(establishment="counted_young", seeds_end="low", **({"young_oak": os.
             mortality=MORT + ("shade_young",), disturbance="storm+reset", reset_besides_wind=1200)
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
-           number="whole", growth_budget="light", est_light="score", climate="yearly", growth_mean=10,
+           number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY))
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4

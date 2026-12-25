@@ -248,6 +248,7 @@ class Config:
     young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
+    light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
@@ -471,6 +472,8 @@ class Model:
             raise ValueError("drought_young and mortality 'drought_young' go together")
         if cfg.browse_shelter not in browse.SHELTER:
             raise ValueError(f"browse_shelter: none | half | full, not {cfg.browse_shelter!r}")
+        if cfg.storm_adapt > 0 and cfg.storm_rule == "gales":
+            raise ValueError("storm_adapt moves the start gust of quine and lift; gales has no start gust, so it would do nothing")
         if cfg.young_slow not in (None, "kind", "hard"):
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
         if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
@@ -1439,6 +1442,8 @@ class Model:
     def _budget(self, state, f, h, n, g, L, pe, floor, area, dd=None):
         """rates.light_budget's scale; rsds per cell, the same for every class of a cell."""
         rsds = rates.RSDS
+        if "rsds" not in f and not self.cfg.light_even:
+            raise ValueError("growth_budget light: the forcing gives no rsds; send it, or name light_even=True for rates.RSDS everywhere")
         if "rsds" in f:
             rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
             rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]

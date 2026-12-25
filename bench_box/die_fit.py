@@ -37,7 +37,7 @@ g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "f
 REP = os.environ.get("REP", "bins")  # individuals: single trees, vigour VIG (0.1)
 form = {"slots": 1024, "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {"n_bins": 10, "bin_move": "mean"}
 r = runner(REP, g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, **form,
-           number="whole", growth_budget="light", est_light="score",
+           number="whole", growth_budget="light", light_even=True, est_light="score",
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
            **({"young_light": "counted"} if os.environ.get("YL") else {}),

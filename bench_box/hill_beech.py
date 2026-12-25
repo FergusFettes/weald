@@ -71,7 +71,7 @@ CAND = dict(establishment="counted_young", seeds_end="low", young_m2=tuple((k, Y
             young_slow=YS, young_slow_with_shade=bool(YS), slow_mean=SLOW in ("mean", "both-kind", "both-hard"))  # young_slow FOR shade_young: its deaths set to nought (p0 0), counted growth and door kept
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 r = runner("individuals", g2, lib=load("british15").subset(KINDS), beech_cold=None if BC == "off" else BC, seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
-           number="whole", growth_budget="light", est_light="score", climate="yearly", growth_mean=10,
+           number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY))
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
