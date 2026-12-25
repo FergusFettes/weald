@@ -858,7 +858,7 @@ def light_response(L, lc):
 # b a share of growth for each 1 of shortage, fitted on rings at a 170 mm store; (kind end, hard end)
 DROUGHT_LINE = {"oak": (0.41, 1.28), "beech": (0.82, 2.35), "pine": (0.66, 1.50)}
 DROUGHT_LINE_LENT = (0.41, 2.35)  # every kind not counted
-YOUNG_DRY_S = 0.27  # shortage taken as a dry year for the young's dry-year death: Bavaria 2018-20's mean (the reviewer's sum); assumed
+YOUNG_DRY_S = (0.08, 0.27)  # shortage of an ordinary year (Bavaria 2006-17) and of a dry one (2018-20), the reviewer's sums at 170 mm; the young's dry-year death runs between; assumed
 
 
 def drought_line_b(names, end, over=()):
@@ -907,7 +907,8 @@ def degree_day_drought(env, p, off=frozenset()):
         seed_ok = jnp.where(p["tw_seed"] > 0, fert, 1.0)
     else:
         seed_ok = env.get("t_warm_seed", env["t_warm"]) >= p["tw_seed"]
-    extra = {"young_dry": p["dl_young"] * jnp.clip(1 - env["moisture"], 0, 1) / YOUNG_DRY_S} if line else {}
+    s0, s1 = YOUNG_DRY_S
+    extra = {"young_dry": p["dl_young"] * jnp.clip((1 - env["moisture"] - s0) / (s1 - s0), 0, None)} if line else {}
     return extra | {
         "f_gdd": f_gdd,
         "f_drought": f_drought,
@@ -1117,7 +1118,7 @@ def young_slow_p(dd, who, end):
 
 @register("mortality", "drought_young", src="young-drought-deaths-1.md: planted young only; one number for all kinds at two ends, a guess")
 def drought_young(R, drv, p):
-    """Stems under SAPLING_D: up to the end's yearly death in a year as dry as YOUNG_DRY_S, straight in shortage, capped there."""
+    """Stems under SAPLING_D: nought in an ordinary year, the end's yearly death in a dry one (YOUNG_DRY_S), straight between, capped."""
     return -jnp.log1p(-jnp.minimum(drv.get("young_dry", 0.0 * R), p["dl_young"])) * (drv["dbh"] < SAPLING_D)
 
 

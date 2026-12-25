@@ -405,7 +405,7 @@ rules:
     numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
   drought line:
     code: [processes.rates.drought_line_b, processes.rates.drought_young, processes.rates.degree_day_drought]
-    equation: 'f_drought = (1 - b x shortage)^2, nought past 1/b, shortage = 1 - the drought index (raw, not over alpha_min), so the square-root combine leaves 1 - b x shortage on the whole growth; entry x (1 - b x shortage) itself (drought_entry line) or today''s alpha_min door (door); kinds in drought_keep keep today''s limit for both; stems under SAPLING_D die at up to drought_young a year, straight in shortage to YOUNG_DRY_S'
+    equation: 'f_drought = (1 - b x shortage)^2, nought past 1/b, shortage = 1 - the drought index (raw, not over alpha_min), so the square-root combine leaves 1 - b x shortage on the whole growth; entry x (1 - b x shortage) itself (drought_entry line) or today''s alpha_min door (door); kinds in drought_keep keep today''s limit for both; stems under SAPLING_D die at nought in an ordinary year and drought_young in a dry one, straight between YOUNG_DRY_S, cause drought'
     status: adapted
     cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (rings, fitted on one half, judged on the other and 1976); young-drought-deaths-1.md (the young, planted only)'
     read: secondhand
@@ -964,7 +964,7 @@ constants:
   rates.STRESS_P_MEASURED: {value: 0.049, cite: 'marano2026 GMD 19:1121 (read through a research agent): ForClim v4.2 overestimates beech mortality by a factor of 7-8 against German ICP Level I plots; 0.368/7.5. Field drought deaths: Lady Park beech 17 % over 1977-92, ICP beech 0.34 %/yr 2018-22, Swiss early-browned beech 2.1 %/yr (frei2022)', status: adapted, read: secondhand}
   rates.ROOT_BETA: {value: 0.966, cite: 'jackson1996global Table 1 (Oecologia 108:389): temperate deciduous forest, cumulative root share 1 - beta^(depth cm), r2 0.97; conifers take 0.976 by trait', status: published, read: source}
   rates.WET_WINTER: {value: 0.25, status: assumed, how: dormant-season flooding harms trees less than growing-season flooding (qualitative; no figure found); wet_rule graded only, range: [0.0, 0.5], cite: '', read: none}
-  rates.YOUNG_DRY_S: {value: 0.27, cite: 'shared-reviewer 25 Dec: Bavaria 2018-20 mean shortage, as a dry year for the young', status: assumed, read: none}
+  rates.YOUNG_DRY_S: {value: [0.08, 0.27], cite: 'shared-reviewer 25 Dec: Bavaria mean shortage 2006-17 (ordinary) and 2018-20 (dry), at 170 mm', status: assumed, read: none}
   rates.YOUNG_SLOW_YEARS: {value: 5, cite: 'dekker2009 pp. 457-458: last five rings, deaths five years'' worth', status: published, read: secondhand}
   rates.YOUNG_SLOW_PINE: {value: 0.091, cite: 'dekker2009 p. 461: 38 % in five years, no link with growth', status: published, read: secondhand}
   rates.YOUNG_SLOW_LOW: {value: 0.044, cite: 'adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %', status: adapted, how: 'lent to kinds without a count at the kind end', read: secondhand}

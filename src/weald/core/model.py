@@ -70,8 +70,8 @@ def fresh(n):
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
-CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood", "drought")
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -447,6 +447,8 @@ class Model:
                 raise ValueError("drought line: drought_end kind | hard, drought_entry line | door")
             if not cfg.drivers.startswith("degree_day"):
                 raise ValueError("drought line: degree_day drivers only")
+            if cfg.drought_entry == "line" and cfg.est_gate == "top_fraction":
+                raise ValueError("drought line: entry reads the grown trees' shortage, not the top soil's; use drought_entry door with est_gate top_fraction")
         elif cfg.drought_end or cfg.drought_b or cfg.drought_keep or cfg.drought_young:
             raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
         if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):

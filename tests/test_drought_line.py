@@ -65,7 +65,8 @@ def test_birch_at_nought_arm_and_refusals():
 
 def test_dry_years_kill_young_stems_only_up_to_the_end_and_slow_growth_on_a_run():
     r = _r(drought_young=0.1, mortality=("background_max_age", "slow_growth_forclim", "drought_young"))
+    for s, want in ((0.08, 0.0), (0.05, 0.0), (0.175, 0.05), (0.27, 0.1)):
+        assert np.asarray(_drv(r, s)[0]["young_dry"]) == pytest.approx(want), s
     d, p = _drv(r, 0.54)
-    assert np.asarray(d["young_dry"]) == pytest.approx(0.2)
     hz = rates.drought_young(jnp.ones(5), {"young_dry": d["young_dry"], "dbh": jnp.asarray([1.0, 1.0, 1.0, 1.0, 20.0])}, p)
     assert np.asarray(hz)[:4] == pytest.approx(-np.log1p(-0.1)) and float(hz[4]) == 0.0
