@@ -1,4 +1,5 @@
 table,what,status,source,read,value
+core.model.CAPPED,"seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule",assumed,,none,3.0
 core.model.SLOT_M2,most ground a single-tree slot may stand for,assumed,"weald; reviewer 25 Dec: 256 slots on a 25 ha stand were ten trees a ha; at 4 m2 a slot a 30 m patch holds 2,844 a ha, the young wood counted entry fills",none,4.0
 core.model.ENTRY_Z,"means of the standard normal's quintiles, where mean-class entries and cohorts are placed",published,standard,none,in the code
 core.spatial.DENSITIES,radial seed densities per m2 by dispersal kernel,adapted,"clark1999seed eq. 8 p. 1478 (2Dt, p = 1); exponential and Gaussian: standard kernels",source,in the code
