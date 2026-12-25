@@ -384,6 +384,8 @@ class Model:
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
         if cfg.crops:
+            if not counted:  # with other entry rules far founders take the counted table, so a crop given would not be followed
+                raise ValueError("crops needs counted entry (counted_seed or counted_young)")
             if set(dict(cfg.crops)) - set(taxa):
                 raise ValueError(f"crops: not taxa here: {sorted(set(dict(cfg.crops)) - set(taxa))}")
             traits = traits | {"seed_m2": np.array([dict(cfg.crops).get(t, c) for t, c in zip(taxa, traits["seed_m2"])], float)}

@@ -404,3 +404,20 @@ def test_young_m2_alone_needs_no_seeds_per_tree():
     r = runner("bins", SyntheticGround.sites([{}]), lib=load("british15").subset(["elm", "lime"]), establishment="counted_young",
                est_light="score", young_m2=(("elm", 0.2), ("lime", 0.3)))
     np.testing.assert_allclose(np.asarray(r.model.params0["young_m2"]), [0.2, 0.3])
+
+
+def test_young_entering_and_capped_leave_water_out():
+    import jax.numpy as jnp
+    from weald.core.model import RAW
+    from weald.run.national import _kept
+
+    raw = np.zeros((2, 1, 1, 2, 3, len(RAW)), np.float32)  # years, ny, nx, C (dry, lake), T
+    area = np.broadcast_to(np.array([0.3, 0.7], np.float32), (2, 1, 1, 2)).copy()
+    raw[..., 0, 0, RAW.index("floor")] = 0.3 * 0.5  # the dry stand open, floor light 0.5
+    raw[..., 0, :, RAW.index("recruits")] = 2.0
+    raw[..., 0, 1, RAW.index("capped")] = 0.3
+    got = {k: np.asarray(v) for k, v in _kept(jnp.asarray(raw), jnp.asarray(area), False, True, jnp.asarray([1.0, 0.0])).items()}
+    np.testing.assert_allclose(got["area_open"] + got["area_under"], 0.3, rtol=1e-6)
+    np.testing.assert_allclose(got["area_open"], 0.3, rtol=1e-6)
+    np.testing.assert_allclose(got["capped"][..., 1], 0.3, rtol=1e-6)
+    np.testing.assert_allclose(got["rec_open"], 2.0, rtol=1e-6)

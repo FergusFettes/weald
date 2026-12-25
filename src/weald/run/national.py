@@ -203,7 +203,7 @@ def blocks(NY, NX, by, bx, land):
 
 
 @functools.partial(jax.jit, static_argnums=(2, 3))
-def _kept(raw, area, browsing, lit=False):
+def _kept(raw, area, browsing, lit=False, dry=None):
     """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
     a, k = raw[-1], RAW.index
     on = area[-1].sum(-1)
@@ -213,12 +213,14 @@ def _kept(raw, area, browsing, lit=False):
     out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
     out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
     out |= {"capped": raw[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
-    if lit:  # young entering by stand where floor light is over OPEN_FLOOR and where it is not, yearly means
-        a_c = jnp.where(area > 0, area, 1.0)
-        open_ = (raw[..., 0, k("floor")] / a_c > OPEN_FLOOR) & (area > 0)
+    if lit:  # young entering (seed and sprouts) by stand where the year-end floor light is over OPEN_FLOOR and where not; ground that can hold trees
+        land = area * (1.0 if dry is None else dry)
+        a_c = jnp.where(land > 0, land, 1.0)
+        open_ = (raw[..., 0, k("floor")] / a_c > OPEN_FLOOR) & (land > 0)
+        under = ~open_ & (land > 0)
         rec = raw[..., k("recruits")]
-        out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * (~open_ & (area > 0))[..., None]).sum(-2).mean(0),
-                "area_open": (area * open_).sum(-1).mean(0), "area_under": (area * (~open_)).sum(-1).mean(0)}
+        out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * under[..., None]).sum(-2).mean(0),
+                "area_open": (land * open_).sum(-1).mean(0), "area_under": (land * under).sum(-1).mean(0)}
     if browsing:
         out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
         out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
@@ -437,7 +439,7 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit).items()}
+                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit, jnp.asarray(1.0 - np.asarray(r.model.treeless), st_area.dtype)).items()}
                 dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
