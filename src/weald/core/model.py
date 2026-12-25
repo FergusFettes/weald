@@ -27,7 +27,7 @@ from .spatial import BIRD_HOPS, BIRD_SHARE, disperse, disperse_tiled, hop_kernel
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
-P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT = 11, 12, 13, 14
+P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -160,6 +160,7 @@ class Config:
     browse_h: float = rates.BROWSE_H  # m: browsers' reach when the ground sends no browse_h
     stress_p_sapling: float | None = rates.STRESS_P_SAPLING  # stress_p for stems under rates.SAPLING_D: rates.STRESS_P_SAPLING | None: as the rest
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
+    reset_besides_wind: float | None = None  # storm+reset: years between whole-stand clearings by all but wind; must be named
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
@@ -176,7 +177,8 @@ class Config:
     water: str = "supplied"
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
     off: frozenset = field(default_factory=frozenset)
-    # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
+    # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire |
+    # storm+reset (gales, and reset_besides_wind for what is not wind, so wind is not counted twice)
     disturbance: str = "reset"
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
@@ -207,6 +209,10 @@ class Config:
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
     sapling_dbh_sd: float = 0.0
+    # individuals: each tree's growth times exp(vigour_sd v - vigour_sd^2 / 2), v a standard normal drawn at entry that moves each year with
+    # correlation vigour_keep, so the fast stay fast and it fades (tree-to-tree-1.md: 0.7 over ten years). 0: all trees of a size grow alike
+    vigour_sd: float = 0.0
+    vigour_keep: float = 0.965  # 0.7 over ten years
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -264,6 +270,12 @@ class Config:
     ground_step: str = "year"
 
 
+
+def _normal(u):
+    """Standard normal from uniform u, finite in float32 too (1 - 1e-12 rounds to 1 there)."""
+    e = jnp.finfo(u.dtype).eps
+    return jax.scipy.special.ndtri(jnp.clip(u, e, 1 - e))
+
 class Model:
     def __init__(
         self,
@@ -275,6 +287,8 @@ class Model:
     ):
         if cfg.representation not in ("bins", "individuals"):
             raise ValueError(f"representation {cfg.representation!r} is not built in v0")
+        if cfg.vigour_sd > 0 and (cfg.representation != "individuals" or cfg.cohort_sizes or cfg.growth_state != "diameter"):
+            raise ValueError("vigour needs single trees (individuals, no cohort_sizes) growing in diameter")
         if cfg.number == "expected" and cfg.representation == "individuals":
             raise ValueError("individuals run whole stems only in v0")
         if cfg.stress_as not in rates.STRESS_AS:
@@ -296,6 +310,8 @@ class Model:
             raise ValueError("light_curve: weald | forclim1994 | saturating")
         if cfg.establishment not in ("weald", "forclim1994", "forclim1994_seeded", "huber2019_shared", "huber2019_seeded", "counted_seed"):
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed")
+        if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
+            raise ValueError("storm+reset needs reset_besides_wind, the years between clearings by all but wind, by name")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
         if cfg.ground_layer not in ("off", "simple"):
@@ -566,7 +582,8 @@ class Model:
             "frac": frac,
         }
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
-        return st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | self._gl_init(lead)
+        return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
+                | self._gl_init(lead))
 
     def _gl_init(self, lead):
         return ground_layer.init(lead, self.C, len(self.gl_names), self.cfg.ground_fields) if self.cfg.ground_layer != "off" else {}
@@ -807,7 +824,7 @@ class Model:
             z = None
             if self.cfg.storm_spread > 0:
                 hz = self._eh(rng.cell_hash(gcell, seed, year, P_SPREAD), (), cls)
-                z = jax.scipy.special.ndtri(jnp.clip(rng.uniform(hz), 1e-12, 1 - 1e-12))[(Ellipsis,) + tail]
+                z = _normal(rng.uniform(hz))[(Ellipsis,) + tail]
             fall = lambda f: self._gales(state, h, n, pe, stand(jnp.asarray(gust)), f, stand, z)  # noqa: E731
         elif self.cfg.storm_rule == "lift":
             def fall(f):
@@ -1210,6 +1227,8 @@ class Model:
                 dd_d = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R / jnp.maximum(fh, 1e-6), cap)
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            if "vig" in state:
+                dd_d = dd_d * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
                 up = fh * dd_d
                 if cfg.height_growth == "leader":
@@ -1295,7 +1314,7 @@ class Model:
             ct = keep.sum(-1, keepdims=True)
             slow = jax.lax.optimization_barrier(jnp.where(ct > 0, keep / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
-        interval = cfg.disturbance_interval if cfg.disturbance == "reset" else None
+        interval = cfg.reset_besides_wind if cfg.disturbance == "storm+reset" else cfg.disturbance_interval if cfg.disturbance == "reset" else None
         pd = get("disturbance", "patch_reset").fn(interval) if interval else 0.0
         if "scour" in f:  # independent events
             pd = 1 - (1 - pd) * (1 - f["scour"])
@@ -1511,9 +1530,13 @@ class Model:
             was_free = state["n"] <= 0
             if not cfg.cohort_sizes:
                 state, rec = self._place(state, rec, uu[..., 0], uu[..., 1:])
+            if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
+                z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
+                k = cfg.vigour_keep
+                state = state | {"vig": jnp.where(was_free & (state["n"] > 0), z, k * state["vig"] + (1 - k * k) ** 0.5 * z)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
-                z = jax.scipy.special.ndtri(jnp.clip(u, 1e-12, 1 - 1e-12))
+                z = _normal(u)
                 new = was_free & (state["n"] > 0)
                 state = state | {"d0": state["d0"] + jnp.where(new, cfg.sapling_dbh_sd * z, 0.0)}
         if cfg.soil == "tracked":

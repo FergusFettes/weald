@@ -1,3 +1,4 @@
+import pytest
 import math
 
 import jax.numpy as jnp
@@ -120,7 +121,9 @@ def test_light_budget_reads_sunshine_by_cell_alike_on_every_class():
 
 
 def test_counted_seed_lets_in_one_young_tree_for_each_counted_handful_on_thin_seed():
-    assert rates.seeds_per_tree(["oak", "elm", "beech"]).tolist() == [200.0, 55.0, 200.0]
+    assert rates.seeds_per_tree(["oak", "beech"]).tolist() == [200.0, 200.0]
+    with pytest.raises(ValueError, match="no seeds per tree"):
+        rates.seeds_per_tree(["ash", "elm", "lime"])
     assert rates.seeds_per_tree(["oak"], (("oak", 700.0),)).tolist() == [700.0]
     assert rates.counted_crop(["oak", "ash", "beech"], [275.0, 700.0, 290.0]).tolist() == [13.0, 700.0, 145.0]
 

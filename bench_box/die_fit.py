@@ -16,6 +16,7 @@ import os
 crop, per = COUNTED[kind]
 per = float(os.environ.get("SPT", per))
 TODAY = os.environ.get("ENTRY") == "today"  # today's entry (forclim1994_seeded) in place of counted, own crowns' seed kept
+RESET = os.environ.get("RESET")  # years between whole-stand clearings by all but wind, beside GALE's storms
 GALE = os.environ.get("GALE")  # "x,y" BNG metres: wold's storms of today at that place, on level ground
 if GALE:
     sys.path.insert(0, os.path.expanduser("src"))
@@ -35,7 +36,7 @@ r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, dist
            number="whole", growth_budget="light", est_light="score",
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"),
-           **({"disturbance": "storm"} if GALE else {}))
+           **({"disturbance": "storm+reset", "reset_besides_wind": float(RESET)} if RESET else {"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4

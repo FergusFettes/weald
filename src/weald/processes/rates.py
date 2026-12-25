@@ -415,7 +415,7 @@ def crown_area(h, p):
     return p["ca_coef"] * stem_dbh(h, p) ** 1.5
 
 
-DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire")
+DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at reset_besides_wind for all else
 CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (palimpsest models/burnt.py)
 # Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
 # (via palimpsest models/burnt.py; not read by weald)
@@ -999,8 +999,8 @@ GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "
 
 # counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young
 # tree of 1.3 m in open ground, and the counted crop a m2 of crown a year that goes with it. Kinds not found borrow, marked.
-SEEDS_PER_TREE = {"oak": 200.0, "pine": 600.0, "birch": 900.0, "hazel": 1000.0, "ash": 55.0}
-SEEDS_PER_TREE_AS = {"elm": "ash", "lime": "ash", "beech": "oak", "alder": "birch", "willow": "birch", "aspen": "birch",  # guesses
+SEEDS_PER_TREE = {"oak": 200.0, "pine": 600.0, "birch": 900.0, "hazel": 1000.0}  # ash withdrawn: no ash reaches 1.3 m under closed trees
+SEEDS_PER_TREE_AS = {"beech": "oak", "alder": "birch", "willow": "birch", "aspen": "birch",  # guesses
                      "juniper": "hazel", "yew": "hazel", "holly": "hazel"}
 CROP_COUNTED = {"oak": 13.0, "hazel": 7.0, "pine": 77.0, "birch": 36000.0, "lime": 300.0}
 CROP_AS_IS = ("ash",)  # counted near TreeMig's own

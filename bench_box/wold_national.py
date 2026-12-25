@@ -1,10 +1,11 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
-import json, os, subprocess, sys, time
+import json
+import re, os, subprocess, sys, time
 from dataclasses import replace
 from pathlib import Path
 
@@ -16,10 +17,18 @@ from wold.history.grown import Grown
 from wold.sources import Raw
 
 from weald.bench.common import runner
-from weald.run.national import National
+from weald.run.national import National, far_q_set
 from weald.taxa.library import load
 
 arm = json.loads(sys.argv[1])
+if "base" in arm:  # a file of choices (bench_box/arms/candidate.json); the arm adds its window and may not repeat a choice
+    base = json.loads((Path(__file__).parent / arm["base"]).read_text())
+    if set(base) & (set(arm) - {"base"}):
+        raise SystemExit(f"the arm repeats choices its base holds: {sorted(set(base) & set(arm))}")
+    arm = base | arm
+_READ = set(re.findall(r"""arm(?:\.get\(|\[)["'](\w+)["']""", Path(__file__).read_text())) | {"base"}
+if set(arm) - _READ:
+    raise SystemExit(f"keys this driver does not read: {sorted(set(arm) - _READ)}")
 O = Path(os.environ["WOLD_OUT"])
 years, N, (by, bx), start = arm.get("years", 20), arm.get("N", 10), arm.get("block", [260, 220]), arm.get("start", 6000)
 label = arm.get("label")
@@ -45,9 +54,9 @@ if hasattr(g, "squares"):  # wold with every (palimpsest-sim's 672d54b)
 else:
     rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
     corner_at = g.at
-weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3")), years)
-g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
-              rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **arm.get("mapground", {}))
+weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
+g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start, **({"bare": True} if arm.get("bare") else {})),
+              rivers=(Path(arm["rivers"]) if isinstance(arm.get("rivers"), str) else O / "rivers.npz") if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
 km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
@@ -106,13 +115,26 @@ def timed_year(y, work=work):
 g._year = timed_year
 
 
+from weald.processes import rates  # noqa: E402
+SPLIT = int(arm.get("split", 1))
+# split_ground: stand j of a habitat's SPLIT is sweet (soil_food SWEET_FOOD) while (j + u)/SPLIT is under the class's sweet_share, else sour; u drawn once a square
+SPLIT_GROUND = bool(arm.get("split_ground"))
+SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
+SWEET_PLAIN = arm.get("sweet_plain")  # one sweet share for every dry class but bog, everywhere and always, in place of a file: a scan
+if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and SPLIT > 1):
+    raise SystemExit("split_ground needs split > 1 and a sweet file or sweet_plain")
+U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
+from weald.ground.contract import FIELDS as _CF  # noqa: E402
+SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
+
+
 class Part:
     """One block's view of the national MapGround."""
 
     def __init__(self, g, b):
         self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
         self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
-        self.classes, self.seed_add, self.seed_near = g.classes, None, None
+        self.classes, self.seed_add, self.seed_near = tuple(c for c in g.classes for _ in range(SPLIT)), None, None
         self.add_fields = {}
         self.edge = None if edge_mask is None else edge_mask[self.part]
 
@@ -143,12 +165,28 @@ class Part:
             n = (len(years), self.grid.ny, self.grid.nx)
             f["deer"] = np.full(n, float(arm["deer"]), "f4")
             f |= {k: np.broadcast_to(v, n).astype("f4") for k, v in self.add_fields.items()}
+        if SPLIT > 1:  # each habitat as SPLIT equal stands, cleared and grown apart, seeded from the same square
+            for k in list(f):
+                if k.split("[")[0] in SPLIT_FIELDS and np.ndim(f[k]) >= 4 and np.shape(f[k])[3] == len(self.g.classes):
+                    f[k] = np.repeat(np.asarray(f[k]), SPLIT, axis=3) / (SPLIT if k == "site_fraction" else 1)
+        if SWEET_PLAIN is not None:
+            f["sweet_share"] = np.broadcast_to(np.array([0.0 if c.treeless or c.name == "bog" else float(SWEET_PLAIN) for c in self.g.classes], "f4"), (self.grid.ny, self.grid.nx, len(self.g.classes)))
+        if "sweet_share" in f:
+            ss = np.asarray(f.pop("sweet_share"))
+            if SPLIT_GROUND:
+                j = np.tile(np.arange(SPLIT), ss.shape[-1])
+                sweet = (j + U_SQ[self.part][..., None]) / SPLIT < np.repeat(ss, SPLIT, axis=-1)
+                base = np.asarray(f["base_status"])
+                f["soil_food"] = np.where(base <= rates.VERY_POOR_BASE, 0.0, np.where(sweet, SWEET_FOOD, SOUR_FOOD)).astype("f4")  # bog peat: very poor
         tick("fields cut and handed (wold to weald)", t)
         return f
 
     def accept(self, year, fields):
         t = time.perf_counter()
-        self.g.accept(year, {"crown_cover": np.asarray(fields["crown_cover"])}, self.part)
+        cc = np.asarray(fields["crown_cover"])
+        if SPLIT > 1:
+            cc = cc.reshape(*cc.shape[:-1], -1, SPLIT).mean(-1)
+        self.g.accept(year, {"crown_cover": cc}, self.part)
         tick("crowns handed back", t)
 
 
@@ -167,16 +205,20 @@ WEALD_HEAD = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1
 
 
 def make(b):
-    r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "fft"),
-               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10, "bin_move": "mean"} | {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
+    rep = arm.get("rep", "bins")
+    r = runner(rep, Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "fft"),
+               seed_rain=arm.get("seed_rain", 1.0), chunk=N, **(({"n_bins": 10, "bin_move": "mean"} if rep == "bins" else {}) | {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
     r.frames = True
     if not FIRST:
         FIRST.append(r)
         c = r.cfg
         from weald.processes import rates as _rt
-        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
-              "mortality", "disturbance", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
+        if SPLIT_GROUND and c.soil_food not in ("esc", "measured"):
+            raise SystemExit("split_ground hands soil_food, which the model reads only with soil_food esc or measured")
+        print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("representation", "slots", "vigour_sd", "seeds_per_tree", "soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
+              "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
               | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
+                 "split": SPLIT, "split_ground": SPLIT_GROUND, "sweet": arm.get("sweet", SWEET_PLAIN),
                  "disp_m": dict(zip(lib.names, lib.value("disp_m").tolist())), "weald": WEALD_HEAD, "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)
     if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
@@ -186,7 +228,7 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in arm["far_q"].items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
 tick("weald build", t)
 print(json.dumps({"far_q_used": dict(zip(nat.taxa, np.asarray(nat.q).tolist())) if nat.far else None, "far_crop": dict(zip(nat.taxa, np.round(nat.far_crop, 4).tolist())) if nat.far else None}), flush=True)
 FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders landed and stems standing, each period, for these kinds

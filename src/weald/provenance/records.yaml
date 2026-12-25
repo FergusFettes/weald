@@ -636,7 +636,7 @@ rules:
     how: coarse by design; continental edge cells seed once a taxon's date has come (EDGE_SEED)
     numbers: {60.0: 'mm, a month''s rain where landsim has none', 0.1: 'm, the thinnest soil read; deepest water table of the peat class', 1000000000.0: 'years BP of a taxon with no edge date: it never opens', 99: 'rounds a year up to its century', 0.3: 'm, deepest water table of the wet class', 1.5: 'm, the soil depth awc counts to; shallowest water table of the dry class', 250.0: 'landsim''s byte scale of shares', 30.4: 'days in a flood month'}
   far seed:
-    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
+    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.far_q_set, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
     equation: 'E = conv(seeds leaving, K_far beyond support_m) x counted crop / model crop (rates.counted_crop; 1 under counted_seed) x far_q x period; a cell gets E founders on average (E rounded at random), each one young tree of FOUNDER_H in a stand drawn by its share of the square, lost on water or treeless ground (drawn by seed, period and block, so other block cuts move single founders); on a wrapped strip far seed wraps in x as near seed does (founder seed: FOUNDER_SEED for the period); seed also crosses block edges by the local kernel'
     status: adapted
     cite: Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech and exponential-power group kernels
@@ -660,6 +660,8 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Layout.tree_unflatten
   - core.model.Model._cw
   - core.model.Model._eh
+  - core.model._normal
+  - run.national._kept
   - core.model.Model._elements
   - core.model.Model._eshape
   - core.model.Model._gl_init
@@ -808,8 +810,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
   processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}
   processes.rates.GROWTH_DEATH_AS: {status: assumed, cite: 'librarian''s guesses (elm, alder, willow, hazel), weald''s (aspen, juniper, yew, holly)', read: secondhand, what: 'kinds without a row'}
-  processes.rates.SEEDS_PER_TREE: {status: published, cite: 'librarian seeds-to-young-tree-1.md via palimpsest: oak 200 (100-700), pine 600 (300-3,500), birch 900 (70-9,000), hazel 1,000 (200-2,500), ash 55 (15-1,100)', read: secondhand, what: 'seeds fallen for one young tree of 1.3 m, open ground'}
-  processes.rates.SEEDS_PER_TREE_AS: {status: assumed, cite: 'palimpsest (elm, lime on ash, marked); weald (the rest)', read: none, what: 'kinds not found'}
+  processes.rates.SEEDS_PER_TREE: {status: published, cite: 'librarian seeds-to-young-tree-1.md via palimpsest: oak 200 (100-700), pine 600 (300-3,500), birch 900 (70-9,000), hazel 1,000 (200-2,500); ash 55 withdrawn (rested on 7.1 cm a year in shade, 7.1 mm in tapper1992)', read: secondhand, what: 'seeds fallen for one young tree of 1.3 m, open ground'}
+  processes.rates.SEEDS_PER_TREE_AS: {status: assumed, cite: 'weald; elm and lime no longer borrow ash, so counted entry refuses them', read: none, what: 'kinds not found'}
   processes.rates.CROP_COUNTED: {status: published, cite: 'counted.csv via palimpsest four-seed-numbers table.md: oak 13, hazel 7, pine 77, birch 36,000 (middle of 11,000-120,000), lime about 300', read: secondhand, what: 'seeds a m2 of crown a year'}
   processes.rates.CROP_AS_IS: {status: published, cite: 'counted.csv: ash 1,100-1,280 of wood in a good year, near TreeMig''s', read: secondhand, what: 'kinds whose TreeMig crop stands'}
   processes.rates.GB_EPS: {status: published, cite: 'grzeszkiewicz2022, plaga2023 via librarian stand-growth-light-1.md', read: secondhand, what: 'g of stem a MJ caught, wood density, share of the year''s light, conifer and broadleaf'}
@@ -932,6 +934,7 @@ constants:
   synthetic.LAPSE: {value: -0.0065, status: assumed, how: standard lapse rate; synthetic ground only, cite: '', read: none}
   synthetic.PET_PER_DEG: {value: 6.5, status: assumed, how: synthetic ground only, cite: '', read: none}
   synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, how: 'synthetic ground, v0 one-layer bucket only', cite: '', read: none}
+  config.vigour_keep: {value: 0.965, cite: 'librarian tree-to-tree-1.md: a tree''s ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965', status: adapted, read: secondhand}
   config.disturbance_interval: {value: 300.0, cite: 'huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)', status: published, range: [150.0, 600.0], read: source}
   ground_layer.K_A: {status: assumed, cite: wights standin.py _growth, read: source, how: 'extinction for the light standing leaf catches; a prior there'}
   ground_layer.K_COVER: {status: assumed, cite: '', read: none, how: 'cover = 1 - exp(-K_COVER LAI), and shading of lower kinds by taller ones'}
@@ -944,6 +947,10 @@ constants:
   spatial.BIRD_HOPS: {status: published, cite: 'librarian far-seed-shares-1.md: jay 1.2 km at most counted (0.2 km inner edge assumed), rook 1-4 km, nutcracker 2-6 km', read: secondhand, how: 'kinds carried and the span (m) a buried nut lands at'}
   spatial.BIRD_SHARE: {status: assumed, cite: '', read: none, how: 'share of the crop carried and buried, low 0.01 and high 0.1, a guess ten times apart'}
   national.FOUNDER_SEED: {status: assumed, cite: '', read: none, how: 'seeds/m2/yr on a cell for the period after a far founder lands there; as seed_rain'}
+  national.FAR_LEVELS: {status: assumed, cite: 'weald', read: none, what: 'names of the far levels, low / middle / high (all slow, all middle, all fast), indexing FAR_SHARE_12KM'}
+  national.FAR_SHARE_12KM: {status: assumed, cite: 'librarian far-seed-shares-1.md, corrected 25 Dec 2026: pine adapted from williams2006 fig. 2 (a model of loblolly pine), birch pine times 3, ash from nathan2002; elm, alder, lime, oak, hazel, beech guesses', read: secondhand, what: 'seeds past 12 km of 100,000 that fall, low / middle / high'}
+  national.FAR_GROUP_12KM: {status: assumed, cite: 'bullock2017 group kernels, as the librarian worked them (wind 1.13, vertebrate 1,160 in 100,000)', read: none, what: 'the log-sech group kernel''s own seeds past 12 km'}
+  national.FAR_SEEDS_YOUNG: {status: assumed, cite: 'librarian seeds-to-young-tree-1.md and seeds-beech-hazel-1.md (pine, birch, oak, hazel, beech); alder as birch; elm, lime and ash a hole (ash 55 withdrawn, tapper1992), 1,100 assumed', read: secondhand, what: 'seeds fallen for one young tree, the same at every far level'}
   national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
   rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}

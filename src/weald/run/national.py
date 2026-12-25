@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import functools
 import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +32,23 @@ FAR_MODE = {"oak": "vertebrate", "hazel": "vertebrate", "beech": "vertebrate", "
             "rowan": "vertebrate", "juniper": "vertebrate"}  # the rest: wind
 TRAVEL = {"oak": "jay", "hazel": "jay", "beech": "jay", "yew": "thrush", "holly": "thrush", "rowan": "thrush",
           "juniper": "thrush"}  # the rest: wind; one far_q each (tree-round/12-far-tail-rule.md)
+# Seeds past 12 km of 100,000 that fall, low / middle / high (librarian far-seed-shares-1.md, corrected 25 Dec 2026); pine from a model with
+# measured wind, birch and ash worked from it, the rest guesses. Willow, aspen, juniper, yew and holly: none found, no far seed.
+FAR_SHARE_12KM = {"pine": (0.7, 5.0, 30.0), "birch": (1.0, 15.0, 150.0), "elm": (0.01, 0.5, 3.0), "alder": (0.01, 0.3, 3.0),
+                  "lime": (0.005, 0.05, 0.5), "ash": (0.003, 0.02, 0.3), "oak": (0.0, 0.01, 1.0), "hazel": (0.0, 0.01, 1.0), "beech": (0.0, 0.01, 1.0)}
+FAR_GROUP_12KM = {"wind": 1.13, "vertebrate": 1160.0}  # the log-sech group kernel's own seeds past 12 km of 100,000
+# seeds fallen for one young tree, the same at every level so that a level moves the share alone; elm, lime and ash unfound (ash's 55 withdrawn), 1,100 assumed
+FAR_SEEDS_YOUNG = {"pine": 600.0, "birch": 900.0, "alder": 900.0, "oak": 200.0, "hazel": 1000.0, "beech": 300.0, "elm": 1100.0, "lime": 1100.0, "ash": 1100.0}
+FAR_LEVELS = ("low", "middle", "high")
+
+
+def far_q_set(level: str) -> dict:
+    """far_q by taxon at `level` (all slow | all middle | all fast: low | middle | high): young trees per far seed landed, share past 12 km over the group
+    kernel's, over seeds a young tree."""
+    i = FAR_LEVELS.index(level)
+    return {k: v[i] / FAR_GROUP_12KM[FAR_MODE.get(k, "wind")] / FAR_SEEDS_YOUNG[k] for k, v in FAR_SHARE_12KM.items()}
+
+
 FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
 FOUNDER_H = 1.3  # founder "tree": one stem of this height (m) in the square's first stand that can hold trees, the young tree seeds_per_tree counts
 
@@ -180,6 +198,22 @@ def blocks(NY, NX, by, bx, land):
             ny, nx = min(by, NY - y0), min(bx, NX - x0)
             if land[y0 : y0 + ny, x0 : x0 + nx].any():
                 out.append(Block(y0, x0, ny, nx))
+    return out
+
+
+@functools.partial(jax.jit, static_argnums=2)
+def _kept(raw, area, browsing):
+    """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
+    a, k = raw[-1], RAW.index
+    on = area[-1].sum(-1)
+    on = jnp.where(on > 0, on, 1.0)
+    out = {f: a[..., k(f)].sum(-2) for f in ("ba", "ca", "stems", "lit")}
+    out |= {f: National._seeds_out(None, None, a, f) for f in ("seeds", "could")}
+    out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
+    out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
+    if browsing:
+        out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
+        out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
     return out
 
 
@@ -385,25 +419,14 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                every_year = np.asarray(raw)
-                a = every_year[-1]  # (ny, nx, C, T, RAW)
-                dead = every_year[..., [RAW.index(c) for c in CAUSES]].mean(0).sum(-3)  # (ny, nx, T, cause)
+                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing).items()}
+                dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)
-                self.P[sl], self.Pn[sl] = self._seeds_out(b, a), self._seeds_out(b, a, "could")
-                ba[sl] = a[..., RAW.index("ba")].sum(-2)
-                ca[sl] = a[..., RAW.index("ca")].sum(-2)
-                stems[sl] = a[..., RAW.index("stems")].sum(-2)
-                lit[sl] = a[..., RAW.index("lit")].sum(-2)
-                ar = np.asarray(st_area)[-1].sum(-1)
-                on = np.where(ar > 0, ar, 1.0)
-                floor[sl] = a[..., RAW.index("floor")].sum((-1, -2)) / on
-                gap[sl] = a[..., RAW.index("gap")].sum((-1, -2)) / on
-                hmax[sl] = a[..., RAW.index("hmax")].max((-1, -2))
+                self.P[sl], self.Pn[sl] = got["seeds"], got["could"]
+                ba[sl], ca[sl], stems[sl], lit[sl], floor[sl], gap[sl], hmax[sl] = (got[k] for k in ("ba", "ca", "stems", "lit", "floor", "gap", "hmax"))
                 if browsing:
-                    m = every_year.mean(0)
-                    eaten[sl], offered[sl] = m[..., 0, 0, RAW.index("eaten")], m[..., 0, 0, RAW.index("offered")]
-                    grass[sl], bitten[sl] = a[..., 0, 0, RAW.index("grass")], m[..., 0, :, RAW.index("bitten")]
+                    eaten[sl], offered[sl], grass[sl], bitten[sl] = (got[k] for k in ("eaten", "offered", "grass", "bitten"))
                 self._tick("outputs", t)
             if pending is not None:
                 t = time.perf_counter()

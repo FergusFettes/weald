@@ -177,3 +177,19 @@ def test_a_rule_without_anchorage_refuses_gleyed_ground():
     s = r.run(range(20), seed=1)[0]
     with pytest.raises(ValueError, match="anchorage"):
         r.blow(s, 38.0, gleyed=np.ones(r.grid.shape))
+
+
+def test_storm_and_reset_together_clear_stands_and_fell_in_gales():
+    g = SyntheticGround.sites([{}], patches=4)
+    i = RAW.index("reset")
+    reset = np.asarray(runner("bins", g, seed_rain=1.0, disturbance="reset", disturbance_interval=30.0).run(range(80), seed=1)[1])
+    kw = dict(seed_rain=1.0, disturbance="storm+reset", reset_besides_wind=30.0)
+    both = np.asarray(runner("bins", g, **kw).run(range(80), seed=1)[1])
+    assert reset[..., i].sum() > 0 and np.array_equal(both, reset)  # no gust field: the reset alone
+    gusty = _Gusty(g, lambda y: 45.0 if y == 79 else 25.0)
+    storm = np.asarray(runner("bins", gusty, seed_rain=1.0, disturbance="storm", storm_rule="quine").run(range(80), seed=1)[1])
+    both = np.asarray(runner("bins", gusty, storm_rule="quine", **kw).run(range(80), seed=1)[1])
+    j = RAW.index("felled")
+    assert both[..., i].sum() > 0 and both[-1, ..., j].sum() > 0 and storm[..., i].sum() == 0
+    with pytest.raises(ValueError, match="reset_besides_wind"):
+        runner("bins", g, seed_rain=1.0, disturbance="storm+reset")
