@@ -327,6 +327,7 @@ class National:
         for b in self.bl:
             b.runner = make(b)
             b.runner.padded = True
+            b.runner.on_card = True  # _kept reduces raw on the card; only the frame comes back
             if not hasattr(b.runner.ground, "seed_near"):
                 raise ValueError("the block's ground needs seed_near (neighbour blocks' seed, gated by the year)")
         r = self.bl[0].runner

@@ -57,6 +57,7 @@ class Runner:
         self.ground = ground
         self.chunk = chunk
         self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
+        self.on_card = False  # run hands back raw and area as device arrays, for a caller that reduces them there
         self.frames = False  # keep each chunk's mean year and its last year only (leading axis 2 a chunk)
         self.padded = False  # National's: pad layouts though the ground is not held, and step whole only the year in which classes move
         self.bucket = 1024  # with hold or padded: stands padded to a multiple of this, so layouts share compiled steps
@@ -456,7 +457,7 @@ class Runner:
         if self.cfg.tiles and self.cfg.observe == "stand":
             raw = untile(raw, *self.cfg.tiles, axis=1)
             area = untile(area, *self.cfg.tiles, axis=1)
-        return state, np.asarray(raw), np.asarray(area)
+        return (state, raw, area) if self.on_card else (state, np.asarray(raw), np.asarray(area))
 
     @_prec
     def run_batch(self, years: range, seeds=None, params=None):
