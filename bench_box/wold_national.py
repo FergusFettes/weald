@@ -54,6 +54,13 @@ if hasattr(g, "squares"):  # wold with every (palimpsest-sim's 672d54b)
 else:
     rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
     corner_at = g.at
+if arm.get("run"):  # `bare` gives a square the peat file lacks no peat and no sea, silently: name how many, and refuse a file grown on other squares
+    with np.load(O / arm["run"]) as z_:
+        has_ = {(int(a), int(b)) for a, b in z_["at"]}
+    held_ = np.mean([(int(a), int(b)) in has_ for a, b in zip(rows, cols)])
+    print(f"peat: {arm['run']} holds {held_:.1%} of the {len(rows)} squares worked", flush=True)
+    if held_ < 0.9 and arm.get("run_covers") != "part":
+        raise SystemExit("the peat file was not grown on these squares; name run_covers part if that is meant")
 weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
 g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start, **({"bare": True} if arm.get("bare") else {})),
               rivers=(Path(arm["rivers"]) if isinstance(arm.get("rivers"), str) else O / "rivers.npz") if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
@@ -323,7 +330,7 @@ def on_frame(y, fr):
                      **({"door": {t: round(float(fr["area_door"][..., i].sum() / max(float((fr["area_open"] + fr["area_under"]).sum()), 1e-9)), 4) for i, t in enumerate(nat.taxa) if t in arm.get("founders", ["elm"])}} if "area_door" in fr else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 
-ck = None if out is None else out / "state.pkl"
+ck = Path(arm["checkpoint"]) if arm.get("checkpoint") else None if out is None else out / "state.pkl"
 y0 = nat.load(ck) if arm.get("resume") and ck is not None and ck.exists() else 0
 if out is not None:
     np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * km, north=north - g.grid.y0 * km, start=start, cell_m=km, ca_unit="cover")
