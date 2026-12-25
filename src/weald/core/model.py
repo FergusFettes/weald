@@ -1188,7 +1188,10 @@ class Model:
                 h_max = self.params0["h_max"][taxon]
                 if dbh is not None and float(dbh) < 0:
                     raise ValueError("a planted dbh is a size, not below 0 cm")
-                d0 = 0.0 if dbh is None else float(dbh) - float(rates.dbh(jnp.asarray(height), h_max))  # slender stems below 0
+                if dbh is None:  # at the recruits' height a planted stem has their width (D_REC), as _place gives a recruit
+                    d0 = self._d0_rec if float(height) == rates.H0 else 0.0
+                else:
+                    d0 = float(dbh) - float(rates.dbh(jnp.asarray(height), h_max))  # slender stems below 0
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
             if "vig" in new:  # planted trees draw their vigour as recruits do, by cell, stand and slot
                 lead = new["n"].shape[:-2]

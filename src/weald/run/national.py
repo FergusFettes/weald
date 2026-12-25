@@ -273,10 +273,10 @@ TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "dd_bar", "dd_bar5", "dd_n")
 SOW_STANDS = 2048  # stands planted in one compiled step
 
 
-def _sow(st, w, cls, g, there, new, rest, height, seed, year):
+def _sow(st, w, cls, g, there, new, rest, height, seed, year, d0=0.0):
     """Founders of every kind (S, T) among single trees on the stands at w, (y, x, class) each (S,), kind after kind: a stand that
     holds the kind takes `there` whole trees, another `new` and one slot counting `rest` of a tree. Model.plant's answer; w past
-    the block's edge is padding."""
+    the block's edge is padding. d0: the planted stems' width over the allometric one (Model.plant's at their height)."""
     ch0 = hashes.cell_hash(g, seed, year, P_VIGOUR)
 
     def kind(s, x):
@@ -289,7 +289,7 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year):
             out = s | {"n": jnp.where(on, count[:, None], s["n"]), "h": jnp.where(on, height, s["h"]), "tx": jnp.where(on, t, s["tx"]), "slow": jnp.where(on, 0, s["slow"])}
             for f in ("d0", "dd_bar", "dd_bar5", "dd_n"):
                 if f in s:
-                    out[f] = jnp.where(on, 0, s[f])
+                    out[f] = jnp.where(on, d0 if f == "d0" else 0, s[f])
             if "vig" in s:
                 u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch0, t, 0, P_VIGOUR), cls[:, None], s["n"].shape[-1:]))[:, 0]
                 out["vig"] = jnp.where(on, _normal(u), s["vig"])
@@ -427,7 +427,8 @@ class National:
                 pad = (0, SOW_STANDS - len(at[0]))
                 there, new, e = (jnp.asarray(np.pad(d[at], (pad, (0, 0))), st["n"].dtype) for d in draws)
                 past = tuple(jnp.asarray(np.pad(x, pad, constant_values=n)) for x, n in zip(at, frac.shape))
-                st = r._sowing(st, past, jnp.asarray(np.pad(at[-1], pad)), jnp.asarray(np.pad(g[at[:-1]], pad)), there, new, e, FOUNDER_H, jnp.uint32(seed), jnp.uint32(year))
+                st = r._sowing(st, past, jnp.asarray(np.pad(at[-1], pad)), jnp.asarray(np.pad(g[at[:-1]], pad)), there, new, e, FOUNDER_H, jnp.uint32(seed), jnp.uint32(year),
+                                  r.model._d0_rec if FOUNDER_H == rates.H0 else 0.0)
             return st
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok

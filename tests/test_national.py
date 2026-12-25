@@ -809,3 +809,15 @@ def test_a_checkpoint_carries_each_block_s_weather_means_and_an_old_one_is_refus
     pickle.dump(d, open(tmp_path / "old", "wb"))
     with pytest.raises(ValueError, match="running means"):
         _counted_run(False).load(tmp_path / "old")
+
+
+def test_a_stem_planted_at_the_recruits_height_has_the_recruits_width():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.taxa.library import load
+    r = runner("individuals", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["birch"]), patch_m2=900.0, growth_state="diameter")
+    st, _ = r.plant(r.init_state(), "birch", np.full(r.init_state()["frac"].shape, 3.0), rates.H0)
+    h, n, pe, _ = r.model._elements(st, r.model.live(r.params))
+    d = np.asarray(rates.stem_dbh(h, pe))[np.asarray(n) > 0]
+    np.testing.assert_allclose(d, rates.D_REC, rtol=1e-6)
