@@ -172,7 +172,8 @@ class Config:
     water: str = "supplied"
     soil_start: float = 0.0  # tracked soil maturity at the start, yr
     off: frozenset = field(default_factory=frozenset)
-    # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire
+    # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire |
+    # storm+reset (gales, and the interval for what is not wind, so wind is not counted twice: set it longer than reset's alone)
     disturbance: str = "reset"
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
@@ -1260,7 +1261,7 @@ class Model:
             ct = keep.sum(-1, keepdims=True)
             slow = jax.lax.optimization_barrier(jnp.where(ct > 0, keep / jnp.where(ct > 0, ct, 1.0), 0.0))
         n = n - deaths
-        interval = cfg.disturbance_interval if cfg.disturbance == "reset" else None
+        interval = cfg.disturbance_interval if "reset" in cfg.disturbance else None
         pd = get("disturbance", "patch_reset").fn(interval) if interval else 0.0
         if "scour" in f:  # independent events
             pd = 1 - (1 - pd) * (1 - f["scour"])
