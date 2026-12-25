@@ -70,7 +70,7 @@ m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
 st = r.init_state(0)
 if START == "thick":
-    st, _ = r.plant(st, kind, np.full(st["frac"].shape, 0.5), 1.3, seed=seed, year=0)  # 5,000 a ha
+    st, _ = r.plant(st, kind, np.full(st["frac"].shape, 5000.0 * A / 1e4), 1.3, seed=seed, year=0)  # 5,000 a ha
 p = m.live(r.params)
 out, yr, dead, full, light = {}, 0, {}, {}, {}
 for t in (100, 150, 200, 250, 300):

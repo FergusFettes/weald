@@ -1,6 +1,8 @@
 """Death fit on woods left alone: one stand from bare ground, counted entry at sourced middles, to 150 years; basal area and stems
 from 7 cm at 100 and 150 against the 25 building reserves (beech, oak) and unthinned pine's 56.5. args: kind d b e a k seed."""
-import json, sys, numpy as np
+import json, os, sys, numpy as np
+if os.environ.get("ENTRY") not in ("today", "seed"):
+    sys.exit("die_fit: name the entry, ENTRY=today (forclim1994_seeded) | seed (counted_seed, seed a tree); neither is the candidate's")
 from weald.processes import rates
 import jax.numpy as jnp
 kind, seed = sys.argv[1], int(sys.argv[2])
