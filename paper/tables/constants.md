@@ -27,6 +27,8 @@
 | rates.X_MAX | 0.9 | assumed | none | assumed: dbh is frozen past this share of h_max to keep the inverted curve finite |
 | rates.D_REC | 1.27 | published | source | bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only) |
 | rates.DD_TOP | 4.0 | assumed | none | assumed: the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136) |
+| rates.BEECH_COLD_W0 | 1650.0 | assumed | secondhand | assumed: Fish Hill, 270 m, the coolest English mast site in beech-seed-cold-1.md (MASTREE+ V2); warmth from Breckland bench weather (HadUK-Grid, OGL v3) less 240 m at 0.6 C a 100 m |
+| rates.BEECH_COLD_STEP | 155.0 | assumed | secondhand | assumed: forclim1994 degree days in 0.6 C on Breckland bench weather 1971-2010; 0.6 C a 100 m from beech-seed-cold-1.md |
 | rates.HAZEL_TRUNK_CM2 | 19.0 | adapted | secondhand | Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape |
 | rates.CROWN_CROWDED | 0.45 | adapted | secondhand | Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo's all standings |
 | rates.CROWN_FRAC | 0.3333333333333333 | assumed | source | assumed: palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only) |
