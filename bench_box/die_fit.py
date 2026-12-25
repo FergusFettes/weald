@@ -39,6 +39,7 @@ r = runner(REP, g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturb
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
            **({"young_light": "counted"} if os.environ.get("YL") else {}),
+           growth_mean=int(os.environ.get("GM", 0)),  # the table on each tree's (or class's) running mean over GM years
            **({"disturbance": "storm+reset", "reset_besides_wind": float(RESET)} if RESET else {"disturbance": "storm"} if GALE else {}))
 base = dict(r.params)
 m, A = r.model, g.grid.cell_m ** 2
