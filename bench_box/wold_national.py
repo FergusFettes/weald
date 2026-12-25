@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, subprocess, sys, time
@@ -16,7 +16,7 @@ from wold.history.grown import Grown
 from wold.sources import Raw
 
 from weald.bench.common import runner
-from weald.run.national import National
+from weald.run.national import National, far_q_set
 from weald.taxa.library import load
 
 arm = json.loads(sys.argv[1])
@@ -46,8 +46,8 @@ else:
     rows, cols = g.at[0] + g.grid.y0, g.at[1] + g.grid.x0
     corner_at = g.at
 weather = Dealt(Raw.default(download=False), rows, cols, g.fields["dtr"], aged(store, bounds, corner_at, start, model=arm.get("air", "hadcm3"), **({"evaporation": arm["evaporation"]} if "evaporation" in arm else {})), years)
-g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start),
-              rivers=O / "rivers.npz" if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
+g = MapGround(store, bounds, N, weather, arm.get("water_steps", 4), Grown.read(O / arm.get("inputs", "in-before-open.npz"), O / arm.get("run", "nation-before-open.npz"), rows, cols, start, **({"bare": True} if arm.get("bare") else {})),
+              rivers=(Path(arm["rivers"]) if isinstance(arm.get("rivers"), str) else O / "rivers.npz") if arm.get("rivers", True) else None, **EV, **({"sweet": O / arm["sweet"]} if "sweet" in arm else {}), **arm.get("mapground", {}))
 km = float(g.grid.cell_m)  # square side, m
 west, north = m["bounds"][0], m["bounds"][3]
 if arm.get("probe"):  # the ground the trees would meet in the first year, then stop
@@ -218,7 +218,7 @@ def make(b):
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in arm["far_q"].items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False))
 tick("weald build", t)
 print(json.dumps({"far_q_used": dict(zip(nat.taxa, np.asarray(nat.q).tolist())) if nat.far else None, "far_crop": dict(zip(nat.taxa, np.round(nat.far_crop, 4).tolist())) if nat.far else None}), flush=True)
 FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders landed and stems standing, each period, for these kinds
