@@ -4,7 +4,8 @@ bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the fi
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
-import json, os, subprocess, sys, time
+import json
+import re, os, subprocess, sys, time
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,6 +21,14 @@ from weald.run.national import National, far_q_set
 from weald.taxa.library import load
 
 arm = json.loads(sys.argv[1])
+if "base" in arm:  # a file of choices (bench_box/arms/candidate.json); the arm adds its window and may not repeat a choice
+    base = json.loads((Path(__file__).parent / arm["base"]).read_text())
+    if set(base) & (set(arm) - {"base"}):
+        raise SystemExit(f"the arm repeats choices its base holds: {sorted(set(base) & set(arm))}")
+    arm = base | arm
+_READ = set(re.findall(r"""arm(?:\.get\(|\[)["'](\w+)["']""", Path(__file__).read_text())) | {"base"}
+if set(arm) - _READ:
+    raise SystemExit(f"keys this driver does not read: {sorted(set(arm) - _READ)}")
 O = Path(os.environ["WOLD_OUT"])
 years, N, (by, bx), start = arm.get("years", 20), arm.get("N", 10), arm.get("block", [260, 220]), arm.get("start", 6000)
 label = arm.get("label")

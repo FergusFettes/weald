@@ -1,0 +1,23 @@
+{
+  "model": {"n_bins": 10, "bin_move": "mean", "est_light": "score", "ground_layer": "simple", "ground_kinds": "ground5", "ground_fields": ["live", "growth", "cover"],
+            "growth_budget": "light", "mortality": ["background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"],
+            "disturbance": "storm+reset", "reset_besides_wind": 1200, "soil_food": "measured"},
+  "air": "hadcm3_fine",
+  "edges": "/work/weald/bench_box/edges/edges_shore.json",
+  "mapground": {"held": 2, "storms": 1},
+  "inputs": "peat-nation-68f4a91/in-sea-open.npz",
+  "run": "peat-nation-68f4a91/nation-washes-3.0-lakes.npz",
+  "bare": true,
+  "water_steps": 1,
+  "every": 4,
+  "wrap": true,
+  "seed_rain": 0.0,
+  "far": "logsech",
+  "far_q": "middle",
+  "founder": "tree",
+  "split": 4,
+  "split_ground": true,
+  "sweet": "sweet-share-open/sweet-share-hadcm3-land.npz",
+  "sweet_food": 3.0,
+  "sour_food": 1.0
+}
