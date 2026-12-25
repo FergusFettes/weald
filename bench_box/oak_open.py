@@ -38,7 +38,10 @@ kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) 
 r = runner("bins", G(), lib=lib, seed_rain=0.0, n_bins=10, bin_move="mean", number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
            establishment="counted_seed", seeds_per_tree=(("beech", 300.0), ("elm", 400.0), ("lime", 400.0)),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
-p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}; r.params = p; m = r.model; live = m.live(p); ha = K * K * .09
+p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}
+for a in filter(None, os.environ.get("BARS", "").split(",")):  # BARS=ash:0.3 : the floor light a kind enters from
+    p["est_bar"] = p["est_bar"].at[T.index(a.split(":")[0])].set(float(a.split(":")[1]))
+r.params = p; m = r.model; live = m.live(p); ha = K * K * .09
 HALF, draw = float(os.environ.get("HALF", 0)), np.random.default_rng([seed, 375])
 def halve(st):
     """Each stand with chance 5 in HALF: its tallest elements go until 40 to 60 % of its crowns are gone."""
@@ -60,4 +63,4 @@ for gr in ("sour", "sweet", "mixed"):
         share = lambda w: {k: round(float(v), 3) for k, v in zip(T, c[w].sum(0) / c[w].sum()) if v >= .005}
         out[t] = dict(ba=round(float((n[big] * np.pi * (d[big] / 200) ** 2).sum() / ha), 1), stems=round(float(n[big].sum() / ha)), share=share(np.ones((K, K), bool)))
         if gr == "mixed": out[t] |= dict(on_sour=share(~sweet), on_sweet=share(sweet))
-    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)
+    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, bars=os.environ.get("BARS", ""), oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)
