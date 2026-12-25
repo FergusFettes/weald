@@ -256,8 +256,8 @@ def test_far_founders_come_from_seed_set_and_neighbours_from_seed_a_seed_year_wo
     nat.Pn[0, 0] = 1e6  # ripe crowns in a block's corner, in a year that set nothing
     nat.P[:] = 0.0
     inflow = nat._inflow(0)
-    assert all(not far.any() for far, _ in inflow)  # no founders from seed never set
-    assert any(near.any() for _, near in inflow[1:])  # neighbours still hear of the crop, to be gated where it lands
+    assert all(not far.any() for far, _, _ in inflow)  # no founders from seed never set
+    assert any(near.any() for _, near, _ in inflow[1:])  # neighbours still hear of the crop, to be gated where it lands
 
 
 def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square():
@@ -275,7 +275,7 @@ def test_a_far_founder_is_one_young_tree_in_one_stand_not_seed_over_the_square()
     nat.P[:] = 0.0
     nat.P[0, 0, 1] = 1e9  # oak's seed set in one corner
     inflow = nat._inflow(0)
-    assert not any(far.any() for far, _ in inflow)  # no seed over the square
+    assert not any(far.any() for far, _, _ in inflow)  # no seed over the square
     fm = nat.far_mask
     assert not fm[..., 0].any()
     r = nat.bl[0].runner
@@ -338,7 +338,7 @@ def test_wrap_x_brings_seed_leaving_one_side_in_at_the_other():
         nat = object.__new__(National)
         nat.NY, nat.NX, nat.cell_m, nat.far, nat.wrap_x, nat.taxa = 6, 8, 1000.0, False, wrap, ["oak"]
         nat.bl = blocks(6, 8, 6, 4, np.ones((6, 8), bool))
-        nat.K = np.ones((1, 3, 3))
+        nat.K, nat.K_rook = np.ones((1, 3, 3)), None
         nat.Pn = np.zeros((6, 8, 1))
         nat.Pn[:, 7] = 1.0  # seed only in the east column, in the east block
         return nat._inflow(0)[0][1][..., 0]  # the west block's neighbour seed
