@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, subprocess, sys, time
@@ -106,13 +106,18 @@ def timed_year(y, work=work):
 g._year = timed_year
 
 
+SPLIT = int(arm.get("split", 1))
+from weald.ground.contract import FIELDS as _CF  # noqa: E402
+SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
+
+
 class Part:
     """One block's view of the national MapGround."""
 
     def __init__(self, g, b):
         self.g, self.part = g, (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
         self.grid = replace(g.grid, ny=b.ny, nx=b.nx, y0=g.grid.y0 + b.y0, x0=g.grid.x0 + b.x0, land=g.grid.land[self.part])
-        self.classes, self.seed_add, self.seed_near = g.classes, None, None
+        self.classes, self.seed_add, self.seed_near = tuple(c for c in g.classes for _ in range(SPLIT)), None, None
         self.add_fields = {}
         self.edge = None if edge_mask is None else edge_mask[self.part]
 
@@ -143,12 +148,19 @@ class Part:
             n = (len(years), self.grid.ny, self.grid.nx)
             f["deer"] = np.full(n, float(arm["deer"]), "f4")
             f |= {k: np.broadcast_to(v, n).astype("f4") for k, v in self.add_fields.items()}
+        if SPLIT > 1:  # each habitat as SPLIT equal stands, cleared and grown apart, seeded from the same square
+            for k in list(f):
+                if k.split("[")[0] in SPLIT_FIELDS and np.ndim(f[k]) >= 4 and np.shape(f[k])[3] == len(self.g.classes):
+                    f[k] = np.repeat(np.asarray(f[k]), SPLIT, axis=3) / (SPLIT if k == "site_fraction" else 1)
         tick("fields cut and handed (wold to weald)", t)
         return f
 
     def accept(self, year, fields):
         t = time.perf_counter()
-        self.g.accept(year, {"crown_cover": np.asarray(fields["crown_cover"])}, self.part)
+        cc = np.asarray(fields["crown_cover"])
+        if SPLIT > 1:
+            cc = cc.reshape(*cc.shape[:-1], -1, SPLIT).mean(-1)
+        self.g.accept(year, {"crown_cover": cc}, self.part)
         tick("crowns handed back", t)
 
 
