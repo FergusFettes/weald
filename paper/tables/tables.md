@@ -43,7 +43,7 @@
 | processes.rates.SHADE_SCORE | shade scores of the trees with a measured death curve | published | niinemets2006tolerance Appendix A | source | in the code |
 | run.national.GRASS_ROUND_KM | side of the block over which open grass is averaged | borrowed | wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec) | secondhand | 5.0 |
 | processes.rates.LEAF_STEM | (a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders | published | forrester2017 Table A.5 via librarian leaf-area-1.md | secondhand | in the code |
-| processes.rates.SOIL_FOOD_MEASURED | rows that replace the guide's | adapted | reich2005linking table 1 (lime) and measured height by pH (sessile oak), by the librarian, poor-ground-1.md and grown-poor-ground-1.md | secondhand | in the code |
+| processes.rates.SOIL_FOOD_MEASURED | rows that replace the guide's | adapted | reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md | secondhand | in the code |
 | processes.rates.SOIL_FOOD | third of the yield range by soil food | published | pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv | secondhand | in the code |
 | processes.rates.GROWTH_DEATH | deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step | published | hulsmann2018mortality via librarian adult-death-by-growth-1.md | secondhand | in the code |
 | processes.rates.GROWTH_DEATH_DD | cm/yr | assumed | the steps' middles; outer two placed | none | in the code |

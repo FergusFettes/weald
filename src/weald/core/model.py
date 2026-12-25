@@ -128,7 +128,7 @@ class Config:
     # days, drought and wetness, as bugmann1994ecology eq. 3.28)
     fertility: str = "none"
     # growth by soil food (rates.f_soil_food on the ground's soil_food per class, 0 very poor to 4 very rich, 5 carbonate): off
-    # | esc (Bulletin 124 as printed) | measured (its cells for lime and oak on poor ground replaced)
+    # | esc (Bulletin 124 as printed) | measured (its cells for lime, oak and beech on poor ground replaced)
     soil_food: str = "off"
     soil_food_under: float = 0.29  # share of growth where the guide puts a kind under its middle third: 0 to 0.57, the middle of 0-0.5 over 0.875
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
@@ -385,6 +385,8 @@ class Model:
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
         if cfg.soil_food in ("esc", "measured"):
+            if cfg.very_poor in ("growth", "both"):
+                raise ValueError("soil_food and very_poor's growth are the same brake on bog: use one")
             food = rates.soil_food_rows(list(self.taxa), cfg.soil_food_under, cfg.soil_food == "measured")
             self.params0 |= {f"sf{i}": jnp.asarray(food[:, i]) for i in range(food.shape[1])}
         elif cfg.soil_food != "off":

@@ -431,7 +431,7 @@ rules:
     status: adapted
     cite: pyatt2001esc Fig. 14 p. 33, by the librarian (tree-soil-suitability-1.csv)
     read: secondhand
-    how: Config.soil_food off | esc | measured; the classes are its makers' judgement for timber, not trials; growth only, entry untouched
+    how: Config.soil_food off | esc | measured; the classes are its makers' judgement for timber, not trials; acts on growth, and so on deaths by slow growth, which it raises much in shade; entry untouched
     numbers: {6: the guide's classes}
   Very Poor ground (bog peat):
     code: [processes.rates.very_poor]
@@ -803,7 +803,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
-  processes.rates.SOIL_FOOD_MEASURED: {status: adapted, cite: 'reich2005linking table 1 (lime) and measured height by pH (sessile oak), by the librarian, poor-ground-1.md and grown-poor-ground-1.md', read: secondhand, what: 'rows that replace the guide''s'}
+  processes.rates.SOIL_FOOD_MEASURED: {status: adapted, cite: 'reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md', read: secondhand, what: 'rows that replace the guide''s'}
   processes.rates.SOIL_FOOD: {status: published, cite: 'pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv', read: secondhand, what: 'third of the yield range by soil food'}
   processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
   processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}

@@ -26,10 +26,10 @@ def test_shares_by_soil_food():
     assert (at(5.0)["oak"], at(5.0)["lime"], at(4.0)["lime"]) == (0.29, 0.71, 1.0)
 
 
-def test_measured_rows_free_lime_and_oak_on_poor_ground_only():
-    names = ["oak", "elm", "lime"]
+def test_measured_rows_free_lime_oak_and_beech_on_poor_ground_only():
+    names = ["oak", "elm", "lime", "beech"]
     guide, own = rates.soil_food_rows(names, 0.29), rates.soil_food_rows(names, 0.29, measured=True)
-    np.testing.assert_allclose(own[:, 1], [1.0, 0.29, 1.0])
+    np.testing.assert_allclose(own[:, 1], [1.0, 0.29, 1.0, 1.0])
     np.testing.assert_allclose(own[:, [0, 3, 4, 5]], guide[:, [0, 3, 4, 5]])
 
 
@@ -68,3 +68,10 @@ def test_poor_ground_holds_elm_back_and_the_ground_must_send_it():
     assert not np.allclose(poor["n"], rich["n"])
     with pytest.raises(ValueError, match="soil_food"):
         _stems(None, soil_food="esc")
+
+
+def test_an_empty_value_and_a_second_brake_on_bog_are_refused():
+    with pytest.raises(ValueError, match="empty"):
+        _stems(np.nan, soil_food="esc")
+    with pytest.raises(ValueError, match="same brake"):
+        _stems(1.0, soil_food="esc", very_poor="growth")

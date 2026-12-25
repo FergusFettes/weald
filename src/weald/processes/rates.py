@@ -1106,9 +1106,10 @@ def very_poor(base_status, p, unsuitable, parts):
 # yield class, its makers' judgement for timber. T top third, M middle, N under it. Kinds not in it are not braked.
 SOIL_FOOD = {"pine": "MTTMMN", "oak": "NMTTTN", "beech": "NMTTTM", "ash": "NNMTTM", "elm": "NNMTTN", "birch": "MTTTMN", "alder": "NMTTTN",
              "hornbeam": "NMTTTN", "lime": "NNMTTM"}
-# Where trees measured side by side go against the guide, on poor ground: lime 34.0 m2/ha against pedunculate oak's 19.9 on sand of pH 4.3
-# (reich2005linking table 1), and sessile oak's height hardly answering pH 4 to 7. Very poor ground, true podzol, stays the guide's.
-SOIL_FOOD_MEASURED = {"lime": "NTTTTM", "oak": "NTTTTN"}
+# Where trees measured go against the guide on poor ground: planted side by side on sand of pH 4.3 lime made 34.0 m2/ha, beech 25.6 and
+# pedunculate oak 19.9 (reich2005linking table 1), and beech and sessile oak grow nearly as tall on sour ground as on rich. Very poor
+# ground stays the guide's for all three; for sessile oak that stands against its height there, 22 to 25 m of 28.
+SOIL_FOOD_MEASURED = {"lime": "NTTTTM", "oak": "NTTTTN", "beech": "NTTTTM"}
 SOIL_FOOD_CARBONATE = 5.0  # the ground's soil_food at or past this is carbonate ground, not a step beyond very rich
 SOIL_FOOD_M = 0.71  # the middle third's middle over the top third's, 0.625 / 0.875
 
@@ -1123,7 +1124,7 @@ def soil_food_rows(names, under, measured=False):
 
 def f_soil_food(food, p):
     """Share of full growth (..., T) at soil food (...): 0 very poor to 4 very rich, straight between the guide's classes; from
-    SOIL_FOOD_CARBONATE the carbonate class."""
+    SOIL_FOOD_CARBONATE the carbonate class. It brakes growth, and through it kills: stems slowed past the slow-growth rules' bars die."""
     x, y = jnp.clip(food, 0.0, 4.0)[..., None], [p[f"sf{i}"] for i in range(6)]
     out = y[0] + 0 * x
     for i in range(4):
