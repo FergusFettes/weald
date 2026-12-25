@@ -421,3 +421,89 @@ def test_young_entering_and_capped_leave_water_out():
     np.testing.assert_allclose(got["area_open"], 0.3, rtol=1e-6)
     np.testing.assert_allclose(got["capped"][..., 1], 0.3, rtol=1e-6)
     np.testing.assert_allclose(got["rec_open"], 2.0, rtol=1e-6)
+
+
+def _counted_run(ahead, drowned=False):
+    from dataclasses import replace
+
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 7.0 + i} for i in range(4)], patches=4, cell_m=1000.0)
+    lib = load("british15").subset(["birch", "oak"])
+
+    class Part:
+        def __init__(self, b):
+            self.sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+            self.grid, self.classes, self.seed_add, self.seed_near = replace(g.grid, ny=b.ny, nx=b.nx, y0=b.y0, x0=b.x0, land=np.ones((b.ny, b.nx), bool)), g.classes, None, None
+
+        def static(self):
+            return {k: v[self.sl] for k, v in g.static().items()}
+
+        def forcing(self, years):
+            f = {k: v[(slice(None),) + self.sl] if v.ndim > 2 else v for k, v in g.forcing(years).items()}
+            n = (len(years), self.grid.ny, self.grid.nx)
+            near = 0.0 if self.seed_near is None else self.seed_near
+            f["seed_near"] = np.broadcast_to(near, (*n, 2)).astype("f4")
+            if drowned and self.sl[0].start == 2 and years.start < 10:
+                f["site_fraction"] = np.zeros_like(f["site_fraction"])
+            return f
+
+        def accept(self, year, fields):
+            pass
+
+    nat = National(lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, chunk=5, dtype="float32", dispersal="two_dt", support_m=3000.0), 4, 4, 2, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e3, "jay": 1e3}, state_copy="compact", ahead=ahead)
+    nat.P[:] = 1e9  # seed on the wing from the start, so founders land
+    return nat
+
+
+
+def test_the_parts_told_of_a_run_add_up_to_the_whole_of_it():
+    import time
+
+    for ahead in (False, True):
+        nat = _counted_run(ahead)
+        t = time.perf_counter()
+        nat.run(range(10), 5, lambda y, f: time.sleep(0.05))
+        whole = time.perf_counter() - t
+        assert -0.01 < nat.timing["not clocked"] < 0.05 * whole and abs(sum(nat.timing.values()) - whole) < 0.05 and nat.timing["frames written"] >= 0.1 and nat.timing["far founders planted"] > 0
+        assert ("ground forcing" in nat.beside, "waiting for fields" in nat.timing) == (ahead, ahead)
+
+
+
+@pytest.mark.parametrize("drowned", [False, True])
+def test_fields_cut_ahead_give_the_same_trees_to_the_bit(drowned):
+    got = []
+    for ahead in (False, True):
+        nat, kept = _counted_run(ahead, drowned), []
+        nat.run(range(25), 5, lambda y, f: kept.append({k: np.array(v) for k, v in f.items()}))
+        got.append(kept)
+    assert len(got[0]) == 5 and got[0][-1]["ba"].sum() > 0 and (got[0][0]["ba"][2:].sum() == 0) == drowned
+    for a, b in zip(*got):
+        assert set(a) == set(b) and all(np.array_equal(a[k], b[k]) for k in a)
+
+
+
+def test_founders_set_down_in_one_compiled_step_stand_as_when_planted_kind_by_kind():
+    import jax.numpy as jnp
+
+    from weald.run.national import FOUNDER_H, National, compact_put
+
+    nat = _counted_run(False)
+    nat.run(range(20), 5)
+    r = nat.bl[0].runner
+    st = compact_put(nat.bl[0].state)
+    fm = np.random.default_rng(3).integers(0, 4, (2, 4, 2))
+    got = National._found(r, st, fm, np.random.default_rng(5))
+    rng, want, frac = np.random.default_rng(5), st, np.asarray(st["frac"], np.float64)
+    pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
+    pv /= pv.sum(-1, keepdims=True)
+    for t in range(2):
+        stems = rng.multinomial(fm[..., t], pv)[..., :-1] * ((frac > 0) & (np.asarray(r.model.treeless) == 0))
+        new, _ = r.model.plant(want, t, jnp.asarray(stems, st["n"].dtype), FOUNDER_H)
+        want = {k: v.astype(st[k].dtype) for k, v in new.items()}
+    assert float(want["n"].sum()) > float(st["n"].sum())
+    assert all(np.array_equal(got[k], want[k]) for k in want)
+

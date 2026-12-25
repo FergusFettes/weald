@@ -985,7 +985,8 @@ class Model:
         if dbh is not None and self.fixed_h:
             raise ValueError("a planted dbh needs individuals or diameter classes")
         if self.dbh_bins:
-            d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
+            with jax.ensure_compile_time_eval():  # a plain number, also when the planting is compiled
+                d = float(rates.dbh(jnp.asarray(height), self.params0["h_max"][taxon])) if dbh is None else float(dbh)
             if self.mean_bins:
                 k = int(np.clip(np.searchsorted(self.d_edges[taxon], d, side="right") - 1, 0, self.cfg.n_bins - 1))
             else:

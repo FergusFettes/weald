@@ -10,6 +10,7 @@ import functools
 import os
 import pickle
 from concurrent.futures import ThreadPoolExecutor
+import threading
 import time
 from pathlib import Path
 
@@ -227,10 +228,18 @@ def _kept(raw, area, browsing, lit=False, dry=None):
     return out
 
 
+def _landing(m, st, stems, some):
+    """Founders of every kind, stems (..., C, T), set down in one compiled step, kind after kind; a kind with none leaves the state alone."""
+    dt = {k: v.dtype for k, v in st.items()}
+    for t in range(stems.shape[-1]):
+        st = jax.lax.cond(some[t], lambda s, t=t: {k: v.astype(dt[k]) for k, v in m.plant(s, t, stems[..., t], FOUNDER_H)[0].items()}, lambda s: s, st)
+    return st
+
+
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
-    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False, founder="tree", far_crop="counted"):
+    def __init__(self, make, NY, NX, by, bx, land, cell_m=1000.0, far=False, far_km=300.0, seed=0, far_q=None, state_copy="sync", wrap_x=False, founder="tree", far_crop="counted", ahead=False):
         if far and far_q is None:
             raise ValueError("far seed needs far_q: recruits per far seed for each way of travel")
         self.bl = blocks(NY, NX, by, bx, land)
@@ -243,13 +252,19 @@ class National:
         # to the host in a thread while the next block steps, at most one copy pending)
         self.state_copy = state_copy
         self._pool = ThreadPoolExecutor(1) if state_copy == "overlap" else None
+        # ahead: a thread cuts the next block's fields while this one steps, one block ahead and never past the period, whose
+        # water waits for the crowns of the last. Same answer to the bit; its seconds go to `beside`, not into `timing`'s sum.
+        self._ahead = ThreadPoolExecutor(1) if ahead else None
+        self.beside = {}
         for b in self.bl:
             b.runner = make(b)
             if not hasattr(b.runner.ground, "seed_near"):
                 raise ValueError("the block's ground needs seed_near (neighbour blocks' seed, gated by the year)")
         r = self.bl[0].runner
+        r._landing = jax.jit(functools.partial(_landing, r.model))
         for b in self.bl[1:]:  # same shapes and settings: compile once (gcell and the layout are arguments)
             b.runner._scan, b.runner._scan_c, b.runner._scan_batch = r._scan, r._scan_c, r._scan_batch
+            b.runner._landing = r._landing
         p = r.model.live(r.params)
         self.taxa = list(r.model.taxa)
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])
@@ -276,15 +291,18 @@ class National:
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)
         self.Pn = np.zeros((NY, NX, T))  # and what ripe crowns would set in a seed year (neighbours', gated where it lands)
         self.events = []
-        self.timing = {}  # seconds by part, summed over the run
+        self._main = threading.current_thread()
+        self.timing = {}  # seconds by part, summed over the run; with "not clocked" they add up to the whole of run()
+        one = threading.Lock()  # a block's first state reads the ground too, and grounds may share one that keeps years
         for b in self.bl:
             g = b.runner.ground
             read = g.forcing
 
             def timed(years, read=read):
                 t = time.perf_counter()
-                out = read(years)
-                self._tick("ground forcing", t)
+                with one:
+                    out = read(years)
+                self._tick("ground forcing", t, self.timing if threading.current_thread() is self._main else self.beside)
                 return out
 
             g.forcing = timed
@@ -294,23 +312,45 @@ class National:
         """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
         the square (rng); one falling on water, treeless ground or off the land is lost. With patch_m2, one lands on its
         stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean."""
+        cfg = getattr(r.model, "cfg", None)
         frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
         ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
         pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
         pv /= pv.sum(-1, keepdims=True)
+        dt, landed = {k: v.dtype for k, v in st.items()}, np.zeros((*frac.shape, fm.shape[-1]))
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
-            if getattr(getattr(r.model, "cfg", None), "patch_m2", None) is not None:
+            if getattr(cfg, "patch_m2", None) is not None:
                 stems = rng.binomial(stems, np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok)
             if not stems.any():
                 continue
-            dt = {k: v.dtype for k, v in st.items()}
+            if getattr(cfg, "representation", None) == "bins":
+                landed[..., t] = stems
+                continue
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
+        if landed.any():
+            if not hasattr(r, "_landing"):
+                r._landing = jax.jit(functools.partial(_landing, r.model))
+            st = r._landing(st, jnp.asarray(landed, st["n"].dtype), landed.any(tuple(range(landed.ndim - 1))))
         return st
 
-    def _tick(self, part, t0):
-        self.timing[part] = self.timing.get(part, 0.0) + time.perf_counter() - t0
+    def _tick(self, part, t0, into=None):
+        into = self.timing if into is None else into
+        into[part] = into.get(part, 0.0) + time.perf_counter() - t0
+
+    @staticmethod
+    def _drowned(r, start):
+        """Whether the block has no stand to step in the year `start`."""
+        frac = np.asarray(r.ground.forcing(range(start, start + 1))["site_fraction"][0])
+        return not ((frac > 0) & (np.asarray(r.model.treeless) == 0)).any()
+
+    def _cut(self, r, yrs):
+        """In the thread: a block's fields for the period as its runner takes them, or None if it is drowned. The precision is set for each thread apart."""
+        if self._drowned(r, yrs.start):
+            return None
+        with jax.enable_x64(r.cfg.dtype != "float32"):
+            return r.forcing(yrs)
 
     def _seeds_out(self, b, raw, what="seeds"):
         """Seeds per year leaving each cell of a block: set (seeds), or what ripe crowns would set in a seed year (could)."""
@@ -375,7 +415,7 @@ class National:
         to checkpoint each `every` years. Far founders are keyed by the period's index from year 0, so a run taken up
         again draws as the unbroken one would."""
         self.period_len = period
-        T = len(self.taxa)
+        T, whole, told = len(self.taxa), time.perf_counter(), sum(self.timing.values())
         for start in range(years.start, years.stop, period):
             yrs = range(start, min(start + period, years.stop))
             t = time.perf_counter()
@@ -399,16 +439,24 @@ class National:
                 grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
                 gr = None if self.grass is None else grass_round(self.grass, self.land, self.cell_m)
             pending = None
-            for b, (far, s) in zip(self.bl, inflow):
+            for b, (far, s) in zip(self.bl, inflow):  # all that a block's fields take from the others is known here
+                g = b.runner.ground
+                g.seed_add, g.seed_near = far, s
+                if browsing:
+                    g.add_fields = {} if gr is None else {"grass_round": gr[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx]}
+            coming = self._ahead.submit(self._cut, self.bl[0].runner, yrs) if self._ahead else None
+            for i, b in enumerate(self.bl):
                 r = b.runner
                 sl = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
-                frac = np.asarray(r.ground.forcing(range(start, start + 1))["site_fraction"][0])
-                if not ((frac > 0) & (np.asarray(r.model.treeless) == 0)).any():  # drowned: no stand to step
+                if self._ahead:
+                    t = time.perf_counter()
+                    cut = coming.result()
+                    self._tick("waiting for fields", t)
+                    if i + 1 < len(self.bl):
+                        coming = self._ahead.submit(self._cut, self.bl[i + 1].runner, yrs)
+                if cut is None if self._ahead else self._drowned(r, start):
                     self.P[sl] = self.Pn[sl] = 0.0
                     continue
-                r.ground.seed_add, r.ground.seed_near = far, s
-                if browsing:
-                    r.ground.add_fields = {} if gr is None else {"grass_round": gr[sl]}
                 t = time.perf_counter()
                 if b.state is None or self.state_copy == "device":
                     st = b.state
@@ -419,10 +467,13 @@ class National:
                 self._tick("state to device", t)
                 fm = self.far_n[sl]
                 if self.founder == "tree" and fm.any():
+                    t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                     rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
-                    st = self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed)
+                    st = jax.block_until_ready(self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed))
+                    self._tick("far founders planted", t)
+                    self.timing["far founders planted"] -= self.timing.get("ground forcing", 0.0) - f0
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
-                st, raw, st_area = r.run(yrs, state=st)
+                st, raw, st_area = r.run(yrs, state=st, **({"fields": cut} if self._ahead else {}))
                 st = jax.block_until_ready(st)
                 self._tick("steps (and runner)", t)
                 self.timing["steps (and runner)"] -= self.timing.get("ground forcing", 0.0) - f0
@@ -462,7 +513,12 @@ class National:
                 used = grass_round(grass, self.land, self.cell_m) if gr is None else gr
                 frame |= {"eaten": eaten, "offered": offered, "grass": grass, "bitten": bitten, "grass_round": used,
                           "browse_known": browse.known(used)}
+            t = time.perf_counter()
             if on_frame is not None:
                 on_frame(yrs.stop, frame)
+            self._tick("frames written", t)
+            t = time.perf_counter()
             if checkpoint is not None and yrs.stop % every == 0:
                 self.save(checkpoint, yrs.stop)
+            self._tick("state saved", t)
+        self.timing["not clocked"] = self.timing.get("not clocked", 0.0) + time.perf_counter() - whole - (sum(self.timing.values()) - told)
