@@ -57,12 +57,12 @@ Browsing turns off compact stepping (wights bd90f7f): with browse on, runner._la
 Counted entry (counted_seed) is out of the rehearsal (rehearsal-af1): lent ash's 55 seeds a young tree, elm and lime took the strip. Before it runs again (librarian seeds-elm-lime-1.md): lime's crop about 75 a m2 with seed_warmth pigott, or 40 without, not 300; elm's 2,325 is half TreeMig's and never counted, but the right size for all seed (one third-hand Danish account: 1,250-2,000 a m2 of crown), 700-1,000 for good seed only, so say which the seeds-a-young-tree number counts from; elm's missing brake is after the fall; beech's crop uncounted; ash's 55 counted in a wood and its crop 700 high (220-640); seeds a young tree for elm and lime unfound, so 55 and 1,100 shown as both ends; elm, beech and hazel counts still sought. Not chosen by the forest at 6,000 BP.
 Counted entry, beech and hazel (librarian seeds-beech-hazel-1.md): beech 300 nuts a young tree (70-2,000), a floor since none was followed to 1.3 m, in place of oak's 200; beech crop about 110 nuts a m2 a year (89-118), not 145; fenced counts. Hazel: keep 1,000 (200-2,500), crop 7, tried at 24. Elm and lime seeds a young tree not found; the search is stopped. All seeds as they fall, good and empty; run the ends as well as the middle.
 Stems of 4-10 cm take neither the sapling slow-death rate (under SAPLING_D 4) nor the growth table (from 10), only stress_p 0.049. Carried to 10, closed beech loses about 5 % of its stems at 150 years (274 to 260), oak and pine none (bins by mean). Left as is.
-Far seed, far_q by kind (recruits per far seed landed past 12 km, Bullock log-sech group tails): far_q = r / s, r the measured share past 5-10 km over the kernel's (wind 5.0e-5 past 5 km, 1.5e-5 past 10; vertebrate 1.3e-2 past 12), s seeds for one young tree (rates.SEEDS_PER_TREE). Low / middle / high:
-- pine: r 0.6 (Williams 2006 via the librarian, 3e-5 past 5 km), high times 10 for Nathan's lift; s 600: 1.0e-3 / 3.2e-3 / 1.0e-2
-- birch: r 2-6 (pine times 4-12), high times 10; s 900: 2.2e-3 / 1.2e-2 / 6.7e-2
-- willow, aspen: at least birch's (not found); birch's set, a guess
-- ash: r at most 0.02 (1e-6 past 5 km); s 55 (15-1,100): 0 / 3.6e-4 / 1.3e-3
-- elm, lime: not found, a guess: 0 / 3.6e-4 (ash's) / 1.1e-2 (pine's r on s 55)
-- alder: not found, a guess: 0 / 6.7e-4 (pine's r on birch's s) / 2.2e-3 (birch's low)
-- oak, hazel, beech by jay: nothing past 5 km found; a guess of 1e-6 past 12 km, ten times each way: oak (s 200) 3.8e-8 / 3.8e-7 / 3.8e-6; hazel (s 1,000) 7.7e-9 / 7.7e-8 / 7.7e-7; beech (s 300) 2.6e-8 / 2.6e-7 / 2.6e-6
-None from pollen arrival dates nor from runs before the seed-sum mend. Water (ash, alder, elm, lime downstream) is not in the kernel.
+Far seed, far_q by kind (young trees per far seed landed past 12 km): far_q = (share past 12 km / the log-sech group's: wind 1.1, vertebrate 1,160 per 100,000) / seeds for one young tree. Shares per 100,000 from librarian far-seed-shares-1.md (pine from a model with measured wind; birch and ash worked from it; the rest guesses). Elm and lime take seeds a young tree 1,100 / 246 / 55, ash 1,100 / 55 / 15. Low / middle / high:
+- birch 2.0e-3 / 5.1e-3 / 5.1e-2; willow and aspen take birch's (not found)
+- pine 4.5e-4 / 1.5e-3 / 2.0e-2
+- alder 1.0e-5 / 1.0e-4 / 1.0e-3
+- elm 8.3e-6 / 3.7e-4 / 8.3e-3
+- lime 4.1e-6 / 1.8e-4 / 1.7e-3
+- ash 2.5e-6 / 3.3e-4 / 3.0e-3
+- oak 0 / 4.3e-8 / 4.3e-6; hazel 0 / 8.6e-9 / 8.6e-7; beech 0 / 2.9e-8 / 2.9e-6 (jays at the table's shares)
+None from pollen arrival dates nor from runs before the seed-sum mend. Water (downstream) and rooks (oak in open grass, to 4 km) are not in the kernels; hazel by nutcracker is a what-if.

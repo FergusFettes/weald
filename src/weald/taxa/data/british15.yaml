@@ -1204,10 +1204,10 @@ taxa:
         src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
         method: derived
       disp_m:
-        value: 64
+        value: 25
         unit: m
-        src: treemig2022template
-        method: sourced
+        src: semizer2017ash (ash's; TreeMig's 64 sent elm and lime past birch, which seed studies do not)
+        method: prior
       h_max:
         value: 35
         unit: m
@@ -1745,10 +1745,10 @@ taxa:
         src: lpjguess2026europeins shade class (0.2 intolerant, 0.15 intermediate, 0.05 tolerant)
         method: derived
       disp_m:
-        value: 64
+        value: 25
         unit: m
-        src: treemig2022template
-        method: sourced
+        src: semizer2017ash (ash's; TreeMig's 64 sent elm and lime past birch, which seed studies do not)
+        method: prior
       h_max:
         value: 35
         unit: m
