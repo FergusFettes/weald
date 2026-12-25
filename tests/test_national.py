@@ -371,5 +371,5 @@ def test_far_q_sets_follow_the_share_past_12_km_over_the_group_kernels_and_seeds
     mid, hi = nt.far_q_set("middle"), nt.far_q_set("high")
     assert mid["birch"] == pytest.approx(15.0 / 1.13 / 900.0)
     assert mid["oak"] == pytest.approx(0.01 / 1160.0 / 200.0)
-    assert hi["ash"] == pytest.approx(0.3 / 1.13 / 15.0)
+    assert hi["ash"] == pytest.approx(0.3 / 1.13 / 1100.0) and mid["elm"] / hi["elm"] == pytest.approx(0.5 / 3.0)
     assert "willow" not in mid and nt.far_q_set("low")["hazel"] == 0.0

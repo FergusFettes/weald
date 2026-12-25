@@ -36,16 +36,16 @@ TRAVEL = {"oak": "jay", "hazel": "jay", "beech": "jay", "yew": "thrush", "holly"
 FAR_SHARE_12KM = {"pine": (0.7, 5.0, 30.0), "birch": (1.0, 15.0, 150.0), "elm": (0.01, 0.5, 3.0), "alder": (0.01, 0.3, 3.0),
                   "lime": (0.005, 0.05, 0.5), "ash": (0.003, 0.02, 0.3), "oak": (0.0, 0.01, 1.0), "hazel": (0.0, 0.01, 1.0), "beech": (0.0, 0.01, 1.0)}
 FAR_GROUP_12KM = {"wind": 1.13, "vertebrate": 1160.0}  # the log-sech group kernel's own seeds past 12 km of 100,000
-# seeds fallen for one young tree, low / middle / high share; elm and lime unfound (1,100 and 55 as both ends), ash's 55 withdrawn
-FAR_SEEDS_YOUNG = {"pine": (600.0,) * 3, "birch": (900.0,) * 3, "alder": (900.0,) * 3, "oak": (200.0,) * 3, "hazel": (1000.0,) * 3,
-                   "beech": (300.0,) * 3, "elm": (1100.0, 246.0, 55.0), "lime": (1100.0, 246.0, 55.0), "ash": (1100.0, 55.0, 15.0)}
+# seeds fallen for one young tree, the same at every level so that a level moves the share alone; elm, lime and ash unfound (ash's 55 withdrawn), 1,100 assumed
+FAR_SEEDS_YOUNG = {"pine": 600.0, "birch": 900.0, "alder": 900.0, "oak": 200.0, "hazel": 1000.0, "beech": 300.0, "elm": 1100.0, "lime": 1100.0, "ash": 1100.0}
 FAR_LEVELS = ("low", "middle", "high")
 
 
 def far_q_set(level: str) -> dict:
-    """far_q by taxon at `level` (low | middle | high): young trees per far seed landed, share past 12 km over the group kernel's, over seeds a young tree."""
+    """far_q by taxon at `level` (all slow | all middle | all fast: low | middle | high): young trees per far seed landed, share past 12 km over the group
+    kernel's, over seeds a young tree."""
     i = FAR_LEVELS.index(level)
-    return {k: v[i] / FAR_GROUP_12KM[FAR_MODE.get(k, "wind")] / FAR_SEEDS_YOUNG[k][i] for k, v in FAR_SHARE_12KM.items()}
+    return {k: v[i] / FAR_GROUP_12KM[FAR_MODE.get(k, "wind")] / FAR_SEEDS_YOUNG[k] for k, v in FAR_SHARE_12KM.items()}
 
 
 FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
