@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, subprocess, sys, time
@@ -110,8 +110,9 @@ SPLIT = int(arm.get("split", 1))
 # split_ground: stand j of a habitat's SPLIT is sweet (soil_food SWEET_FOOD) while (j + u)/SPLIT is under the class's sweet_share, else sour; u drawn once a square
 SPLIT_GROUND = bool(arm.get("split_ground"))
 SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
-if SPLIT_GROUND and not ("sweet" in arm and SPLIT > 1):
-    raise SystemExit("split_ground needs split > 1 and a sweet file")
+SWEET_PLAIN = arm.get("sweet_plain")  # one sweet share for every dry class but bog, everywhere and always, in place of a file: a scan
+if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and SPLIT > 1):
+    raise SystemExit("split_ground needs split > 1 and a sweet file or sweet_plain")
 U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
 from weald.ground.contract import FIELDS as _CF  # noqa: E402
 SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
@@ -158,6 +159,8 @@ class Part:
             for k in list(f):
                 if k.split("[")[0] in SPLIT_FIELDS and np.ndim(f[k]) >= 4 and np.shape(f[k])[3] == len(self.g.classes):
                     f[k] = np.repeat(np.asarray(f[k]), SPLIT, axis=3) / (SPLIT if k == "site_fraction" else 1)
+        if SWEET_PLAIN is not None:
+            f["sweet_share"] = np.broadcast_to(np.array([0.0 if c.treeless or c.name == "bog" else float(SWEET_PLAIN) for c in self.g.classes], "f4"), (self.grid.ny, self.grid.nx, len(self.g.classes)))
         if "sweet_share" in f:
             ss = np.asarray(f.pop("sweet_share"))
             if SPLIT_GROUND:
