@@ -104,3 +104,14 @@ def test_slow_young_shares_the_count_and_runs():
 def test_slow_young_waits_for_five_years_to_a_mean():
     drv = {"young_slow_hz": jnp.full(2, 0.2), "dbh": jnp.full(2, 1.0), "young_slow_on": jnp.asarray([0.0, 1.0])}
     assert np.asarray(rates.slow_young(jnp.ones(2), drv, {})).tolist() == [0.0, 0.2]
+
+
+def test_slow_mean_reads_the_five_year_mean_for_stems_from_4_cm_and_leaves_the_count_alone():
+    on = _r(10, slow_mean=True)
+    st, raw, _ = on.run(range(40), seed=1)
+    assert "dd_bar5" in st and int(np.asarray(st["dd_n"]).max()) == 10
+    d_on = float(np.asarray(raw)[..., RAW.index("slow")].sum())
+    d_off = float(np.asarray(_r(10).run(range(40), seed=1)[1])[..., RAW.index("slow")].sum())
+    assert d_on != d_off  # the reading changed what dies of slowness
+    with pytest.raises(ValueError, match="slow_mean"):
+        _r(10, rep="bins", slow_mean=True)
