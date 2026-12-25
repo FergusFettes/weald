@@ -93,9 +93,14 @@ def fft_add(Pp, K, ny, nx):
     R = (K.shape[-1] - 1) // 2
     sy, sx = (_even_size(n + 2 * R) for n in Pp.shape[-3:-1])
     with jax.enable_x64(True):  # in single precision a lone tree's far seed drowns in the rounding of the woods' own
-        Kf = jnp.asarray(np.fft.rfft2(np.moveaxis(K, 0, -1).astype("f8"), s=(sy, sx), axes=(0, 1)))
-        full = jnp.fft.irfft2(jnp.fft.rfft2(lax.convert_element_type(Pp, jnp.float64), s=(sy, sx), axes=(-3, -2)) * Kf, s=(sy, sx), axes=(-3, -2))
-        out = lax.convert_element_type(jnp.maximum(full[..., 2 * R : 2 * R + ny, 2 * R : 2 * R + nx, :], 0.0), Pp.dtype)
+        Kf = jnp.asarray(np.fft.rfft2(np.asarray(K, "f8"), s=(sy, sx)))  # (T, sy, sx/2 + 1)
+        x = lax.convert_element_type(jnp.moveaxis(Pp, -1, -3), jnp.float64)
+        pad = [(0, 0, 0)] * (x.ndim - 2) + [(0, sy - x.shape[-2], 0), (0, sx - x.shape[-1], 0)]
+        x = lax.fft(lax.pad(x, jnp.zeros((), x.dtype), pad), "RFFT", (sy, sx))
+        # back in two steps: the card's own two-way inverse is rewritten after this block, in single precision, and fails
+        x = jnp.swapaxes(lax.fft(jnp.swapaxes(x * Kf, -1, -2), "IFFT", (sy,)), -1, -2)
+        full = lax.fft(x, "IRFFT", (sx,))[..., 2 * R : 2 * R + ny, 2 * R : 2 * R + nx]
+        out = lax.convert_element_type(jnp.moveaxis(jnp.maximum(full, 0.0), -3, -1), Pp.dtype)
     near = Pp  # the transform's rounding, about 1e-16 of the most seed anywhere, lands on every cell: keep only cells with a source in reach
     for ax in (Pp.ndim - 3, Pp.ndim - 2):
         near = lax.reduce_window(near, -jnp.inf, lax.max, tuple(2 * R + 1 if i == ax else 1 for i in range(Pp.ndim)), (1,) * Pp.ndim, "VALID")
