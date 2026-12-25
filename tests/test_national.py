@@ -704,3 +704,18 @@ def test_a_kind_with_a_whole_tree_on_the_patch_enters_whole_and_p_is_never_under
     st2, _, _ = r.run(range(20), state=r.init_state(0), seed=1)
     n = np.asarray(st2["n"])
     assert not ((n > 0) & (n < 1)).any()
+
+
+@pytest.mark.parametrize("weighted", [True, False])
+def test_founders_planted_in_one_compiled_step_are_those_planted_one_by_one(weighted):
+    from weald.run.national import National
+    r = _founder_land("individuals", kinds=("birch", "oak", "elm"), squares=6)
+    a = b = r.plant(r.init_state(0), "oak", np.full(r.init_state(0)["frac"].shape, 250.0), 12.0, seed=1)[0]  # nearly full stands: some founders find no place
+    draw = np.random.default_rng(8)
+    for k, year in enumerate((0, 25, 50)):  # none, a few and thousands; kinds new to a stand and kinds already there
+        fm = draw.choice([0.0, 1.0, 40.0, 5000.0], size=(*a["frac"].shape[:2], 3))
+        a = National._found(r, a, fm, np.random.default_rng(k), year=year, seed=7, weighted=weighted, compiled=False)
+        b = National._found(r, b, fm, np.random.default_rng(k), year=year, seed=7, weighted=weighted)
+        assert a.keys() == b.keys() and float(np.asarray(a["n"]).sum()) > 0
+        for q in a:
+            assert np.asarray(a[q]).dtype == np.asarray(b[q]).dtype and np.array_equal(np.asarray(a[q]), np.asarray(b[q])), (q, year)

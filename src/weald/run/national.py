@@ -253,6 +253,19 @@ def _landing(m, st, stems, some):
     return st
 
 
+def _sow(m, st, t, there, new, rest, some, seed, year, gcell):
+    """One kind's founders among single trees, in one compiled step: stands (..., C) that hold the kind take `there` whole
+    trees, the others `new`, then one slot counting `rest` of a tree where `some`. The answer of planting them one by one."""
+    dt = {k: v.dtype for k, v in st.items()}
+    here = ((st["n"] > 0) & (st["tx"] == t)).any(-1)
+    put = functools.partial(m.plant, taxon=t, height=FOUNDER_H, gcell=gcell, seed=seed, year=year)
+    st, _ = put(st, stems=jnp.where(here, there, new))
+    before = st["n"]
+    st, _ = put(st, stems=jnp.where(here, 0, some))
+    st = st | {"n": jnp.where((st["n"] > 0) & (before <= 0), rest[..., None], st["n"])}
+    return {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
+
+
 class National:
     """make(block) returns a Runner on that block's ground (with seed_add and seed_near); the grounds' taxa follow the library."""
 
@@ -329,17 +342,38 @@ class National:
             g.forcing = timed
 
     @staticmethod
-    def _found(r, st, fm, rng, year=0, seed=0, weighted=False):
+    def _found(r, st, fm, rng, year=0, seed=0, weighted=False, compiled=True):
         """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
         the square (rng); one falling on water, treeless ground or off the land is lost. With patch_m2, one lands on its
         stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean; weighted, it
-        always lands and counts for one tree (n = patch over ground)."""
+        always lands and counts for one tree (n = patch over ground). compiled: single trees in _sow, the same answer."""
         cfg = getattr(r.model, "cfg", None)
         frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
         ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
         pv = np.concatenate([frac, np.clip(1 - frac.sum(-1, keepdims=True), 0, None)], -1)
         pv /= pv.sum(-1, keepdims=True)
         dt, landed = {k: v.dtype for k, v in st.items()}, np.zeros((*frac.shape, fm.shape[-1]))
+        single = getattr(cfg, "representation", None) == "individuals" and not cfg.cohort_sizes
+        if single and compiled:
+            share = np.ones_like(frac)
+            if cfg.patch_m2 is not None:
+                share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
+            if not hasattr(r, "_sowing"):
+                r._sowing = jax.jit(functools.partial(_sow, r.model))
+            gcell, num = getattr(r, "gcell", None), lambda x: jnp.asarray(x, st["n"].dtype)
+            for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
+                stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
+                there = new = stems
+                e = np.zeros_like(frac)
+                if cfg.patch_m2 is not None:
+                    there = new = rng.binomial(stems, share)
+                    if weighted:
+                        e = stems * share
+                        new = np.floor(e)
+                        e = e - new
+                if stems.any():
+                    st = r._sowing(st, jnp.int32(t), num(there), num(new), num(e), num(e > 0), jnp.uint32(seed), jnp.uint32(year), gcell)
+            return st
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
             share, e = np.ones_like(frac), None
