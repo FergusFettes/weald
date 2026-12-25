@@ -258,7 +258,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
 # kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "cold_dieback": 1.0,
               "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -1073,6 +1073,30 @@ def seeds_per_tree(names, given=(), end=None, by_light=False):
 
 def counted_crop(names, seed_m2):
     return np.array([CROP_COUNTED.get(t, s if t in CROP_AS_IS else s * CROP_CUT) for t, s in zip(names, np.asarray(seed_m2, float))])
+
+
+# slow young stems (slow-young-stems-1.md): yearly death of stems under SAPLING_D by the five-year mean ring width, mm (5 x diameter cm/yr)
+YOUNG_SLOW_YEARS = 5  # dekker2009: growth the last five rings, deaths five years' worth
+YOUNG_SLOW_BIRCH = ((0.33, 0.19), (0.5, 0.14), (1.0, 0.065), (2.0, 0.017))  # dekker2009 fig. 3, silver birch; held at both ends
+YOUNG_SLOW_PINE = 0.091  # dekker2009 p. 461: Scots pine, 38 % in five years, no link with growth
+YOUNG_SLOW_LOW = 0.044  # adult-death-by-growth-1.md: reserve stems 4-15 cm thickening under 0.3 mm a year; the kind end's level for kinds without a count
+YOUNG_SLOW_LENT_MM = 2.0  # past birch's last counted ring every kind takes birch's 0.017
+
+
+def young_slow_p(dd, who, end):
+    """Yearly death of a stem under SAPLING_D by its mean diameter growth dd (cm/yr); who 1 birch, 2 pine, 0 a kind without a
+    count: at the hard end birch's curve, at the kind end birch's shape at YOUNG_SLOW_LOW."""
+    ring = 5.0 * dd
+    x, y = (jnp.asarray(v, float) for v in zip(*YOUNG_SLOW_BIRCH))
+    birch = jnp.interp(ring, x, y)
+    other = birch if end == "hard" else birch * (YOUNG_SLOW_LOW / YOUNG_SLOW_BIRCH[0][1])
+    p = jnp.where(who == 1, birch, jnp.where(who == 2, YOUNG_SLOW_PINE, other))
+    return jnp.where(ring > YOUNG_SLOW_LENT_MM, YOUNG_SLOW_BIRCH[-1][1], p)
+
+
+@register("mortality", "slow_young", src="dekker2009 via slow-young-stems-1.md: stems under SAPLING_D by the five-year mean of growth")
+def slow_young(R, drv, p):
+    return drv.get("young_slow_hz", 0.0 * R) * (drv["dbh"] < SAPLING_D)
 
 
 def growth_death_rows(names):

@@ -299,7 +299,7 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "water_depth"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx", "d0", "vig", "dd_bar", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
+    STAND = ("n", "slow", "h", "tx", "d0", "vig", "dd_bar", "dd_bar5", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last")
 
     def _layout(self, frac, f):

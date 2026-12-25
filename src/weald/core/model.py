@@ -51,7 +51,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -152,6 +152,7 @@ class Config:
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
     wet_slope: str | None = None
+    young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
     growth_mean: int = 0  # growth_table reads 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
@@ -411,6 +412,12 @@ class Model:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
         if cfg.growth_mean and (cfg.representation == "bins" or cfg.cohort_sizes or "growth_table" not in cfg.mortality):
             raise ValueError("growth_mean is each single tree's running mean for growth_table: single trees, no cohort_sizes")
+        if cfg.young_slow not in (None, "kind", "hard"):
+            raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
+        if (cfg.young_slow is not None) != ("slow_young" in cfg.mortality):
+            raise ValueError("young_slow and mortality 'slow_young' go together")
+        if cfg.young_slow and (cfg.representation == "bins" or cfg.cohort_sizes):
+            raise ValueError("young_slow is each single tree's five-year mean: single trees, no cohort_sizes")
         if cfg.wet_slope not in (None, "kind", "hard"):
             raise ValueError(f"wet_slope: None, kind or hard, not {cfg.wet_slope!r}")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
@@ -482,6 +489,8 @@ class Model:
             raise ValueError("soil_food: off | esc | measured")
         elif cfg.soil_food_lent:
             raise ValueError("soil_food_lent lends rows of soil_food, which is off")
+        if cfg.young_slow:
+            self.params0["ys_who"] = jnp.asarray([{"birch": 1, "pine": 2}.get(t, 0) for t in self.taxa])
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
@@ -673,7 +682,8 @@ class Model:
             "frac": frac,
         }
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
-        mean = {"dd_bar": jnp.zeros(lead + (C, M)), "dd_n": jnp.zeros(lead + (C, M))} if self.cfg.growth_mean else {}
+        mean = {k: jnp.zeros(lead + (C, M), jnp.float32) for k, on in (("dd_bar", self.cfg.growth_mean), ("dd_bar5", self.cfg.young_slow)) if on}
+        mean = mean | ({"dd_n": jnp.zeros(lead + (C, M), jnp.int8)} if mean else {})
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
                 | mean | self._gl_init(lead))
 
@@ -1078,7 +1088,7 @@ class Model:
                 new, _ = self._place(state, rec)
                 put = (new["n"] > 0) & (state["n"] <= 0)
             new = new | {"h": jnp.where(put, height, new["h"])}
-            new = new | {k: jnp.where(put, 0.0, new[k]) for k in ("dd_bar", "dd_n") if k in new}
+            new = new | {k: jnp.where(put, 0, new[k]).astype(new[k].dtype) for k in ("dd_bar", "dd_bar5", "dd_n") if k in new}
             if dbh is not None or "d0" in new:
                 h_max = self.params0["h_max"][taxon]
                 if dbh is not None and float(dbh) < 0:
@@ -1423,13 +1433,21 @@ class Model:
         drv_e = drv_e | {"light": jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, L, 1.0)}  # shade_light: saplings, as measured
         d_e = rates.stem_dbh(h, pe)
         drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - d_e, "dbh": d_e}
-        if "growth_table" in cfg.mortality:
-            drv_e = drv_e | {"slow_on": (d_e < rates.GROWTH_DEATH_D).astype(d_e.dtype)}
-        if cfg.growth_mean:
-            k_n = jnp.minimum(state["dd_n"] + 1.0, cfg.growth_mean)
-            bar = state["dd_bar"] + (drv_e["dd"] - state["dd_bar"]) / k_n
-            drv_e = drv_e | {"dd_table": bar}
-            state = state | {"dd_bar": jnp.where(n > 0, bar, 0.0), "dd_n": jnp.where(n > 0, k_n, 0.0)}
+        slow_on = (d_e < rates.GROWTH_DEATH_D) if "growth_table" in cfg.mortality else jnp.ones_like(d_e, bool)
+        if cfg.young_slow:
+            slow_on = slow_on & (d_e >= rates.SAPLING_D)
+        if "growth_table" in cfg.mortality or cfg.young_slow:
+            drv_e = drv_e | {"slow_on": slow_on.astype(d_e.dtype)}
+        spans = {k: v for k, v in (("dd_bar", cfg.growth_mean), ("dd_bar5", rates.YOUNG_SLOW_YEARS if cfg.young_slow else 0)) if v}
+        if spans:  # one count of years held serves every mean, each over min(count, its span)
+            k_all = jnp.minimum(state["dd_n"].astype(d_e.dtype) + 1.0, max(spans.values()))
+            bars = {k: state[k] + (drv_e["dd"] - state[k]) / jnp.minimum(k_all, v) for k, v in spans.items()}
+            state = state | {k: jnp.where(n > 0, b, 0).astype(state[k].dtype) for k, b in bars.items()}
+            state = state | {"dd_n": jnp.where(n > 0, k_all, 0).astype(state["dd_n"].dtype)}
+            if "dd_bar" in bars:
+                drv_e = drv_e | {"dd_table": bars["dd_bar"]}
+            if "dd_bar5" in bars:
+                drv_e = drv_e | {"young_slow_hz": -jnp.log1p(-rates.young_slow_p(bars["dd_bar5"], pe["ys_who"], cfg.young_slow))}
         if bins:  # hazard of the stressed share mixed with that of the rest
             f_st = slow[..., -1]
             z = jnp.zeros_like(n)
@@ -1727,7 +1745,7 @@ class Model:
                 rec = jnp.where(lump, rec * pl, rec)
             if "dd_n" in state:  # a new tree has no growth to its name
                 fresh_t = was_free & (state["n"] > 0)
-                state = state | {k: jnp.where(fresh_t, 0.0, state[k]) for k in ("dd_bar", "dd_n")}
+                state = state | {k: jnp.where(fresh_t, 0, state[k]).astype(state[k].dtype) for k in ("dd_bar", "dd_bar5", "dd_n") if k in state}
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
                 z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep

@@ -14,7 +14,8 @@ MORT = ("background_max_age", "slow_growth_forclim", "growth_table")
 def _r(mean, rep="individuals", **kw):
     g = SyntheticGround.sites([{}, {"t_mean": 9.0}], patches=4)
     extra = dict(slots=256, patch_m2=900.0) if rep == "individuals" else {}
-    return runner(rep, g, lib=load("british15").subset(["oak", "birch"]), seed_rain=20.0, mortality=MORT, growth_mean=mean, **extra, **kw)
+    kw = {"mortality": MORT} | kw
+    return runner(rep, g, lib=load("british15").subset(["oak", "birch"]), seed_rain=20.0, growth_mean=mean, **extra, **kw)
 
 
 def test_one_nil_year_moves_the_tables_growth_a_tenth_once_a_tree_has_ten_years():
@@ -66,3 +67,19 @@ def test_founders_sown_by_national_start_with_no_growth_to_their_name():
         out = National._found(r, st, fm, np.random.default_rng(1), weighted=True, compiled=compiled)
         on = np.asarray(out["n"]) > 0
         assert on.any() and (np.asarray(out["dd_n"])[on] == 0).all()
+
+
+def test_slow_young_birch_and_pine_counted_others_at_two_ends():
+    dd = jnp.asarray([0.02, 0.1, 0.2, 0.5])  # ring 0.1, 0.5, 1, 2.5 mm
+    one = lambda who, end: np.asarray(rates.young_slow_p(dd, jnp.full(4, who), end))  # noqa: E731
+    assert one(1, "kind") == pytest.approx([0.19, 0.14, 0.065, 0.017]) and np.array_equal(one(1, "kind"), one(1, "hard"))
+    assert one(2, "kind") == pytest.approx([0.091, 0.091, 0.091, 0.017])
+    assert one(0, "hard") == pytest.approx(one(1, "hard")) and one(0, "kind")[0] == pytest.approx(0.044)
+
+
+def test_slow_young_shares_the_count_and_runs():
+    r = _r(10, mortality=MORT + ("slow_young",), young_slow="kind")
+    st, raw, _ = r.run(range(30), state=r.init_state(0), seed=1)
+    assert st["dd_n"].dtype == jnp.int8 and st["dd_bar5"].dtype == jnp.float32 and int(np.asarray(st["dd_n"]).max()) == 10
+    with pytest.raises(ValueError, match="slow_young"):
+        _r(10, young_slow="kind")

@@ -30,6 +30,7 @@ processes.rates.STORM_H,"m, stems shorter than the first height are sheltered, t
 processes.rates.TOP_HEIGHT_OWN,"the yield table each taxon's top height is fitted to, its own h_max held",adapted,"hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB)",source,in the code
 processes.rates.TOP_HEIGHT_STANDIN,taxa with no table of their own: the table whose shape they take and the h_max it is fitted at,assumed,,none,in the code
 processes.rates.TOP_HEIGHT_TABLES,"top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice",published,"hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3",source,in the code
+processes.rates.YOUNG_SLOW_BIRCH,"silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2",adapted,"dekker2009 fig. 3 by eye, via slow-young-stems-1.md",secondhand,in the code
 processes.rates.WET_SLOPE_D,"depths (m) of the growth points: 0, 10, 30, 50 cm",adapted,huikari1967 via trees-by-water-depth-1.md,secondhand,in the code
 processes.rates.WET_SLOPE_GROWTH,"share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1",adapted,"huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian's sums)",secondhand,in the code
 processes.rates.WET_SLOPE_ENTRY,"share of young alive after three summers by depth, taken at entry",adapted,"saarinen2013 (kind), pearson2011 (hard), mcvean1956 (birch hard) via trees-by-water-depth-1.md",secondhand,in the code
