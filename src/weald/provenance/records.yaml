@@ -664,6 +664,9 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model.speaks
   - core.model.Model.stand_area
   - run.national._kept
+  - run.national._landing
+  - run.national.National._cut
+  - run.national.National._drowned
   - core.model.Model._elements
   - core.model.Model._eshape
   - core.model.Model._gl_init
