@@ -4,7 +4,7 @@ slots 768), two_dt with 12 km support by fft, no outside seed, no disturbance. C
 1 km with k stands of 900 m2 (k copies of one class, each 1/k of the cell). Front = furthest column at 1 stem a ha or more,
 every 25 years to 100. due / placed: young a year expected before the draw / placed in the stands, over the whole ground,
 in the band 2 to 10 km ahead of the planted edge. args: kind cell_m stands seed"""
-import json, sys
+import json, os, sys
 from dataclasses import replace
 import numpy as np
 from weald.bench.common import runner
@@ -14,6 +14,7 @@ from weald.ground.synthetic import SyntheticGround
 from weald.taxa.library import load
 
 kind, c, k, seed = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+LUMP = float(os.environ.get("LUMP", 0.1))  # young_lump: the least share of a tree a young one enters as
 YOUNG = {"birch": 0.38, "beech": 0.3, "hazel": 0.11, "oak": 0.065}
 EDGE, LONG = 2000.0, 30000.0
 ny, nx = int(2000 // c), int(LONG // c)
@@ -22,7 +23,7 @@ g = SyntheticGround(Grid(ny, nx, c), classes=(moist,) * k, site_fraction=np.full
 r = runner("individuals", g, lib=load("british15").subset([kind]), dtype="float32", dispersal="two_dt", support_m=12000.0,
            disperse_method="fft", seed_rain=0.0, est_light="score", establishment="counted_young", seeds_end="low",
            young_m2=((kind, YOUNG[kind]),), entry_room=0.15, entry_fit="outside", patch_m2=900.0, slots=768, vigour_sd=0.1,
-           young_lump=0.1, disturbance="none", disturbance_interval=None, observe_due=True)
+           young_lump=LUMP, disturbance="none", disturbance_interval=None, observe_due=True)
 st = r.init_state()
 a = np.zeros(st["frac"].shape)
 a[:, : int(EDGE // c)] = 50 * min(c * c / k, 900.0) / 1e4  # 50 a ha on each stand
@@ -44,4 +45,4 @@ for t in (25, 50, 75, 100):
     on = np.flatnonzero(cols >= 1)
     front[t] = round(float((on.max() + 1) * c / 1e3), 2) if on.size else 0.0
 print(json.dumps({"kind": kind, "cell_m": c, "stands": k, "seed": seed, "front_km": front, "due_a_yr_2_10km": due,
-                  "placed_a_yr_2_10km": placed, "end_km": LONG / 1e3}), flush=True)
+                  "placed_a_yr_2_10km": placed, "end_km": LONG / 1e3, "young_lump": LUMP}), flush=True)
