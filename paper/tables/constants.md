@@ -27,6 +27,8 @@
 | rates.X_MAX | 0.9 | assumed | none | assumed: dbh is frozen past this share of h_max to keep the inverted curve finite |
 | rates.D_REC | 1.27 | published | source | bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only) |
 | rates.DD_TOP | 4.0 | assumed | none | assumed: the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136) |
+| rates.HAZEL_TRUNK_CM2 | 19.0 | adapted | secondhand | Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape |
+| rates.CROWN_CROWDED | 0.45 | adapted | secondhand | Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo's all standings |
 | rates.CROWN_FRAC | 0.3333333333333333 | assumed | source | assumed: palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only) |
 | rates.STORM_START | 30.0 | published | source | Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only) |
 | rates.STORM_SPAN | 10.0 | adapted | source | Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only); the step from likely to widespread taken as the span of the quadratic |
@@ -124,6 +126,7 @@
 | synthetic.LAPSE | -0.0065 | assumed | none | assumed: standard lapse rate; synthetic ground only |
 | synthetic.PET_PER_DEG | 6.5 | assumed | none | assumed: synthetic ground only |
 | synthetic.BUCKET_RELEASE | 0.5 | assumed | none | assumed: synthetic ground, v0 one-layer bucket only |
+| config.crown_hazel_cm2 | 19.0 | adapted | secondhand | rates.HAZEL_TRUNK_CM2 |
 | config.young_p0 | 0.3 | assumed | none | assumed: STRESS_P_SAPLING (dekker2009 Fig. 3) at the darkest living light; arms 0.30 and 0.05 by the reviewer |
 | config.vigour_keep | 0.965 | adapted | secondhand | librarian tree-to-tree-1.md: a tree's ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965 |
 | config.disturbance_interval | 300.0 | published | source | huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139) |

@@ -411,8 +411,47 @@ def dd_published(d, how):
     return jnp.maximum(d * (a - b * jnp.log(jnp.maximum(d, 1.0))), 0.0)
 
 
+# Crown by trunk, counted (Tallo, Jucker et al. 2022, Europe, its shut and Wytham trees left out; the librarian's fits to the trees,
+# reports/canopy-crown-at-dbh.csv; reviewer crowns-by-kind-1.md): m2 = exp(a) d^b, d cm at 1.3 m, from the smallest counted trunk
+# d_lo, carried down at today's 1.5. Oak: the two oaks pooled; birch: silver; lime: large-leaved (small-leaved fits badly); elm: 44
+# trees nearly all one place, lime's line beside it (crown_elm); ash: 387 trees nearly all one place and thin under 15 cm, Hemery's
+# open-grown British ash beside it (crown_ash); alder 18 trees; yew 49 trees, through its two points (10 and 20 cm). Hazel, a whole stool:
+# trunk at 1.3 m / 19 cm2 a m2 (Pajtik's 30 bushes at the base, taken to 1.3 m by shape; reviewer hazel-bench-2.md; ends 11 and 27).
+CROWN_COUNTED = {"beech": (-0.1196, 1.1510, 5.0), "oak": (-1.3929, 1.4607, 8.1), "birch": (-0.9829, 1.3688, 4.0),
+                 "elm": (1.4564, 0.6776, 7.6), "lime": (-2.0348, 1.6204, 10.9), "aspen": (-0.9606, 1.2808, 5.0),
+                 "ash": (-3.2217, 1.8448, 10.5), "alder": (-0.6224, 1.1846, 5.5), "pine": (-1.9040, 1.4844, 5.8),
+                 "yew": (0.6955, 0.9021, 5.0), "hornbeam": (-0.4423, 1.4302, 8.0), "sycamore": (0.7098, 0.7792, 7.0),
+                 "rowan": (1.2543, 0.3976, 5.0)}
+CROWN_ASH_HEMERY = (-2.2438, 1.6946, 10.0)  # hemery2005 open-grown British ash, fitted by weald on its points at 10-60 cm
+HAZEL_TRUNK_CM2 = 19.0
+CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
+
+
+def crown_counted_params(names, end, hazel_cm2=HAZEL_TRUNK_CM2, elm="own", ash="own"):
+    """(T,) a, b, d_lo, scale and on for crowns 'counted' | 'crowded'; uncounted kinds off (today's); elm on its own line or lime's,
+    ash on its own or Hemery's."""
+    a, b, lo, sc, on = [], [], [], [], []
+    for t in names:
+        if t == "hazel":
+            row = (float(np.log(np.pi / 4 / hazel_cm2)), 2.0, 0.0, 1.0)
+        elif t == "ash" and ash == "hemery":
+            row = (*CROWN_ASH_HEMERY, CROWN_CROWDED if end == "crowded" else 1.0)
+        elif t in CROWN_COUNTED:
+            row = (*CROWN_COUNTED["lime" if t == "elm" and elm == "lime" else t], CROWN_CROWDED if end == "crowded" else 1.0)
+        else:
+            row = (0.0, 0.0, 0.0, 1.0)  # unread: off
+        a.append(row[0]); b.append(row[1]); lo.append(row[2]); sc.append(row[3]); on.append(float(t == "hazel" or t in CROWN_COUNTED))
+    return {k: np.array(v, float) for k, v in zip(("ca_a", "ca_b", "ca_lo", "ca_scale", "ca_on"), (a, b, lo, sc, on))}
+
+
 def crown_area(h, p):
-    return p["ca_coef"] * stem_dbh(h, p) ** 1.5
+    d = stem_dbh(h, p)
+    today = p["ca_coef"] * d ** 1.5
+    if "ca_on" not in p:
+        return today
+    lo = jnp.maximum(p["ca_lo"], 1e-9)
+    line = jnp.exp(p["ca_a"]) * jnp.maximum(d, lo) ** p["ca_b"] * jnp.minimum(d / lo, 1.0) ** 1.5
+    return jnp.where(p["ca_on"] > 0, p["ca_scale"] * line, today)
 
 
 DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at reset_besides_wind for all else

@@ -403,6 +403,13 @@ rules:
     read: source
     how: 'flags made continuous over one class from the threshold (HUBER_EF_RAMP); listed taxa need seed arriving; huber2019_seeded weights shares and total by seed saturation'
     numbers: {0.025: 'floor light threshold theta(kLy) = 0.025 (kLy - 1) below kLy 5', 0.1: 'theta(kLy) = 0.1 kLy - 0.4 from kLy 5', 0.4: 'the same', 1.0e-30: guard against zero}
+  crowns by trunk, counted:
+    code: [processes.rates.crown_counted_params, processes.rates.crown_area]
+    equation: 'crown m2 = scale x exp(a) x max(d, d_lo)^b x min(d / d_lo, 1)^1.5, d cm at 1.3 m; scale 1 (counted) or 0.45 (crowded); hazel trunk / 19 cm2 (pi d^2 / 4 / 19); uncounted kinds today''s'
+    status: adapted
+    cite: 'Tallo, Jucker et al. 2022 (Global Change Biology 28, 5254-5268), Europe rows of reports/canopy-crown-at-dbh.csv, cleaned by the librarian (shut-paper and Wytham trees left out); crowded 0.45 Pretzsch (636 beech); hazel Pajtik (30 stools) taken to 1.3 m, reviewer hazel-bench-2.md; reviewer crowns-by-kind-1.md'
+    read: secondhand
+    how: 'the librarian''s fits to the trees (oak''s two pooled by weald; yew through its two points); elm 44 trees nearly all one place (crown_elm lime beside); ash 387 trees nearly all one place (crown_ash hemery beside, open-grown, the wide end); lime large-leaved; alder 18 trees'
   entry, one shared room:
     code: [processes.rates.shared_room]
     equation: 'rate = room x (1 - exp(-E / room)) x offer / E x light, E = sum over kinds j of min(1, light_j / light_i) x offer_j; offer = seed / seeds for one young tree; inside: offer x est_ok; outside: light x est_ok in place of light throughout'
@@ -740,6 +747,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - ground.contract.RecordingGround.accept
   - ground.contract.RecordingGround.forcing
   - ground.contract.RecordingGround.grid
+  - ground.contract.RecordingGround.pet_form
   - ground.contract.RecordingGround.static
   - ground.contract.check_ground
   - ground.contract.classes_of
@@ -842,6 +850,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.TOP_HEIGHT_OWN: {status: adapted, cite: 'hamilton1971forest (FC Booklet 34) Appendix V (elm on beech, alder on SAB)', read: source, what: 'the yield table each taxon''s top height is fitted to, its own h_max held'}
   processes.rates.TOP_HEIGHT_STANDIN: {status: assumed, cite: '', read: none, what: 'taxa with no table of their own: the table whose shape they take and the h_max it is fitted at'}
   processes.rates.TOP_HEIGHT_TABLES: {status: published, cite: 'hamilton1971forest (FC Booklet 34) Tables 58, 70, 71, 72; jeffers1956 (FC Bulletin 27) Table 3', read: source, what: 'top height (m) by age: Scots pine YC 14, oak YC 8, beech YC 10, sycamore-ash-birch YC 12, hazel coppice'}
+  processes.rates.CROWN_COUNTED: {status: adapted, cite: 'Tallo, Jucker et al. 2022, reports/canopy-crown-at-dbh.csv (librarian''s fits to the trees)', read: secondhand, what: '(a, b, d_lo): crown m2 = exp(a) d^b from d_lo cm, by kind'}
+  processes.rates.CROWN_ASH_HEMERY: {status: adapted, cite: 'hemery2005 via canopy-crown-at-dbh.csv (open-grown British ash), fitted by weald', read: secondhand, what: '(a, b, d_lo) for ash''s wide end: trees with no neighbours'}
   processes.rates.DROUGHT_LINE_SETS: {status: adapted, cite: 'wold 2cbd255 experiments/drought_line_ends.yaml (thornthwaite); wold 3b83258 experiments/drought_line_ends_runs.yaml (runs, carried to the runs'' own index, no fresh proof)', read: secondhand, what: 'share of growth lost for each 1 of shortage at a 170 mm store, kind/hard end; thornthwaite: oak 0.41/1.28, beech 0.82/2.35, pine 0.66/1.50, lent 0.41/2.35; runs: oak 0.36/1.01, beech 0.72/1.87, pine 0.59/1.21, lent 0.36/1.87'}
   processes.rates.YOUNG_SLOW_PINE_TO: {status: assumed, cite: 'shared-reviewer 25 Dec: dekker2009 gives pine 9.1 % to 2 mm with no link to growth; the run down to birch''s last by 3 mm is assumed', read: secondhand, what: 'mm of ring where pine''s 0.091 ends and where it reaches 0.017'}
   processes.rates.YOUNG_SLOW_BIRCH: {status: adapted, cite: 'dekker2009 fig. 3 by eye, via slow-young-stems-1.md', read: secondhand, what: 'silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2'}
@@ -918,6 +928,8 @@ constants:
   rates.X_MAX: {value: 0.9, status: assumed, how: dbh is frozen past this share of h_max to keep the inverted curve finite, range: [0.85, 0.95], cite: '', read: none}
   rates.D_REC: {value: 1.27, cite: 'bugmann1996forclim; huber2019projections ch. 3: recruits enter at 1.27 cm dbh (growth_state diameter only)', status: published, read: source}
   rates.DD_TOP: {value: 4.0, how: 'the largest dbh increment, cm/yr, diameter classes'' substeps keep under one class a substep; ForClim''s peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)', status: assumed, cite: '', read: none}
+  rates.HAZEL_TRUNK_CM2: {value: 19.0, cite: 'Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape', status: adapted, range: [11.0, 27.0], read: secondhand}
+  rates.CROWN_CROWDED: {value: 0.45, cite: 'Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo''s all standings', status: adapted, read: secondhand}
   rates.CROWN_FRAC: {value: 0.3333333333333333, cite: 'palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)', status: assumed, range: [0.25, 0.5], read: source}
   rates.STORM_START: {value: 30.0, cite: 'Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only)', status: published, read: source}
   rates.STORM_SPAN: {value: 10.0, cite: 'Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only)', status: adapted, how: the step from likely to widespread taken as the span of the quadratic, read: source}
@@ -1010,6 +1022,7 @@ constants:
   synthetic.LAPSE: {value: -0.0065, status: assumed, how: standard lapse rate; synthetic ground only, cite: '', read: none}
   synthetic.PET_PER_DEG: {value: 6.5, status: assumed, how: synthetic ground only, cite: '', read: none}
   synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, how: 'synthetic ground, v0 one-layer bucket only', cite: '', read: none}
+  config.crown_hazel_cm2: {value: 19.0, cite: 'rates.HAZEL_TRUNK_CM2', status: adapted, range: [11.0, 27.0], read: secondhand}
   config.young_p0: {value: 0.30, cite: 'STRESS_P_SAPLING (dekker2009 Fig. 3) at the darkest living light; arms 0.30 and 0.05 by the reviewer', status: assumed, range: [0.05, 0.30], read: none}
   config.vigour_keep: {value: 0.965, cite: 'librarian tree-to-tree-1.md: a tree''s ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965', status: adapted, read: secondhand}
   config.disturbance_interval: {value: 300.0, cite: 'huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)', status: published, range: [150.0, 600.0], read: source}

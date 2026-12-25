@@ -238,6 +238,10 @@ class Config:
     young_k: str = "today"  # today: k_light as given | low: elm and ash by their counted height growth at lowest light
     young_lent: str = "with_ash"  # with_ash | without_ash: the line uncounted kinds are read on
     young_hazel_l0: float | None = None  # hazel's darkest living light, no count: name an end, 0.008 or 0.026
+    crowns: str = "today"  # today (a guessed grown crown, trunk to the 1.5) | counted | crowded: each kind on its own counted line (rates.CROWN_COUNTED), hazel by its stool
+    crown_hazel_cm2: float = 19.0  # hazel's trunk at 1.3 m a m2 of crown under counted crowns: 19, ends 11 and 27
+    crown_elm: str = "own"  # own (44 trees, nearly all one place) | lime: elm's line under counted crowns
+    crown_ash: str = "own"  # own (387 trees, nearly all one place) | hemery: ash's line under counted crowns
     young_hazel_seed: float | None = None  # hazel from seed at 0.8 m (librarian hazel-two-counts-1.md: about 0.10, 0.05-0.15); the grown bush keeps young_hazel_l0 from 2 m
     young_p0: float = 0.30  # chance a year of dying of shade at the darkest living light
     young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
@@ -565,6 +569,14 @@ class Model:
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])
         elif cfg.est_light != "kly94":
             raise ValueError("est_light: kly94 | score")
+        if cfg.crowns != "today":
+            if cfg.crowns not in ("counted", "crowded"):
+                raise ValueError("crowns: today | counted | crowded")
+            if cfg.canopy not in ("forclim1994", "forclim2009") or cfg.crown_elm not in ("own", "lime") or cfg.crown_ash not in ("own", "hemery"):
+                raise ValueError("crowns counted move seed and shares (and a stool's leaf under leaf_crown): under canopy forclim1994 | forclim2009; crown_elm own | lime; crown_ash own | hemery")
+            self.params0 |= {k: jnp.asarray(v) for k, v in rates.crown_counted_params(list(self.taxa), cfg.crowns, cfg.crown_hazel_cm2, cfg.crown_elm, cfg.crown_ash).items()}
+        elif cfg.crown_hazel_cm2 != rates.HAZEL_TRUNK_CM2 or cfg.crown_elm != "own" or cfg.crown_ash != "own":
+            raise ValueError("crown_hazel_cm2, crown_elm and crown_ash belong to crowns counted | crowded")
         if cfg.young_hazel_seed is not None and (cfg.young_light != "counted" or cfg.young_hazel_l0 is None):
             raise ValueError("young_hazel_seed: hazel's light from seed beside its grown bush's, under young_light counted with young_hazel_l0")
         if cfg.young_light == "counted":
