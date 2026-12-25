@@ -21,7 +21,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "n_avail", "browse_h")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "n_avail", "soil_food", "browse_h")
 
 
 def _u32(x):
@@ -95,6 +95,8 @@ class Runner:
         if "storm" not in self.cfg.disturbance:
             keep -= {"gust", "gust_50", "gleyed"}
         out = {k: np.asarray(v, float) for k, v in f.items() if k in keep}
+        if self.cfg.soil_food != "off" and "soil_food" in out and np.isnan(out["soil_food"]).any():
+            raise ValueError("soil_food is empty somewhere: give every cell and class a value")
         C, nd = self.model.C, 1 + len(self.grid.shape)
         for k in ("gust", "gust_50", "gleyed", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
             if k in out:

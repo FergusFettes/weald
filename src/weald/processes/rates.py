@@ -938,6 +938,7 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet=
         R = combine([f_light] + other, how)
     R = R if wet == "inside" else R * drv["f_wet"]
     R = R * drv["f_poor"] if "f_poor" in drv else R
+    R = R * drv["f_food"] if "f_food" in drv else R
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
 
@@ -1099,6 +1100,36 @@ def very_poor(base_status, p, unsuitable, parts):
     if parts in ("entry", "both"):
         out["est_poor"] = jnp.where(poor, entry, 1.0)
     return out
+
+
+# Growth by soil food, very poor, poor, medium, rich, very rich, then carbonate: pyatt2001esc Fig. 14 p. 33, thirds of the range of
+# yield class, its makers' judgement for timber. T top third, M middle, N under it. Kinds not in it are not braked.
+SOIL_FOOD = {"pine": "MTTMMN", "oak": "NMTTTN", "beech": "NMTTTM", "ash": "NNMTTM", "elm": "NNMTTN", "birch": "MTTTMN", "alder": "NMTTTN",
+             "hornbeam": "NMTTTN", "lime": "NNMTTM"}
+# Where trees measured go against the guide on poor ground: planted side by side on sand of pH 4.3 lime made 34.0 m2/ha, beech 25.6 and
+# pedunculate oak 19.9 (reich2005linking table 1), and beech and sessile oak grow nearly as tall on sour ground as on rich. Very poor
+# ground stays the guide's for all three; for sessile oak that stands against its height there, 22 to 25 m of 28.
+SOIL_FOOD_MEASURED = {"lime": "NTTTTM", "oak": "NTTTTN", "beech": "NTTTTM"}
+SOIL_FOOD_CARBONATE = 5.0  # the ground's soil_food at or past this is carbonate ground, not a step beyond very rich
+SOIL_FOOD_M = 0.71  # the middle third's middle over the top third's, 0.625 / 0.875
+
+
+def soil_food_rows(names, under, measured=False):
+    """(T, 6) share of full growth by soil food; under: the share where the guide puts a kind below its middle third; measured:
+    SOIL_FOOD_MEASURED's rows in place of the guide's."""
+    table = SOIL_FOOD | (SOIL_FOOD_MEASURED if measured else {})
+    v = {"T": 1.0, "M": SOIL_FOOD_M, "N": float(under)}
+    return np.array([[v[c] for c in table.get(t, "TTTTTT")] for t in names], float)
+
+
+def f_soil_food(food, p):
+    """Share of full growth (..., T) at soil food (...): 0 very poor to 4 very rich, straight between the guide's classes; from
+    SOIL_FOOD_CARBONATE the carbonate class. It brakes growth, and through it kills: stems slowed past the slow-growth rules' bars die."""
+    x, y = jnp.clip(food, 0.0, 4.0)[..., None], [p[f"sf{i}"] for i in range(6)]
+    out = y[0] + 0 * x
+    for i in range(4):
+        out = jnp.where(x >= i, y[i] + (x - i) * (y[i + 1] - y[i]), out)
+    return jnp.where(food[..., None] >= SOIL_FOOD_CARBONATE, y[5], out)
 
 
 def f_nitrogen(n_avail, ntol):

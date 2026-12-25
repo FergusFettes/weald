@@ -113,6 +113,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "wetness[class]": ("0-1", "slow", "class"),
     "swc_top": ("mm", "climate", "class, month"),
     "water_depth": ("m", "climate", "class, month"),
+    "soil_food": ("0-5", "slow", "class"),  # optional: Bulletin 124's soil food, 0 very poor to 4 very rich, 5 carbonate: a name, so never averaged over cells
     "n_avail": ("kg N/ha/yr", "soil", "class"),
     "swc_sub": ("mm", "climate", "class, month"),
     "t_cold": ("degC", "climate", ""),
