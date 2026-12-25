@@ -6,6 +6,7 @@ with an exact halo exchange equals the untiled run bit for bit.
 
 from __future__ import annotations
 
+import jax
 import jax.numpy as jnp
 from jax import lax
 import numpy as np
@@ -91,10 +92,11 @@ def fft_add(Pp, K, ny, nx):
     """shift_add by FFT: the same sum, in rounding order of the transform; far cheaper for a wide kernel."""
     R = (K.shape[-1] - 1) // 2
     sy, sx = (_even_size(n + 2 * R) for n in Pp.shape[-3:-1])
-    Kf = jnp.fft.rfft2(jnp.asarray(np.moveaxis(K, 0, -1), Pp.dtype), s=(sy, sx), axes=(0, 1))
-    full = jnp.fft.irfft2(jnp.fft.rfft2(Pp, s=(sy, sx), axes=(-3, -2)) * Kf, s=(sy, sx), axes=(-3, -2))
-    out = jnp.maximum(full[..., 2 * R : 2 * R + ny, 2 * R : 2 * R + nx, :], 0.0).astype(Pp.dtype)
-    near = Pp  # the transform's rounding, about 1e-7 of the most seed anywhere, lands on every cell: keep only cells with a source in reach
+    with jax.enable_x64(True):  # in single precision a lone tree's far seed drowns in the rounding of the woods' own
+        Kf = jnp.asarray(np.fft.rfft2(np.moveaxis(K, 0, -1).astype("f8"), s=(sy, sx), axes=(0, 1)))
+        full = jnp.fft.irfft2(jnp.fft.rfft2(lax.convert_element_type(Pp, jnp.float64), s=(sy, sx), axes=(-3, -2)) * Kf, s=(sy, sx), axes=(-3, -2))
+        out = lax.convert_element_type(jnp.maximum(full[..., 2 * R : 2 * R + ny, 2 * R : 2 * R + nx, :], 0.0), Pp.dtype)
+    near = Pp  # the transform's rounding, about 1e-16 of the most seed anywhere, lands on every cell: keep only cells with a source in reach
     for ax in (Pp.ndim - 3, Pp.ndim - 2):
         near = lax.reduce_window(near, -jnp.inf, lax.max, tuple(2 * R + 1 if i == ax else 1 for i in range(Pp.ndim)), (1,) * Pp.ndim, "VALID")
     return jnp.where(near > 0, out, 0.0)

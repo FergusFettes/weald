@@ -1,7 +1,7 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
 bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side).
-disperse (shift, the exact sum, by default; fft is fast but wrong for rare far seed). Prints its settings first.
+disperse (fft by default, summed in double within reach; shift is the exact sum). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
 import json, os, sys, time
@@ -159,7 +159,7 @@ FIRST = []
 
 
 def make(b):
-    r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "shift"),
+    r = runner("bins", Part(g, b), lib=lib, dtype="float32", dispersal="two_dt", support_m=12000.0, disperse_method=arm.get("disperse", "fft"),
                seed_rain=arm.get("seed_rain", 1.0), chunk=N, **({"n_bins": 10, "bin_move": "mean"} | {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in arm.get("model", {}).items()}))
     r.frames = True
     if not FIRST:
@@ -168,7 +168,7 @@ def make(b):
         from weald.processes import rates as _rt
         print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
               "mortality", "disturbance", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact")}
-              | {"disperse": arm.get("disperse", "shift"), "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
+              | {"disperse": arm.get("disperse", "fft"), "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)
     if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
         r.run = functools.partial(r.run, seed=int(arm["seed"]))

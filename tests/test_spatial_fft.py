@@ -25,3 +25,13 @@ def test_no_seed_lands_out_of_reach_of_every_source():
         by_fft, by_shift = (np.asarray(disperse(jnp.asarray(P), K, edges, m)) for m in ("fft", "shift"))
         assert ((by_fft > 0) <= (by_shift > 0)).all()
         np.testing.assert_allclose(by_fft, by_shift, rtol=1e-3, atol=1e-2)
+
+
+def test_a_lone_young_trees_far_seed_lives_beside_a_full_wood():
+    y, x = np.mgrid[-4:5, -4:5]
+    K = ((1 + 1e4 * np.hypot(y, x) ** 2) ** -2.0)[None]
+    K /= K.sum()
+    P = np.zeros((60, 24, 1), "f4")
+    P[45:], P[20, 12] = 1e9, 1e3  # a millionth of a full wood's seed
+    by_fft, by_shift = (np.asarray(disperse(jnp.asarray(P), K, "absorbing", m)) for m in ("fft", "shift"))
+    np.testing.assert_allclose(by_fft[16:25, 8:17], by_shift[16:25, 8:17], rtol=0.02, atol=1e-6)  # a millionth of one seed a square
