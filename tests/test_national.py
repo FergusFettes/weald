@@ -526,3 +526,62 @@ def test_blocks_kept_squeezed_on_the_card_give_the_same_trees_also_after_a_save(
         n.run(range(y0, 20), 5)
         for a, b in zip(dense(was), dense(n)):
             assert a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
+
+
+def _founder_land(rep, kinds=("birch",), squares=10):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * squares, patches=squares, cell_m=1000.0)
+    kw = dict(patch_m2=900.0, vigour_sd=0.1) if rep == "individuals" else dict(n_bins=10, bin_move="mean")  # classes speak for the stand
+    return runner(rep, g, lib=load("british15").subset(list(kinds)), seed_rain=0.0, establishment="counted_seed", est_light="score",
+                  disturbance_interval=None, dispersal="none", **kw)
+
+
+def _told(r, st):
+    import jax.numpy as jnp
+    sp = np.asarray(r.model.speaks(jnp.asarray(st["frac"])))
+    n = np.asarray(st["n"], float)
+    return float((n.reshape(*sp.shape, -1) * sp[..., None]).sum())
+
+
+def test_a_weighted_founder_tells_one_tree_where_an_unweighted_one_tells_a_patch_or_none():
+    from weald.run.national import National
+    r = _founder_land("individuals")
+    st0 = r.init_state(0)
+    fm = np.ones((*st0["frac"].shape[:2], 1))
+    w = National._found(r, st0, fm, np.random.default_rng(1), weighted=True)
+    assert _told(r, w) == pytest.approx(fm.sum(), rel=1e-5)  # one each, every square
+    u = National._found(r, st0, fm, np.random.default_rng(1))
+    import jax.numpy as jnp
+    sp = float(np.asarray(r.model.speaks(jnp.asarray(st0["frac"]))).max())
+    assert _told(r, u) % 1 != 0 or _told(r, u) == 0 or _told(r, u) >= sp * 0.99  # each lands whole, speaking for its patch, or not at all
+
+
+def test_founders_over_many_squares_tell_as_with_classes():
+    from weald.run.national import National
+    ri, rb = _founder_land("individuals", squares=30), _founder_land("bins", squares=30)
+    si, sb = ri.init_state(0), rb.init_state(0)
+    fm = np.random.default_rng(4).poisson(2.0, (*si["frac"].shape[:2], 1)).astype(float)
+    wi = National._found(ri, si, fm, np.random.default_rng(2), weighted=True)
+    wb = National._found(rb, sb, fm, np.random.default_rng(2), weighted=True)
+    assert _told(ri, wi) == pytest.approx(_told(rb, wb), rel=1e-5) == pytest.approx(fm.sum(), rel=1e-5)
+
+
+def test_a_weighted_founders_young_come_as_one_trees_would_in_classes():
+    import weald.run.national as nt
+    from weald.core.model import RAW
+    old = nt.FOUNDER_H
+    nt.FOUNDER_H = 14.0  # a tree already fruiting, so its young show inside the test
+    try:
+        young = {}
+        for rep in ("individuals", "bins"):
+            r = _founder_land(rep, squares=30)
+            st = r.init_state(0)
+            fm = np.ones((*st["frac"].shape[:2], 1))
+            st = nt.National._found(r, st, fm, np.random.default_rng(3), weighted=True)
+            raw = np.asarray(r.run(range(15), state=st, seed=1)[1])
+            young[rep] = float(raw[..., RAW.index("recruits")].sum())
+    finally:
+        nt.FOUNDER_H = old
+    assert young["bins"] > 0 and young["individuals"] == pytest.approx(young["bins"], rel=0.2), young

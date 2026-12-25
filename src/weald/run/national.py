@@ -291,7 +291,11 @@ class National:
         self.support = r.cfg.support_m
         self.far = far
         # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
-        self.founder = founder  # tree: a far seed that takes is one young tree | seed: FOUNDER_SEED over the square for a period
+        # tree: a far seed that takes is one young tree, on its stand's patch with chance patch over ground | weighted: always on
+        # the patch, counting for one tree in shade, seed, death and telling (n = patch over ground) | seed: FOUNDER_SEED over the square for a period
+        if founder not in ("tree", "weighted", "seed"):
+            raise ValueError("founder: tree | weighted | seed")
+        self.founder = founder
         self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
         if far and r.cfg.establishment == "counted_young":  # one number a kind: a far seed takes as the kind's own seed does, young_m2 over its crop
             ym = np.asarray(r.model.params0["young_m2"], float)
@@ -325,10 +329,11 @@ class National:
             g.forcing = timed
 
     @staticmethod
-    def _found(r, st, fm, rng, year=0, seed=0):
+    def _found(r, st, fm, rng, year=0, seed=0, weighted=False):
         """fm (ny, nx, T) young trees of each founding taxon landing in a square, each in a stand drawn by its share of
         the square (rng); one falling on water, treeless ground or off the land is lost. With patch_m2, one lands on its
-        stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean."""
+        stand's patch with chance patch over ground, so the stems the patch speaks for keep the founders' mean; weighted, it
+        always lands and counts for one tree (n = patch over ground)."""
         cfg = getattr(r.model, "cfg", None)
         frac = np.clip(np.asarray(st["frac"], np.float64), 0, None)
         ok = (frac > 0) & (np.asarray(r.model.treeless) == 0)
@@ -337,14 +342,21 @@ class National:
         dt, landed = {k: v.dtype for k, v in st.items()}, np.zeros((*frac.shape, fm.shape[-1]))
         for t in np.flatnonzero(fm.reshape(-1, fm.shape[-1]).any(0)):
             stems = rng.multinomial(fm[..., t].astype(np.int64), pv)[..., :-1] * ok
+            share = np.ones_like(frac)
             if getattr(cfg, "patch_m2", None) is not None:
-                stems = rng.binomial(stems, np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok)
+                share = np.minimum(1.0, 1.0 / np.maximum(np.asarray(r.model.speaks(jnp.asarray(frac))), 1e-12)) * ok
+                if not weighted:
+                    stems = rng.binomial(stems, share)
             if not stems.any():
                 continue
             if getattr(cfg, "representation", None) == "bins":
-                landed[..., t] = stems
+                landed[..., t] = stems * share if weighted else stems
                 continue
+            before = st["n"]
             st, _ = r.model.plant(st, int(t), jnp.asarray(stems, st["n"].dtype), FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
+            if weighted:
+                put = (st["n"] > 0) & (before <= 0)
+                st = st | {"n": jnp.where(put, jnp.asarray(share, st["n"].dtype)[..., None], st["n"])}
             st = {k: v.astype(dt[k]) if k in dt else v for k, v in st.items()}
         if landed.any():
             if not hasattr(r, "_landing"):
@@ -491,10 +503,10 @@ class National:
                     st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
                 fm = self.far_n[sl]
-                if self.founder == "tree" and fm.any():
+                if self.founder in ("tree", "weighted") and fm.any():
                     t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
                     rng = np.random.default_rng([self.seed, 7919, self.far_period, b.y0, b.x0])  # founders' stands
-                    st = jax.block_until_ready(self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed))
+                    st = jax.block_until_ready(self._found(r, r.init_state(start) if st is None else st, fm, rng, start, self.seed, weighted=self.founder == "weighted"))
                     self._tick("far founders planted", t)
                     self.timing["far founders planted"] -= self.timing.get("ground forcing", 0.0) - f0
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
