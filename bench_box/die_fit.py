@@ -32,7 +32,9 @@ def forcing(years, read=g.forcing):
         f |= {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (len(yy), *g.grid.shape, C)).copy(), "gust_50": np.full((len(yy), *g.grid.shape, C), G50)}
     return f
 g2 = type("G", (), {"grid": g.grid, "classes": g.classes, "static": g.static, "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
-r = runner("bins", g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, n_bins=10, bin_move="mean",
+REP = os.environ.get("REP", "bins")  # individuals: single trees, vigour VIG (0.1)
+form = {"slots": 1024, "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {"n_bins": 10, "bin_move": "mean"}
+r = runner(REP, g2, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance_interval=None, **form,
            number="whole", growth_budget="light", est_light="score",
            **({} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": ((kind, float(per)),)}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress") + (("shade_young",) if os.environ.get("YL") else ()),
@@ -61,4 +63,4 @@ for d, b, e, a, k in SETS:
       loss = max(0.0, np.log(max(BA, 1e-3) / 56.5)) ** 2
   else:
       loss = 0.0
-  print(json.dumps({"kind": kind, "d": d, "b": b, "e": e, "a": a, "k": k, "seed": seed, "loss": float(loss), "at": out}), flush=True)
+  print(json.dumps({"rep": REP, "vig": form.get("vigour_sd", 0.0), "kind": kind, "d": d, "b": b, "e": e, "a": a, "k": k, "seed": seed, "loss": float(loss), "at": out}), flush=True)
