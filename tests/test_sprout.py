@@ -51,3 +51,28 @@ def test_a_stem_small_enough_to_browse_is_wide_enough_to_sprout_and_browsing_lea
     p = _params()
     assert (p["sprout_d0"][:2] <= rates.D_REC + 1e-9).all()  # no lower limit found: from the recruit width
     assert rates.STUMP_LEFT["browsed"] == 0.0  # a browse-killed plant failed to regrow (harmer2001)
+
+
+def _stools(rep, keep):
+    g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
+    kw = dict(stool_keep=True, resprout="stump", sprout_from="age") if keep else {}
+    r = runner(rep, g, lib=load("british15").subset(["oak", "hazel"]), growth_state="diameter", seed_rain=0.0,
+               disturbance_interval=None, growth_budget="light", **kw)
+    st = r.init_state()
+    st, _ = r.plant(st, "oak", np.full(g.grid.shape, 9.0), 18.0, seed=1)
+    st, _ = r.plant(st, "hazel", np.full(g.grid.shape, 18.0), 4.0, seed=1)
+    st, raw, _ = r.run(range(60), state=st, seed=1)
+    from weald.core.model import RAW
+    return float(np.asarray(raw[-1][..., 1, RAW.index("stems")]).sum())
+
+
+def test_a_stool_outlives_its_shaded_stems_in_a_slot_and_in_a_class():
+    for rep in ("individuals", "bins"):
+        assert _stools(rep, True) > _stools(rep, False), rep
+
+
+def test_stool_keep_needs_stumps():
+    import pytest
+    g = SyntheticGround.sites([{}])
+    with pytest.raises(ValueError, match="stool_keep"):
+        runner("bins", g, growth_state="diameter", stool_keep=True)

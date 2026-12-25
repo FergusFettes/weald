@@ -243,6 +243,7 @@ class Config:
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
+    stool_keep: bool = False  # a stem of a STOOL_D taxon killed by slowness leaves its stool, which sprouts (needs resprout="stump")
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
     h_max_set: str = "library"  # library | huber2019 (Table S1 kHMax1 where the taxon is listed)
@@ -453,8 +454,8 @@ class Model:
         if cfg.resprout not in ("none", "stump"):
             raise ValueError("resprout: none | stump")
         if cfg.resprout == "stump":
-            if cfg.representation != "bins" or cfg.growth_state != "diameter":
-                raise ValueError("resprout='stump' needs bins with growth_state='diameter'")
+            if cfg.growth_state != "diameter" or (cfg.representation == "individuals" and cfg.cohort_sizes):
+                raise ValueError("resprout='stump' needs growth_state='diameter' and no cohort_sizes")
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
             hm = np.asarray(p_["h_max"], float)
@@ -482,6 +483,9 @@ class Model:
             self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
             by_d = rates.SPROUT_BY_D if cfg.sprout_table == "stumps" else {}
             self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d]
+            self.params0["stool_keep"] = jnp.asarray([float(cfg.stool_keep and t in rates.STOOL_D) for t in self.taxa], float)
+        if cfg.stool_keep and cfg.resprout != "stump":
+            raise ValueError("stool_keep needs resprout='stump'")
         if cfg.stool_size:
             if cfg.growth_state != "diameter":
                 raise ValueError("stool_size needs growth_state='diameter'")
@@ -1295,6 +1299,8 @@ class Model:
             share_i = [p_die * h_ / jnp.where(hz > 0, hz, 1.0) for h_ in hz_i]
         if cfg.resprout == "stump":  # share of these deaths that leave a live stump, by cause
             w = [rates.STUMP_LEFT[name] for name in cfg.mortality]
+            if cfg.stool_keep:  # a stool lets a shaded stem go and keeps its base
+                w = [jnp.where(pe["stool_keep"] > 0, 1.0, w_) if CAUSE_OF[name] == "slow" else w_ for w_, name in zip(w, cfg.mortality)]
             tot = sum(jnp.broadcast_to(h_, p_die.shape) for h_ in hz_i)
             stump = sum(w_ * jnp.broadcast_to(h_, p_die.shape) for w_, h_ in zip(w, hz_i)) / jnp.where(tot > 0, tot, 1.0)
         p_mort = p_die
@@ -1398,9 +1404,9 @@ class Model:
             in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
             p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
             for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
-                is_i = (jnp.arange(self.T) == i)[:, None]  # bins: (..., T, K)
+                is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
                 p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
-            state = state | {"sprouts": (stumps * in_w * p_sp).sum(-1)}
+            state = state | {"sprouts": self._per_taxon(state, stumps * in_w * p_sp)}
         return state, seeds_t, floor, drv, {"deaths": deaths_t, "could": could_t} | causes, area
 
     @staticmethod
