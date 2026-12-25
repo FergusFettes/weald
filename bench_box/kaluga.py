@@ -18,7 +18,7 @@ from weald.taxa.library import load
 seed, SETS, K, M = int(sys.argv[1]), [tuple(float(x) for x in a.split(":")) for a in sys.argv[2:]], 10, 1
 KIND = {"Tilia cordata": "lime", "Ulmus glabra": "elm", "Fraxinus excelsior": "ash", "Quercus robur": "oak", "Betula": "birch", "Populus tremula": "aspen",
         "Acer platanoides": "beech", "Acer campestre": "beech"}
-CROP = {"oak": 13, "hazel": 7, "birch": 36000, "ash": 430, "lime": 40, "elm": 2325, "beech": 0}
+CROP = {"beech": 0} | {k: float(v) for k, v in (x.split(":") for x in filter(None, os.environ.get("CROPS", "").split(",")))}  # the maples set none; else weald's own counted_crop, or CROPS=lime:40,...
 lib = load("british15").subset(["birch", "hazel", "oak", "elm", "lime", "ash", "beech", "aspen"]); T = list(lib.names)
 crop = rates.counted_crop(T, lib.arrays(("seed_m2",))["seed_m2"]); crop = np.array([CROP.get(t, c) for t, c in zip(T, crop)], float)
 g = SyntheticGround.sites([{"t_mean": 5.5, "t_amp": 13.0, "precip": 1000}] * K, patches=K)
@@ -81,6 +81,7 @@ def grow(p):
     r.params = p; st, _, _ = r.run(range(0, 30), state=st0, seed=seed); return (*count(st), count(st, 0.0)[0])
 
 
+print(json.dumps(dict(crops={t: float(c) for t, c in zip(T, crop)})), flush=True)
 if os.environ.get("WAIT"):
     W = int(os.environ["WAIT"])
     for e, l in SETS:
