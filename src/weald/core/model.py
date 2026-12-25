@@ -205,6 +205,7 @@ class Config:
     # by weald's seed term)
     establishment: str = "forclim1994_seeded"
     # counted_seed: est_max (1 - exp(-seed / half)) x light, half = est_max x the seeds needed for one young tree; no shared cap
+    seeds_end: str | None = None  # counted_seed: low | high end of rates.SEEDS_PER_TREE_RANGE (elm, lime), under seeds_per_tree
     seeds_per_tree: tuple = ()  # ((taxon, seeds fallen for one young tree of 1.3 m in the open), ...); overrides rates.SEEDS_PER_TREE. Not the age at first seed
     # sd of normal noise on a new sapling's dbh, cm, individuals in diameter growth only (huber2019projections ch. 3
     # App. S1 p. 180 kInitDBHsd 0.1, for vertical structure in monospecific stands); 0 plants identical saplings
@@ -362,6 +363,8 @@ class Model:
             traits["seed_m2"][i] *= m["female"]
             traits["maturity_yr"][i] = m["maturity_yr"]
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], np.nan)
+        if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and cfg.establishment != "counted_seed"):
+            raise ValueError("seeds_end: low | high, with counted_seed")
         if cfg.establishment == "counted_seed":
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
         if cfg.h_max_set == "huber2019":
@@ -1482,7 +1485,7 @@ class Model:
                                          cfg.number == "whole", weighted=cfg.establishment == "huber2019_seeded")
             rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
         elif cfg.establishment == "counted_seed":
-            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree), p["est_max"].dtype)
+            half = p["est_max"] * jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end), p["est_max"].dtype)
             rate = p["est_max"] * -jnp.expm1(-dens / half) * rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)

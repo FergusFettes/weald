@@ -1002,13 +1002,15 @@ GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "
 SEEDS_PER_TREE = {"oak": 200.0, "pine": 600.0, "birch": 900.0, "hazel": 1000.0}  # ash withdrawn: no ash reaches 1.3 m under closed trees
 SEEDS_PER_TREE_AS = {"beech": "oak", "alder": "birch", "willow": "birch", "aspen": "birch",  # guesses
                      "juniper": "hazel", "yew": "hazel", "holly": "hazel"}
+SEEDS_PER_TREE_RANGE = {"elm": (50.0, 1100.0), "lime": (50.0, 1100.0)}  # prior, a guess, no count: both ends run every time
 CROP_COUNTED = {"oak": 13.0, "hazel": 7.0, "pine": 77.0, "birch": 36000.0, "lime": 300.0}
 CROP_AS_IS = ("ash",)  # counted near TreeMig's own
 CROP_CUT = 0.5  # TreeMig's crop is a most; its half for good and bad years where no crop is counted (TreeMigDocu 2023)
 
 
-def seeds_per_tree(names, given=()):
-    g = dict(given)
+def seeds_per_tree(names, given=(), end=None):
+    g = {t: v[("low", "high").index(end)] for t, v in SEEDS_PER_TREE_RANGE.items()} if end else {}
+    g |= dict(given)
     out = np.array([g.get(t, SEEDS_PER_TREE.get(t, SEEDS_PER_TREE.get(SEEDS_PER_TREE_AS.get(t, ""), np.nan))) for t in names], float)
     if np.isnan(out).any():
         raise ValueError(f"no seeds per tree for {[t for t, v in zip(names, out) if np.isnan(v)]}: give Config.seeds_per_tree")
