@@ -36,10 +36,11 @@ class G:
         return out | {"gust": np.broadcast_to(GUSTS[yy][:, None, None, None], (*s, C)).copy(), "gust_50": np.full((*s, C), G50)}
 TODAY = os.environ.get("ENTRY") == "today"  # today's entry (forclim1994_seeded), the one the growth and death numbers were fitted under
 if TODAY: crop = np.asarray(lib.arrays(("seed_m2",))["seed_m2"], float)
+GIVEN = tuple((k.lower(), float(os.environ[k])) for k in ("BEECH", "ASH", "ELM", "LIME") if os.environ.get(k))  # elm, lime, ash have none of their own in the table
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
 SLOTS = int(os.environ.get("SLOTS", 0))  # single trees with vigour 0.1 in place of classes
 r = runner(*(("individuals" if SLOTS else "bins"), G()), lib=lib, seed_rain=0.0, **({"slots": SLOTS, "vigour_sd": 0.1} if SLOTS else {"n_bins": 10, "bin_move": "mean"}), number="whole", growth_budget="light", est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
-           **({"establishment": "forclim1994_seeded"} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": (("beech", 300.0), ("ash", float(os.environ.get("ASH", 55))), ("elm", float(os.environ.get("ELM", 400))), ("lime", float(os.environ.get("LIME", 400))))}),
+           **({"establishment": "forclim1994_seeded"} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": GIVEN}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}
 for a in filter(None, os.environ.get("BARS", "").split(",")):  # BARS=ash:0.3 : the floor light a kind enters from
@@ -54,7 +55,7 @@ def halve(st):
         keep = np.ones(cc.size); keep[order] = 1 - np.clip((want - before) / np.maximum(cc[order], 1e-12), 0, 1); left = N[i, j] * keep.reshape(N[i, j].shape)
         N[i, j] = np.floor(left + draw.random(left.shape))
     return st | {"n": jnp.asarray(N, st["n"].dtype)}
-print(json.dumps(dict(crops={t: float(c) for t, c in zip(T, crop)})), flush=True)
+print(json.dumps(dict(crops={t: float(c) for t, c in zip(T, crop)}, seeds_a_tree=None if TODAY else dict(zip(T, rates.seeds_per_tree(T, GIVEN).tolist())))), flush=True)
 for gr in ("sour", "sweet", "mixed"):
     t0, now["g"], st, at, out = time.time(), gr, None, 0, {}
     for t in range(100, Y + 1, 100):
@@ -67,4 +68,4 @@ for gr in ("sour", "sweet", "mixed"):
         share = lambda w: {k: round(float(v), 3) for k, v in zip(T, c[w].sum(0) / c[w].sum()) if v >= .005}
         out[t] = dict(ba=round(float((n[big] * np.pi * (d[big] / 200) ** 2).sum() / ha), 1), stems=round(float(n[big].sum() / ha)), share=share(np.ones((K, K), bool)))
         if gr == "mixed": out[t] |= dict(on_sour=share(~sweet), on_sweet=share(sweet))
-    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, entry="today" if TODAY else "counted", slots=SLOTS, oakcrop=os.environ.get("OAKCROP", "13"), ash=os.environ.get("ASH", "55"), elm=os.environ.get("ELM", "400"), lime=os.environ.get("LIME", "400"), bars=os.environ.get("BARS", ""), oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)
+    print(json.dumps(dict(seed=seed, ground=gr, clear=CLEAR, entry="today" if TODAY else "counted", slots=SLOTS, oakcrop=os.environ.get("OAKCROP", "13"), ash=os.environ.get("ASH", ""), elm=os.environ.get("ELM", ""), lime=os.environ.get("LIME", ""), bars=os.environ.get("BARS", ""), oak=os.environ.get("OAK", ""), yew=os.environ.get("YEW", ""), woods=os.environ.get("DROP", "") and "early" or "all", s=round(time.time() - t0), at=out)), flush=True)

@@ -12,8 +12,10 @@ from weald.taxa.library import load
 from wold.engine import storm
 
 kind, seed, K, TO = sys.argv[1], int(sys.argv[2]), 20, int(os.environ.get("TO", 600))
-FALL, SPT = {"oak": (13, 200), "pine": (77, 600), "beech": (110, 300)}.get(kind, (None, None))
-FALL, SPT = float(os.environ.get("FALL", FALL or 0)), float(os.environ.get("SPT", SPT or 0))
+one = load("british15").subset([kind])  # crop and seeds a young tree from weald's own table unless told
+FALL = float(os.environ.get("FALL", rates.counted_crop([kind], one.arrays(("seed_m2",))["seed_m2"])[0]))
+SPT = float(os.environ.get("SPT", 0)) or float(rates.seeds_per_tree([kind])[0])
+print(json.dumps(dict(kind=kind, crop=FALL, seeds_a_tree=SPT)), flush=True)
 G50 = float(storm.fifty_year_gust(np.array([585000.0]), np.array([290000.0]), np.array([0.0]))[0])
 GUSTS = storm.gust(G50, storm.rarity(seed, TO + 1))
 g0 = SyntheticGround.sites([{}] * K, patches=1)
