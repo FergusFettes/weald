@@ -15,10 +15,10 @@ CSV = Path.home() / "orchestrator/tree-lib/reports/canopy-crown-at-dbh.csv"
 
 
 def test_lines_stand_on_the_counted_points():
+    if not CSV.exists():
+        pytest.skip("no crown table on this machine")
     rows = {r["species"]: r for r in csv.DictReader(open(CSV)) if r["source"].startswith("Tallo-Europe")}
-    assert rows, "the clean table has no Tallo-Europe rows" if CSV.exists() else None
-    if rows is None:
-        pytest.skip("no csv")
+    assert rows, "the table has no Tallo-Europe rows"
     q = rates.crown_counted_params(KINDS, "counted")
     for kind, sp, ds in (("beech", "Fagus sylvatica", (10, 20, 30, 60)), ("pine", "Pinus sylvestris", (10, 20, 30, 40)),
                          ("ash", "Fraxinus excelsior", (20, 30, 40)), ("birch", "Betula pendula", (10, 20, 30, 40)),
