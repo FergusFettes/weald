@@ -469,6 +469,7 @@ class National:
                     st = b.state
                 elif self.state_copy in ("compact", "kept"):
                     st = jax.block_until_ready(compact_put(b.state))
+                    b.state = None  # its squeezed rows need not lie beside the dense state while it steps
                 else:
                     st = jax.block_until_ready(jax.device_put(b.state))
                 self._tick("state to device", t)
