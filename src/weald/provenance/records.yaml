@@ -477,6 +477,13 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Shelter from browsing in bramble:
+    code: [core.model.Model._shelter]
+    equation: 'each stand''s share bitten x (1 - SHELTER x bramble_cover) / the cell''s offer-weighted mean of that, so the cell''s share eaten stands; est_scale and browsed follow by browse.effect'
+    status: assumed
+    cite: naturalist reports 2026-12-25 (claude, neon); no count of how much bramble cuts browsing found
+    read: none
+    how: Config.browse_shelter none | half | full; forcing bramble_cover per stand; only on bites given in the forcing
   Browsing by a held herd:
     code: [core.model.Model.deer, core.model.Model._browse, run.national.grass_round]
     equation: 'each cell, per ha of land: offer from stems by tree and size and last year''s recruits x SEEDLING_YEARS; browse.taken from deer, offer, crowns, grass under crowns, open grass and its 5 km mean; split among trees by choice; effect gives browsed, browse_lost and est_scale for every stand of the cell'
