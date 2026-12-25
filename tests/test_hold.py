@@ -63,7 +63,7 @@ def test_padding_the_layout_changes_nothing():
     np.testing.assert_allclose(rb, ra, rtol=1e-12, atol=1e-12)
 
 
-def test_single_trees_on_patches_follow_a_bog_that_gains_ground_and_each_patch_keeps_its_trees_per_m2():
+def test_single_trees_on_patches_follow_a_bog_that_gains_ground_bare_and_tell_trees_lost_with_ground_as_flood_deaths():
     import pytest
     from weald.core.model import RAW
     g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2, cell_m=1000.0)
@@ -77,10 +77,13 @@ def test_single_trees_on_patches_follow_a_bog_that_gains_ground_and_each_patch_k
     st, raw, _ = r.run(range(0, 10), state=st0)
     st, raw2, _ = r.run(range(10, 11), state=st)
     assert np.asarray(st["frac"])[..., 2] == pytest.approx(0.4)
-    told = np.asarray(raw2)[-1][..., RAW.index("stems")].sum(-1)  # (..., C)
-    was = np.asarray(raw)[-1][..., RAW.index("stems")].sum(-1)
-    k = (was[..., 2] > 0)
-    assert (told[..., 2][k] / was[..., 2][k]).mean() == pytest.approx(2.0, rel=0.15)  # the bog's ground doubles, its trees a m2 hold
+    S, F, D = RAW.index("stems"), RAW.index("flood"), RAW.index("deaths")
+    was, now = np.asarray(raw)[-1][..., S].sum(-1), np.asarray(raw2)[-1][..., S].sum(-1)  # (..., C)
+    assert now[..., 2].sum() == pytest.approx(was[..., 2].sum(), rel=0.05)  # the bog's new ground comes in bare
+    assert now[..., 1].sum() == pytest.approx(0.75 * was[..., 1].sum(), rel=0.05)  # the dry class loses a quarter of its ground
+    flood = np.asarray(raw2)[-1][..., F].sum()
+    assert flood == pytest.approx(0.25 * was[..., 1].sum(), rel=0.05)
+    assert np.asarray(raw2)[-1][..., D].sum() >= flood
     g2 = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2)
     g2.fraction_schedule = g.fraction_schedule
     with pytest.raises(ValueError, match="without patch_m2"):

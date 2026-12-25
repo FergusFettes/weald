@@ -1860,6 +1860,18 @@ class Model:
 
     def step(self, state, f, year, p, seed, gcell):
         p = self.live(p)
+        gone = None
+        if "site_fraction" in f and self.cfg.representation == "individuals" and self.cfg.patch_m2 is not None:
+            # gained ground comes in bare: a gaining class's trees are thinned by old over new ground, so the trees it tells
+            # stay; trees on ground lost are told as flood deaths on the stands that gained it, as classes carry them over
+            f_old, f_new = state["frac"], f["site_fraction"]
+            gain, loss = jnp.maximum(f_new - f_old, 0.0), jnp.maximum(f_old - f_new, 0.0)
+            lost = (self._per_taxon(state, state["n"]) * loss[..., None]).sum(-2) * self.cell_area / self.cfg.patch_m2
+            to = gain / jnp.maximum(gain.sum(-1, keepdims=True), 1e-12)
+            spk = self.speaks(f_new)
+            gone = lost[..., None, :] * to[..., None] / jnp.where(spk > 0, spk, 1.0)[..., None]
+            thin = jnp.where((gain > 0) & (f_new > 0), f_old / jnp.where(f_new > 0, f_new, 1.0), 1.0)
+            state = state | {"n": state["n"] * thin[..., None]}
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
             moved = jnp.any(f["site_fraction"] != state["frac"])
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
@@ -1872,6 +1884,8 @@ class Model:
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, f, deer = self._browse(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
+        if gone is not None:
+            deaths = deaths | {"deaths": deaths["deaths"] + gone, "flood": deaths.get("flood", jnp.zeros_like(gone)) + gone}
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
             state, est = state | {"gl_floor": floor}, state["gl_est"]
