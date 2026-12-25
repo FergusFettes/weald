@@ -144,6 +144,7 @@ class Config:
     drought_form: str = "gate"
     # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE_SETS[drought_slopes]), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
+    beech_cold: str | None = None  # None | gentle | steep: beech's seed falls below rates.BEECH_COLD_W0 by its end's share a 100 m of cooling (rates.BEECH_COLD)
     drought_slopes: str | None = None  # runs | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
     drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
@@ -557,6 +558,9 @@ class Model:
             self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_slopes, cfg.drought_b)),
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
+        if cfg.beech_cold not in (None, *rates.BEECH_COLD):
+            raise ValueError(f"beech_cold: None | {' | '.join(rates.BEECH_COLD)}, not {cfg.beech_cold!r}")
+        self.params0["bc_f"] = jnp.asarray([rates.BEECH_COLD[cfg.beech_cold] if cfg.beech_cold and t == "beech" else 1.0 for t in self.taxa])
         if cfg.young_slow:
             self.params0["ys_who"] = jnp.asarray([{"birch": 1, "pine": 2}.get(t, 0) for t in self.taxa])
         if "growth_table" in cfg.mortality:
