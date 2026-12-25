@@ -41,6 +41,7 @@ for y in range(TO):
     S = lambda x: np.broadcast_to(x, n.shape).reshape(len(sp), K, -1).sum((1, 2)) / (K * A)
     ba, N = S(n * np.pi * (d / 200) ** 2), S(n)
     H, was, wood = S(n * h) / np.maximum(N, 1e-9), wood, S(n * np.pi * (d / 200) ** 2 * h) * rates.GB_FORM
-    print(json.dumps(dict(kind=kind, seed=seed, year=y + 1, planted=sp, ba=[round(float(x), 1) for x in ba], stems=[round(float(x)) for x in N],
+    leaf = S(n * np.asarray(rates.leaf_area(h, q, q["fol94_a1"], q["fol94_a2"]))) / 2 / 1e4  # one side, m2 a m2 of ground
+    print(json.dumps(dict(kind=kind, seed=seed, leaf=[round(float(x), 2) for x in leaf], year=y + 1, planted=sp, ba=[round(float(x), 1) for x in ba], stems=[round(float(x)) for x in N],
                           d=[round(float(200 * np.sqrt(b / max(m, 1e-9) / np.pi)), 1) for b, m in zip(ba, N)], h=[round(float(x), 1) for x in H],
                           wood=[round(float(x)) for x in wood], made=None if was is None else [round(float(x), 1) for x in wood - was])), flush=True)
