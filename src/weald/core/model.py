@@ -920,6 +920,15 @@ class Model:
             tau = jnp.zeros(n * rates.N_LAYERS, la.dtype).at[ix].add(la.reshape(-1)).reshape(s + (rates.N_LAYERS,))
         return tau / jnp.maximum(area, 1e-9)[..., None]
 
+    def _per_taxon_many(self, state, xs):
+        """_per_taxon of each of xs, single trees in one contraction with one one-hot."""
+        if self.cfg.representation == "bins" or len(xs) < 2:
+            return [self._per_taxon(state, x) for x in xs]
+        dt = jnp.result_type(*xs)
+        oh = jax.nn.one_hot(state["tx"], self.T, dtype=dt)
+        out = jnp.einsum("...mf,...mt->...tf", jnp.stack([jnp.broadcast_to(x, state["tx"].shape).astype(dt) for x in xs], -1), oh)
+        return [out[..., i] for i in range(len(xs))]
+
     def _max_per_taxon(self, state, x):
         if self.cfg.representation == "bins":
             return x.max(-1)
@@ -1677,10 +1686,12 @@ class Model:
             if "d0" in state:
                 state = state | {"d0": jnp.where(n > 0, state["d0"], 0.0)}
         state = state | _land(state, state["slow"], ks)
-        seeds_t = self._per_taxon(state, seeds) * (1 - self._cw(self.treeless, cls))[..., None]
-        could_t = self._per_taxon(state, could) * (1 - self._cw(self.treeless, cls))[..., None]
-        deaths_t = self._per_taxon(state, deaths) + burnt
-        causes = causes | {c: self._per_taxon(state, v) for c, v in by_cause.items() if not isinstance(v, float)}
+        named = [c for c, v in by_cause.items() if not isinstance(v, float)]
+        seeds_t, could_t, deaths_t, *by = self._per_taxon_many(state, [seeds, could, deaths] + [by_cause[c] for c in named])
+        seeds_t = seeds_t * (1 - self._cw(self.treeless, cls))[..., None]
+        could_t = could_t * (1 - self._cw(self.treeless, cls))[..., None]
+        deaths_t = deaths_t + burnt
+        causes = causes | dict(zip(named, by))
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
             in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
             p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
@@ -2009,12 +2020,13 @@ class Model:
         by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
         first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
         h, n, pe, _ = self._elements(state, p)
+        st_n, st_ba, st_h, st_ca = self._per_taxon_many(state, [n, n * rates.basal_area(h, pe), n * h, n * rates.crown_area(h, pe)])
         cols = [
-            self._per_taxon(state, n),
-            self._per_taxon(state, n * rates.basal_area(h, pe)),
-            self._per_taxon(state, n * h),
+            st_n,
+            st_ba,
+            st_h,
             self._max_per_taxon(state, jnp.where(n > 0, h, 0.0)),
-            self._per_taxon(state, n * rates.crown_area(h, pe)),
+            st_ca,
             rec,
             deaths["deaths"],
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
