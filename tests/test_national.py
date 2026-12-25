@@ -736,3 +736,15 @@ def test_founders_refuse_a_tree_field_they_would_not_set():
     fm = np.full((*st["frac"].shape[:2], 1), 50.0)
     with pytest.raises(ValueError, match="age"):
         National._found(r, st | {"age": st["h"]}, fm, np.random.default_rng(1), weighted=True)
+
+
+def test_area_door_is_ground_lit_over_each_kinds_bar():
+    import jax.numpy as jnp
+    from weald.core.model import RAW
+    from weald.run.national import _kept
+    raw = np.zeros((1, 1, 1, 2, 2, len(RAW)))
+    raw[..., 0, 0, RAW.index("floor")] = 0.1  # stand area 1 x floor light 0.1
+    raw[..., 1, 0, RAW.index("floor")] = 0.01
+    area = np.ones((1, 1, 1, 2))
+    out = _kept(jnp.asarray(raw), jnp.asarray(area), False, True, None, jnp.asarray([0.05, 0.005]))
+    assert np.asarray(out["area_door"]).tolist() == [[[1.0, 2.0]]]

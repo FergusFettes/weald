@@ -222,7 +222,7 @@ def blocks(NY, NX, by, bx, land):
 
 
 @functools.partial(jax.jit, static_argnums=(2, 3))
-def _kept(raw, area, browsing, lit=False, dry=None):
+def _kept(raw, area, browsing, lit=False, dry=None, bar=None):
     """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
     a, k = raw[-1], RAW.index
     on = area[-1].sum(-1)
@@ -240,6 +240,8 @@ def _kept(raw, area, browsing, lit=False, dry=None):
         rec = raw[..., k("recruits")]
         out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * under[..., None]).sum(-2).mean(0),
                 "area_open": (land * open_).sum(-1).mean(0), "area_under": (land * under).sum(-1).mean(0)}
+        if bar is not None:  # the door: ground a year whose floor light lets each kind enter (its entry bar, (T,))
+            out["area_door"] = (land[..., None] * (raw[..., 0, k("floor")] / a_c)[..., None] >= bar).sum(-2).mean(0)
     if browsing:
         out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
         out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
@@ -557,7 +559,7 @@ class National:
             browsing = self.bl[0].runner.cfg.browse != "off"
             obs_lit = bool(self.bl[0].runner.cfg.observe_light)
             capped = np.zeros((self.NY, self.NX, T), np.float32)
-            split = {k: np.zeros((self.NY, self.NX, T), np.float32) for k in ("rec_open", "rec_under")} | {k: np.zeros((self.NY, self.NX), np.float32) for k in ("area_open", "area_under")} if obs_lit else {}
+            split = {k: np.zeros((self.NY, self.NX, T), np.float32) for k in ("rec_open", "rec_under")} | {k: np.zeros((self.NY, self.NX), np.float32) for k in ("area_open", "area_under")} | {"area_door": np.zeros((self.NY, self.NX, T), np.float32)} if obs_lit else {}
             if browsing:  # yearly means over the period, per ha of land; bitten: share of growth within reach browsed off
                 eaten, offered = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX), np.float32)
                 grass, bitten = np.zeros((self.NY, self.NX), np.float32), np.zeros((self.NY, self.NX, T), np.float32)
@@ -617,7 +619,8 @@ class National:
                     b.state = jax.device_get(st)
                 self._tick("state to host", t)
                 t = time.perf_counter()
-                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit, jnp.asarray(1.0 - np.asarray(r.model.treeless), st_area.dtype)).items()}
+                got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit, jnp.asarray(1.0 - np.asarray(r.model.treeless), st_area.dtype),
+                                                                  jnp.asarray(rates.est_threshold(r.params), st_area.dtype) if obs_lit else None).items()}
                 dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)

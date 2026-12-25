@@ -291,9 +291,10 @@ def on_frame(y, fr):
     if out is None or y % 100:
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
-                        hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under") if k in fr}, bp=start - y)
+                        hmax=fr["hmax"].astype(np.float16), **({"capped": (fr["capped"] / (km * km)).astype(np.float16)} if "capped" in fr else {}), **{k: fr[k].astype(np.float32) for k in ("stems", "lost", "lost_sp", "lit", "floor", "gap", "rec_open", "rec_under", "area_open", "area_under", "area_door") if k in fr}, bp=start - y)
     full = nat.stands_full  # single trees: over 3 % after the first century and the run is not read
-    print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), **({"patches_full": round(full, 4)} if full is not None else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
+    print(json.dumps(dict(bp=start - y, s=round(time.perf_counter() - t0), **({"patches_full": round(full, 4)} if full is not None else {}),
+                     **({"door": {t: round(float(fr["area_door"][..., i].sum() / max(float((fr["area_open"] + fr["area_under"]).sum()), 1e-9)), 4) for i, t in enumerate(nat.taxa) if t in arm.get("founders", ["elm"])}} if "area_door" in fr else {}), ca_km2={t: round(float(v)) for t, v in zip(nat.taxa, (fr["ca"] / 1e6).sum((0, 1)))})), flush=True)
 
 
 ck = None if out is None else out / "state.pkl"
