@@ -26,6 +26,13 @@ def test_shares_by_soil_food():
     assert (at(5.0)["oak"], at(5.0)["lime"], at(4.0)["lime"]) == (0.29, 0.71, 1.0)
 
 
+def test_measured_rows_free_lime_and_oak_on_poor_ground_only():
+    names = ["oak", "elm", "lime"]
+    guide, own = rates.soil_food_rows(names, 0.29), rates.soil_food_rows(names, 0.29, measured=True)
+    np.testing.assert_allclose(own[:, 1], [1.0, 0.29, 1.0])
+    np.testing.assert_allclose(own[:, [0, 3, 4, 5]], guide[:, [0, 3, 4, 5]])
+
+
 class _Food:
     def __init__(self, inner, food):
         self.inner, self.grid, self.classes, self.food = inner, inner.grid, inner.classes, food

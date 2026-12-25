@@ -1106,14 +1106,19 @@ def very_poor(base_status, p, unsuitable, parts):
 # yield class, its makers' judgement for timber. T top third, M middle, N under it. Kinds not in it are not braked.
 SOIL_FOOD = {"pine": "MTTMMN", "oak": "NMTTTN", "beech": "NMTTTM", "ash": "NNMTTM", "elm": "NNMTTN", "birch": "MTTTMN", "alder": "NMTTTN",
              "hornbeam": "NMTTTN", "lime": "NNMTTM"}
+# Where trees measured side by side go against the guide, on poor ground: lime 34.0 m2/ha against pedunculate oak's 19.9 on sand of pH 4.3
+# (reich2005linking table 1), and sessile oak's height hardly answering pH 4 to 7. Very poor ground, true podzol, stays the guide's.
+SOIL_FOOD_MEASURED = {"lime": "NTTTTM", "oak": "NTTTTN"}
 SOIL_FOOD_CARBONATE = 5.0  # the ground's soil_food at or past this is carbonate ground, not a step beyond very rich
 SOIL_FOOD_M = 0.71  # the middle third's middle over the top third's, 0.625 / 0.875
 
 
-def soil_food_rows(names, under):
-    """(T, 6) share of full growth by soil food; under: the share where the guide puts a kind below its middle third."""
+def soil_food_rows(names, under, measured=False):
+    """(T, 6) share of full growth by soil food; under: the share where the guide puts a kind below its middle third; measured:
+    SOIL_FOOD_MEASURED's rows in place of the guide's."""
+    table = SOIL_FOOD | (SOIL_FOOD_MEASURED if measured else {})
     v = {"T": 1.0, "M": SOIL_FOOD_M, "N": float(under)}
-    return np.array([[v[c] for c in SOIL_FOOD.get(t, "TTTTTT")] for t in names], float)
+    return np.array([[v[c] for c in table.get(t, "TTTTTT")] for t in names], float)
 
 
 def f_soil_food(food, p):
