@@ -1539,10 +1539,11 @@ class Model:
             if cfg.entry_room is None:
                 rate = p["est_max"] * -jnp.expm1(-dens / half) * lit
                 state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
-            else:  # one room: each kind's offer where seed is thin, the room filling as they all press
-                offer = dens / jnp.asarray(spt, p["est_max"].dtype) * lit
-                tot = offer.sum(-1, keepdims=True)
-                rate = cfg.entry_room * -jnp.expm1(-tot / cfg.entry_room) * offer / jnp.where(tot > 0, tot, 1.0)
+            else:  # one room filled by the offers as in the open, shared by offer x light, and each kind's share then cut by its own light
+                light = rates.light_response(floor[..., None], rates.est_threshold(p))
+                offer = dens / jnp.asarray(spt, p["est_max"].dtype) * drv["est_ok"] * (cfg.est_cap > 0)
+                tot, tl = offer.sum(-1, keepdims=True), (offer * light).sum(-1, keepdims=True)
+                rate = cfg.entry_room * -jnp.expm1(-tot / cfg.entry_room) * offer * light / jnp.where(tl > 0, tl, 1.0) * light
                 state = state | {"_capped": land[..., None] * (tot >= CAPPED * cfg.entry_room) * (offer > 0)}
         elif cfg.establishment.startswith("forclim1994"):
             rate = rates.forclim94_recruits(floor[..., None], drv["est_ok"], p) * (cfg.est_cap > 0)

@@ -231,3 +231,61 @@ def test_one_room_is_shared_and_never_overfilled():
     assert rb[:5].sum() < ra[:5].sum()  # four kinds no longer fill 0.15 each
     area = 3 * 900.0
     assert rb.sum((1, 2, 3, 4)).max() <= 0.05 * area * 1.0001  # recruits a year never past the room
+
+
+def test_one_room_in_shade_lets_in_the_same_share_whatever_its_size():
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
+
+    def young(room):
+        r = runner("bins", g, lib=load("british15").subset(["elm"]), seed_rain=0.0, n_bins=10, bin_move="mean", number="expected",
+                   est_light="score", establishment="counted_young", young_m2=(("elm", 46.0),), entry_room=room, disturbance_interval=None)
+        st, _ = r.plant(r.init_state(), "elm", np.full(g.grid.shape, 300 * 0.09), 20.0)
+        raw = np.asarray(r.run(range(3), state=st, seed=1)[1])
+        return float(raw[-1][..., RAW.index("recruits")].sum()) / (4 * 900.0) / room
+
+    lo, hi = young(0.024), young(0.10)
+    assert 0 < lo < 1 and abs(hi / lo - 1) < 0.05
+
+
+def _stand(kinds, plant, young_m2, years=3, **kw):
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
+    r = runner("bins", g, lib=load("british15").subset(kinds), seed_rain=0.0, n_bins=10, bin_move="mean", number="expected",
+               est_light="score", establishment="counted_young", young_m2=young_m2, disturbance_interval=None, **kw)
+    st = r.init_state()
+    for k, (n, h) in plant.items():
+        st, _ = r.plant(st, k, np.full(g.grid.shape, n * 0.09), h)
+    raw = np.asarray(r.run(range(years), state=st, seed=1)[1])
+    rec = raw[-1][..., RAW.index("recruits")].reshape(-1, len(kinds)).sum(0)
+    return dict(zip(r.model.taxa, rec))
+
+
+def test_elm_under_closed_elm_is_no_thicker_than_its_own_cap_at_the_same_ceiling():
+    for q in (2.1, 46.0):
+        own = _stand(["elm"], {"elm": (300, 20.0)}, (("elm", q),))["elm"]  # est_max 0.15
+        assert _stand(["elm"], {"elm": (300, 20.0)}, (("elm", q),), entry_room=0.15)["elm"] <= own * 1.0001, q
+    shares = [_stand(["elm"], {"elm": (300, 20.0)}, (("elm", 46.0),), years=1, entry_room=room)["elm"] / room for room in (0.03, 0.15, 0.4)]
+    assert max(shares) / min(shares) < 1.05, shares  # a full room in shade lets in the same share whatever its size
+
+
+def test_one_kind_alone_enters_at_a_room_of_0_15_as_under_its_own_cap_of_0_15():
+    for q, plant in ((0.006, {"elm": (50, 20.0)}), (5.0, {"elm": (300, 20.0)})):  # elm's own est_max is 0.15
+        own = _stand(["elm"], plant, (("elm", q),))["elm"]
+        room = _stand(["elm"], plant, (("elm", q),), entry_room=0.15)["elm"]
+        assert own > 0 and abs(room / own - 1) < 1e-5
+
+
+def test_the_order_of_kinds_changes_nothing_in_one_room():
+    plant = {"birch": (100, 12.0), "oak": (30, 18.0), "hazel": (100, 6.0)}
+    ym = (("birch", 0.061), ("oak", 0.0003), ("hazel", 0.007))
+    a = _stand(["birch", "oak", "hazel"], plant, ym, entry_room=0.15)
+    b = _stand(["hazel", "birch", "oak"], plant, ym, entry_room=0.15)
+    for k in a:
+        assert abs(a[k] - b[k]) <= 1e-6 * max(abs(a[k]), 1.0), k
