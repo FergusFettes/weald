@@ -1,6 +1,6 @@
 """A pure plot planted at a counted spacing and left: every stem starts together at 1.3 m, none comes in after, no gales. So the clock (years a real tree
 takes to 1.3 m) and the filling of an opening are both out, and what is left is growth and death in the crowd.
-args: kind seed SPACING...   env BINS=10 MOVE=mean TO=40 SCALE= (light use, in place of GB_SCALE) FALL="""
+args: kind seed SPACING...   env BINS=10 MOVE=mean TO=40 FIRST=both|height SCALE= (light use, in place of GB_SCALE) FALL="""
 import json, os, sys
 import jax.numpy as jnp
 import numpy as np
@@ -13,12 +13,12 @@ from weald.taxa.library import load
 kind, seed, sp, K, TO = sys.argv[1], int(sys.argv[2]), [int(x) for x in sys.argv[3:]], 10, int(os.environ.get("TO", 40))
 g = SyntheticGround.sites([{}] * (K * len(sp)), patches=1); A = g.grid.cell_m ** 2 / 1e4
 r = runner("bins", g, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance="none", disturbance_interval=None, n_bins=int(os.environ.get("BINS", 10)),
-           bin_move=os.environ.get("MOVE", "mean"), number="whole", growth_budget="light", est_light="score",
+           bin_move=os.environ.get("MOVE", "mean"), number="whole", growth_budget="light", budget_first=os.environ.get("FIRST", "both"), est_light="score",
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
 r.params = dict(r.params) | {"seed_m2": r.params["seed_m2"] * 0}
 for k, v in (("gb_scale", "SCALE"), ("gb_fall", "FALL")):
     if os.environ.get(v):
-        r.params[k] = float(os.environ[v])
+        r.params[k] = jnp.full(r.params["h_max"].shape, float(os.environ[v]))
 p = r.model.live(r.params); wood = None
 st = dict(r.init_state(0))
 n0 = np.zeros(st["n"].shape, np.asarray(st["n"]).dtype); C = int(np.asarray(st["frac"]).reshape(-1, st["frac"].shape[-1]).sum(0).argmax())  # the class that has the ground

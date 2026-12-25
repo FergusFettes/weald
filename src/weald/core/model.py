@@ -192,6 +192,7 @@ class Config:
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
+    budget_first: str = "both"  # wood short of the growth asked for: both (height and diameter cut by one share) | height (height paid first, diameter from what is left)
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
@@ -383,6 +384,10 @@ class Model:
             raise ValueError("leaf_stem: off | forrester2017")
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
+        if cfg.budget_first not in ("both", "height"):
+            raise ValueError("budget_first: both | height")
+        if cfg.budget_first == "height" and (cfg.growth_budget == "off" or cfg.growth_state != "diameter" or cfg.representation == "bins" and cfg.bin_move != "mean"):
+            raise ValueError("budget_first='height' needs growth_budget, growth by diameter, and individuals or bin_move='mean'")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
         if cfg.soil_food in ("esc", "measured"):
             if cfg.very_poor in ("growth", "both"):
@@ -1191,7 +1196,7 @@ class Model:
         if cfg.growth_state == "diameter":
             d_now = rates.stem_dbh(h, pe)
             g_s, kg = self._slope(pe, L)
-            fh = rates.f_h(h, pe["h_max"], g_s)
+            fh, dh_d = rates.f_h(h, pe["h_max"], g_s), None  # dh_d: a height gain that is not fh x the diameter's
             if cfg.height_growth == "top_height":  # near h_max the height curve would carry D without bound
                 cap = jnp.where(d_now < pe["d_cap"], rates.TOP_HEIGHT_CAP * R,
                                 rates.dbh_increment(d_now, h, pe["h_max"], fh, pe["kg_cap"], R))
@@ -1200,7 +1205,11 @@ class Model:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
                 s = self._budget(state, f, h, n, fh * dd_d, L, pe, floor, area, dd_d)
-                dd_d, g, R = dd_d * s, g * s, R * s
+                if cfg.budget_first == "height":
+                    dh_d, dd_d = rates.height_first(h, d_now, fh * dd_d, dd_d, s)
+                    g, R = g * s, R * s
+                else:
+                    dd_d, g, R = dd_d * s, g * s, R * s
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
@@ -1212,6 +1221,7 @@ class Model:
             g = g * keep
             if cfg.growth_state == "diameter":
                 dd_d = dd_d * keep
+                dh_d = None if dh_d is None else dh_d * keep
         bins = cfg.representation == "bins"
         if bins:
             s = state["slow"]
@@ -1297,7 +1307,7 @@ class Model:
             n = n - killed
 
         if self.mean_bins:  # each class grows at its own mean and moves whole to the class holding the new mean
-            hg = jnp.minimum(h + fh * dd_d, pe["h_max"])
+            hg = jnp.minimum(h + (fh * dd_d if dh_d is None else dh_d), pe["h_max"])
             dg = d_now + dd_d
             ratio = jnp.asarray(self._ratio)[:, None]
             dest = jnp.clip(jnp.floor(jnp.log(jnp.maximum(dg, 1e-9) / self._lo) / ratio).astype(jnp.int32), 0, cfg.n_bins - 1)
@@ -1324,7 +1334,7 @@ class Model:
         else:
             hh = h
             if cfg.growth_state == "diameter":
-                hh = jnp.minimum(h + fh * dd_d, pe["h_max"])
+                hh = jnp.minimum(h + (fh * dd_d if dh_d is None else dh_d), pe["h_max"])
                 state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)

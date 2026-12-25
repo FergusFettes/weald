@@ -626,6 +626,15 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
     return s
 
 
+def height_first(h, d, dh, dd, s):
+    """(height gain, diameter gain) of a stem that wants dh and dd and has the share s of the wood they take: the height is paid first."""
+    want = (d + dd) ** 2 * (h + dh) - d ** 2 * h
+    wood = s * want
+    up = jnp.minimum(dh, wood / jnp.maximum(d ** 2, 1e-9))
+    d2 = (wood + d ** 2 * h) / jnp.maximum(h + up, 1e-9)
+    return up, jnp.where(s < 1, jnp.maximum(jnp.sqrt(jnp.maximum(d2, 0.0)) - d, 0.0), dd)
+
+
 def leaf_area(h, p, ka1, ka2):
     """foliage_area, or for a stool (p leaf_crown > 0) its leaf by crown."""
     a, b, c, cmax = STOOL
