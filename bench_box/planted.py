@@ -1,6 +1,6 @@
 """A pure plot planted at a counted spacing and left: every stem starts together at 1.3 m, none comes in after, no gales. So the clock (years a real tree
 takes to 1.3 m) and the filling of an opening are both out, and what is left is growth and death in the crowd.
-args: kind seed SPACING...   env BINS=10 MOVE=mean TO=40 FIRST=both|height SCALE= (light use, in place of GB_SCALE) FALL="""
+args: kind seed SPACING...   env BINS=10 MOVE=mean TO=40 HEIGHT=kg|top_height FIRST=both|height SCALE= (light use, in place of GB_SCALE) FALL="""
 import json, os, sys
 import jax.numpy as jnp
 import numpy as np
@@ -13,7 +13,7 @@ from weald.taxa.library import load
 kind, seed, sp, K, TO = sys.argv[1], int(sys.argv[2]), [int(x) for x in sys.argv[3:]], 10, int(os.environ.get("TO", 40))
 g = SyntheticGround.sites([{}] * (K * len(sp)), patches=1); A = g.grid.cell_m ** 2 / 1e4
 r = runner("bins", g, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance="none", disturbance_interval=None, n_bins=int(os.environ.get("BINS", 10)),
-           bin_move=os.environ.get("MOVE", "mean"), number="whole", growth_budget="light", budget_first=os.environ.get("FIRST", "both"), est_light="score",
+           bin_move=os.environ.get("MOVE", "mean"), number="whole", growth_budget="light", budget_first=os.environ.get("FIRST", "both"), height_growth=os.environ.get("HEIGHT", "kg"), est_light="score",
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
 r.params = dict(r.params) | {"seed_m2": r.params["seed_m2"] * 0}
 for k, v in (("gb_scale", "SCALE"), ("gb_fall", "FALL")):
