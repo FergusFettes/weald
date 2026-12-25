@@ -4,7 +4,7 @@ bounds [W, S, E, N] m for a window, seed (draws, default 0), probe (print the fi
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} and founder (tree | seed), founders [kinds] (founders landed and stems by period, to founders.npz), drop [kinds], every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
-import json, os, sys, time
+import json, os, subprocess, sys, time
 from dataclasses import replace
 from pathlib import Path
 
@@ -163,6 +163,7 @@ if edge_mask is not None:
 
 
 FIRST = []
+WEALD_HEAD = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[1]), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip() or "unknown"
 
 
 def make(b):
@@ -174,8 +175,10 @@ def make(b):
         c = r.cfg
         from weald.processes import rates as _rt
         print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
-              "mortality", "disturbance", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact")}
-              | {"disperse": arm.get("disperse", "fft"), "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
+              "mortality", "disturbance", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
+              | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "far_q": {t: (arm.get("far_q") or {}).get(t, 0.0) for t in lib.names} if arm.get("far") else None,
+                 "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
+                 "disp_m": dict(zip(lib.names, lib.value("disp_m").tolist())), "weald": WEALD_HEAD, "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)
     if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
         r.run = functools.partial(r.run, seed=int(arm["seed"]))
