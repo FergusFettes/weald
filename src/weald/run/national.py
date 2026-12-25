@@ -357,6 +357,7 @@ class National:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km, (NY - 1, None if wrap_x else NX - 1)) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]
         T = len(self.taxa)
+        self.far_outer = None  # year -> (NY, NX, T): far seeds a year landing on each cell from an outer run's trees, its counted crop in
         self.P = np.zeros((NY, NX, T))  # seeds leaving each cell per year, from the last period's end: set (far founders' chance)
         self.Pn = np.zeros((NY, NX, T))  # and what ripe crowns would set in a seed year (neighbours', gated where it lands)
         self.events = []
@@ -486,9 +487,12 @@ class National:
         if self.far:
             q = self.q
             u = keyed_uniform(self.seed, period, far_mask.shape)
+            beyond = None if self.far_outer is None else np.asarray(self.far_outer(period * self.period_len))
             for t in range(T):
-                if self.P[..., t].any():
+                if self.P[..., t].any() or beyond is not None and beyond[..., t].any():
                     E = np.maximum(fftconv(self.P[..., t], self.Kfar[t], self.wrap_x), 0) * self.far_crop[t] * q[t] * self.period_len
+                    if beyond is not None:
+                        E = E + beyond[..., t] * q[t] * self.period_len
                     far_n[..., t] = np.floor(E) + (u[..., t] < E - np.floor(E))  # founders, E on average, whatever the square's size
                     far_mask[..., t] = far_n[..., t] > 0
         self.far_mask, self.far_n, self.far_period = far_mask, far_n, period

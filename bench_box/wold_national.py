@@ -247,6 +247,12 @@ if arm.get("seed_file"):  # seed from an outer run: npz bp (P,), taxa (T,), cell
     def inflow(bp):  # the record at or before this year, none before the first
         j = np.searchsorted(-s_bp, -bp, side="right") - 1
         return s_seed[j] if j >= 0 else np.zeros_like(s_seed[0])
+    s_far = None
+    if "far" in sf.files:  # far seeds a year landing on each square from the outer run's trees: founders by far_q, drawn as the inner run's own
+        s_far = np.zeros_like(s_seed)
+        for i, t in enumerate(lib.names):
+            if t in s_tx:
+                s_far[..., i] = sf["far"][..., s_tx.index(t)]
 print(f"entry_room {arm.get('model', {}).get('entry_room')}", flush=True)
 if arm.get("model", {}).get("establishment") == "counted_young":  # every kind on the one ruler, or no run
     ym = dict(arm["model"].get("young_m2", []))
@@ -295,6 +301,10 @@ def make(b):
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
 nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False), ahead=arm.get("ahead", False))
+if inflow is not None and s_far is not None:
+    if not nat.far:
+        sys.exit("seed_file holds far seed, and this run has none: name far")
+    nat.far_outer = lambda y: s_far[j] if (j := np.searchsorted(-s_bp, -(start - y), side="right") - 1) >= 0 else np.zeros_like(s_far[0])
 tick("weald build", t)
 print(json.dumps({"far_q_used": dict(zip(nat.taxa, np.asarray(nat.q).tolist())) if nat.far else None, "far_crop": dict(zip(nat.taxa, np.round(nat.far_crop, 4).tolist())) if nat.far else None}), flush=True)
 FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders landed and stems standing, each period, for these kinds
