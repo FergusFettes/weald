@@ -308,6 +308,7 @@ def make(b):
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
 nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False), ahead=arm.get("ahead", False))
+nat.water = g if callable(getattr(g, "save", None)) and callable(getattr(g, "load", None)) else None  # the water's memory beside the trees'
 if inflow is not None and s_far is not None:
     if not nat.far:
         sys.exit("seed_file holds far seed, and this run has none: name far")
