@@ -204,7 +204,8 @@ class National:
         self.K = np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
         self.support = r.cfg.support_m
         self.far = far
-        self.q = np.array([far_q[TRAVEL.get(t, "wind")] for t in self.taxa]) if far else np.zeros(len(self.taxa))
+        # far_q: recruits per far seed landed, by way of travel; a taxon's own key overrides its way's
+        self.q = np.array([far_q.get(t, far_q.get(TRAVEL.get(t, "wind"), 0.0)) for t in self.taxa]) if far else np.zeros(len(self.taxa))
         if far:
             groups = {m: far_kernel(far, *ab, cell_m, self.support, far_km) for m, ab in FAR_GROUPS[far].items()}
             self.Kfar = [groups[FAR_MODE.get(t, "wind")] for t in self.taxa]

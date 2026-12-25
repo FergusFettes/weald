@@ -87,6 +87,20 @@ def test_far_seed_needs_its_rate():
         National(lambda b: None, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech")
 
 
+def test_far_q_by_taxon_overrides_its_way_of_travel():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    lib = load("british15").subset(["birch", "pine", "oak"])
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=2)
+    g.seed_add, g.seed_near = None, None
+    make = lambda b: runner("bins", g, lib=lib, seed_rain=0.0, dispersal="two_dt", support_m=300.0)  # noqa: E731
+    nat = National(make, 4, 4, 4, 4, np.ones((4, 4), bool), far="logsech", far_q={"wind": 1e-3, "birch": 5e-3})
+    assert dict(zip(nat.taxa, nat.q)) == {"birch": 5e-3, "pine": 1e-3, "oak": 0.0}
+
+
 def test_frames_carry_deaths_by_cause_and_light():
     from dataclasses import replace
 
