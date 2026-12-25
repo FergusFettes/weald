@@ -117,3 +117,13 @@ def test_compact_stepping_carries_browsing(kw):
     np.testing.assert_allclose(rb, ra, rtol=1e-9, atol=1e-9)
     for k in set(sa) - {"gl_age", "gl_here", "gl_ref_age"}:  # these the compact step keeps on stepped stands only, deer or not
         np.testing.assert_allclose(np.asarray(sb[k]), np.asarray(sa[k]), rtol=1e-9, atol=1e-9, err_msg=k)
+
+
+def test_deer_scale_entry_on_top_of_the_grounds_own_not_over_it():
+    r, st, _ = _run(5.0, browse="middle")
+    f = {k: jnp.asarray(v[0]) for k, v in r.forcing(range(40, 41)).items()}
+    p = r.model.live(r.model.params0)
+    _, plain, deer = r.model._browse(st, f, p)
+    _, halved, _ = r.model._browse(st, f | {"est_scale": jnp.asarray(0.5)}, p)
+    np.testing.assert_allclose(np.asarray(halved["est_scale"]), 0.5 * np.asarray(deer["est_scale"]))
+    np.testing.assert_allclose(np.asarray(plain["est_scale"]), np.asarray(deer["est_scale"]))

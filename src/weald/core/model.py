@@ -1695,7 +1695,7 @@ class Model:
         if self.cfg.browse == "off":
             return state, f, None
         deer = self.deer(state, f, p, lay)
-        f = f | {k: deer[k] for k in ("browsed", "browse_lost", "est_scale")}
+        f = f | {k: deer[k] for k in ("browsed", "browse_lost")} | {"est_scale": deer["est_scale"] * f["est_scale"] if "est_scale" in f else deer["est_scale"]}
         if "bramble_bitten" in deer:
             kb = list(self.gl_names).index("bramble")
             live = state["gl_live"]
