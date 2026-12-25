@@ -665,6 +665,11 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model.stand_area
   - run.national._kept
   - run.national._landing
+  - processes.rates.young_l0_table
+  - processes.rates.young_l0_at
+  - processes.rates.young_weight
+  - processes.rates.young_shade_p
+  - processes.rates.shade_young
   - run.national._big
   - run.national._padded
   - run.national._spread
@@ -773,6 +778,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.runner.to_table
 tables:     # lookup tables and names in the modules
   run.national.OPEN_FLOOR: {status: assumed, cite: 'core.model.GAP_LIGHT (light-under-oak-1.md)', read: none, what: 'floor light over which a stand counts as open in the report of young entering; a report, not a rule'}
+  core.model.SLIVER: {status: assumed, cite: 'shared-reviewer 25 Dec (weighted founders): leave slots under a tenth of a tree out of the top', read: none, what: 'least share of a tree a slot must count for to be the wood''s top'}
   core.model.CAPPED: {status: assumed, cite: '', read: none, what: 'seed over the counted half past which entry is reported at its cap (1 - e^-3, within 5 % of est_max); a report, not a rule'}
   core.model.SLOT_M2: {status: assumed, cite: 'weald; reviewer 25 Dec: 256 slots on a 25 ha stand were ten trees a ha; at 4 m2 a slot a 30 m patch holds 2,844 a ha, the young wood counted entry fills', read: none, what: 'most ground a single-tree slot may stand for'}
   core.model.ENTRY_Z: {status: published, cite: standard, read: none, what: 'means of the standard normal''s quintiles, where mean-class entries and cohorts are placed'}
@@ -813,6 +819,11 @@ tables:     # lookup tables and names in the modules
   processes.rates.SPROUT_BY_D: {status: adapted, cite: 'matula2012 Fig. 1a by eye (sessile oak 85, 78, 66, 50, 36 % at stumps of 2-80 cm), times 0.62/0.68 for large trees left standing (same paper); via librarian stumps-1.md', read: source, what: 'oak''s share of stumps that sprout by stump diameter, cm; stump diameter taken as dbh'}
   processes.rates.SAPLING_LIGHT: {status: published, cite: 'librarian sapling-growth-by-light-1.md: wright1998, gaudio2011, petritan2009, ligot2013, kunstler2005, stancioiu2006; shade scores niinemets2006tolerance Appendix A', read: secondhand, what: 'saplings'' growth as a share of open growth at 5, 10, 20 and 50 % light, the light counted as open, and whether the row is height or for its size'}
   processes.rates.K_LIGHT: {status: adapted, cite: 'fitted from SAPLING_LIGHT by _k_sets', read: source, what: 'each fitted taxon''s shade score and k: fit, low, high'}
+  processes.rates.YOUNG_L0: {status: published, cite: 'evstigneev2018 Table 1 via librarian light-by-tree-1.md, 0.8, 2 and 6 m columns; hornbeam by the reviewer from the same table', read: secondhand, what: 'darkest light where living young trees stood, by height'}
+  processes.rates.YOUNG_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A via light-by-tree-1.md; hornbeam 3.97 by the reviewer', read: secondhand, what: 'shade scores of the kinds with a counted darkest light'}
+  processes.rates.YOUNG_H: {status: published, cite: 'evstigneev2018 Table 1 height columns via light-by-tree-1.md', read: secondhand, what: 'heights the darkest light was counted at'}
+  processes.rates.YOUNG_D: {status: assumed, cite: 'shared-reviewer 25 Dec (young-light review): fade between 3 and 5 cm', read: none, what: 'thickness over which the young rule gives way to the grown'}
+  processes.rates.YOUNG_DH_LOW: {status: published, cite: 'evstigneev2018 via librarian shade-edge-1.md (two readings agree): height growth at lowest light, 2 m', read: secondhand, what: 'elm and ash height growth at their darkest light, for young_k low'}
   processes.rates.LOWEST_LIGHT: {status: published, cite: 'evstigneev2018 Table 1 via librarian light-by-tree-1.md, 2 m column', read: secondhand, what: 'lowest light where barely living saplings about 2 m tall were found, %'}
   processes.rates.SHADE_CURVES: {status: adapted, cite: 'from SHADE_DEAD, each tree alone', read: source, what: 'each tree''s hazard at 5 % light and its fall to 10 %'}
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
@@ -898,6 +909,8 @@ constants:
   rates.STRESS_P: {value: 0.368, cite: 'huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr', status: published, read: source}
   rates.STRESS_HAZARD: {value: 0.4588658848352796, cite: '-ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P', status: published, read: none}
   rates.STRESS_R: {value: 0.1, cite: huber2019projections ch. 3 p. 141 (GRF < 0.1), status: published, read: source}
+  rates.YOUNG_ENTRY_H: {value: 1.3, cite: 'shared-reviewer 25 Dec: enter at the height the stem is set down, not 0.8 m', status: assumed, read: none}
+  rates.YOUNG_SLOW_D: {value: 4.0, cite: 'shared-reviewer 25 Dec: where STRESS_P_SAPLING gives way to stress_p', status: assumed, read: none}
   rates.SLOW_DD: {value: 0.03, cite: huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm), status: published, read: source}
   rates.SLOW_YEARS: {value: 3, cite: huber2019projections ch. 3 p. 141 (at least three consecutive years), status: published, how: bugmann1996forclim p. 2059 says >= 2 yr, read: source}
   rates.LIGHT_K: {value: 4.64, cite: treemigdoc2025 eq. 43 p. 17 (4.64 in gl1), status: published, read: source}
@@ -948,6 +961,7 @@ constants:
   synthetic.LAPSE: {value: -0.0065, status: assumed, how: standard lapse rate; synthetic ground only, cite: '', read: none}
   synthetic.PET_PER_DEG: {value: 6.5, status: assumed, how: synthetic ground only, cite: '', read: none}
   synthetic.BUCKET_RELEASE: {value: 0.5, status: assumed, how: 'synthetic ground, v0 one-layer bucket only', cite: '', read: none}
+  config.young_p0: {value: 0.30, cite: 'STRESS_P_SAPLING (dekker2009 Fig. 3) at the darkest living light; arms 0.30 and 0.05 by the reviewer', status: assumed, range: [0.05, 0.30], read: none}
   config.vigour_keep: {value: 0.965, cite: 'librarian tree-to-tree-1.md: a tree''s ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965', status: adapted, read: secondhand}
   config.disturbance_interval: {value: 300.0, cite: 'huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139)', status: published, range: [150.0, 600.0], read: source}
   ground_layer.K_A: {status: assumed, cite: wights standin.py _growth, read: source, how: 'extinction for the light standing leaf catches; a prior there'}

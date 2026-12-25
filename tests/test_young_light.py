@@ -1,0 +1,90 @@
+import numpy as np
+import pytest
+
+import jax.numpy as jnp
+
+from weald.processes import rates
+
+MORT = ("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress", "shade_young")
+
+
+def _stand(kinds, plant, years=1, sites=None, rep="bins", **kw):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites(sites or [{}] * 4, patches=1, cell_m=30.0)
+    young = dict(young_light="counted", young_hazel_l0=0.008, mortality=MORT) | kw
+    extra = dict(n_bins=10, bin_move="mean") if rep == "bins" else dict(vigour_sd=0.0)
+    r = runner(rep, g, lib=load("british15").subset(kinds), seed_rain=0.0, number="expected" if rep == "bins" else "whole",
+               growth_budget="light", est_light="score", disturbance_interval=None, **extra, **young)
+    st = r.init_state()
+    for k, (n, h) in plant.items():
+        st, _ = r.plant(st, k, np.full(st["frac"].shape, n), h)
+    return r, st
+
+
+def test_the_young_lines_read_back_from_the_table():
+    tab = rates.young_l0_table(["elm", "pine", "hazel", "beech", "lime"], [3.53, 1.67, 3.53, 4.56, 4.18], hazel=0.026)
+    assert tuple(tab[0]) == rates.YOUNG_L0["elm"] and tuple(tab[2]) == (0.026,) * 3
+    assert np.allclose(tab[3], tab[4] * 0 + rates.young_l0_table(["holly"], [4.18])[0])  # beech held at lime's score on the line
+    a, b, c = (jnp.asarray(tab[:, j]) for j in range(3))
+    assert np.allclose(rates.young_l0_at(jnp.asarray(2.0), a, b, c), tab[:, 1])
+    assert np.allclose(rates.young_l0_at(jnp.asarray(0.3), a, b, c), tab[:, 0]) and np.allclose(rates.young_l0_at(jnp.asarray(9.0), a, b, c), tab[:, 2])
+    l0 = 0.01
+    for m in (3.0, 10.0):
+        assert float(rates.young_shade_p(jnp.asarray(l0), l0, 0.3, m)) == pytest.approx(0.3)
+        assert float(rates.young_shade_p(jnp.asarray(m * l0), l0, 0.3, m)) == pytest.approx(0.0, abs=1e-6)
+        assert float(rates.young_shade_p(jnp.asarray(l0 / 3), l0, 0.3, m)) == pytest.approx(min(0.9, 0.3 * (1 + np.log(3) / np.log(m))))
+    assert float(rates.young_weight(jnp.asarray(2.0))) == 1 and float(rates.young_weight(jnp.asarray(4.0))) == 0.5 and float(rates.young_weight(jnp.asarray(6.0))) == 0
+
+
+def test_entry_is_at_the_darkest_living_light_at_one_point_three_metres():
+    r, _ = _stand(["elm", "pine", "oak"], {})
+    bar = np.asarray(r.model.params0["est_bar"])
+    for i, t in enumerate(r.model.taxa):
+        want = np.exp(np.interp(1.3, rates.YOUNG_H, np.log(rates.YOUNG_L0[t])))
+        assert bar[i] == pytest.approx(want, rel=1e-6)
+
+
+def test_young_lime_dies_of_shade_far_less_than_young_pine_at_one_percent():
+    p_lime = rates.young_shade_p(jnp.asarray(0.01), rates.young_l0_at(jnp.asarray(2.0), *(jnp.asarray(v) for v in rates.YOUNG_L0["lime"])), 0.3, 3.0)
+    p_pine = rates.young_shade_p(jnp.asarray(0.01), rates.young_l0_at(jnp.asarray(2.0), *(jnp.asarray(v) for v in rates.YOUNG_L0["pine"])), 0.3, 3.0)
+    assert float(p_pine) == pytest.approx(0.9) and float(p_lime) < 0.3 * float(p_pine)
+
+
+def test_a_young_birch_on_ground_too_cold_dry_or_wet_still_counts_slow():
+    from weald.core.model import RAW
+    for site in ({"gdd5": 400.0}, {"moisture": 0.15}):
+        got = {}
+        for yl in ("forclim", "counted"):
+            kw = {} if yl == "counted" else dict(young_light="forclim", mortality=MORT[:-1])
+            r, st = _stand(["birch"], {"birch": (20.0, 1.5)}, sites=[site] * 4, **kw)
+            st, raw, _ = r.run(range(8), state=st, seed=1)
+            got[yl] = float(np.asarray(st["n"]).sum())
+        assert got["counted"] <= got["forclim"] * 1.05 + 1e-6, (site, got)
+
+
+def test_an_open_hazel_thicket_still_thins():
+    r, st = _stand(["hazel"], {"hazel": (50000 * 0.09, 3.0)})
+    n0 = float(np.asarray(st["n"]).sum())
+    st, raw, _ = r.run(range(30), state=st, seed=1)
+    assert float(np.asarray(st["n"]).sum()) < 0.7 * n0
+
+
+def test_classes_and_single_trees_lose_young_elm_alike_under_the_same_shade():
+    out = {}
+    for rep in ("bins", "individuals"):
+        r, st = _stand(["elm", "hazel"], {"hazel": (150.0, 7.0), "elm": (40.0, 1.5)}, rep=rep)
+        n0 = np.asarray(st["n"]).reshape(-1, *st["n"].shape[-2:]) if rep == "bins" else None
+        st1, raw, _ = r.run(range(5), state=st, seed=1)
+        from weald.core.model import RAW
+        e = list(r.model.taxa).index("elm")
+        out[rep] = float(np.asarray(raw)[..., RAW.index("stems")][-1].reshape(-1, 2)[:, e].sum())
+    assert out["individuals"] == pytest.approx(out["bins"], rel=0.25), out
+
+
+def test_shade_young_must_go_with_counted_and_hazel_must_be_named():
+    with pytest.raises(ValueError, match="shade_young"):
+        _stand(["elm"], {}, mortality=MORT[:-1])
+    with pytest.raises(ValueError, match="young_hazel_l0"):
+        _stand(["hazel"], {}, young_hazel_l0=None)

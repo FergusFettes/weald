@@ -258,7 +258,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
 # kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "cold_dieback": 1.0,
               "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -683,6 +683,64 @@ K_LIGHT = _k_sets()
 # where barely living plants were found, %.
 LOWEST_LIGHT = {"pine": 13.9, "birch": 9.6, "aspen": 6.6, "willow": 6.4, "oak": 4.5, "hornbeam": 1.5, "ash": 0.9, "lime": 0.8, "elm": 0.7}
 SCORE_BAND = 1.0  # a kind without a curve of its own spans the fitted trees within one shade-score band of it
+
+
+# Young trees' darkest living light, share of open light, at 0.8, 2 and 6 m (evstigneev2018 Table 1; via librarian
+# light-by-tree-1.md, secondhand), with the shade scores the line through them is read on (niinemets2006tolerance)
+YOUNG_H = (0.8, 2.0, 6.0)
+YOUNG_L0 = {"pine": (0.110, 0.139, 0.343), "birch": (0.045, 0.096, 0.230), "willow": (0.028, 0.064, 0.139),
+            "aspen": (0.043, 0.066, 0.179), "oak": (0.026, 0.045, 0.104), "ash": (0.005, 0.009, 0.042),
+            "elm": (0.006, 0.007, 0.011), "lime": (0.007, 0.008, 0.010), "hornbeam": (0.015, 0.015, 0.018)}
+YOUNG_SCORE = {"pine": 1.67, "birch": 1.94, "willow": 2.16, "aspen": 2.22, "oak": 2.59, "ash": 2.66, "elm": 3.53,
+               "lime": 4.18, "hornbeam": 3.97}
+YOUNG_D = (3.0, 5.0)  # cm: wholly young below, wholly grown above, linear between (the reviewer's fade)
+YOUNG_ENTRY_H = 1.3  # m: a young tree is set down, and enters, at this height
+YOUNG_SLOW_D = 4.0  # cm: the slow-year count changes rule here, where STRESS_P_SAPLING gives way to stress_p
+# counted height growth at the lowest light, 2 m tall (evstigneev2018 via the librarian, secondhand), m/yr: young_k "low"
+YOUNG_DH_LOW = {"elm": 0.15, "ash": 0.08}
+
+
+def young_l0_table(names, scores, lent="with_ash", hazel=None):
+    """(T, 3) darkest living light at YOUNG_H. Counted kinds their own; hazel its given end at every height; the rest
+    on a straight line of log light on shade score through the counted (with or without ash), scores past lime's held there."""
+    pool = [k for k in YOUNG_L0 if lent == "with_ash" or k != "ash"]
+    x = np.array([YOUNG_SCORE[k] for k in pool])
+    out = []
+    for t, sc in zip(names, scores):
+        if t in YOUNG_L0:
+            out.append(YOUNG_L0[t])
+        elif t == "hazel":
+            if hazel is None:
+                raise ValueError("young_light counted: hazel has no count; name its end in young_hazel_l0 (0.008 or 0.026)")
+            out.append((hazel,) * 3)
+        else:
+            row = []
+            for j in range(3):
+                b, a = np.polyfit(x, np.log([YOUNG_L0[k][j] for k in pool]), 1)
+                row.append(float(np.exp(a + b * min(float(sc), YOUNG_SCORE["lime"]))))
+            out.append(tuple(row))
+    return np.array(out, float)
+
+
+def young_l0_at(h, a, b, c):
+    """Darkest living light at height h, log-interpolated through a, b, c at YOUNG_H, flat outside."""
+    h0, h1, h2 = YOUNG_H
+    la, lb, lc = jnp.log(a), jnp.log(b), jnp.log(c)
+    t1 = jnp.clip((h - h0) / (h1 - h0), 0, 1)
+    t2 = jnp.clip((h - h1) / (h2 - h1), 0, 1)
+    return jnp.exp(jnp.where(h < h1, la + t1 * (lb - la), lb + t2 * (lc - lb)))
+
+
+def young_weight(d):
+    """1 for a young stem, 0 for a grown one, linear between YOUNG_D."""
+    lo, hi = YOUNG_D
+    return jnp.clip((hi - d) / (hi - lo), 0.0, 1.0)
+
+
+def young_shade_p(L, l0, p0, m):
+    """Chance a year a young stem dies of shade: p0 at its darkest living light l0, straight on log light to nought at
+    m x l0, running on below l0 to 0.9 at most."""
+    return jnp.clip(p0 * (1 - jnp.log(jnp.maximum(L, 1e-9) / l0) / np.log(m)), 0.0, 0.9)
 
 
 def _nearest(t, table, among):
@@ -1181,6 +1239,11 @@ def death_kin(names, scores):
 def shade_light(R, drv, p):
     h5, sl = p.get("shade_h5", SHADE_H5), p.get("shade_s", SHADE_S)
     return h5 * jnp.exp(-(drv["light"] - SHADE_L5) / sl) + 0 * R
+
+
+@register("mortality", "shade_young", src="young_light counted: young_shade_p by the light at the crown, faded by young_weight")
+def shade_young(R, drv, p):
+    return drv["shade_young_hz"] + 0 * R
 
 
 @register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")

@@ -61,6 +61,8 @@
 | rates.STRESS_P | 0.368 | published | source | huber2019projections ch. 1 Table 1 p. 39 (kSlowGrP 0.368); bugmann1996forclim p. 2059 and eq. 3: a yearly probability, 1 % survive 10 yr |
 | rates.STRESS_HAZARD | 0.4588658848352796 | published | none | -ln(1 - STRESS_P), the hazard whose yearly death probability is STRESS_P |
 | rates.STRESS_R | 0.1 | published | source | huber2019projections ch. 3 p. 141 (GRF < 0.1) |
+| rates.YOUNG_ENTRY_H | 1.3 | assumed | none | assumed: shared-reviewer 25 Dec: enter at the height the stem is set down, not 0.8 m |
+| rates.YOUNG_SLOW_D | 4.0 | assumed | none | assumed: shared-reviewer 25 Dec: where STRESS_P_SAPLING gives way to stress_p |
 | rates.SLOW_DD | 0.03 | published | source | huber2019projections ch. 3 p. 141 (0.03 cm/yr); bugmann1996forclim p. 2059 (0.3 mm) |
 | rates.SLOW_YEARS | 3 | published | source | huber2019projections ch. 3 p. 141 (at least three consecutive years); bugmann1996forclim p. 2059 says >= 2 yr |
 | rates.LIGHT_K | 4.64 | published | source | treemigdoc2025 eq. 43 p. 17 (4.64 in gl1) |
@@ -116,6 +118,7 @@
 | synthetic.LAPSE | -0.0065 | assumed | none | assumed: standard lapse rate; synthetic ground only |
 | synthetic.PET_PER_DEG | 6.5 | assumed | none | assumed: synthetic ground only |
 | synthetic.BUCKET_RELEASE | 0.5 | assumed | none | assumed: synthetic ground, v0 one-layer bucket only |
+| config.young_p0 | 0.3 | assumed | none | assumed: STRESS_P_SAPLING (dekker2009 Fig. 3) at the darkest living light; arms 0.30 and 0.05 by the reviewer |
 | config.vigour_keep | 0.965 | adapted | secondhand | librarian tree-to-tree-1.md: a tree's ten years go with its next ten at 0.7, fading by 0.7 each ten years; 0.7 to the tenth a year, 0.965 |
 | config.disturbance_interval | 300.0 | published | source | huber2019projections ch. 3 p. 145: 300-yr average disturbance period for the shifting-mosaic runs (after Schumacher 2004, Janda et al. 2017); none in the old-growth runs; kDistP kills all trees on a patch (p. 139) |
 | config.soil_food_under | 0.29 | adapted | secondhand | pyatt2001esc p. 34: the middle of its band under 0.5 over the top band's middle 0.875; low 0, high 0.57 |

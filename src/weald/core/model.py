@@ -50,7 +50,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -59,6 +59,7 @@ CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_
 # taxon's column only, so a sum over taxa is the stand's.
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "could", "lit", "floor", "gap",
        "eaten", "offered", "grass", "bitten", "capped")
+SLIVER = 0.1  # a slot counting for less of a tree than this is not the wood's top
 CAPPED = 3.0  # counted entry within 5 % of est_max: seed past three halves
 GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
 
@@ -193,6 +194,15 @@ class Config:
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
+    # young trees' light (rates.YOUNG_*): forclim, as grown trees | counted: enter above the darkest living light at 1.3 m,
+    # grow by the saturating curve, pay the light budget as s**L, are slow by growth with the light part out, and die of
+    # shade by young_shade_p (mortality "shade_young"); faded to the grown rule between rates.YOUNG_D
+    young_light: str = "forclim"
+    young_k: str = "today"  # today: k_light as given | low: elm and ash by their counted height growth at lowest light
+    young_lent: str = "with_ash"  # with_ash | without_ash: the line uncounted kinds are read on
+    young_hazel_l0: float | None = None  # hazel's darkest living light, no count: name an end, 0.008 or 0.026
+    young_p0: float = 0.30  # chance a year of dying of shade at the darkest living light
+    young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
@@ -466,6 +476,36 @@ class Model:
             self.params0["est_bar"] = rates.score_bar(self.params0["shade_score"])
         elif cfg.est_light != "kly94":
             raise ValueError("est_light: kly94 | score")
+        if cfg.young_light == "counted":
+            if cfg.growth_state != "diameter":
+                raise ValueError("young_light counted needs growth_state diameter")
+            if "shade_young" not in cfg.mortality:
+                raise ValueError("young_light counted: name 'shade_young' among mortality")
+            if cfg.young_lent not in ("with_ash", "without_ash") or cfg.young_k not in ("today", "low"):
+                raise ValueError("young_lent: with_ash | without_ash; young_k: today | low")
+            tab = rates.young_l0_table(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.young_lent, cfg.young_hazel_l0)
+            self.params0 |= {f"yl{j}": jnp.asarray(tab[:, j], float) for j in range(3)}
+            self.params0["est_bar"] = rates.young_l0_at(jnp.asarray(rates.YOUNG_ENTRY_H), *(self.params0[f"yl{j}"] for j in range(3)))
+            if "k_light" not in self.params0:
+                k = rates.k_light_of(list(self.taxa), np.asarray(self.params0["shade_score"], float), cfg.k_light)
+                over = dict(cfg.k_light_over)
+                self.params0["k_light"] = jnp.asarray([over.get(t, kk) for t, kk in zip(self.taxa, k)], float)
+            if cfg.young_k == "low":  # k giving the counted height growth at the lowest light, 2 m tall, all else open
+                k = np.array(self.params0["k_light"], float)
+                for i, t in enumerate(self.taxa):
+                    if t in rates.YOUNG_DH_LOW:
+                        h, hm, r = 2.0, float(self.params0["h_max"][i]), float(self.params0["r"][i])
+                        full = float(rates.light_response_94(jnp.asarray(1.0), self.params0["kla94"][i]))
+                        f = rates.YOUNG_DH_LOW[t] / (r * h * (1 - h / hm)) / full
+                        L = float(tab[i, 1])
+                        if not L < f < 1:
+                            raise ValueError(f"young_k low: {t} needs {f:.3f} of open growth at {L:.3f} light; no k gives it")
+                        k[i] = L * (1 - f) / (f - L)
+                self.params0["k_light"] = jnp.asarray(k, float)
+        elif cfg.young_light != "forclim":
+            raise ValueError("young_light: forclim | counted")
+        elif "shade_young" in cfg.mortality:
+            raise ValueError("shade_young needs young_light counted")
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
@@ -895,7 +935,7 @@ class Model:
         axes = (-2, -1) if self.cfg.representation == "bins" else (-1,)
         live = n > 0
         # a slot counting for under a tenth of a tree (a far founder, weighted) is not the wood's top
-        top = jnp.max(jnp.where(n >= (0.1 if self.cfg.representation == "individuals" else 0.0) * live, jnp.where(live, h, 0.0), 0.0), axis=axes, keepdims=True)
+        top = jnp.max(jnp.where(n >= (SLIVER if self.cfg.representation == "individuals" else 0.0) * live, jnp.where(live, h, 0.0), 0.0), axis=axes, keepdims=True)
         w = n * (live & (h >= 0.5 * top))
         k = w.sum(axes)
         return (w * h).sum(axes) / jnp.maximum(k, 1e-9), k
@@ -1223,7 +1263,14 @@ class Model:
         elif cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
         L = self._light_at(light_mid, h)
-        g, R = get("growth", "optimum_times_reduction").fn(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
+        grow = get("growth", "optimum_times_reduction").fn
+        g, R = grow(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
+        if cfg.young_light == "counted":  # the young grow by the saturating curve; light out: at its full-light value
+            w = rates.young_weight(rates.stem_dbh(h, pe))
+            g_y, R_y = grow(h, L, drv_e, pe, cfg.combine, "saturating", cfg.wet_combine)
+            _, R_out = grow(h, jnp.ones_like(L), drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
+            g, R = w * g_y + (1 - w) * g, w * R_y + (1 - w) * R
+            pe = pe | {"_young_w": w, "_R_out": R_out}
         if cfg.growth_budget == "light" and cfg.growth_state != "diameter":
             s = self._budget(state, f, h, n, g, L, pe, floor, area)
             g, R = g * s, R * s
@@ -1283,10 +1330,25 @@ class Model:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             if "vig" in state:
                 dd_d = dd_d * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
+            young = cfg.young_light == "counted"
+            if young:  # slowness of the young by growth with the light part out
+                dd_out = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, pe["_R_out"])
+                if "vig" in state:
+                    dd_out = dd_out * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
+                R_out = pe["_R_out"]
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
                 s = self._budget(state, f, h, n, fh * dd_d, L, pe, floor, area, dd_d)
+                if young:  # the young under taller crowns go nearly free, a thicket that is its own top pays (s**L)
+                    s_l = s ** L
+                    dd_out, R_out = dd_out * s_l, R_out * s_l
+                    s = s ** (pe["_young_w"] * L + (1 - pe["_young_w"]))
                 dd_d, g, R = dd_d * s, g * s, R * s
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
+            if young:
+                is_slow = jnp.where(d_now < rates.YOUNG_SLOW_D, (dd_out < rates.SLOW_DD) | (R_out < rates.STRESS_R), is_slow)
+                l0 = rates.young_l0_at(h, pe["yl0"], pe["yl1"], pe["yl2"])
+                p_sh = rates.young_shade_p(L, l0, cfg.young_p0, cfg.young_m)
+                drv_e = drv_e | {"shade_young_hz": -pe["_young_w"] * jnp.log1p(-p_sh)}
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
         else:
