@@ -31,6 +31,23 @@ FAR_MODE = {"oak": "vertebrate", "hazel": "vertebrate", "beech": "vertebrate", "
             "rowan": "vertebrate", "juniper": "vertebrate"}  # the rest: wind
 TRAVEL = {"oak": "jay", "hazel": "jay", "beech": "jay", "yew": "thrush", "holly": "thrush", "rowan": "thrush",
           "juniper": "thrush"}  # the rest: wind; one far_q each (tree-round/12-far-tail-rule.md)
+# Seeds past 12 km of 100,000 that fall, low / middle / high (librarian far-seed-shares-1.md, corrected 25 Dec 2026); pine from a model with
+# measured wind, birch and ash worked from it, the rest guesses. Willow, aspen, juniper, yew and holly: none found, no far seed.
+FAR_SHARE_12KM = {"pine": (0.7, 5.0, 30.0), "birch": (1.0, 15.0, 150.0), "elm": (0.01, 0.5, 3.0), "alder": (0.01, 0.3, 3.0),
+                  "lime": (0.005, 0.05, 0.5), "ash": (0.003, 0.02, 0.3), "oak": (0.0, 0.01, 1.0), "hazel": (0.0, 0.01, 1.0), "beech": (0.0, 0.01, 1.0)}
+FAR_GROUP_12KM = {"wind": 1.13, "vertebrate": 1160.0}  # the log-sech group kernel's own seeds past 12 km of 100,000
+# seeds fallen for one young tree, low / middle / high share; elm and lime unfound (1,100 and 55 as both ends), ash's 55 withdrawn
+FAR_SEEDS_YOUNG = {"pine": (600.0,) * 3, "birch": (900.0,) * 3, "alder": (900.0,) * 3, "oak": (200.0,) * 3, "hazel": (1000.0,) * 3,
+                   "beech": (300.0,) * 3, "elm": (1100.0, 246.0, 55.0), "lime": (1100.0, 246.0, 55.0), "ash": (1100.0, 55.0, 15.0)}
+FAR_LEVELS = ("low", "middle", "high")
+
+
+def far_q_set(level: str) -> dict:
+    """far_q by taxon at `level` (low | middle | high): young trees per far seed landed, share past 12 km over the group kernel's, over seeds a young tree."""
+    i = FAR_LEVELS.index(level)
+    return {k: v[i] / FAR_GROUP_12KM[FAR_MODE.get(k, "wind")] / FAR_SEEDS_YOUNG[k][i] for k, v in FAR_SHARE_12KM.items()}
+
+
 FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
 FOUNDER_H = 1.3  # founder "tree": one stem of this height (m) in the square's first stand that can hold trees, the young tree seeds_per_tree counts
 
