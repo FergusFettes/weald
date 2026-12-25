@@ -242,9 +242,9 @@ FT = [lib.names.index(k) for k in arm.get("founders", [])]  # far founders lande
 FL = []
 def on_frame(y, fr):
     if out is not None and FT:
-        FL.append((start - y, nat.far_n[..., FT].astype(np.float32), fr["stems"][..., FT].astype(np.float32)))
-        if y % 1000 == 0 or y >= years:
-            np.savez_compressed(out / "founders.npz", taxa=np.asarray(arm["founders"]), bp=np.array([a for a, _, _ in FL]), landed=np.stack([b for _, b, _ in FL]), stems=np.stack([c for _, _, c in FL]))
+        FL.append((start - y, nat.far_n[..., FT].astype(np.float32), fr["stems"][..., FT].astype(np.float32), nat.P[..., FT].astype(np.float32)))
+        if y % 1000 == 0 or y >= years:  # sent: seeds a year leaving each square, the far founders' source
+            np.savez_compressed(out / "founders.npz", taxa=np.asarray(arm["founders"]), bp=np.array([a[0] for a in FL]), landed=np.stack([a[1] for a in FL]), stems=np.stack([a[2] for a in FL]), sent=np.stack([a[3] for a in FL]))
     if out is None or y % 100:
         return
     np.savez_compressed(out / f"frame_{start - y:05d}.npz", ba=(fr["ba"] / (km * km / 1e4)).astype(np.float16), ca=(fr["ca"] / (km * km)).astype(np.float16),
