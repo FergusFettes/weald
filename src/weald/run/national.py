@@ -223,31 +223,34 @@ def blocks(NY, NX, by, bx, land):
     return out
 
 
-@functools.partial(jax.jit, static_argnums=(2, 3))
-def _kept(raw, area, browsing, lit=False, dry=None, bar=None):
-    """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds."""
-    a, k = raw[-1], RAW.index
+@functools.partial(jax.jit, static_argnums=(2, 3), static_argnames=("framed",))
+def _kept(raw, area, browsing, lit=False, dry=None, bar=None, framed=False):
+    """A period's yearly outputs (year, ny, nx, C, T, RAW), summed over the classes on the card to what a frame holds.
+    framed: raw holds, for each chunk, its mean year then its last (Runner.frames); flows are the chunks' means, stocks
+    the last year; young entering by floor light (lit) is then the chunks' last years, not every year."""
+    k, a = RAW.index, raw[-1]
+    flows, yearly, y_area = (raw[0::2], raw[1::2], area[1::2]) if framed else (raw, raw, area)  # chunks' mean years, equal chunks
     on = area[-1].sum(-1)
     on = jnp.where(on > 0, on, 1.0)
     out = {f: a[..., k(f)].sum(-2) for f in ("ba", "ca", "stems", "lit")}
     out |= {f: National._seeds_out(None, None, a, f) for f in ("seeds", "could")}
-    out |= {"seeds_mean": raw[..., k("seeds")].mean(0).sum(-2)}  # the period's mean year, cool summers with the warm
+    out |= {"seeds_mean": flows[..., k("seeds")].mean(0).sum(-2)}  # the period's mean year, cool summers with the warm
     out |= {f: a[..., k(f)].sum((-1, -2)) / on for f in ("floor", "gap")}
-    out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": raw[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
-    out |= {"capped": raw[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
+    out |= {"hmax": a[..., k("hmax")].max((-1, -2)), "dead": flows[..., jnp.asarray([k(c) for c in CAUSES])].mean(0).sum(-3)}  # dead (ny, nx, T, cause)
+    out |= {"capped": flows[..., k("capped")].mean(0).sum(-2)}  # m2 of stand a year where counted entry sits at its cap (ny, nx, T)
     if lit:  # young entering (seed and sprouts) by stand where the year-end floor light is over OPEN_FLOOR and where not; ground that can hold trees
-        land = area * (1.0 if dry is None else dry)
+        land = y_area * (1.0 if dry is None else dry)
         a_c = jnp.where(land > 0, land, 1.0)
-        open_ = (raw[..., 0, k("floor")] / a_c > OPEN_FLOOR) & (land > 0)
+        open_ = (yearly[..., 0, k("floor")] / a_c > OPEN_FLOOR) & (land > 0)
         under = ~open_ & (land > 0)
-        rec = raw[..., k("recruits")]
+        rec = yearly[..., k("recruits")]
         out |= {"rec_open": (rec * open_[..., None]).sum(-2).mean(0), "rec_under": (rec * under[..., None]).sum(-2).mean(0),
                 "area_open": (land * open_).sum(-1).mean(0), "area_under": (land * under).sum(-1).mean(0)}
         if bar is not None:  # the door: ground a year whose floor light lets each kind enter (its entry bar, (T,))
-            out["area_door"] = (land[..., None] * ((raw[..., 0, k("floor")] / a_c)[..., None] >= bar)).sum(-2).mean(0)
+            out["area_door"] = (land[..., None] * ((yearly[..., 0, k("floor")] / a_c)[..., None] >= bar)).sum(-2).mean(0)
     if browsing:
-        out |= {f: raw[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
-        out |= {"grass": a[..., 0, 0, k("grass")], "bitten": raw[..., 0, :, k("bitten")].mean(0)}
+        out |= {f: flows[..., 0, 0, k(f)].mean(0) for f in ("eaten", "offered")}
+        out |= {"grass": a[..., 0, 0, k("grass")], "bitten": flows[..., 0, :, k("bitten")].mean(0)}
     return out
 
 
@@ -634,7 +637,7 @@ class National:
                 self._tick("state to host", t)
                 t = time.perf_counter()
                 got = {k: np.asarray(v) for k, v in _kept(raw, st_area, browsing, obs_lit, jnp.asarray(1.0 - np.asarray(r.model.treeless), st_area.dtype),
-                                                                  jnp.asarray(rates.est_threshold(r.params), st_area.dtype) if obs_lit else None).items()}
+                                                                  jnp.asarray(rates.est_threshold(r.params), st_area.dtype) if obs_lit else None, framed=r.frames).items()}
                 dead = got["dead"]
                 lost[(slice(None),) + sl] = np.moveaxis(dead.sum(-2), -1, 0)
                 lost_sp[(slice(None),) + sl] = np.moveaxis(dead[..., [CAUSES.index(c) for c in BY_SPECIES]], -1, 0)

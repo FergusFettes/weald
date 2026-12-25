@@ -57,7 +57,7 @@ class Runner:
         self.ground = ground
         self.chunk = chunk
         self.hold = hold  # read the ground once per chunk, at its first year, and hold it on the device through the chunk
-        self.frames = False  # keep only each chunk's last year of output
+        self.frames = False  # keep each chunk's mean year and its last year only (leading axis 2 a chunk)
         self.padded = False  # National's: pad layouts though the ground is not held, and step whole only the year in which classes move
         self.bucket = 1024  # with hold or padded: stands padded to a multiple of this, so layouts share compiled steps
         self.grid = ground.grid
@@ -304,17 +304,24 @@ class Runner:
     # ---- stepping --------------------------------------------------------------------------------
 
     def _scan_with(self, step, state, f, years):
-        """Scan step(state, f_year, year) over the chunk, by year or with the held ground; with frames, only the
-        last year's output is kept (leading axis 1)."""
+        """Scan step(state, f_year, year) over the chunk, by year or with the held ground; with frames, two rows are
+        kept (leading axis 2): the chunk's mean year, then its last year."""
         held = (lambda i: jax.tree.map(lambda v: v[0], f)) if self.hold else (lambda i: jax.tree.map(lambda v: v[i], f))
         if not self.frames:
             if self.hold:
                 return jax.lax.scan(lambda st, y: step(st, held(0), y), state, years)
             return jax.lax.scan(lambda st, xs: step(st, xs[0], xs[1]), state, (f, years))
         n = years.shape[0]
-        state = jax.lax.fori_loop(0, n - 1, lambda i, st: step(st, held(i), years[i])[0], state)
+
+        def one(i, c):
+            st, acc = c
+            st, o = step(st, held(i), years[i])
+            return st, jax.tree.map(lambda a, v: a + v, acc, o)
+
+        zero = jax.tree.map(jnp.zeros_like, jax.eval_shape(lambda st: step(st, held(0), years[0])[1], state))
+        state, acc = jax.lax.fori_loop(0, n - 1, one, (state, zero))
         state, obs = step(state, held(n - 1), years[n - 1])
-        return state, jax.tree.map(lambda v: v[None], obs)
+        return state, jax.tree.map(lambda a, v: jnp.stack([(a + v) / n, v]), acc, obs)
 
     def _scan_impl(self, state, f, years, p, seed, gcell):
         return self._scan_with(lambda st, fy, y: self.model.step(st, fy, y, p, seed, gcell), state, f, years)
