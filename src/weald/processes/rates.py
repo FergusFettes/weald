@@ -991,7 +991,7 @@ GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "
 # counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young
 # tree of 1.3 m in open ground, and the counted crop a m2 of crown a year that goes with it. Kinds not found borrow, marked.
 SEEDS_PER_TREE = {"oak": 200.0, "pine": 600.0, "birch": 900.0, "hazel": 1000.0}
-ASH_BY_LIGHT = 45.0  # fruits for one waiting ash seedling (20 to 95). None reaches 1.3 m under closed trees, so counted only with est_light "score", whose bar for ash is 0.137
+ASH_BY_LIGHT = 144.0  # ash fruits for one tree of 1.3 m, 64 to 304: 45 (20 to 95) a waiting seedling, 5 of 16 of which rise in a gap; deaths while waiting left out. Counted only with est_light "score" (bar 0.137, a guess from its tolerance score)
 SEEDS_PER_TREE_AS = {"beech": "oak", "alder": "birch", "willow": "birch", "aspen": "birch",  # guesses
                      "juniper": "hazel", "yew": "hazel", "holly": "hazel"}
 SEEDS_PER_TREE_RANGE = {"elm": (50.0, 1100.0), "lime": (50.0, 1100.0)}  # prior, a guess, no count: both ends run every time

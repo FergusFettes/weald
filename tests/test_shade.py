@@ -158,8 +158,8 @@ def test_elm_and_lime_enter_counted_only_at_an_end_of_their_printed_range():
 
 
 def test_ash_is_counted_only_where_it_waits_for_light():
-    assert rates.seeds_per_tree(["ash", "oak"], by_light=True).tolist() == [45.0, 200.0]
-    assert rates.seeds_per_tree(["ash"], (("ash", 95.0),), by_light=True).tolist() == [95.0]
+    assert rates.seeds_per_tree(["ash", "oak"], by_light=True).tolist() == [144.0, 200.0]
+    assert rates.seeds_per_tree(["ash"], (("ash", 304.0),), by_light=True).tolist() == [304.0]
     with pytest.raises(ValueError):
         rates.seeds_per_tree(["ash"])
     assert abs(float(rates.score_bar(load("british15").subset(["ash"]).arrays(("shade_score",))["shade_score"])[0]) - 0.137) < 0.001
