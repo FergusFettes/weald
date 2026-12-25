@@ -79,7 +79,7 @@ CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_
 # crowns get); "floor" stand area x floor light and "gap" stand area with GAP_LIGHT or more at GAP_H, both in the first
 # taxon's column only, so a sum over taxa is the stand's.
 RAW = ("stems", "ba", "nh", "hmax", "ca", "recruits", "deaths", *CAUSES, "seeds", "could", "lit", "floor", "gap",
-       "eaten", "offered", "grass", "bitten", "capped")
+       "eaten", "offered", "grass", "bitten", "capped", "due")
 SLIVER = 0.1  # a slot counting for less of a tree than this is not the wood's top
 CAPPED = 3.0  # counted entry within 5 % of est_max: seed past three halves
 GAP_H, GAP_LIGHT = 5.0, 0.2  # m, share of open light: above the shrubs, about a 20 m clearing (light-under-oak-1.md)
@@ -283,6 +283,7 @@ class Config:
     # individuals, whole: a kind expecting under young_lump young on a patch in a year gets one with chance e / young_lump,
     # counting young_lump trees, so the year a rare kind takes hold rests on many small draws, not one
     young_lump: float | None = None
+    observe_due: bool = False  # raw "due": young expected before the draw (its last bits differ between compact and dense)
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -1818,6 +1819,8 @@ class Model:
         if est is not None:  # ground plants hold seedlings back
             rate = rate * est[..., None]
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
+        if cfg.observe_due:  # young expected before the draw, beside the recruits placed
+            state = state | {"_due": exp_n}
         hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
         if cfg.number != "whole":
             rec = exp_n
@@ -2015,7 +2018,7 @@ class Model:
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,
                 (area * open_at)[..., None] * first]
 
-    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None, speak=None, capped=None):
+    def observe(self, state, p, rec, deaths, area, dense=None, seeds=None, deer=None, could=None, speak=None, capped=None, due=None):
         """Raw sums per (..., C, T, len(RAW)) and stand area (..., C). deaths: per stand (..., C, T), all ("deaths") and
         by cause (CAUSES; a cause missing is zero). deer: deer() of the year; eaten, offered and grass per cell go in the
         first class's first taxon, bitten (the share of each tree's growth within reach browsed off) in the first class."""
@@ -2040,6 +2043,7 @@ class Model:
             cols += [deer[k][..., None, None] * one for k in ("eaten", "offered", "grass")]
             cols.append(deer["browse_lost"] * jax.nn.one_hot(0, self.C, dtype=rec.dtype)[:, None])
         cols.append(jnp.zeros_like(rec) if capped is None else capped.astype(rec.dtype))  # stand area where counted entry sits at its cap
+        cols.append(jnp.zeros_like(rec) if due is None else due.astype(rec.dtype))
         raw = jnp.stack(cols, -1)
         if speak is not None:  # a patch's sums for the ground it stands for; the tallest tree is not a sum
             keep = np.isin(np.arange(len(RAW)), [RAW.index(k) for k in ("hmax", "eaten", "offered", "grass", "bitten")])
@@ -2109,10 +2113,10 @@ class Model:
         if "seed_near_rook" in f:  # and what neighbour blocks' rooks bury, in the open
             dens = dens + f["seed_near_rook"][..., None, :] * drv["seed_ok"] * floor[..., None]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
-        capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
+        capped, due, state = state.get("_capped"), state.get("_due"), {k: v for k, v in state.items() if k not in ("_capped", "_due")}
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped)
+        return state, self.observe(state, p, rec, deaths, area, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped, due=due)
 
     def _shelter(self, state, f, p, lay=None):
         """Bites moved off bramble-sheltered stands onto open ones in the same cell, the cell's offer-weighted share kept."""
@@ -2239,10 +2243,10 @@ class Model:
         if "seed_near_rook" in f:
             dens = dens + f["seed_near_rook"][:, None, :] * drv["seed_ok"] * floor[..., None]
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
-        capped, state = state.get("_capped"), {k: v for k, v in state.items() if k != "_capped"}
+        capped, due, state = state.get("_capped"), state.get("_due"), {k: v for k, v in state.items() if k not in ("_capped", "_due")}
         if deer is not None:
             state = state | {"rec_last": rec}
-        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped)
+        return state, self.observe(state, p, rec, deaths, area, dense=lay, seeds=seeds_t, deer=deer, could=deaths["could"], speak=sp, capped=capped, due=due)
 
 
 @jax.tree_util.register_pytree_node_class
