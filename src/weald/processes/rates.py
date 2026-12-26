@@ -551,19 +551,21 @@ HAZEL_TRUNK_CM2 = 19.0
 # 200 a young oak, librarian young-oaks-and-jays-1.md; the seed route's own number, so never beside it). 0.13 once, on the bench.
 # young of 1.3 m a year per m2 of ripe crown in the open, low and high ends (young-ruler-1.csv): pine Debain 2007 (Causse Mejean,
 # parents counted); birch Harmer 1999 Foxenhole (low) and Holmstrom 2016 Halland (high, every plot); oak, hazel, beech their own ends
-YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0012, 0.0028), "hazel": (0.042, 0.29), "beech": (0.16, 0.52)}
-# nearest counted kind in seed size, by eye, no source read
-YOUNG_BY_SEED_AS = {"alder": "birch", "willow": "birch", "aspen": "birch", "elm": "pine", "rowan": "pine", "juniper": "pine",
-                    "holly": "pine", "lime": "beech", "ash": "beech", "yew": "beech", "spruce": "pine"}
+# parents unseen, Halliku only (crown near a guess): elm its own ends; alder, ash, willow and aspen the ruler's middle at both ends,
+# no own spread told (aspen ONE tree)
+YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0012, 0.0028), "hazel": (0.042, 0.29), "beech": (0.16, 0.52),
+                 "elm": (0.0083, 0.17), "alder": (0.33, 0.33), "ash": (0.11, 0.11), "willow": (0.04, 0.04), "aspen": (0.0023, 0.0023)}
+# no count: nearest counted kind in seed size, by eye, no source read
+YOUNG_BY_SEED_AS = {"rowan": "pine", "juniper": "pine", "holly": "pine", "lime": "beech", "yew": "beech", "spruce": "pine"}
 
 
 # ground plants' est on the ground each kind's count came from, a guess by likeness, no ground layer run there: pine grazed grass
 # (Causse Mejean, as open hill grass), birch bare fill and trenched clearfell, oak, hazel and beech cleared storm ground
-ENTRY_GROUND_REF = {"pine": 0.6, "birch": 1.0, "oak": 1.0, "hazel": 1.0, "beech": 1.0}
+ENTRY_GROUND_REF = {"pine": 0.6, "birch": 1.0, "oak": 1.0, "hazel": 1.0, "beech": 1.0}  # Halliku's kinds 1.0 (storm ground), as are any not named
 
 
 def entry_ground_ref(names):
-    return np.array([ENTRY_GROUND_REF[t if t in ENTRY_GROUND_REF else YOUNG_BY_SEED_AS[t]] for t in names], float)
+    return np.array([ENTRY_GROUND_REF.get(t, ENTRY_GROUND_REF.get(YOUNG_BY_SEED_AS.get(t, ""), 1.0)) for t in names], float)
 
 
 def young_by_seed(names, end):
