@@ -317,6 +317,7 @@ class Config:
     seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
+    split_room: bool = False  # with height_growth split: height growth the yield table's pace times the stand's crown cover (to 1) plus the open-grown curve's (rates.h_open at the new diameter) times the rest, so a tree with room is shorter and thicker
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
     open_pace: bool = False  # with height_growth split: diameter pace from White 1998's open-grown ring widths (rates.WHITE_OPEN), the rest at oak's share of Huber's (a guess)
     height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
@@ -654,6 +655,8 @@ class Model:
                                                     else rates.SEEDLING_SHADE["birch"] for t in self.taxa], float)
         if cfg.split_follow and cfg.height_growth != "split":
             raise ValueError("split_follow needs height_growth='split'")
+        if cfg.split_room and cfg.height_growth != "split":
+            raise ValueError("split_room needs height_growth='split'")
         if cfg.open_pace and cfg.height_growth != "split":
             raise ValueError("open_pace needs height_growth='split'")
         if cfg.height_growth == "split":
@@ -1582,6 +1585,9 @@ class Model:
                 dd_d = dd_d * jnp.minimum(1.0, jnp.maximum(cover, 1e-9) ** -rates.CROWD_K)[..., None]
             split = cfg.height_growth == "split"
             dh = rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R if split else None
+            if split and cfg.split_room:  # the table's pace under full crown cover, the open-grown curve's with none
+                cov = jnp.clip((n * rates.crown_area(h, pe)).sum(-1) / jnp.maximum(area, 1e-9), 0.0, 1.0)[..., None]
+                dh = cov * dh + (1 - cov) * jnp.maximum(rates.h_open(d_now + dd_d, pe["h_max"], g_s) - h, 0.0)
             if split and cfg.split_follow:
                 dd_d = jnp.minimum(dd_d, dh / jnp.maximum(fh, 1e-6))
             if "vig" in state:

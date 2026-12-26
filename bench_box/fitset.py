@@ -4,7 +4,7 @@ stress_p: Config.stress_p; crowd_k: rates.CROWD_K; ke1: multiplier on Huber's sh
 import json, os
 from weald.processes import rates
 
-PACKAGE = dict(height_growth="split", open_pace=True, crowd_diameter=True, split_follow=True)
+PACKAGE = dict(height_growth="split", open_pace=True, crowd_diameter=True, split_follow=True) | ({"split_room": True} if os.environ.get("ROOM") else {})  # ROOM=1: height pace by room
 
 
 def apply():
