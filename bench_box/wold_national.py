@@ -263,6 +263,7 @@ class Part:
                 base = np.asarray(f["base_status"])
                 f["soil_food"] = np.where(base <= rates.VERY_POOR_BASE, 0.0, np.where(sweet, SWEET_FOOD, SOUR_FOOD)).astype("f4")  # bog peat: very poor
         tick("fields cut and handed (wold to weald)", t)
+        self.food = np.asarray(f["soil_food"])[-1] if "soil_food" in f else None  # the last year's, for mix
         return f
 
     def accept(self, year, fields):
@@ -383,6 +384,26 @@ if y0:
 if out is not None:
     np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * km, north=north - g.grid.y0 * km, start=start, cell_m=km, ca_unit="cover")
 nat.run(range(y0, years), N, on_frame, checkpoint=ck, every=arm.get("save_every", 1000))
+if arm.get("mix"):  # per stand at the end: basal area by kind (ny, nx, C, T), the stand's share of the cell, its class and soil food
+    import jax.numpy as jnp
+    from weald.processes import rates as _r
+    from weald.run.national import unpack as _unpack
+    BA, FR, FOOD = np.zeros((NY, NX, len(nat.bl[0].runner.classes), len(lib.names)), "f4"), np.zeros((NY, NX, len(nat.bl[0].runner.classes)), "f4"), np.full((NY, NX, len(nat.bl[0].runner.classes)), np.nan, "f4")
+    for b in nat.bl:
+        r_ = b.runner
+        with jax.enable_x64(r_.cfg.dtype != "float32"):
+            st_ = {k: jnp.asarray(v) for k, v in _unpack(nat._packed(b.state)).items() if hasattr(v, "shape")}
+            h_, n_, pe_, _ = r_.model._elements(st_, r_.model.live(r_.params))
+            ba_ = np.asarray(r_.model._per_taxon(st_, n_ * _r.basal_area(h_, pe_)))
+        sl_ = (slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))
+        spk_ = np.asarray(r_.model.speaks(st_["frac"]))  # a stand's sums for the ground it stands for
+        BA[sl_] = ba_ * spk_[..., None]
+        FR[sl_] = np.asarray(st_["frac"])
+        if getattr(r_.ground, "food", None) is not None:
+            FOOD[sl_] = np.broadcast_to(r_.ground.food, FR[sl_].shape)
+    np.savez(arm["mix"], ba=BA, frac=FR, food=FOOD, land=g.grid.land, classes=np.asarray([c.name for c in nat.bl[0].runner.classes]),
+             treeless=np.asarray([bool(c.treeless) for c in nat.bl[0].runner.classes]), taxa=np.asarray(lib.names), cell_m=km, year=years, start=start)
+    print(f"mix: {arm['mix']}", flush=True)
 # One clock: building, then weald's parts, whose "not clocked" fills them up to the whole of its run. The rest of T is told as inside: those seconds are in weald's parts already.
 water = T.pop("water (wold, whole country)", 0.0)
 inside = {"ground forcing: water": water, "ground forcing: fields cut and handed": T.pop("fields cut and handed (wold to weald)", 0.0) - water, "steps: crowns handed back": T.pop("crowns handed back", 0.0)}
