@@ -1,6 +1,6 @@
 """Britain on wold's ground in weald's blocks, every year read, crowns back every N years: timed by part. Box, in /work/wold-open.
 Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed everywhere, so the timing has trees to step),
-bounds [W, S, E, N] m for a window, seed (draws, default 0), whole_years (true: a frame's means are of every year of its periods, not of each period's last; sent turns it on), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
+bounds [W, S, E, N] m for a window, seed (draws, default 0), whole_years (true: a frame's means are of every year of its periods, not of each period's last; sent turns it on), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), store (folder of the national cut under WOLD_OUT, natural), checkpoint (path of the saved trees; the water's goes beside it), save_every (years, 1000), resume (true: go on from them), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
 import functools
@@ -43,7 +43,7 @@ def tick(part, t0):
 
 
 t0 = time.perf_counter()
-store = O / "natural"
+store = O / arm.get("store", "natural")
 m = load_manifest(store, "open")
 bounds = tuple(arm.get("bounds", m["bounds"]))
 EV = {"every": arm["every"]} if arm.get("every", 1) != 1 else {}  # one square in each every x every worked, for them all (wold's MapGround)
@@ -160,14 +160,49 @@ def timed_year(*a, work=work):
 g._year = timed_year
 
 
+class Shared:
+    """Fine cells for a run in blocks: the years are worked once for the whole window and cut for each block, and the crowns go back when every block has lived them."""
+
+    def __init__(self, g):
+        self._g, self._years, self._crowns = g, {}, {}
+
+    def __getattr__(self, k):
+        return getattr(self._g, k)
+
+    def _back(self):
+        for y, v in sorted(self._crowns.items()):
+            self._g.accept(y, {"crown_cover": v})
+        self._crowns = {}
+
+    def forcing(self, years, part=(...,)):
+        key = (years.start, years.stop)
+        if key not in self._years:
+            if self._crowns and years.start > max(self._crowns):
+                self._back()
+            self._years = {k: v for k, v in self._years.items() if k[1] > years.start} | {key: self._g.forcing(years)}
+        return {k: v[(slice(None), *part)] if part != (...,) else v for k, v in self._years[key].items()}
+
+    def accept(self, year, fields, part=(...,)):
+        cc = np.asarray(fields["crown_cover"])
+        self._crowns.setdefault(year, np.full((*self.grid.shape, cc.shape[-1]), np.nan, "f4"))[part] = cc
+
+    def save(self, path, year):
+        self._back()
+        self._g.save(path, year)
+
+
+if arm.get("fine"):
+    g = Shared(g)
+
+
 from weald.processes import rates  # noqa: E402
 SPLIT = int(arm.get("split", 1))
 # split_ground: stand j of a habitat's SPLIT is sweet (soil_food SWEET_FOOD) while (j + u)/SPLIT is under the class's sweet_share, else sour; u drawn once a square
 SPLIT_GROUND = bool(arm.get("split_ground"))
 SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
 SWEET_PLAIN = arm.get("sweet_plain")  # one sweet share for every dry class but bog, everywhere and always, in place of a file: a scan
-if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and SPLIT > 1):
-    raise SystemExit("split_ground needs split > 1 and a sweet file or sweet_plain")
+if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and (SPLIT > 1 or arm.get("fine"))):  # with one stand a fine cell is sweet or sour by lot, and a square's cells give its share
+    raise SystemExit("split_ground needs a sweet file or sweet_plain, and split > 1 or fine cells")
 U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
 from weald.ground.contract import FIELDS as _CF  # noqa: E402
 SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
@@ -338,10 +373,16 @@ def on_frame(y, fr):
 
 
 ck = Path(arm["checkpoint"]) if arm.get("checkpoint") else None if out is None else out / "state.pkl"
-y0 = nat.load(ck) if arm.get("resume") and ck is not None and ck.exists() else 0
+y0 = 0
+if arm.get("resume") and ck is not None and ck.exists():
+    for b in nat.bl:  # weald's check of its settings reads year 0's ground, so it goes before trees and water are taken up
+        b.runner._check_edits(b.runner.params)
+    y0 = nat.load(ck)
+if y0:
+    print(f"taken up at year {y0}, trees and {'water' if nat.water is not None else 'no water memory'}", flush=True)
 if out is not None:
     np.savez(out / "meta.npz", taxa=np.asarray(lib.names), land=g.grid.land, west=west + g.grid.x0 * km, north=north - g.grid.y0 * km, start=start, cell_m=km, ca_unit="cover")
-nat.run(range(y0, years), N, on_frame, checkpoint=ck)
+nat.run(range(y0, years), N, on_frame, checkpoint=ck, every=arm.get("save_every", 1000))
 # One clock: building, then weald's parts, whose "not clocked" fills them up to the whole of its run. The rest of T is told as inside: those seconds are in weald's parts already.
 water = T.pop("water (wold, whole country)", 0.0)
 inside = {"ground forcing: water": water, "ground forcing: fields cut and handed": T.pop("fields cut and handed (wold to weald)", 0.0) - water, "steps: crowns handed back": T.pop("crowns handed back", 0.0)}

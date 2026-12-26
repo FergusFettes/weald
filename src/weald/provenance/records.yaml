@@ -604,13 +604,13 @@ rules:
     read: none
     how: step_compact steps only stands that can hold trees, with draws keyed so results equal step()'s
   seed arriving:
-    code: [core.model.Model.seed_density, core.spatial.kernels, core.spatial.tent_kernel, core.spatial.disperse, core.spatial.disperse_tiled]
+    code: [core.model.Model.seed_density, core.spatial.kernels, core.spatial._kernel, core.spatial.tent_kernel, core.spatial.disperse, core.spatial.disperse_tiled]
     equation: 'dispersal none: a cell''s seed shared by its stands; else seeds leaving each cell spread by the kernel, (2R+1)^2 shares from integrating the radial density against the cell-overlap tent, truncated at support_m and renormalised'
     status: adapted
     cite: landsim trees/model.py (cell-overlap tent, after TreeMig)
     read: source
     how: a tiled run equals the untiled run bit for bit (fixed offset order, halo exchange)
-    numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature'}
+    numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature', 8: 'corners alike', 13: 'cells of radius over which the sum is made in one pass'}
   seed carried by birds:
     code: [core.spatial.hop_kernel, core.model.Model.rook_density]
     equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried evenly over a ring (BIRD_HOPS); jays mix into the local kernel of oak, hazel and beech, rooks carry oak onto the landing stand in proportion to its floor light, the nutcracker carries hazel only by name'

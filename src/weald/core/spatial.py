@@ -6,6 +6,8 @@ with an exact halo exchange equals the untiled run bit for bit.
 
 from __future__ import annotations
 
+import functools
+
 import jax
 import jax.numpy as jnp
 from jax import lax
@@ -22,6 +24,18 @@ def tent_kernel(density, r_lo: float, r_hi: float, res_m: float, radius: int) ->
     zx = r[:, None] * np.cos(th)[None] / res_m
     zy = r[:, None] * np.sin(th)[None] / res_m
     out = np.zeros((2 * radius + 1,) * 2)
+    if radius > 13:  # fine cells: each sample shared out among the four cells it touches, the same sum in one pass; coarse cells keep the sum below, bit for bit
+        n = 2 * radius + 3
+        x0, y0 = np.floor(zx).astype(int), np.floor(zy).astype(int)
+        q = np.zeros(n * n)
+        for di in (0, 1):
+            for dj in (0, 1):
+                a, b = x0 + di, y0 + dj
+                on = (np.abs(a) <= radius + 1) & (np.abs(b) <= radius + 1)
+                v = w * (1 - np.abs(zx - a)) * (1 - np.abs(zy - b))
+                q += np.bincount(((a + radius + 1) * n + b + radius + 1)[on], v[on], n * n)
+        q = q.reshape(n, n)[1:-1, 1:-1]
+        return (q + q[::-1] + q[:, ::-1] + q[::-1, ::-1] + (q + q[::-1] + q[:, ::-1] + q[::-1, ::-1]).T) / 8  # every corner alike
     for i in range(radius + 1):
         for j in range(i + 1):
             lam = np.clip(1 - np.abs(zx - i), 0, None) * np.clip(1 - np.abs(zy - j), 0, None)
@@ -41,16 +55,20 @@ DENSITIES = {
 }
 
 
+@functools.lru_cache(maxsize=None)
+def _kernel(kind, u, cell_m, support_m, radius):
+    k = tent_kernel(DENSITIES[kind](u), u * 1e-3, support_m, cell_m, radius)
+    k = k / k.sum()
+    k.setflags(write=False)
+    return k
+
+
 def kernels(kind: str, scales_m, cell_m: float, support_m: float, max_radius: int = 12):
     """(T, 2R+1, 2R+1) kernels truncated at support_m and renormalised. The max_radius cap holds only for cells of 1 km
     and more; finer cells reach the whole support, so near seed meets the far kernel at support_m."""
     radius = int(np.ceil(support_m / cell_m)) + 1
     radius = min(radius, max_radius) if cell_m >= 1000.0 else radius
-    ks = []
-    for u in np.atleast_1d(scales_m):
-        k = tent_kernel(DENSITIES[kind](float(u)), float(u) * 1e-3, support_m, cell_m, radius)
-        ks.append(k / k.sum())
-    return np.stack(ks), radius
+    return np.stack([_kernel(kind, float(u), float(cell_m), float(support_m), radius) for u in np.atleast_1d(scales_m)]), radius
 
 
 # birds' hops (librarian far-seed-shares-1.md): kinds, and the counted span (m) a carried nut is buried at
