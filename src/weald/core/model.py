@@ -168,6 +168,7 @@ class Config:
     soil_food_under: float = 0.29  # share of growth where the guide puts a kind under its middle third: 0 to 0.57, the middle of 0-0.5 over 0.875
     soil_food_lent: tuple = ()  # ((kind, kind whose row it takes), ...): a guess for a kind with no row of its own, by name
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
+    esc_climate: bool = False  # growth by ESC's warmth (AT5, the ground's gdd5) and windiness (DAMS, the ground's "dams") classes, worst of the two (rates.ESC_WARM, ESC_WIND)
     very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
     poor_peat_entry: tuple = ()  # ((taxon, share), ...) in place of the library's poor_peat_entry
@@ -184,6 +185,7 @@ class Config:
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
     wet_slope: str | None = None
+    wet_slope_guess: float | None = None  # GUESS: under wet_slope, pine's and birch's growth share with water at 0.1-0.3 m (0 m at most this); orch's ends 0.1 and 0.3
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
@@ -495,6 +497,8 @@ class Model:
             raise ValueError("young_slow is each single tree's five-year mean: single trees, no cohort_sizes")
         if cfg.wet_slope not in (None, "kind", "hard"):
             raise ValueError(f"wet_slope: None, kind or hard, not {cfg.wet_slope!r}")
+        if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
+            raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
             raise ValueError("wet_slope replaces the limits rule's door for pine and birch; it needs wet_rule limits")
         if cfg.crops:
@@ -712,6 +716,10 @@ class Model:
             self.derived["gdd_min"] = ("kddmin", lambda q: q["kddmin"])
         for k in self.derived:
             del self.params0[k]
+        if cfg.esc_climate:
+            for key, table in (("esc_w", rates.ESC_WARM), ("esc_d", rates.ESC_WIND)):
+                for j, name in enumerate(("vs", "u")):
+                    self.params0[f"{key}_{name}"] = jnp.asarray([table[t][j] if t in table else np.nan for t in taxa], float)
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
@@ -1368,10 +1376,11 @@ class Model:
         else:
             base = jnp.asarray(base)
             poor = jnp.broadcast_to(base if base.ndim == len(full) else base[..., None], full[:-1] + (1,)) <= rates.VERY_POOR_BASE
-        pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "poor")]),
-                           rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")]))
-        fed_g = rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("pine", "fed")])
-        birch_g = rates.wet_slope_growth(d_season, rates.WET_SLOPE_GROWTH[("birch", end)])
+        q = self.cfg.wet_slope_guess
+        curve = lambda key: rates.WET_SLOPE_GROWTH[key] if q is None else (min(rates.WET_SLOPE_GROWTH[key][0], q), q, q, rates.WET_SLOPE_GROWTH[key][3])  # noqa: E731
+        pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, curve(("pine", "poor"))), rates.wet_slope_growth(d_season, curve(("pine", "fed"))))
+        fed_g = rates.wet_slope_growth(d_season, curve(("pine", "fed")))
+        birch_g = rates.wet_slope_growth(d_season, curve(("birch", end)))
         pine_e = rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["kind"]) if end == "kind" else rates.wet_slope_entry(d_mayoct, rates.WET_SLOPE_ENTRY["hard"])
         birch_e = pine_e if end == "kind" else rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["birch_hard"])
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
@@ -1423,6 +1432,11 @@ class Model:
             if "soil_food" not in f:
                 raise ValueError("soil_food needs the ground's soil_food, per cell and class")
             drv = drv | {"f_food": jnp.broadcast_to(rates.f_soil_food(f["soil_food"], p), full).astype(state["frac"].dtype)}
+        if cfg.esc_climate:
+            if "dams" not in f:
+                raise ValueError("esc_climate needs the ground's dams (DAMS windiness score) per cell")
+            share = rates.esc_share(f["gdd5"][..., None, None], f["dams"][..., None, None], p)
+            drv = drv | {"f_esc": jnp.broadcast_to(share, full).astype(state["frac"].dtype)}
         if cfg.very_poor != "off":
             vp = rates.very_poor(env["base_status"], p, cfg.very_poor_unsuitable, cfg.very_poor)
             dt = state["frac"].dtype

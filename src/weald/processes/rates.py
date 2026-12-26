@@ -1096,6 +1096,7 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet=
         R = combine([f_light] + other, how)
     R = R if wet == "inside" else R * drv["f_wet"]
     R = R * drv["f_poor"] if "f_poor" in drv else R
+    R = R * drv["f_esc"] if "f_esc" in drv else R
     R = R * drv["f_food"] if "f_food" in drv else R
     g = p["r"] * h * jnp.clip(1 - h / p["h_max"], 0, 1) * R
     return g, R
@@ -1329,6 +1330,42 @@ def wet_growth(water_depth, depth, p):
 
 
 VERY_POOR_BASE = 0.12  # wold's grown bog is 0.1, its most acid rock 0.15; mapped peat, half peat and half rock, is 0.125 and over
+# pyatt2001esc (FC Bulletin 124) Fig. 9 (AT5, day-degrees over 5 C) and Fig. 11 (DAMS, quine1993revised): each kind's (very
+# suitable from, unsuitable below) in AT5 and (very suitable below, unsuitable from) in DAMS, edges read off the figures where a
+# class ends inside a column. birch as downy birch, the upland one; rowan, willow and juniper are not in it: downy birch's, a guess.
+ESC_WARM = {"pine": (975.0, 575.0), "birch": (975.0, 490.0), "aspen": (975.0, 685.0), "rowan": (975.0, 490.0), "willow": (975.0, 490.0), "juniper": (975.0, 490.0)}
+ESC_WIND = {"pine": (14.0, 18.0), "birch": (14.0, 20.0), "aspen": (14.0, 18.0), "rowan": (14.0, 20.0), "willow": (14.0, 20.0), "juniper": (14.0, 20.0)}
+ESC_SHARE = (1.0, 0.625 / 0.875, 0.25 / 0.875)  # each class's middle yield ratio (very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5), as a share of very suitable's
+ESC_HALF = (100.0, 1.0)  # half a column of each figure: the slope's run either side of a class edge, AT5 and DAMS
+
+
+def esc_ramp(x, vs, u, rising):
+    """Share by one driver: very suitable's 1 past vs, unsuitable's middle past u, linear through the edges' means and the suitable middle."""
+    a, b, c = ESC_SHARE
+    if rising:  # warmth: more is better; vs > u
+        w = ESC_HALF[0]
+        xs = jnp.stack([u - w, u, 0.5 * (u + vs), vs, vs + w], -1)
+    else:  # wind: less is better; vs < u, mirrored
+        w = ESC_HALF[1]
+        xs = jnp.stack([-(u + w), -u, -0.5 * (u + vs), -vs, -(vs - w)], -1)
+        x = -x
+    ys = jnp.asarray([c, 0.5 * (b + c), b, 0.5 * (a + b), a])
+    out = jnp.where(x <= xs[..., 0], c, jnp.where(x >= xs[..., 4], a, 0.0))
+    for i in range(4):
+        x0, x1 = xs[..., i], xs[..., i + 1]
+        t = jnp.clip((x - x0) / jnp.maximum(x1 - x0, 1e-9), 0, 1)
+        inside = (x > x0) & (x <= x1)
+        out = jnp.where(inside, ys[i] + t * (ys[i + 1] - ys[i]), out)
+    return out
+
+
+def esc_share(at5, dams, p):
+    """Growth share by ESC climate, worst of warmth and wind; kinds the bulletin does not rate keep 1. at5, dams (..., 1, 1) -> (..., 1, T)."""
+    w = esc_ramp(at5, p["esc_w_vs"], p["esc_w_u"], True)
+    d = esc_ramp(dams, p["esc_d_vs"], p["esc_d_u"], False)
+    return jnp.where(jnp.isnan(p["esc_w_vs"]), 1.0, jnp.minimum(w, d))
+
+
 ESC_SUITABLE = 0.625  # pyatt2001esc p. 34: suitable is a yield ratio of 0.5-0.75; the middle
 
 

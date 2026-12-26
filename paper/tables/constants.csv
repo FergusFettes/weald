@@ -45,6 +45,10 @@ rates.CREG_REF,118.3,adapted,source,"nicoll2006anchorage Table 5: Sitka spruce o
 rates.VON_KARMAN,0.4,published,source,ForestGALES 2.5 manual technical appendix p. 53
 rates.AIR,1.226,published,none,"air density at sea level, 15 C"
 rates.RAUPACH,"{'cd1': 7.5, 'cs': 0.003, 'cr': 0.3, 'cw': 2.0, 'lam_max': 0.6}",published,source,"ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)"
+rates.ESC_WARM,"{'pine': (975.0, 575.0), 'birch': (975.0, 490.0), 'aspen': (975.0, 685.0), 'rowan': (975.0, 490.0), 'willow': (975.0, 490.0), 'juniper': (975.0, 490.0)}",adapted,source,"pyatt2001esc Fig. 9 p. 28, read off the figure"
+rates.ESC_WIND,"{'pine': (14.0, 18.0), 'birch': (14.0, 20.0), 'aspen': (14.0, 18.0), 'rowan': (14.0, 20.0), 'willow': (14.0, 20.0), 'juniper': (14.0, 20.0)}",adapted,source,pyatt2001esc Fig. 11 p. 30
+rates.ESC_SHARE,"(1.0, 0.7142857142857143, 0.2857142857142857)",adapted,source,"pyatt2001esc p. 34: yield ratio very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5; each band's middle over very suitable's"
+rates.ESC_HALF,"(100.0, 1.0)",assumed,none,assumed: half a column of each figure: how far either side of an edge the slope runs
 rates.EST_MAX_INTOLERANT,0.2,published,source,"lpjguess2026europeins, group shade_intolerant est_max"
 rates.PHI_POLY,"(0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0.0004025411035399884, -2.719239637372084e-05)",adapted,none,"-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source"
 rates.DRAG_CN,"{'pine': (3.07, 0.75), 'spruce': (2.35, 0.51)}",adapted,source,"ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's"

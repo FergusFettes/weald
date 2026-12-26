@@ -96,6 +96,10 @@ class Runner:
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")
             keep |= {"deer", "grass_round"}
+        if self.cfg.esc_climate:
+            if "dams" not in f:
+                raise ValueError("esc_climate needs dams (DAMS windiness score, per cell) from the ground")
+            keep.add("dams")
         if self.cfg.seed_warmth == "pigott":
             if "tx_flower" not in f:
                 raise ValueError('seed_warmth="pigott" needs tx_flower (mean daily maximum of July and August) from the ground')

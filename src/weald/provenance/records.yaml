@@ -477,6 +477,14 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Growth by ESC climate (warmth and wind):
+    code: [processes.rates.esc_ramp, processes.rates.esc_share]
+    equation: 'growth R x min(share by AT5, share by DAMS); each straight through the class edges (the mean of the two classes there) and the suitable middle, very suitable 1 and unsuitable''s middle flat beyond half a column; a kind the bulletin does not rate 1'
+    status: adapted
+    cite: pyatt2001esc (FC Bulletin 124) Fig. 9 p. 28 and Fig. 11 p. 30, p. 34 (yield ratio bands); quine1993revised (DAMS)
+    read: source
+    how: Config.esc_climate; edges read off the figures where a class ends inside a column; birch as downy birch; rowan, willow and juniper take downy birch's, a guess; the classes are timber judgement, so unsuitable slows and never kills; the ground gives AT5 as gdd5 and DAMS as dams
+    numbers: {4: AT5 and DAMS edges of pine, birch, aspen, and the guessed three}
   Shelter from browsing in bramble:
     code: [core.model.Model._shelter]
     equation: 'each stand''s share bitten x (1 - SHELTER x bramble_cover) / the cell''s offer-weighted mean of that, so the cell''s share eaten stands; est_scale and browsed follow by browse.effect'
@@ -966,6 +974,10 @@ constants:
   rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
   rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
   model.ENTRY: {value: 'e_seed, e_offer, e_room, e_light, e_fit', status: assumed, how: 'names of the observe_entry columns, counted entry link by link; no number', cite: '', read: none}
+  rates.ESC_WARM: {value: 'pine 975/575, birch (downy) 975/490, aspen 975/685; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 9 p. 28, read off the figure', status: adapted, read: source}
+  rates.ESC_WIND: {value: 'pine 14/18, birch (downy) 14/20, aspen 14/18; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 11 p. 30', status: adapted, read: source}
+  rates.ESC_SHARE: {value: '1, 0.714, 0.286', cite: 'pyatt2001esc p. 34: yield ratio very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5; each band''s middle over very suitable''s', status: adapted, read: source}
+  rates.ESC_HALF: {value: '100 day-degrees, 1 DAMS', status: assumed, how: 'half a column of each figure: how far either side of an edge the slope runs', cite: '', read: none}
   rates.EST_MAX_INTOLERANT: {value: 0.2, cite: 'lpjguess2026europeins, group shade_intolerant est_max', status: published, read: source}
   rates.PHI_POLY: {value: '0.4999963, -0.0416426, -5.4013e-05, 4.0254e-04, -2.7192e-05', status: adapted, how: '-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source', cite: '', read: none}
   rates.DRAG_CN: {value: 'pine 3.07/0.75, spruce 2.35/0.51', cite: 'ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine''s', status: adapted, read: source}
