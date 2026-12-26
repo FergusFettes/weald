@@ -128,7 +128,9 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "est_scale": ("1", "climate", "class, taxon"),
     "tx_flower": ("degC", "climate", ""),  # optional: mean daily maximum of July and August, for seed_warmth="pigott"  # optional multiplier on establishment, taxa in library order
     "browsed": ("1/yr", "climate", "class, taxon"),  # optional: share of stems within reach killed by browsing this year, taxa in library order
-    "browse_lost": ("0-1", "climate", "class, taxon"),  # optional: share of this year's growth browsed off stems within reach
+    "browse_lost": ("0-1", "climate", "class, taxon"),
+    "seedling_bitten": ("0-1", "climate", "class, taxon, seedling class"),  # optional, under seedling_stage: share of a year's seedling growth bitten off, by 0.1 m class
+    "seedling_killed": ("1/yr", "climate", "class, taxon, seedling class"),  # optional, under seedling_stage: share of seedlings killed by browsing  # optional: share of this year's growth browsed off stems within reach
     "browse_h": ("m", "climate", "class"),  # optional: the browsers' reach; Config.browse_h when absent
     "soil_maturity": ("yr", "slow", ""),
     "canopy_loss": ("fraction", "climate", ""),

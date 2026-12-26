@@ -109,7 +109,7 @@ def _limiter(kind, a, b):
 
 @dataclass(frozen=True)
 class Config:
-    representation: str = "bins"  # bins | individuals
+    representation: str = "bins"  # bins | individuals. Bins overfill closed woods: a class moved whole to its mean never parts in size, so none goes slow (closed pine to 103 m2/ha in 200 yr, single trees 63-83); single trees for boxes, bins for national runs
     number: str = "whole"  # whole | expected
     draws: str = "round"  # whole stems by: round (stochastic rounding) | binomial (binomial and Poisson draws)
     n_bins: int = 40
