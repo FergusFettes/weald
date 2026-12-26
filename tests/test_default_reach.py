@@ -12,7 +12,8 @@ HAS = {"sat_lim": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "roo
                          "willow", "yew"},
        "poor_peat_entry": {"alder", "birch", "pine"},
        "shade_score": {"alder", "ash", "aspen", "beech", "birch", "elm", "hazel", "holly", "juniper", "lime", "oak", "pine", "rowan",
-                       "willow", "yew"}}
+                       "willow", "yew"},
+       "kg_peak_obs": set()}  # Sitka's alone, outside british15
 DEFAULT_SAT_LIMIT = {"alder"}  # taxa whose saturation limit under the default wet_days is their own sat_lim
 
 
