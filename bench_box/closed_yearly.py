@@ -77,6 +77,16 @@ PACKAGE = {"1": dict(height_growth="split", open_pace=True, crowd_diameter=True,
            "": {}}[os.environ.get("PACKAGE", "")]  # PACKAGE=1: the timber package; split: height_growth split alone
 if os.environ.get("FIT"):  # the joint fit's numbers (bench_box/fitset.py)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import fitset; PACKAGE = fitset.apply()
+DROP = [x for x in os.environ.get("DROP", "").split(",") if x]  # DROP=follow,open,crowd,split (package pieces) and/or mortality names
+for flag, key in (("follow", "split_follow"), ("open", "open_pace"), ("crowd", "crowd_diameter")):
+    if flag in DROP:
+        PACKAGE = PACKAGE | {key: False}
+if "split" in DROP:
+    PACKAGE = {k: v for k, v in PACKAGE.items() if k not in ("height_growth", "open_pace", "split_follow")}
+MDROP = [x for x in DROP if x not in ("follow", "open", "crowd", "split")]
+if MDROP:
+    _c = CAND if ENTRY == "candidate" else TODAY
+    _c["mortality"] = tuple(x for x in _c["mortality"] if x not in MDROP)
 r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
            number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY), **PACKAGE)
@@ -87,7 +97,9 @@ if START == "thick":
     st, _ = r.plant(st, kind, np.full(st["frac"].shape, 5000.0 * A / 1e4), 1.3, seed=seed, year=0)  # 5,000 a ha
 p = m.live(r.params)
 out, yr, dead, full, light = {}, 0, {}, {}, {}
-for t in (100, 150, 200, 250, 300):
+READ = tuple(int(x) for x in os.environ.get("READ", "100,150,200,250,300").split(","))
+top = {}
+for t in READ:
     st, raw, _ = r.run(range(yr, t), state=st, seed=seed); yr = t
     raw = np.asarray(raw)
     for c in ("age", "slow", "cold", "flood", "drought", "felled"):
@@ -101,6 +113,7 @@ for t in (100, 150, 200, 250, 300):
     at13 = np.asarray(lm[..., int(rates.layer_of(jnp.asarray(1.3)))])
     light[t] = [round(float(np.median(at13[occ])) * 100, 2), round(float(np.median(np.asarray(fl)[occ])) * 100, 2)]  # % at 1.3 m, on the floor
     big = dd >= 7
+    top[t] = [round(float(dd[nn > 0].max()), 1) if (nn > 0).any() else 0, round(float(np.asarray(hh).ravel()[np.asarray(nn).ravel() > 0].max()), 1) if (np.asarray(nn) > 0).any() else 0, round(float(nn.sum() / ha))]
     out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
 print(json.dumps({"kind": kind, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS, "slow": SLOW,
-                  "at": out, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)
+                  "at": out, "top_d_h_n": top, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)
