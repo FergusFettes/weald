@@ -93,12 +93,16 @@ r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.
 m, A = r.model, g.grid.cell_m ** 2
 ha = K * A / 1e4
 st = r.init_state(0)
+if START.startswith("canopy"):  # START=canopy70: a canopy of 18 m trees planted to cover 70 % of the ground with crowns
+    _P = m.live(r.params); _pe = {k: v[0] for k, v in _P.items()}
+    _ca = float(rates.crown_area(jnp.asarray(18.0), _pe))
+    st, _ = r.plant(st, kind, np.full(st["frac"].shape, float(START[6:]) / 100 * A / _ca), 18.0, seed=seed, year=0)
 if START == "thick":
     st, _ = r.plant(st, kind, np.full(st["frac"].shape, 5000.0 * A / 1e4), 1.3, seed=seed, year=0)  # 5,000 a ha
 p = m.live(r.params)
 out, yr, dead, full, light = {}, 0, {}, {}, {}
 READ = tuple(int(x) for x in os.environ.get("READ", "100,150,200,250,300").split(","))
-top = {}
+top, young_ha, rec_ha, slow_ha, prev = {}, {}, {}, {}, 0
 for t in READ:
     st, raw, _ = r.run(range(yr, t), state=st, seed=seed); yr = t
     raw = np.asarray(raw)
@@ -113,7 +117,12 @@ for t in READ:
     at13 = np.asarray(lm[..., int(rates.layer_of(jnp.asarray(1.3)))])
     light[t] = [round(float(np.median(at13[occ])) * 100, 2), round(float(np.median(np.asarray(fl)[occ])) * 100, 2)]  # % at 1.3 m, on the floor
     big = dd >= 7
+    young = (nn > 0) & (dd < 7)
+    young_ha[t] = round(float(nn[young].sum() / ha))
+    rec_ha[t] = round(float(raw[..., RAW.index("recruits")].sum() / ha / (t - prev)), 1)
+    slow_ha[t] = round(float(raw[..., RAW.index("slow")].sum() / ha / (t - prev)), 1)
+    prev = t
     top[t] = [round(float(dd[nn > 0].max()), 1) if (nn > 0).any() else 0, round(float(np.asarray(hh).ravel()[np.asarray(nn).ravel() > 0].max()), 1) if (np.asarray(nn) > 0).any() else 0, round(float(nn.sum() / ha))]
     out[t] = (round(float(nn[big].sum() / ha)), round(float((nn[big] * np.pi * (dd[big] / 200) ** 2).sum() / ha), 1))
 print(json.dumps({"kind": kind, "seed": seed, "place": ["breckland", "middle"][PLACE], "weather": WEATHER, "entry": ENTRY, "end": END, "start": START, "K": K, "crowns": CROWNS, "slow": SLOW,
-                  "at": out, "top_d_h_n": top, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)
+                  "at": out, "top_d_h_n": top, "young_1m3_7cm_ha": young_ha, "entries_ha_yr": rec_ha, "slow_deaths_ha_yr": slow_ha, "patches_full": full, "light_13_floor_pct": light, "dead_ha": {k: round(v) for k, v in dead.items()}, "index_mean": round(float(idx.mean()), 3)}), flush=True)
