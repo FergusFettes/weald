@@ -9,7 +9,7 @@ from card2 import plots, score
 COL = 1
 
 CHECK = dict(
-    id="2.2", mark="median error under the baseline's", data=["checks/data/hulsmann2018_plots.csv", "checks/data/hulsmann2018_parts.csv"],
+    id="2.2", mark="median error under the baseline's", data=["checks/data/odbl/hulsmann2018_plots.csv", "checks/data/odbl/hulsmann2018_parts.csv"],
     licence="derived from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0: share-alike on the database, credit the authors",
     kind="split", parts=["build"],  # test opens only on a named, frozen candidate, with the orchestrator's word
     expected="weald 40-60 cm against observed near 28; median log error 0.4-0.8, worse than the baseline (about 0.15); FAIL. Used twice: the pooled median of all 197 plots was read before this card (paper/gaps.md), and weald's "

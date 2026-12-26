@@ -14,7 +14,7 @@ def sdi(n, dq):
 
 CHECK = dict(
     id="2.6", mark="median log error under the baseline's",
-    data=["checks/data/hulsmann2018_plots.csv", "checks/data/hulsmann2018_parts.csv"],
+    data=["checks/data/odbl/hulsmann2018_plots.csv", "checks/data/odbl/hulsmann2018_parts.csv"],
     licence="derived from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0: share-alike on the database, credit the authors",
     kind="split", parts=["build"],  # test opens only on a named, frozen candidate, with the orchestrator's word
     expected="default rules: weald's SDI 0.5-0.8 of the reserves' (too few for the size as well as further along); median log "

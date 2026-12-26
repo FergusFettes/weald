@@ -17,8 +17,8 @@ SHARE = 0.8  # plots scored: at least this share of basal area in taxa weald has
 
 def plots(data, part):
     """Plots of the reserves dealt to part, with SHARE of their basal area in weald's taxa."""
-    parts = {r["reserve"]: r["part"] for r in csv.DictReader(open(data.file("hulsmann2018_parts.csv"), encoding="utf-8"))}
-    return [r for r in csv.DictReader(open(data.file("hulsmann2018_plots.csv"), encoding="utf-8"))
+    parts = {r["reserve"]: r["part"] for r in csv.DictReader(open(data.file("odbl/hulsmann2018_parts.csv"), encoding="utf-8"))}
+    return [r for r in csv.DictReader(open(data.file("odbl/hulsmann2018_plots.csv"), encoding="utf-8"))
             if parts[r["reserve"]] == part and float(r["weald_share"]) >= SHARE]
 
 

@@ -8,7 +8,7 @@ from card2 import matched, plots
 
 CHECK = dict(
     id="2.4", mark="median log error of stems at the plot's Dq under the Reineke baseline's",
-    data=["checks/data/hulsmann2018_plots.csv", "checks/data/hulsmann2018_parts.csv"],
+    data=["checks/data/odbl/hulsmann2018_plots.csv", "checks/data/odbl/hulsmann2018_parts.csv"],
     licence="derived from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0: share-alike on the database, credit the authors",
     kind="split", parts=["build"],  # test opens only on a named, frozen candidate, with the orchestrator's word
     expected="default rules: weald 0.5-0.8 of the observed stems at the same Dq (a third or so too few, after the orchestrator's "

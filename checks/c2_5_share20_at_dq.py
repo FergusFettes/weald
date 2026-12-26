@@ -5,7 +5,7 @@ from card2 import matched, plots
 
 CHECK = dict(
     id="2.5", mark="median absolute error under the baseline's",
-    data=["checks/data/hulsmann2018_plots.csv", "checks/data/hulsmann2018_parts.csv"],
+    data=["checks/data/odbl/hulsmann2018_plots.csv", "checks/data/odbl/hulsmann2018_parts.csv"],
     licence="derived from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0: share-alike on the database, credit the authors",
     kind="split", parts=["build"],  # test opens only on a named, frozen candidate, with the orchestrator's word
     expected="default rules: weald's share 0.3-0.5 at matched Dq, closer than at 300-500 years; error 0.12-0.22 against the "
