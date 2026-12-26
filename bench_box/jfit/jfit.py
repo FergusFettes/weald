@@ -1,7 +1,7 @@
 """The joint fit, self-running on the box. python jfit.py <workdir> <weald tree> <parallel>
 Phase 1: 120 Latin-hypercube sets; phase 2: 60 around the 5 best; phase 3: best set at seeds 2 and 3. Every run a line in runs.jsonl;
 scores in scores.jsonl; DONE at the end. Resumable: runs already in runs.jsonl are not repeated."""
-import json, os, subprocess, sys
+import json, os, queue, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -16,6 +16,9 @@ UV = ["uv", "run", "--project", "/work/weald", "--no-sync", "--with-editable", T
 ENV = os.environ | {"PATH": "/root/.local/bin:" + os.environ["PATH"], "JAX_PLATFORMS": "cpu", "OMP_NUM_THREADS": "1",
                     "XLA_PYTHON_CLIENT_PREALLOCATE": "false", "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"}
 RUNS = f"{W}/runs.jsonl"
+CORES = queue.Queue()  # each run pinned to its own two cores (taskset), which keeps jax to about 20 threads
+for i in range(PAR):
+    CORES.put(f"{2 * i}-{2 * i + 1}")
 done = {}
 if os.path.exists(RUNS):
     for l in open(RUNS):
@@ -35,7 +38,11 @@ def tasks(seed):
 def run_one(sid, fit, name, args, env, seed):
     if (sid, name, seed) in done:
         return
-    p = subprocess.run(UV + args, cwd=TREE, env=ENV | env | {"FIT": json.dumps(fit)}, capture_output=True, text=True)
+    cores = CORES.get()
+    try:
+        p = subprocess.run(["taskset", "-c", cores] + UV + args, cwd=TREE, env=ENV | env | {"FIT": json.dumps(fit)}, capture_output=True, text=True)
+    finally:
+        CORES.put(cores)
     lines = [l for l in p.stdout.splitlines() if l.startswith("{")]
     out = json.loads(lines[-1]) if lines else {"error": p.stderr[-300:]}
     d = {"set": sid, "task": name, "seed": seed, "fit": fit, "out": out}
