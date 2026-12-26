@@ -314,7 +314,7 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
-    seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow) | lowland (rates.SEEDLING_YEARS); no judge for either
+    seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
