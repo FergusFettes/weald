@@ -360,6 +360,36 @@ def kg_g1(h_max, g_s, peak=None):
     return peak / (d * (1 - h / h_max) / (200 * h + 100 * fh * d)).max(0)
 
 
+# Open-grown pace: White 1998 (FC Information Note 12) Table 1a, good site, open grown, sheltered: (age at the first mature ring,
+# ring width mm), rings even through that core time, so diameter 2 x ring x age. Pine is Pinus nigra's, a stand-in.
+WHITE_OPEN = {"oak": (80, 4.0), "beech": (70, 5.0), "ash": (50, 5.0), "lime": (80, 5.0), "sycamore": (80, 6.0), "pine": (70, 5.0)}
+WHITE_OPEN_AS = 0.62  # kinds White leaves out: oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), a guess
+
+
+def white_core(t):
+    """(core age, yr; diameter at it, cm: 2 rings of mm a year)."""
+    age, ring = WHITE_OPEN[t]
+    return age, 0.2 * age * ring
+
+
+def kg_open(h_max, g_s, b, c, age, d_target):
+    """kG under height_growth split whose lone tree at R = 1, height on its top-height curve from (D_REC, H0), is d_target cm
+    thick after `age` years: bisection, the increment being linear in kG."""
+    def d_at(kg):
+        d, h = D_REC, H0
+        for _ in range(int(age)):
+            fh = g_s * (1 - (h - H0) / (h_max - H0))
+            d = d + max(kg * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0)
+            u = min(max(h, H0) / h_max, 1.0) ** (1 / c)
+            h = min(h + (c * b * max(h, H0) * (1 - u) / max(u, 1e-9) if u < 1 else 0.0), h_max)
+        return d
+    lo, hi = 1e-3, 1e3
+    for _ in range(80):
+        mid = (lo * hi) ** 0.5
+        lo, hi = (mid, hi) if d_at(mid) < d_target else (lo, mid)
+    return (lo * hi) ** 0.5
+
+
 def d_at_peak(h_max, g_s):
     """cm: the diameter at which the increment form peaks along the constant-gS curve from (D_REC, H0)."""
     d = np.linspace(D_REC, 600.0, 60000)[:, None]

@@ -485,6 +485,14 @@ rules:
     read: source
     how: 'Config.height_growth = split, individuals only; a kg_peak_obs fitted to height is not used for diameter (yew''s measured one is)'
     numbers: {0: none}
+  Open-grown diameter pace:
+    code: [processes.rates.kg_open, processes.rates.white_core]
+    equation: 'kG such that a lone tree at R = 1, its height on its top-height curve, is 2 x ring width x age thick at White''s core age'
+    status: adapted
+    cite: white1998estimating (FC Information Note 12) Table 1a, good site, open grown, sheltered
+    read: source
+    how: 'Config.open_pace with height_growth split; rings even through the core time as White takes them; age counted from 1.3 m, not from seed; kinds White leaves out at oak''s share of Huber''s pace (a guess); pine takes Pinus nigra''s row'
+    numbers: {200: 'cm in a m, twice: 2H with H in m', 80: 'bisection steps', 0.2: 'cm of diameter a year for each mm of ring'}
   Stature by exposure:
     code: [processes.rates.worrell_share, processes.rates.stature_cap]
     equation: 'tallest height = h_max x min(1, GYC / GYC of the zone)^b; GYC by Worrell''s regression on elevation, topex, aspect and hilltops; trees thicken toward it as toward h_max, and stop there'
@@ -990,6 +998,8 @@ constants:
   rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
   rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
   model.ENTRY: {value: 'e_seed, e_offer, e_room, e_light, e_fit', status: assumed, how: 'names of the observe_entry columns, counted entry link by link; no number', cite: '', read: none}
+  rates.WHITE_OPEN: {value: 'oak 80/4, beech 70/5, ash 50/5, lime 80/5, sycamore 80/6, pine (Pinus nigra) 70/5 (age yr / ring mm)', cite: 'white1998estimating Table 1a p. 4, good site, open grown', status: published, read: source}
+  rates.WHITE_OPEN_AS: {value: 0.62, status: assumed, how: 'oak''s open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out', cite: '', read: none}
   rates.WORRELL: {value: 'elevation -0.032 /m, topex 0.0332, sin(aspect) 1.17, cos(aspect) 0.328, hilltop -1.73, at 350 m and topex 30', cite: 'worrell1987predicting App. 2', status: published, read: source}
   rates.HEIGHT_BY_YC: {value: 'pine 0.532, birch 0.359, beech 0.646, oak 0.545', status: adapted, how: 'slope of log top height at 60 years on log yield class over the classes printed', cite: 'Booklet 34 via checks/data/bk34_main_crop.csv (SP, SAB, beech, oak)', read: source}
   rates.HEIGHT_BY_YC_AS: {value: 0.359, status: assumed, how: 'birch''s, for kinds the tables leave out', cite: '', read: none}

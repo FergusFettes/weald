@@ -314,6 +314,7 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
+    open_pace: bool = False  # with height_growth split: diameter pace from White 1998's open-grown ring widths (rates.WHITE_OPEN), the rest at oak's share of Huber's (a guess)
     height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
     # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
@@ -640,6 +641,8 @@ class Model:
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
+        if cfg.open_pace and cfg.height_growth != "split":
+            raise ValueError("open_pace needs height_growth='split'")
         if cfg.height_growth == "split":
             if cfg.growth_state != "diameter" or cfg.representation != "individuals":
                 raise ValueError("height_growth='split' needs growth_state='diameter' and individuals")
@@ -651,7 +654,12 @@ class Model:
             peak = np.full(len(hm), np.nan)  # a peak fitted to height (kg_peak_obs) is spent on height here; only a measured one stays
             if cfg.yew_measured and "yew" in self.taxa:
                 peak[list(self.taxa).index("yew")] = rates.YEW_MEASURED["kg_peak"]
-            self.params0["kg_split"] = jnp.asarray(rates.kg_g1(hm, np.broadcast_to(s0, hm.shape), peak), float)
+            kg_s = rates.kg_g1(hm, np.broadcast_to(s0, hm.shape), peak)
+            if cfg.open_pace:
+                s_ = np.broadcast_to(s0, hm.shape)
+                kg_s = np.array([rates.kg_open(hm[i], float(s_[i]), b_[i], c_[i], *rates.white_core(t))
+                                 if t in rates.WHITE_OPEN else kg_s[i] * rates.WHITE_OPEN_AS for i, t in enumerate(self.taxa)])
+            self.params0["kg_split"] = jnp.asarray(kg_s, float)
         elif cfg.height_growth == "top_height":
             if cfg.growth_state != "diameter":
                 raise ValueError("height_growth='top_height' needs growth_state='diameter'")

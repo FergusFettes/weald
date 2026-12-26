@@ -45,6 +45,8 @@ rates.CREG_REF,118.3,adapted,source,"nicoll2006anchorage Table 5: Sitka spruce o
 rates.VON_KARMAN,0.4,published,source,ForestGALES 2.5 manual technical appendix p. 53
 rates.AIR,1.226,published,none,"air density at sea level, 15 C"
 rates.RAUPACH,"{'cd1': 7.5, 'cs': 0.003, 'cr': 0.3, 'cw': 2.0, 'lam_max': 0.6}",published,source,"ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)"
+rates.WHITE_OPEN,"{'oak': (80, 4.0), 'beech': (70, 5.0), 'ash': (50, 5.0), 'lime': (80, 5.0), 'sycamore': (80, 6.0), 'pine': (70, 5.0)}",published,source,"white1998estimating Table 1a p. 4, good site, open grown"
+rates.WHITE_OPEN_AS,0.62,assumed,none,"assumed: oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out"
 rates.WORRELL,"{'elevation': -0.032, 'topex': 0.0332, 'sin': 1.17, 'cos': 0.328, 'hilltop': -1.73, 'elev0': 350.0, 'topex0': 30.0}",published,source,worrell1987predicting App. 2
 rates.HEIGHT_BY_YC,"{'pine': 0.532, 'birch': 0.359, 'beech': 0.646, 'oak': 0.545}",adapted,source,"Booklet 34 via checks/data/bk34_main_crop.csv (SP, SAB, beech, oak); slope of log top height at 60 years on log yield class over the classes printed"
 rates.HEIGHT_BY_YC_AS,0.359,assumed,none,"assumed: birch's, for kinds the tables leave out"

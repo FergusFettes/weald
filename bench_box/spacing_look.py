@@ -1,6 +1,6 @@
 """Diameter against age, lone and crowded, nothing fitted: stand_total's stand and settings, planted at any number a ha (a lone
 tree: 11.1, one to each 900 m2 stand). Mean (quadratic) and largest dbh, top height and stems, every 10 years to 60.
-args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400"""
+args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400 HEIGHT_GROWTH=split OPEN_PACE=1"""
 import json, os, sys
 from pathlib import Path
 import numpy as np
@@ -20,6 +20,10 @@ for k in [k for k, v in kw.items() if isinstance(v, tuple) and v and isinstance(
     kw[k] = tuple(x for x in kw[k] if x[0] == kind)
 if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
     kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
+if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
+    kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
+if os.environ.get("OPEN_PACE"):
+    kw["open_pace"] = True
 g = SyntheticGround.sites([{"t_mean": float(os.environ.get("T_MEAN", 8.0)), "precip": float(os.environ.get("PRECIP", 1400))}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
 r = runner("individuals", g, lib=load("british15+british_more").subset([kind]), seed_rain=0.0, est_cap=0.0, disturbance="none",

@@ -1021,3 +1021,18 @@ def test_height_growth_split_keeps_height_on_the_table_curve_and_needs_individua
     r = runner("individuals", g, lib=lib, height_growth="split", seed_rain=0.0, est_cap=0.0, disturbance="none")
     assert np.isfinite(np.asarray(r.model.params0["kg_split"])).all()
     assert "th_b" in r.model.params0
+
+
+def test_open_pace_puts_the_lone_oak_on_whites_core_diameter_and_needs_split():
+    from weald.processes import rates
+
+    b, c = rates.top_height_params(["oak"], [40.0])
+    kg = rates.kg_open(40.0, 0.4, b[0], c[0], 80, 64.0)
+    kg2 = rates.kg_open(40.0, 0.4, b[0], c[0], 80, 32.0)
+    assert 0 < kg2 < kg
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+    g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1000}] * 2, patches=1, cell_m=30.0)
+    with pytest.raises(ValueError, match="open_pace"):
+        runner("individuals", g, lib=load("british15").subset(["oak"]), open_pace=True)
