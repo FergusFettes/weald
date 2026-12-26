@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 
 from weald.bench.common import runner

@@ -824,7 +824,6 @@ def test_a_stem_planted_at_the_recruits_height_has_the_recruits_width():
 
 
 def test_rooks_carry_seed_out_of_a_block_onto_open_ground_beyond_it():
-    import jax.numpy as jnp
 
     from weald.run.national import fftconv
 

@@ -1,6 +1,6 @@
 import pytest
 
-from weald.run.boxes import BOXES, HASH, boxes
+from weald.run.boxes import HASH, boxes
 
 
 def test_every_end_must_be_named():
