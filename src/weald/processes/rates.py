@@ -366,6 +366,11 @@ WHITE_OPEN = {"oak": (80, 4.0), "beech": (70, 5.0), "ash": (50, 5.0), "lime": (8
 WHITE_OPEN_AS = 0.62  # kinds White leaves out: oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), a guess
 
 
+# Crowding on thickness: Kuehne 2013 (librarian's young-heights-1.md), oak planted 1,020 to 30,780 a ha, unthinned, 24 years: the
+# leading trees' thickness against room a plant, slope of log on log over the eight rings (ash, the check, gives 0.136).
+CROWD_K = 0.14
+
+
 def white_core(t):
     """(core age, yr; diameter at it, cm: 2 rings of mm a year)."""
     age, ring = WHITE_OPEN[t]

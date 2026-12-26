@@ -314,6 +314,7 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
+    crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
     open_pace: bool = False  # with height_growth split: diameter pace from White 1998's open-grown ring widths (rates.WHITE_OPEN), the rest at oak's share of Huber's (a guess)
     height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
@@ -1559,6 +1560,9 @@ class Model:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            if cfg.crowd_diameter:
+                cover = (n * rates.crown_area(h, pe)).sum(-1) / jnp.maximum(area, 1e-9)
+                dd_d = dd_d * jnp.minimum(1.0, jnp.maximum(cover, 1e-9) ** -rates.CROWD_K)[..., None]
             split = cfg.height_growth == "split"
             dh = rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R if split else None
             if "vig" in state:
