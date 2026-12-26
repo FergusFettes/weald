@@ -408,7 +408,11 @@ class Runner:
         if lay is None and (self.hold or self.padded) and self.cfg.compact and len(yrs) > 1 and "site_fraction" in f and self._still(f["site_fraction"]):  # classes move in the first year; the rest is compact
             state, first = self._chunk(state, f if self.hold else {k: v[:1] for k, v in f.items()}, range(yrs.start, yrs.start + 1), p, seed, batch)
             state, rest = self._chunk(state, f if self.hold else {k: v[1:] for k, v in f.items()}, range(yrs.start + 1, yrs.stop), p, seed, batch)
-            return state, tuple(jnp.concatenate([a, b], axis=1 if batch else 0) for a, b in zip(first, rest))
+            ax = 1 if batch else 0
+            if self.frames:  # one chunk's (mean, last) from the first year's and the rest's, each year weighed once
+                k = len(yrs) - 1
+                return state, tuple(jnp.stack([(jnp.take(a, 0, ax) + k * jnp.take(b, 0, ax)) / (k + 1), jnp.take(b, 1, ax)], ax) for a, b in zip(first, rest))
+            return state, tuple(jnp.concatenate([a, b], axis=ax) for a, b in zip(first, rest))
         years = jnp.arange(yrs.start, yrs.stop)
         if lay is None:
             if batch:

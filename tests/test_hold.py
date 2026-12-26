@@ -135,3 +135,20 @@ def test_single_trees_on_patches_follow_a_bog_that_gains_ground_bare_and_tell_tr
     g2.fraction_schedule = g.fraction_schedule
     with pytest.raises(ValueError, match="without patch_m2"):
         runner("individuals", g2).run(range(0, 12))
+
+
+def test_frames_weigh_each_year_once_when_classes_move_at_a_chunks_start():
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 850}], patches=2)
+    two = np.zeros(g.grid.shape + (5,))
+    two[..., 1], two[..., 2] = 0.7, 0.3
+    one = np.zeros(g.grid.shape + (5,))
+    one[..., 1] = 1.0
+    g.fraction_schedule = lambda y: one if y < 10 else two
+    a = runner("bins", g, seed_rain=1.0)
+    b = runner("bins", g, seed_rain=1.0)
+    b.padded, b.frames = True, True  # the first year of the turning chunk is stepped apart
+    _, ra, _ = a.run(range(0, 30))
+    _, rb, _ = b.run(range(0, 30))
+    assert rb.shape[0] == 6
+    np.testing.assert_allclose(rb[0::2], ra.reshape((3, 10) + ra.shape[1:]).mean(1), rtol=1e-9, atol=1e-10)
+    np.testing.assert_allclose(rb[1::2], ra[9::10], rtol=1e-9, atol=1e-10)
