@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import html
-import re
 import multiprocessing as mp
 import os
+import re
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path

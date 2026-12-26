@@ -10,8 +10,8 @@ import functools
 
 import jax
 import jax.numpy as jnp
-from jax import lax
 import numpy as np
+from jax import lax
 
 
 def tent_kernel(density, r_lo: float, r_hi: float, res_m: float, radius: int) -> np.ndarray:
@@ -55,7 +55,7 @@ DENSITIES = {
 }
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _kernel(kind, u, cell_m, support_m, radius):
     k = tent_kernel(DENSITIES[kind](u), u * 1e-3, support_m, cell_m, radius)
     k = k / k.sum()

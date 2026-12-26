@@ -8,7 +8,6 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 
 
-
 @dataclass(frozen=True)
 class SiteClass:
     """A named bundle of ground values: the defaults for every stand of the class. The tile can

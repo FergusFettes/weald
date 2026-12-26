@@ -23,7 +23,16 @@ from ..ground.contract import DEFAULT_CLASSES, SiteClass
 from ..processes import browse, ground_layer, rates, water
 from ..processes.registry import get
 from . import rng
-from .spatial import BIRD_HOPS, BIRD_SHARE, disperse, disperse_tiled, hop_kernel, kernels, tile, untile
+from .spatial import (
+    BIRD_HOPS,
+    BIRD_SHARE,
+    disperse,
+    disperse_tiled,
+    hop_kernel,
+    kernels,
+    tile,
+    untile,
+)
 
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
@@ -1458,7 +1467,7 @@ class Model:
         s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)  # floods alone
         flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
         flood_h = rates.WET_HAZARD * beyond_f * self.cfg.wet_adults
-        is_ = lambda k: jnp.asarray([n == k for n in names])
+        is_ = lambda k: jnp.asarray([n == k for n in names])  # noqa: E731
         other = jnp.asarray([n not in ("pine", "birch", "alder") for n in names]) & (end == "kind")
         slope = is_("pine") | is_("birch") | other
         g = jnp.where(is_("pine"), pine_g, jnp.where(is_("birch"), birch_g, fed_g))
@@ -2100,7 +2109,7 @@ class Model:
         for _ in range(MERGE_PASSES):
             occ = n > 0
             sup = state["slow"] > 0
-            g = lambda x: jnp.take_along_axis(x, o, -1)  # noqa: E731
+            g = lambda x: jnp.take_along_axis(x, o, -1)  # noqa: B023, E731
             o = jnp.argsort(d, -1)  # lexsort: dbh within suppression state within taxon, empty slots last
             o = jnp.take_along_axis(o, jnp.argsort(g(sup), -1, stable=True), -1)
             o = jnp.take_along_axis(o, jnp.argsort(g(jnp.where(occ, state["tx"], self.T)), -1, stable=True), -1)
@@ -2126,7 +2135,7 @@ class Model:
             ss = jnp.where(take, slm, jnp.where(gone, 0.0, ss))
             sl = jnp.where(take, sl + nx(sl), jnp.where(gone, 0.0, sl))
             inv = jnp.argsort(o, -1)
-            b = lambda x: jnp.take_along_axis(x, inv, -1)  # noqa: E731
+            b = lambda x: jnp.take_along_axis(x, inv, -1)  # noqa: B023, E731
             n, h, d, la = b(sn), b(sh), b(sd_), b(sl)
             state = state | {"n": n, "h": jnp.where(n > 0, h, 0.0), "slow": b(ss)}
             state = state | {"d0": jnp.where(n > 0, d - rates.dbh(h, pe["h_max"]), 0.0)}

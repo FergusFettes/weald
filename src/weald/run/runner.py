@@ -3,11 +3,11 @@ ground is handed what the trees export. Runs batch over seeds or parameters with
 
 from __future__ import annotations
 
+import functools
 import json
 import sys
-import functools
-from dataclasses import replace
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import jax
@@ -599,7 +599,7 @@ def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 
     if errors:
         raise ValueError("recipe does not resolve: " + "; ".join(errors))
     index = cfg.drought_index if cfg.drivers == "degree_day_soil_water" and cfg.est_gate == "index" else None
-    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(0, 1))
+    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(1))
     return Runner(cfg, lib, ground, chunk, hold)
 
 

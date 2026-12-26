@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. processes import water
+from ..processes import water
 from .contract import DEFAULT_CLASSES, Fields, Grid
 from .synthetic import monthly_tas
 

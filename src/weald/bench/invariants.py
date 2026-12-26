@@ -13,10 +13,9 @@ from ..core.spatial import tile
 from ..ground.contract import SITE_CLASSES
 from ..ground.synthetic import SyntheticGround
 from ..run.null import run_null
-from ..run.runner import load_state
 from .common import Collector, Result, gradient_sites, runner, timer
-from .patterns import gradient_targets
 from .harness import score
+from .patterns import gradient_targets
 
 S = RAW.index("stems")
 

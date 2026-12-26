@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
+import jax
+import jax.numpy as jnp
 import numpy as np
 import pandas as pd
 
-import jax
-import jax.numpy as jnp
-
 from ..ground.contract import Grid, SiteClass
-from ..taxa.library import load as load_taxa
 from ..ground.synthetic import SyntheticGround
 from ..observe import table as obs
 from ..processes import rates
-from .common import PROBES, SEED_RAIN, Collector, Result, british_sites, gradient_sites, probe_ground, runner, timer
+from ..taxa.library import load as load_taxa
+from .common import (
+    PROBES,
+    SEED_RAIN,
+    Collector,
+    Result,
+    british_sites,
+    gradient_sites,
+    probe_ground,
+    runner,
+    timer,
+)
 from .harness import score
 from .patterns import CLOSED_BA, LATE, MID, PIONEERS, gradient_targets
 

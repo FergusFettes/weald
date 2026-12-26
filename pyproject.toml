@@ -3,6 +3,11 @@ name = "weald"
 version = "0.1.0"
 description = "Multi-taxon forest dynamics on a declared ground contract"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Fergus Fettes" }
+]
 requires-python = ">=3.12"
 dependencies = [
     "jax>=0.12.2",
@@ -31,4 +36,16 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "PIE", "RUF100"]
+ignore = ["E501", "B905"]  # B905: a zip here stops at the shorter on purpose or by construction, and strict= would change kernels' code for no gain
+
+[tool.ruff.lint.per-file-ignores]
+# records of what was run, kept as they ran
+"bench_box/*" = ["E4", "E7", "F401", "F841", "W", "I", "B", "UP", "PIE", "RUF100"]
+"checks/*" = ["E4", "E7", "F401", "F841", "W", "I", "B", "UP", "PIE", "RUF100"]
+"tools/*" = ["E4", "E7", "F401", "F841", "W", "I", "B", "UP", "PIE", "RUF100"]
+"tests/*" = ["E402", "E7", "F841", "I", "B", "PIE", "RUF100"]

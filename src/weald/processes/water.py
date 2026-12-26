@@ -142,7 +142,7 @@ def thornthwaite(tas, lat, xp=np):
     """Monthly PET, mm: 16 lp (10 T / I)^a with I = sum (T/5)^1.514 and T clipped at 0 (Huber 2019 ch. 2 eq. 9;
     constants as LINKAGES MOIST, Pastor & Post 1985 p. 78)."""
     t = xp.maximum(tas, 0.0)
-    I = ((t / 5.0) ** 1.514).sum(-1, keepdims=True)
+    I = ((t / 5.0) ** 1.514).sum(-1, keepdims=True)  # noqa: E741
     a = 6.75e-7 * I**3 - 7.71e-5 * I**2 + 1.792e-2 * I + 0.49239
     return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
 

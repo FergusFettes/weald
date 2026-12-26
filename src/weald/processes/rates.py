@@ -10,8 +10,8 @@ from __future__ import annotations
 import math
 
 import jax
-import jax.scipy.stats
 import jax.numpy as jnp
+import jax.scipy.stats
 import numpy as np
 
 from .registry import register
@@ -345,7 +345,8 @@ def _grow_np(h_max, kg, g_s, years):
         fh = g_s * (1 - (h - H0) / (h_max - H0))
         dd = np.maximum(kg * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0)
         d, h = d + dd, np.minimum(h + fh * dd, h_max)
-        ds.append(d); hs.append(h)
+        ds.append(d)
+        hs.append(h)
     return np.array(ds), np.array(hs)
 
 
@@ -596,7 +597,11 @@ def crown_counted_params(names, end, hazel_cm2=HAZEL_TRUNK_CM2, elm="own", ash="
             row = (*CROWN_COUNTED["lime" if t == "elm" and elm == "lime" else t], CROWN_CROWDED if end == "crowded" else 1.0)
         else:
             row = (0.0, 0.0, 0.0, 1.0)  # unread: off
-        a.append(row[0]); b.append(row[1]); lo.append(row[2]); sc.append(row[3]); on.append(float(t == "hazel" or t in CROWN_COUNTED))
+        a.append(row[0])
+        b.append(row[1])
+        lo.append(row[2])
+        sc.append(row[3])
+        on.append(float(t == "hazel" or t in CROWN_COUNTED))
     return {k: np.array(v, float) for k, v in zip(("ca_a", "ca_b", "ca_lo", "ca_scale", "ca_on"), (a, b, lo, sc, on))}
 
 
@@ -1030,7 +1035,7 @@ HUBER_EF_RAMP = {"dr": 0.08, "wit": 1.0, "dd": 256.0, "light": 0.5}  # continuou
 def huber_flags(env, p, full, dtype):
     """Continuous establishment flags without light, and the site's drought index and degree days, (..., C, T)."""
     r = HUBER_EF_RAMP
-    b = lambda x: jnp.broadcast_to(x, full).astype(dtype)
+    b = lambda x: jnp.broadcast_to(x, full).astype(dtype)  # noqa: E731
     smef = jnp.clip((env["moisture"] - p["alpha_min"]) / r["dr"], 0, 1)
     wtef = jnp.clip((env["t_cold"] - p["tcmin_est"]) / r["wit"], 0, 1)
     if "t_cold_year" in env:

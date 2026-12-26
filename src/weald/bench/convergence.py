@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import jax.numpy as jnp
 from itertools import product
 
+import jax.numpy as jnp
 import numpy as np
 
-from ..core.model import RAW
+from ..core.model import RAW, Config
 from ..core.spatial import disperse, kernels
 from ..ground.synthetic import SyntheticGround
 from ..processes import rates
-from ..core.model import Config
 from .common import Collector, Result, preset, runner, taxa, timer
 
 NEUTRAL = ["gdd", "drought", "wet", "cold", "soil", "flood", "base"]
@@ -57,7 +56,7 @@ def _lone_cohort(rep, taxon="oak", years=80, **cfg):
     for y in range(years):
         st, _, _ = run.run(range(y, y + 1), state=st)
         h, n, q, _ = m._elements(st, p)
-        d = np.asarray(rates.stem_dbh(h, q)); n = np.asarray(n)
+        d, n = np.asarray(rates.stem_dbh(h, q)), np.asarray(n)
         ds.append(float((d * n).sum() / n.sum()))
     return np.array(ds), _dh_solve(float(pe["h_max"]), float(g_s), float(kg), R, years), run
 

@@ -4,25 +4,22 @@ on the whole map. Far seed lands as whole founders by keyed chance."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import functools
 import os
 import pickle
-from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import jax
 import jax.numpy as jnp
 import numpy as np
 
-from weald.processes import rates
-
 from weald.core import rng as hashes
 from weald.core.model import CAUSES, GAP_LIGHT, P_VIGOUR, RAW, _normal
-from weald.processes import browse
+from weald.processes import browse, rates
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
 
@@ -486,7 +483,7 @@ class National:
                 landed[..., t] = stems * share if weighted else stems
                 continue
             def plant(st, stems):
-                return r.model.plant(st, int(t), stems, FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)
+                return r.model.plant(st, int(t), stems, FOUNDER_H, gcell=getattr(r, "gcell", None), seed=seed, year=year)  # noqa: B023
             if stems.any():
                 st, _ = plant(st, jnp.asarray(stems, st["n"].dtype))
             if e is not None and e.any():
