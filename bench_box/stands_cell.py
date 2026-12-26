@@ -25,7 +25,8 @@ tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet"
 NY, SHIFT = tas.shape[0], 13 * seed
 DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 _gz = np.load(os.environ["GUSTS"])
-G50, GUSTS = float(_gz[f"g50_{PLACE}"]), _gz[f"gust_{PLACE}_{seed}"]
+GPLACE = int(os.environ.get("GPLACE", PLACE))  # whose gusts: 9 is Rannoch (wold storm at 253270, 749202, hill lift 0: 41.5 m/s in 50 yr)
+G50, GUSTS = float(_gz[f"g50_{GPLACE}"]), _gz[f"gust_{GPLACE}_{seed}"]
 g = SyntheticGround.sites([{}] * M, patches=M, cell_m=100.0)
 ONE = [1] * N
 CROP = {"oak": 13, "pine": 77, "birch": 3800}  # seed a m2 a year, closed_yearly's (die_fit's counted crops)  # the moist class, parted into N
@@ -62,7 +63,7 @@ REP = os.environ.get("REP", "bins")  # bins (palimpsest's) | individuals (closed
 SHAPE = (dict(n_bins=10, bin_move="mean") if not os.environ.get("BINS") else dict(n_bins=int(os.environ["BINS"].split(",")[0]), **({"bin_move": os.environ["BINS"].split(",")[1]} if "," in os.environ["BINS"] else {}))) if REP == "bins" else dict(patch_m2=900.0, slots=1536, vigour_sd=0.1)
 r = runner(REP, g2, lib=load("british15").subset(KINDS), **SHAPE, dispersal="two_dt", support_m=1500.0 if os.environ.get("BIRDS", "off") == "off" else 4100.0,  # rooks hop to 4 km
           
-           edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", seed_rain=0.0, climate="yearly", **TODAY)
+           edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", storm_spread=float(os.environ.get("SPREAD", 0)), seed_rain=0.0, climate="yearly", **TODAY)
 m, A = r.model, 1e4
 st = r.init_state(0)
 pe0 = {k: np.asarray(v) for k, v in m.live(r.params).items()}
@@ -95,7 +96,8 @@ for t in READ:
     at13 = np.asarray(lm[..., int(rates.layer_of(jnp.asarray(1.3)))]).ravel() * 100
     nb = float(big.sum())
     cover = float((n * np.asarray(rates.crown_area(jnp.asarray(h), q))).sum() / (M * M * A))
-    rows[t] = {"crown_cover": round(cover, 2), "d_classes_ha": {f"{lo}-{hi}": round(float((n * ((d >= lo) & (d < hi))).sum() / (M * M))) for lo, hi in ((1, 7), (7, 20), (20, 40), (40, 60), (60, 200))}, "stems7_ha": round(nb / (M * M)), "qmd_cm": round(float(np.sqrt((big * d ** 2).sum() / max(nb, 1e-9))), 1),
+    felled = float(raw[..., RAW.index("felled")].sum())
+    rows[t] = {"felled_share_yr": round(felled / max(float(n.sum()) + felled, 1e-9) / (t - y0), 4), "crown_cover": round(cover, 2), "d_classes_ha": {f"{lo}-{hi}": round(float((n * ((d >= lo) & (d < hi))).sum() / (M * M))) for lo, hi in ((1, 7), (7, 20), (20, 40), (40, 60), (60, 200))}, "stems7_ha": round(nb / (M * M)), "qmd_cm": round(float(np.sqrt((big * d ** 2).sum() / max(nb, 1e-9))), 1),
                "top_h": round(float(h[n > 0].max()), 1) if (n > 0).any() else 0.0, "stems_all_ha": round(float(n.sum() / (M * M))),
                "dead_ha_yr": died, "entries_ha_yr": round(per("recruits"), 1),
                "young_ha": round(float(young.sum() / (M * M))), "ba_ha": round(float(ba.sum() / (M * M)), 1),
@@ -104,4 +106,4 @@ for t in READ:
                "young_by_kind": {k: round(float(young[..., j, :].sum() / (M * M))) for j, k in enumerate(r.lib.names)},
                "ba_by_kind": {k: round(float(cell_ba[..., j].mean()), 1) for j, k in enumerate(r.lib.names)},
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3) if len(KINDS) > 1 else None}
-print(json.dumps({"kind": kind, "seed": seed, "rep": REP,  "bins": os.environ.get("BINS", "10,mean"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
+print(json.dumps({"kind": kind, "seed": seed, "rep": REP, "gplace": GPLACE, "spread": float(os.environ.get("SPREAD", 0)),  "bins": os.environ.get("BINS", "10,mean"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
