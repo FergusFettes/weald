@@ -3,7 +3,7 @@ mean move; its 'today' rules, palimpsest trees.py TODAY at 85b2f1d; seed by two_
 outside) under wold's gusts and the gales rule, no reset. Starts closed: 18 m trees to full crown cover on every stand (the mix a
 third of the cover each of pine, birch and oak). Seed is the only thing a cell's stands share: each cell's crop is pooled and lands
 evenly a m2 on its stands; light stays in its stand, shelter comes from the eight cells around.
-args: kind(pine|birch|oak|mix) seed   env N=1|4|9|16 M=4 READ=50,100,150,200 PLACE=0 GUSTS=<npz, keys g50_<place>, gust_<place>_<seed>>
+args: kind(pine|birch|oak|mix) seed   env BIRDS=off|low|high (weald's bird_carry: jays) N=1|4|9|16 M=4 READ=50,100,150,200 PLACE=0 GUSTS=<npz, keys g50_<place>, gust_<place>_<seed>>
 Weather: bench-weather-wold.npz as closed_yearly (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), looped, start shifted by seed."""
 import json, os, sys, time
 import numpy as np
@@ -55,7 +55,7 @@ TODAY = dict(crowns="crowded", crown_elm="own", young_light="counted", young_p0=
              mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
              drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes="runs")
 r = runner("bins", g2, lib=load("british15").subset(KINDS), n_bins=10, bin_move="mean", dispersal="two_dt", support_m=1500.0,
-           edges="wrapped", disturbance="storm", storm_rule="gales", seed_rain=0.0, climate="yearly", **TODAY)
+           edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", seed_rain=0.0, climate="yearly", **TODAY)
 m, A = r.model, 1e4
 st = r.init_state(0)
 pe0 = {k: np.asarray(v) for k, v in m.live(r.params).items()}
@@ -83,4 +83,4 @@ for t in READ:
                "young_by_kind": {k: round(float(young[..., j, :].sum() / (M * M))) for j, k in enumerate(r.lib.names)},
                "ba_by_kind": {k: round(float(cell_ba[..., j].mean()), 1) for j, k in enumerate(r.lib.names)},
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3) if len(KINDS) > 1 else None}
-print(json.dumps({"kind": kind, "seed": seed, "N": N, "M": M, "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
+print(json.dumps({"kind": kind, "seed": seed, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
