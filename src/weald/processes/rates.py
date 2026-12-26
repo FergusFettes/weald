@@ -1333,8 +1333,8 @@ VERY_POOR_BASE = 0.12  # wold's grown bog is 0.1, its most acid rock 0.15; mappe
 # pyatt2001esc (FC Bulletin 124) Fig. 9 (AT5, day-degrees over 5 C) and Fig. 11 (DAMS, quine1993revised): each kind's (very
 # suitable from, unsuitable below) in AT5 and (very suitable below, unsuitable from) in DAMS, edges read off the figures where a
 # class ends inside a column. birch as downy birch, the upland one; rowan, willow and juniper are not in it: downy birch's, a guess.
-ESC_WARM = {"pine": (975.0, 575.0), "birch": (975.0, 490.0), "aspen": (975.0, 685.0), "rowan": (975.0, 490.0), "willow": (975.0, 490.0), "juniper": (975.0, 490.0)}
-ESC_WIND = {"pine": (14.0, 18.0), "birch": (14.0, 20.0), "aspen": (14.0, 18.0), "rowan": (14.0, 20.0), "willow": (14.0, 20.0), "juniper": (14.0, 20.0)}
+ESC_WARM = {"beech": (1200.0, 775.0), "pine": (975.0, 575.0), "birch": (975.0, 490.0), "aspen": (975.0, 685.0), "rowan": (975.0, 490.0), "willow": (975.0, 490.0), "juniper": (975.0, 490.0)}
+ESC_WIND = {"beech": (14.0, 20.0), "pine": (14.0, 18.0), "birch": (14.0, 20.0), "aspen": (14.0, 18.0), "rowan": (14.0, 20.0), "willow": (14.0, 20.0), "juniper": (14.0, 20.0)}
 ESC_SHARE = (1.0, 0.625 / 0.875, 0.25 / 0.875)  # each class's middle yield ratio (very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5), as a share of very suitable's
 ESC_HALF = (100.0, 1.0)  # half a column of each figure: the slope's run either side of a class edge, AT5 and DAMS
 
@@ -1366,6 +1366,29 @@ def esc_share(at5, dams, p, floor=True):
     w = esc_ramp(at5, p["esc_w_vs"], p["esc_w_u"], True, floor)
     d = esc_ramp(dams, p["esc_d_vs"], p["esc_d_u"], False, floor)
     return jnp.where(jnp.isnan(p["esc_w_vs"]), 1.0, jnp.minimum(w, d))
+
+
+# Stature by exposure: Worrell's General Yield Class of Sitka spruce in the northern uplands (worrell1987predicting, FC Bulletin 72,
+# App. 2: GYC = 20.95 - 0.032 elevation - 1.02 tatter + 0.081 AT + 0.0332 topex + 1.17 sin(aspect) + 0.328 cos(aspect) - 1.73
+# {hilltop} ...; its zones fold tatter and AT at sea level into the GYC at 350 m, topex 30, aspect nil), taken as a share of the
+# zone's for every kind, and turned into a tallest height by each kind's top height at 60 years against yield class in Booklet 34
+# (checks/data/bk34_main_crop.csv: pine SP, birch SAB, beech, oak; the rest as birch, a guess).
+WORRELL = {"elevation": -0.032, "topex": 0.0332, "sin": 1.17, "cos": 0.328, "hilltop": -1.73, "elev0": 350.0, "topex0": 30.0}
+HEIGHT_BY_YC = {"pine": 0.532, "birch": 0.359, "beech": 0.646, "oak": 0.545}
+HEIGHT_BY_YC_AS = 0.359  # birch's, for kinds the tables leave out: a guess
+
+
+def worrell_share(elevation, topex, aspect_deg, hilltop, zone):
+    """Worrell's GYC at a cell over its zone's (350 m, topex 30, no aspect), not below 0. aspect_deg None on flat ground."""
+    w = WORRELL
+    asp = 0.0 if aspect_deg is None else w["sin"] * np.sin(np.radians(aspect_deg)) + w["cos"] * np.cos(np.radians(aspect_deg))
+    g = zone + w["elevation"] * (elevation - w["elev0"]) + w["topex"] * (topex - w["topex0"]) + asp + w["hilltop"] * hilltop
+    return np.maximum(g, 0.0) / zone
+
+
+def stature_cap(h_max, share, b):
+    """Tallest height at a cell: h_max x share^b, the share capped at 1 (no taller than the library's h_max)."""
+    return h_max * jnp.clip(share, 0.0, 1.0) ** b
 
 
 ESC_SUITABLE = 0.625  # pyatt2001esc p. 34: suitable is a yield ratio of 0.5-0.75; the middle

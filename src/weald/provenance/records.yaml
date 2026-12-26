@@ -477,6 +477,14 @@ rules:
     cite: pyatt2001esc Fig. 14 p. 33 and p. 34 (yield ratio bands); zehetmayr1954peat pp. 64-65
     read: source
     how: Config.very_poor growth | entry | both; ESC's ratings are expert judgement and Zehetmayr's planting trials are old, not measurements of seedlings by pH
+  Stature by exposure:
+    code: [processes.rates.worrell_share, processes.rates.stature_cap]
+    equation: 'tallest height = h_max x min(1, GYC / GYC of the zone)^b; GYC by Worrell''s regression on elevation, topex, aspect and hilltops; trees thicken toward it as toward h_max, and stop there'
+    status: adapted
+    cite: worrell1987predicting (FC Bulletin 72) App. 2 and Figs. 3-5; b from top height at 60 years against yield class, Booklet 34 (checks/data/bk34_main_crop.csv)
+    read: source
+    how: 'Config.exposure_height; Sitka spruce''s yield, on 160 plots up to the planting limit, taken as a share for every kind; the zone (GYC at 350 m) is read off Fig. 3 by whoever builds the ground; kinds the tables leave out take birch''s b, a guess'
+    numbers: {2: Worrell's coefficients and b by kind}
   Growth by ESC climate (warmth and wind):
     code: [processes.rates.esc_ramp, processes.rates.esc_share]
     equation: 'growth R x min(share by AT5, share by DAMS); each straight through the class edges (the mean of the two classes there) and the suitable middle, very suitable 1 and unsuitable''s middle flat beyond half a column; a kind the bulletin does not rate 1'
@@ -974,8 +982,11 @@ constants:
   rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
   rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
   model.ENTRY: {value: 'e_seed, e_offer, e_room, e_light, e_fit', status: assumed, how: 'names of the observe_entry columns, counted entry link by link; no number', cite: '', read: none}
-  rates.ESC_WARM: {value: 'pine 975/575, birch (downy) 975/490, aspen 975/685; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 9 p. 28, read off the figure', status: adapted, read: source}
-  rates.ESC_WIND: {value: 'pine 14/18, birch (downy) 14/20, aspen 14/18; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 11 p. 30', status: adapted, read: source}
+  rates.WORRELL: {value: 'elevation -0.032 /m, topex 0.0332, sin(aspect) 1.17, cos(aspect) 0.328, hilltop -1.73, at 350 m and topex 30', cite: 'worrell1987predicting App. 2', status: published, read: source}
+  rates.HEIGHT_BY_YC: {value: 'pine 0.532, birch 0.359, beech 0.646, oak 0.545', status: adapted, how: 'slope of log top height at 60 years on log yield class over the classes printed', cite: 'Booklet 34 via checks/data/bk34_main_crop.csv (SP, SAB, beech, oak)', read: source}
+  rates.HEIGHT_BY_YC_AS: {value: 0.359, status: assumed, how: 'birch''s, for kinds the tables leave out', cite: '', read: none}
+  rates.ESC_WARM: {value: 'beech 1200/775, pine 975/575, birch (downy) 975/490, aspen 975/685; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 9 p. 28, read off the figure', status: adapted, read: source}
+  rates.ESC_WIND: {value: 'beech 14/20, pine 14/18, birch (downy) 14/20, aspen 14/18; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 11 p. 30', status: adapted, read: source}
   rates.ESC_SHARE: {value: '1, 0.714, 0.286', cite: 'pyatt2001esc p. 34: yield ratio very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5; each band''s middle over very suitable''s', status: adapted, read: source}
   rates.ESC_HALF: {value: '100 day-degrees, 1 DAMS', status: assumed, how: 'half a column of each figure: how far either side of an edge the slope runs', cite: '', read: none}
   rates.EST_MAX_INTOLERANT: {value: 0.2, cite: 'lpjguess2026europeins, group shade_intolerant est_max', status: published, read: source}

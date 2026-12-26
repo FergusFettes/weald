@@ -990,3 +990,20 @@ def test_esc_climate_off_by_default_changes_nothing_and_on_needs_dams():
     lib = load("british15").subset(["birch", "pine"])
     with pytest.raises(ValueError, match="dams"):
         runner("bins", g, lib=lib, esc_climate=True).run(range(2), seed=1)
+
+
+def test_exposure_height_caps_stature_by_worrells_share_and_needs_it_from_the_ground():
+    import jax.numpy as jnp
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.taxa.library import load
+
+    assert rates.worrell_share(350.0, 30.0, None, 0, 14.0) == 1.0
+    assert np.isclose(rates.worrell_share(450.0, 30.0, None, 0, 14.0), (14.0 - 3.2) / 14.0)
+    assert rates.worrell_share(2000.0, 0.0, None, 1, 14.0) == 0.0
+    assert float(rates.stature_cap(jnp.asarray(30.0), jnp.asarray(2.0), 0.5)) == 30.0
+    assert np.isclose(float(rates.stature_cap(jnp.asarray(30.0), jnp.asarray(0.25), 0.5)), 15.0)
+    g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1000}] * 2, patches=1, cell_m=30.0)
+    with pytest.raises(ValueError, match="gyc_share"):
+        runner("bins", g, lib=load("british15").subset(["birch"]), exposure_height=True).run(range(2), seed=1)

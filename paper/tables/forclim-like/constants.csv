@@ -93,6 +93,7 @@ constant,rates.YOUNG_SLOW_LOW,0.044,,adapted,"adult-death-by-growth-1.md: reserv
 constant,rates.WET_CAP,0.5,,adapted,trees-by-water-depth-1.md: best growth at 50-70 cm; shared-reviewer 25 Dec: cut each month before the mean,,
 constant,rates.WET_SURFACE_D,0.04,,adapted,"huikari1967 via trees-by-water-depth-1.md: Kivalo birch with wells at 4 cm grew 0.53-0.73 of best, no deaths told",,
 constant,rates.VERY_POOR_BASE,0.12,,adapted,"wold sources/ground.py: peat 0.1, lowest bedrock 0.15",,
+constant,rates.HEIGHT_BY_YC_AS,0.359,,assumed,,"birch's, for kinds the tables leave out",
 constant,rates.ESC_SUITABLE,0.625,,adapted,"pyatt2001esc p. 34: suitable 0.5-0.75, the middle",,
 constant,rates.SOIL_FOOD_CARBONATE,5.0,,assumed,,code of carbonate ground on the soil food scale,
 constant,rates.SOIL_FOOD_M,0.71,,adapted,"pyatt2001esc p. 34: 0.625, the middle of suitable, over 0.875, the middle of very suitable",,

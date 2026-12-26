@@ -169,7 +169,8 @@ class Config:
     soil_food_lent: tuple = ()  # ((kind, kind whose row it takes), ...): a guess for a kind with no row of its own, by name
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
     esc_floor: bool = True  # under esc_climate: unsuitable's middle a floor, or (False) the last slope on to 0, slow-growth deaths thinning
-    esc_climate: bool = False  # growth by ESC's warmth (AT5, the ground's gdd5) and windiness (DAMS, the ground's "dams") classes, worst of the two (rates.ESC_WARM, ESC_WIND)
+    esc_climate: bool = False
+    exposure_height: bool = False  # tallest height by exposure: h_max x (the ground's gyc_share, Worrell's GYC over its zone's) ^ the kind's height-by-yield-class power; trees at it stop thickening  # growth by ESC's warmth (AT5, the ground's gdd5) and windiness (DAMS, the ground's "dams") classes, worst of the two (rates.ESC_WARM, ESC_WIND)
     very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
     poor_peat_entry: tuple = ()  # ((taxon, share), ...) in place of the library's poor_peat_entry
@@ -717,6 +718,8 @@ class Model:
             self.derived["gdd_min"] = ("kddmin", lambda q: q["kddmin"])
         for k in self.derived:
             del self.params0[k]
+        if cfg.exposure_height:
+            self.params0["yc_b"] = jnp.asarray([rates.HEIGHT_BY_YC.get(t, rates.HEIGHT_BY_YC_AS) for t in taxa], float)
         if cfg.esc_climate:
             for key, table in (("esc_w", rates.ESC_WARM), ("esc_d", rates.ESC_WIND)):
                 for j, name in enumerate(("vs", "u")):
@@ -1433,6 +1436,11 @@ class Model:
             if "soil_food" not in f:
                 raise ValueError("soil_food needs the ground's soil_food, per cell and class")
             drv = drv | {"f_food": jnp.broadcast_to(rates.f_soil_food(f["soil_food"], p), full).astype(state["frac"].dtype)}
+        if cfg.exposure_height:
+            if "gyc_share" not in f:
+                raise ValueError("exposure_height needs the ground's gyc_share (Worrell's GYC over its zone's) per cell")
+            cap = rates.stature_cap(p["h_max"], f["gyc_share"][..., None, None], p["yc_b"])
+            drv = drv | {"h_cap": jnp.broadcast_to(cap, full).astype(state["frac"].dtype)}
         if cfg.esc_climate:
             if "dams" not in f:
                 raise ValueError("esc_climate needs the ground's dams (DAMS windiness score) per cell")
@@ -1530,9 +1538,14 @@ class Model:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             if "vig" in state:
                 dd_d = dd_d * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
+            if "h_cap" in drv_e:  # the slowing toward h_max taken toward the cell's tallest height instead
+                at_cap = jnp.clip(1 - h / jnp.maximum(drv_e["h_cap"], 1e-6), 0, 1) / jnp.maximum(1 - h / pe["h_max"], 1e-6)
+                dd_d = dd_d * jnp.minimum(at_cap, 1.0)
             young = cfg.young_light == "counted"
             if young:  # slowness of the young by growth with the light part out
                 dd_out = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, pe["_R_out"])
+                if "h_cap" in drv_e:
+                    dd_out = dd_out * jnp.minimum(at_cap, 1.0)
                 if "vig" in state:
                     dd_out = dd_out * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
                 R_out = pe["_R_out"]
