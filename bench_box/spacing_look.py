@@ -25,6 +25,8 @@ if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
 for flag in ("open_pace", "crowd_diameter", "split_follow"):  # OPEN_PACE=1 CROWD_DIAMETER=1 SPLIT_FOLLOW=1
     if os.environ.get(flag.upper()):
         kw[flag] = True
+if os.environ.get("FIT"):  # the joint fit's numbers (bench_box/fitset.py)
+    sys.path.insert(0, str(Path(__file__).parent)); import fitset; kw |= fitset.apply()
 g = SyntheticGround.sites([{"t_mean": float(os.environ.get("T_MEAN", 8.0)), "precip": float(os.environ.get("PRECIP", 1400))}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
 r = runner("individuals", g, lib=load("british15+british_more").subset([kind]), seed_rain=0.0, est_cap=0.0, disturbance="none",

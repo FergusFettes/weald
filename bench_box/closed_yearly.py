@@ -72,6 +72,8 @@ TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 PACKAGE = {"1": dict(height_growth="split", open_pace=True, crowd_diameter=True, split_follow=True), "split": dict(height_growth="split"), "open": dict(height_growth="split", open_pace=True),
            "follow": dict(height_growth="split", split_follow=True), "crowd": dict(height_growth="split", crowd_diameter=True),
            "": {}}[os.environ.get("PACKAGE", "")]  # PACKAGE=1: the timber package; split: height_growth split alone
+if os.environ.get("FIT"):  # the joint fit's numbers (bench_box/fitset.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import fitset; PACKAGE = fitset.apply()
 r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
            number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY), **PACKAGE)
