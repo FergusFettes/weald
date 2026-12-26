@@ -273,6 +273,12 @@ supplies it (`ground: {soil, water}`). A missing supplied field is an error at s
 mean of the coldest month, as LPJ-GUESS defines `tcmin_est` and `tcmin_surv`. The runner keeps that mean. The other
 limits read the year.
 
+**Data under their own licences.** `checks/data/README.md` lists every file of others' data here, with its licence and
+credit. The scores of checks 2.1 to 2.6 and the death rates counted in reserves contain information from *Calibration
+data for empirical mortality models of 18 European tree species* (Hülsmann et al. 2017,
+https://doi.org/10.16904/envidat.27), which is made available here under the Open Database License (ODbL) v1.0,
+https://opendatacommons.org/licenses/odbl/1-0/.
+
 ## 7. Submodels
 
 Defaults are those of the `forclim-like` recipe (`weald/recipes/forclim-like.yaml`) and `Config`

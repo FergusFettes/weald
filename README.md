@@ -35,6 +35,10 @@ The harness (`weald.bench.harness`) scores the standard observation table
 - `src/weald/provenance/records.yaml`: the source records the tables are built from.
 - Bench output goes to `out/` (not in git).
 
+## Licence
+
+The code is under Apache-2.0 (`LICENSE`). Data from others keep their own licences: `checks/data/README.md` lists them, with the credits. `checks/data/odbl/` is under the ODbL.
+
 ## Before opening the repository to others
 
 `docs/release-blockers.md` says what stands in the way.

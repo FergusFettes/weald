@@ -1,0 +1,35 @@
+# Data in weald: origins, licences, credits
+
+weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps its own licence, given here. Where a licence asks for a credit, the credit is the line in quotes.
+
+## checks/data/
+
+| file | from | licence | credit |
+|---|---|---|---|
+| `bk34_main_crop.csv` | Hamilton, G. J. & Christie, J. M. (1971) *Forest Management Tables (Metric)*. Forestry Commission Booklet 34. HMSO, London. Tables 58 and 70-72, four species groups. | Open Government Licence v3.0 | "Crown Copyright, courtesy Forestry Commission (1971), licensed under the Open Government Licence." https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/ |
+| `carron1968.csv`, `carron1968_stands.csv` | Holtam, B. W. (ed.) (1971) *Windblow of Scottish Forests in January 1968*. Forestry Commission Bulletin 45. HMSO, Edinburgh. Tables 1 and 10, Carron Valley. | Open Government Licence v3.0 | "Crown Copyright, courtesy Forestry Commission (1971), licensed under the Open Government Licence." |
+| `storm1987_parkland.csv`, `storm1987_pine.csv`, `storm1987_pine_stands.csv` | Grayson, A. J. (ed.) (1989) *The 1987 Storm: Impacts and Responses*. Forestry Commission Bulletin 87. HMSO, London. | Open Government Licence v3.0 | "Crown Copyright, courtesy Forestry Commission (1989), licensed under the Open Government Licence." |
+| `odbl/hulsmann2018_plots.csv`, `odbl/hulsmann2018_parts.csv` | Summaries by plot and reserve, worked out by weald from Hülsmann, L., Bugmann, H., Cailleret, M., Brang, P. & Meyer, P. (2017) *Calibration data for empirical mortality models of 18 European tree species*. EnviDat, https://doi.org/10.16904/envidat.27. `tools/hulsmann_plots.py` rebuilds them. | **ODbL 1.0** (contents: DbCL 1.0). Not Apache-2.0. See `odbl/LICENSE`. | "Contains information from *Calibration data for empirical mortality models of 18 European tree species* (Hülsmann et al., EnviDat, https://doi.org/10.16904/envidat.27), which is made available here under the Open Database License (ODbL) v1.0, https://opendatacommons.org/licenses/odbl/1-0/." Also cite Hülsmann et al. 2018, *Ecological Applications* 28:522-540, https://doi.org/10.1002/eap.1668. |
+
+## tools/
+
+| file | from | licence | credit |
+|---|---|---|---|
+| `tools/pinewoods/` | Bunce, Shaw & Wood (2015), https://doi.org/10.5285/56a48373-771c-4d4a-8b5a-45ef496c6e55 ; Smart, Wood, Seaton et al. (2023), https://doi.org/10.5285/5e268e86-4a4f-4112-bf2d-c3b0179c915c | Open Government Licence v3.0 | "Contains data supplied by UK Centre for Ecology & Hydrology." © UK Centre for Ecology & Hydrology |
+| `tools/swiss/climate.csv` | MeteoSwiss climate normals on a 1 km grid; heights from swisstopo DHM25 / 200 m | CC BY 4.0 (MeteoSwiss); swisstopo terms of use for free geodata | "Source: MeteoSwiss"; "©swisstopo" |
+| `tools/humber_squares.csv` | Means over eight 10 km squares of wold's natural store of Britain, as it was on 22 December 2026. Sources below. | Open Government Licence v3.0; HydroLAKES CC BY 4.0; CHELSA CC0 1.0 | below |
+
+**Sources of `humber_squares.csv`.** That store was not on the machine this was written on, so these are read from wold's code of that day (what a natural cut of Britain takes in), not from the store's own list:
+
+- **Height and habitats** (OS Terrain 50), **water** (OS VectorMap District, OS Open Rivers, OS Open Names): "Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Contains National Statistics data © Crown copyright and database right 2026."
+- **Lakes** (HydroLAKES v1.0): Messager, M. L. et al. 2016, *Nature Communications* 7:13603. CC BY 4.0.
+- **Geology** (BGS Geology 625k): "Contains British Geological Survey materials © UKRI 2026."
+- **Climate** (HadUK-Grid v1.3.0.ceda, 1981-2010): Met Office; Hollis, D. et al. 2019, *Geoscience Data Journal* 6:151-159. "Contains public sector information licensed under the Open Government Licence v3.0."
+- **Climate where HadUK-Grid has none** (CHELSA v2.1): Karger, D. N. et al. 2017, *Scientific Data* 4:170122; https://doi.org/10.16904/envidat.228.
+
+## Values taken into the trait files
+
+`src/weald/taxa/data/*.yaml` gives a source for every value. Two model files lend many values:
+
+- **LPJ-GUESS**, `europe.ins` (the European species file of LPJ-GUESS 3.0, as distributed with EC-Earth3). Mozilla Public License 2.0. 73 values in `british15.yaml`, cited `lpjguess2026europeins`. Smith et al. 2001, Global Ecol. Biogeogr. 10:621; Hickler et al. 2012, Global Ecol. Biogeogr. 21:50.
+- **TreeMig**, template species parameters (`TreePars2.txt`, the TreeMig starter kit, https://doi.org/10.16904/envidat.533). CC BY-SA 4.0. Single values cited `treemig2022template`. TreeMig's makers ask that these be cited: Lischke et al. 2006, *Ecological Modelling* 199:409-420; Lischke 2020, *Schweiz. Z. Forstwes.* 171:151-157, https://doi.org/10.3188/szf.2020.0151; Lischke et al. 2026, *Ecography*, https://doi.org/10.1002/ecog.08172.
