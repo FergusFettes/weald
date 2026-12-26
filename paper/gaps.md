@@ -135,6 +135,12 @@ Numbered as in `methods.md`.
 - **Settle:** wold's river-based flood days, now being benched; then rerun the depth sweeps and the wet places.
 - **Move:** unknown; comparisons between arms may stand.
 
+## GAP 16. Sitka spruce: timber wrong
+- **Unclear:** g1's one peak sets height and diameter pace together; fitted to Booklet 48's height (peak 1.05 cm/yr), Sitka grows half the trunk area (52 against at least 65 m2/ha at 60 yr), while pine, beech and oak at Huber's 2.0 grow too much.
+- **Matters:** any planted-conifer run.
+- **Settle:** height and diameter with paces of their own: a change of form, not another fit.
+- **Move:** Sitka's stems and trunk area; labelled unthinned, own seed untested.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
