@@ -59,7 +59,7 @@ TODAY = dict(crowns="crowded", crown_elm="own", young_light="counted", young_p0=
              mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
              drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes="runs")
 REP = os.environ.get("REP", "bins")  # bins (palimpsest's) | individuals (closed_yearly's: 900 m2 patches, 1,536 slots, vigour_sd 0.1)
-SHAPE = dict(n_bins=10, bin_move="mean") if REP == "bins" else dict(patch_m2=900.0, slots=1536, vigour_sd=0.1)
+SHAPE = (dict(n_bins=10, bin_move="mean", vigour_sd=float(os.environ.get("VIG", 0))) if not os.environ.get("BINS") else dict(n_bins=int(os.environ["BINS"].split(",")[0]), **({"bin_move": os.environ["BINS"].split(",")[1]} if "," in os.environ["BINS"] else {}))) if REP == "bins" else dict(patch_m2=900.0, slots=1536, vigour_sd=0.1)
 r = runner(REP, g2, lib=load("british15").subset(KINDS), **SHAPE, dispersal="two_dt", support_m=1500.0 if os.environ.get("BIRDS", "off") == "off" else 4100.0,  # rooks hop to 4 km
           
            edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", seed_rain=0.0, climate="yearly", **TODAY)
@@ -103,4 +103,4 @@ for t in READ:
                "young_by_kind": {k: round(float(young[..., j, :].sum() / (M * M))) for j, k in enumerate(r.lib.names)},
                "ba_by_kind": {k: round(float(cell_ba[..., j].mean()), 1) for j, k in enumerate(r.lib.names)},
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3) if len(KINDS) > 1 else None}
-print(json.dumps({"kind": kind, "seed": seed, "rep": REP, "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
+print(json.dumps({"kind": kind, "seed": seed, "rep": REP, "vig": SHAPE.get("vigour_sd", 0.0), "bins": os.environ.get("BINS", "10,mean"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
