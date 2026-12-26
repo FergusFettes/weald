@@ -2,7 +2,7 @@
 trees on K stands of 900 m2, 2,500 a ha planted at 1.3 m, no entry (est_cap 0) and no wind (the table is unthinned and
 unblown), an ordinary upland climate held steady (T_MEAN 8 C, PRECIP 1400 mm; a guess at an upland Yield Class 12 site).
 Top height (mean of the 100 tallest a ha), stems and trunk area a ha at 20, 40 and 60 years.
-args: seed   env K=20 T_MEAN=8 PRECIP=1400"""
+args: seed   env K=20 T_MEAN=8 PRECIP=1400 TRAITS=k=v,... (a sensitivity)"""
 import json, os, sys
 from pathlib import Path
 import numpy as np
@@ -20,7 +20,16 @@ kw = {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(
 kw["young_m2"] = (("spruce", 0.19),)  # prior: as pine; no young enter here (est_cap 0)
 g = SyntheticGround.sites([{"t_mean": T_MEAN, "precip": PRECIP}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
-r = runner("individuals", g, lib=load("british15+british_more").subset(["spruce"]), seed_rain=0.0, est_cap=0.0, disturbance="none", light_even=True,
+lib = load("british15+british_more").subset(["spruce"])
+if os.environ.get("TRAITS"):  # TRAITS=k=v,k=v: a sensitivity only, never adopted
+    import copy
+    from weald.taxa.library import Library
+    taxa = copy.deepcopy(lib.taxa)
+    for kv in os.environ["TRAITS"].split(","):
+        k, v = kv.split("=")
+        taxa["spruce"][k]["value"] = float(v)
+    lib = Library(lib.name, taxa)
+r = runner("individuals", g, lib=lib, seed_rain=0.0, est_cap=0.0, disturbance="none", light_even=True,
            dtype="float32", **kw)
 m = r.model
 st = r.init_state(0)
