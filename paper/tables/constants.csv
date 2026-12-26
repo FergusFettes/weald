@@ -45,7 +45,8 @@ rates.CREG_REF,118.3,adapted,source,"nicoll2006anchorage Table 5: Sitka spruce o
 rates.VON_KARMAN,0.4,published,source,ForestGALES 2.5 manual technical appendix p. 53
 rates.AIR,1.226,published,none,"air density at sea level, 15 C"
 rates.RAUPACH,"{'cd1': 7.5, 'cs': 0.003, 'cr': 0.3, 'cw': 2.0, 'lam_max': 0.6}",published,source,"ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)"
-rates.SEEDLING_YEARS,"{'pine': 8.0, 'birch': 3.0, 'rowan': 3.0}",adapted,source,"hagglund1974, aosaar2016, willoughby2007; pine: Hagglund 1974 self-sown at site index 30; birch read between Aosaar 2016 (6.6 m at 8 yr) and Willoughby 2007 (32 to 306 cm in 5 yr); rowan as birch, a guess"
+rates.SEEDLING_YEARS,"{'pine': 8.0, 'birch': 3.0, 'rowan': 3.0}",adapted,source,"hagglund1974, aosaar2016, willoughby2007; the lowland end, no judge; pine: Hagglund 1974 self-sown at site index 30; birch read between Aosaar 2016 (6.6 m at 8 yr) and Willoughby 2007 (32 to 306 cm in 5 yr); rowan as birch, a guess"
+rates.SEEDLING_YEARS_HILL,"{'pine': 8.0, 'birch': 15.4, 'rowan': 15.4}",adapted,source,"holland2021 (FAS page, Kirkton and Auchtertyre), riege2018; about 1 m at 16 yr on poor open ground at 400-600 m (Kirkton, sheep inside some years; Iceland), over weald's R 0.74 at 500 m on Rannoch: 16 x 0.74 x 1.3; rowan as birch, a guess; no judge"
 rates.SEEDLING_SHADE,"{'pine': (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), 'birch': (0.0, 0.17, 0.34, 0.57, 0.86, 1.0)}",published,source,"gaudio2011 (pine), wright1998 (paper birch for birch), via sapling-growth-by-light-1.md"
 rates.SEEDLING_SHADE_AS,{'rowan': 'pine'},assumed,source,assumed: raspe2000; Raspe 2000: relatively shade tolerant as a seedling
 rates.SEEDLING_DEATH,0.1,assumed,none,"assumed: wights browse.SEEDLING_DEATH, a prior; a year for each share of the open pace lost"

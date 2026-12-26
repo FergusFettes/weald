@@ -379,7 +379,12 @@ CROWD_K = 0.14
 # 2000), a guess. Deaths: SEEDLING_DEATH a year for each share of the open pace lost (wights' prior, unsourced), so a stage
 # stretched from T to T' years loses SEEDLING_DEATH (T' - T).
 SEEDLING_EDGES = tuple(round(0.1 * i, 1) for i in range(14))
-SEEDLING_YEARS = {"pine": 8.0, "birch": 3.0, "rowan": 3.0}
+SEEDLING_YEARS = {"pine": 8.0, "birch": 3.0, "rowan": 3.0}  # the "lowland" end
+# The "hill" end, birch and rowan: about 1 m at 16 years on poor open ground at 400-600 m (Kirkton, Crianlarich, planted birch,
+# mean 1.04 m at 12-22 years, 390-600 m, Holland 2021, sheep inside in some years so perhaps too slow; Iceland, sown downy birch on
+# poor windy heath, 106 cm at 16 years, Riege & Sigurgeirsson 2018), over R 0.74 (weald's, Rannoch at 500 m) to years at R = 1:
+# 16 x 0.74 x 1.3 = 15.4. Rowan as birch, a guess. Pine as the lowland end. NOTHING JUDGES EITHER END.
+SEEDLING_YEARS_HILL = {"pine": 8.0, "birch": 15.4, "rowan": 15.4}
 SEEDLING_LIGHTS = (0.0, 0.05, 0.1, 0.2, 0.5, 1.0)
 SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.17, 0.34, 0.57, 0.86, 1.0)}
 SEEDLING_SHADE_AS = {"rowan": "pine"}

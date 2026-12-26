@@ -314,6 +314,7 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
+    seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
@@ -645,7 +646,10 @@ class Model:
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.seedling_stage:
-            self.params0["sd_years"] = jnp.asarray([rates.SEEDLING_YEARS.get(t, np.nan) for t in self.taxa], float)
+            if cfg.seedling_end not in ("hill", "lowland"):
+                raise ValueError("seedling_end: hill | lowland")
+            yrs = rates.SEEDLING_YEARS_HILL if cfg.seedling_end == "hill" else rates.SEEDLING_YEARS
+            self.params0["sd_years"] = jnp.asarray([yrs.get(t, np.nan) for t in self.taxa], float)
             self.params0["sd_shade"] = jnp.asarray([rates.SEEDLING_SHADE[rates.SEEDLING_SHADE_AS.get(t, t)] if t in rates.SEEDLING_YEARS
                                                     else rates.SEEDLING_SHADE["birch"] for t in self.taxa], float)
         if cfg.split_follow and cfg.height_growth != "split":
