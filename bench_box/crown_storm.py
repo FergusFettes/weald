@@ -5,7 +5,7 @@ Closed stands in yearly weather (shared-reviewer's marks, willow-entry-closed-st
 entry) or a thick start (5,000 a ha); trunk area and stems from 7 cm at 100 to 300 years, deaths by cause.
 args: kind seed   env PLACE=0|1 (Breckland | middle square) WEATHER=yearly|steady END=kind|hard START=bare|thick K=30
 ENTRY=candidate (the joined strips' entry, light and young deaths, entry_fit outside; soil_food and the ground layer left out) | today
-CROWNS=crowded | counted | today
+CROWNS=crowded | counted | today   DTYPE=float64 | float32
 The line's slopes are the runs' set, on wold's own index (aet_pet_tm, all months for pine).
 Weather: bench-weather-wold.npz (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
 import json, os, sys
@@ -65,7 +65,7 @@ CAND = dict(establishment="counted_young", seeds_end="low", **({"young_oak": os.
             young_lump=0.1, observe_light=True, young_light="counted", young_p0=0.05, young_m=10.0, young_k="today",
             mortality=MORT + ("shade_young",), disturbance="storm+reset", reset_besides_wind=1200)
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
-r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
+r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, dtype=os.environ.get("DTYPE", "float64"), slots=1536, vigour_sd=0.1, patch_m2=900.0,
            number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
            drought_form="line", drought_end=END, drought_slopes="runs", crowns=CROWNS, **(CAND if ENTRY == "candidate" else TODAY))
 m, A = r.model, g.grid.cell_m ** 2
