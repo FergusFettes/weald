@@ -54,7 +54,8 @@ TODAY = dict(crowns="crowded", crown_elm="own", young_light="counted", young_p0=
              young_m=10.0, young_k="today",
              mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
              drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes="runs")
-r = runner("bins", g2, lib=load("british15").subset(KINDS), n_bins=10, bin_move="mean", dispersal="two_dt", support_m=1500.0,
+r = runner("bins", g2, lib=load("british15").subset(KINDS), n_bins=10, bin_move="mean", dispersal="two_dt", support_m=1500.0 if os.environ.get("BIRDS", "off") == "off" else 4100.0,  # rooks hop to 4 km
+          
            edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", seed_rain=0.0, climate="yearly", **TODAY)
 m, A = r.model, 1e4
 st = r.init_state(0)
