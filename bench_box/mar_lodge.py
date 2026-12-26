@@ -2,7 +2,7 @@
 one stand a cell, single trees with the patch the whole cell; old coning pines scattered as one tree in a cell, Poisson at 0.28 a ha
 so that a fifth of the ground lies within 50 m of one (the set-up: under a fifth of plots); each 18 m tall at 50 cm (old open
 pines; a guess). The boxes preset, entry by seed at END, the seedling stage at SEND (hill). 1985 to spring 2015; deer bites from
-BITES=<npz> (wights; keys bitten, killed, (years, 13) by seedling class, 1985 on) or none. GLEN lui (podsol, 6.0 C, 1,000 mm) | derry
+BITES=<npz> (wights' mar-lodge-pine-bites, RULE liked|height, EARLY 13|21 deer to 1995, its dry ground for both glens) or none. GLEN lui (podsol, 6.0 C, 1,000 mm) | derry
 (wet gley: the wet class whole, 5.5 C, 1,100 mm); weather synthetic, a guess near Braemar. Gusts: wold's Rannoch (none at Mar Lodge).
 Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
 eight round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
@@ -22,7 +22,9 @@ CLS = [1] if glen == "lui" else [2]
 g = SyntheticGround.sites([site] * N, patches=N, cell_m=CELL)
 _gz = np.load(os.environ.get("GUSTS", os.path.expanduser("gusts_rannoch.npz")))
 G50, GUSTS = float(_gz["g50_9"]), _gz[f"gust_9_{seed}"]
-B = np.load(os.environ["BITES"]) if os.environ.get("BITES") else None
+RULE, EARLY = os.environ.get("RULE", "liked"), os.environ.get("EARLY", "13")
+_bz = np.load(os.environ["BITES"]) if os.environ.get("BITES") else None  # wights 29bdcf1: (seed, year 1985-2015, ground dry|bog, class)
+B = None if _bz is None else {k: np.asarray(_bz[f"{RULE}/{EARLY}/seedling_{k}"][seed - 1, :, 0]) for k in ("bitten", "killed")}  # dry for both glens, as wights advise
 
 
 def forcing(years, read=g.forcing):
@@ -74,7 +76,7 @@ for dy, dx in zip(yy.ravel(), xx.ravel()):
     if (dy * dy + dx * dx) * CELL ** 2 <= 50.0 ** 2:  # cell centres within 50 m
         near |= np.roll(np.roll(cone, dy, 0), dx, 1)
 plot = lambda dens: float((1 - np.exp(-dens * 60 / 1e4)).mean())  # noqa: E731
-print(json.dumps({"glen": glen, "end": end, "seed": seed, "send": SEND, "bites": bool(B is not None), "coning_ha": round(float(cone.mean() * 1e4 / CELL ** 2), 2),
+print(json.dumps({"glen": glen, "end": end, "seed": seed, "send": SEND, "bites": f"{RULE}/{EARLY}" if B is not None else "none", "coning_ha": round(float(cone.mean() * 1e4 / CELL ** 2), 2),
                   "near_share": round(float(near.mean()), 3), "pines_ha_near": round(float(young[near].mean()), 1), "pines_ha_beyond": round(float(young[~near].mean()), 1),
                   "plots_with_pine_near": round(plot(young[near]), 3), "plots_with_pine_beyond": round(plot(young[~near]), 3),
                   "pines_ha_all": round(float(young.mean()), 1), "plots_with_pine_all": round(plot(young), 3), "seconds": round(time.time() - T0)}), flush=True)
