@@ -989,7 +989,7 @@ tables:     # lookup tables and names in the modules
 constants:
   rates.CROP_CUT: {value: 0.5, cite: 'treemigdoc2025 (TreeMigDocu 2023): the crop is a most, halved for good and bad years', status: published, read: source}
   rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: 'as counted; closed-stand-today (25 building reserves'' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today''s entry, gales) puts its best at 0.5 to make up for entry''s stem cap', status: fitted, read: secondhand, range: [0.5, 2.0]}
-  rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'fitted: closed-stand-today; librarian adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: fitted, read: secondhand, range: [0.0, 1.2]}
+  rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'fitted: closed-stand-today; Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: fitted, read: secondhand, range: [0.0, 1.2]}
   rates.GROWTH_DEATH_REF: {value: 20.0, cite: 'the table''s middle size, about', status: assumed, read: none}
   rates.GB_SCALE: {value: 1.4, cite: 'fitted at the range''s top: closed-stand-today (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine); grzeszkiewicz2022, plaga2023 give 1', status: fitted, read: secondhand, range: [0.6, 1.4]}
   rates.GB_FALL: {value: 0.9, cite: 'fitted: closed-stand-today, within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer''s sum)', status: fitted, read: secondhand, range: [0.0, 1.2]}
@@ -1096,7 +1096,7 @@ constants:
   rates.YOUNG_DRY_S: {value: [0.08, 0.27], cite: 'shared-reviewer 25 Dec: Bavaria mean shortage 2006-17 (ordinary) and 2018-20 (dry), at 170 mm', status: assumed, read: none}
   rates.YOUNG_SLOW_YEARS: {value: 5, cite: 'dekker2009 pp. 457-458: last five rings, deaths five years'' worth', status: published, read: secondhand}
   rates.YOUNG_SLOW_PINE: {value: 0.091, cite: 'dekker2009 p. 461: 38 % in five years, no link with growth', status: published, read: secondhand}
-  rates.YOUNG_SLOW_LOW: {value: 0.044, cite: 'adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %', status: adapted, how: 'lent to kinds without a count at the kind end', read: secondhand}
+  rates.YOUNG_SLOW_LOW: {value: 0.044, cite: 'Hülsmann et al., EnviDat doi:10.16904/envidat.27, 25 building reserves, counted in adult-death-by-growth-1.md: reserve stems 4-15 cm under 0.3 mm a year, 4.4 %', status: adapted, how: 'lent to kinds without a count at the kind end', read: secondhand}
   rates.WET_CAP: {value: 0.5, cite: 'trees-by-water-depth-1.md: best growth at 50-70 cm; shared-reviewer 25 Dec: cut each month before the mean', status: adapted, read: secondhand}
   rates.WET_SURFACE_D: {value: 0.04, cite: 'huikari1967 via trees-by-water-depth-1.md: Kivalo birch with wells at 4 cm grew 0.53-0.73 of best, no deaths told', status: adapted, read: secondhand}
   rates.WET_HAZARD: {value: 0.24, cite: 'boczon2009 pp. 323, 326 (Bialowieza alder under beaver ponds 2001-2008: 135 of 167 dead, -ln(0.19)/7); Illinois impoundment near all dead in 6 yr (Yeager 1949, secondhand); the ramp from limit to full stress is a prior', status: adapted, read: source}
