@@ -232,6 +232,7 @@ class Config:
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
+    # boxes (single trees, one stand a cell): 0.25, all to the stand; split between stand and tree unsourced, picked of three (0, 0.18, 0.25) by the trunk-area marks
     storm_spread: float = 0.0
     storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
