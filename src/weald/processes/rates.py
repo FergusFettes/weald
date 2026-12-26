@@ -455,11 +455,12 @@ def crown_counted_params(names, end, hazel_cm2=HAZEL_TRUNK_CM2, elm="own", ash="
 
 def crown_area(h, p):
     d = stem_dbh(h, p)
-    today = p["ca_coef"] * d ** 1.5
+    today = p["ca_coef"] * d * jnp.sqrt(d)
     if "ca_on" not in p:
         return today
     lo = jnp.maximum(p["ca_lo"], 1e-9)
-    line = jnp.exp(p["ca_a"]) * jnp.maximum(d, lo) ** p["ca_b"] * jnp.minimum(d / lo, 1.0) ** 1.5
+    r = jnp.minimum(d / lo, 1.0)
+    line = jnp.exp(p["ca_a"]) * jnp.maximum(d, lo) ** p["ca_b"] * (r * jnp.sqrt(r))
     return jnp.where(p["ca_on"] > 0, p["ca_scale"] * line, today)
 
 
@@ -536,14 +537,24 @@ GALES_H_MIN = 2.0  # m; shorter stems are not felled; assumed
 
 def _drag(u, taxon="pine"):
     c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
-    return c * jnp.clip(u, 10.0, 25.0) ** -n
+    return c * _drag_pow(jnp.clip(u, 10.0, 25.0), n)
+
+
+# -log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lam_max)] as q (c1 + c2 q + ... + c5 q^4), least squares on 200,000 points;
+# largest error 2.8e-7 in the log (3.7e-7 in float32), against float32's 6e-8
+PHI_POLY = (0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0.0004025411035399884, -2.719239637372084e-05)
+
+
+def _drag_pow(u, n):
+    """u ** -n; for n 3/4 as one reciprocal square root."""
+    return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
 
 
 def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
-    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h."""
+    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop."""
     r = RAUPACH
     c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
     a = crown_breadth * crown_depth * c / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
@@ -551,13 +562,13 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
     top = math.log(10.0) - jnp.log(h)
     u = u10
     for _ in range(4):  # porosity depends on the wind, the wind on the roughness
-        lam = jnp.minimum(a * jnp.clip(u, 10.0, 25.0) ** -n, r["lam_max"])
+        lam = jnp.minimum(a * _drag_pow(jnp.clip(u, 10.0, 25.0), n), r["lam_max"])
         q = jnp.sqrt(r["cd1"] * lam)
-        phi = -jnp.expm1(-q) / q
+        nlphi = q * (PHI_POLY[0] + q * (PHI_POLY[1] + q * (PHI_POLY[2] + q * (PHI_POLY[3] + q * PHI_POLY[4]))))  # -log(phi)
         psi = VON_KARMAN * jax.lax.rsqrt(r["cs"] + r["cr"] * lam) - c0
-        ref = jnp.maximum(top - jnp.log(phi), 0.0) + psi  # log(max(10, h - d) / z0)
+        ref = jnp.maximum(top + nlphi, 0.0) + psi  # log(max(10, h - d) / z0)
         u = u10 * psi / ref
-    d = h * (1 - phi)
+    d = h * (1 + jnp.expm1(-q) / q)
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
     gust = jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
