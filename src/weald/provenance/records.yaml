@@ -510,7 +510,7 @@ rules:
     how: 'Config.seedling_stage; birch, pine, rowan; the year''s young from the entry rule go in the lowest class, those past H0 are the recruits; bitten and killed per cell, kind and class from the ground (wights); disturbance does not clear seedlings (left out)'
     numbers: {}
   Open-grown diameter pace:
-    code: [processes.rates.kg_open, processes.rates.white_core]
+    code: [processes.rates.kg_open, processes.rates.white_core, processes.rates.h_open]
     equation: 'kG such that a lone tree at R = 1, its height on its top-height curve, is 2 x ring width x age thick at White''s core age'
     status: adapted
     cite: white1998estimating (FC Information Note 12) Table 1a, good site, open grown, sheltered

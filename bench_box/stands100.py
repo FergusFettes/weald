@@ -53,9 +53,10 @@ class G:
 
 REP = os.environ.get("REP", "individuals")
 assert REP == "individuals" or K == 1
+PACKAGE = dict(height_growth="split", open_pace=True, crowd_diameter=True, split_follow=True) if os.environ.get("PACKAGE") else {}  # PACKAGE=1: the timber package
 r = runner(REP, G(), lib=load("british15").subset(KINDS), dtype="float32", seed_rain=0.0, dispersal="two_dt", support_m=3000.0, disperse_method=os.environ.get("DISP", "shift"),
            growth_budget="light", light_even=True, est_light="score", establishment="counted_young", crops=tuple((k, PER * RULER[k]) for k in KINDS), seeds_end="low", young_m2=tuple((k, RULER[k]) for k in KINDS), entry_room=0.15, **(dict(vigour_sd=0.1, patch_m2=900.0, slots=int(os.environ.get("SLOTS", 256)), young_lump=(float(os.environ["LUMP"]) if os.environ.get("LUMP") else None)) if REP == "individuals" else dict(n_bins=10, bin_move="mean")), disturbance="reset" if INTERVAL else "none", disturbance_interval=INTERVAL or None,
-           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
+           mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **PACKAGE)
 import weald
 print(json.dumps(dict(rep=REP, number=r.model.cfg.number, weald=weald.__file__, disturbance=r.model.cfg.disturbance, interval=r.model.cfg.disturbance_interval, spares=r.model.cfg.reset_spares_below, room=r.model.cfg.entry_room, light=getattr(r.model.cfg, "young_light", "not in this weald"), slots=r.model.cfg.slots)), flush=True)
 out, st, at, t0, took = {}, None, 0, time.time(), {}

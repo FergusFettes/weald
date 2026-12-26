@@ -1571,7 +1571,8 @@ class Model:
                 dd_d = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R / jnp.maximum(fh, 1e-6), cap)
             elif cfg.height_growth == "split":
                 kg = pe["kg_split"]
-                dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+                h_o = rates.h_open(d_now, pe["h_max"], g_s)
+                dd_d = rates.dbh_increment(d_now, h_o, pe["h_max"], rates.f_h(h_o, pe["h_max"], g_s), kg, R)
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             if cfg.crowd_diameter:

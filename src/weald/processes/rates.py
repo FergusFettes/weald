@@ -418,6 +418,13 @@ def seedling_step(sdl, dh, lost):
     return moved[..., :S], moved[..., S]
 
 
+def h_open(d, h_max, g_s):
+    """m: the open-grown height at diameter d on the constant-gS curve from (D_REC, H0); split's diameter pace reads this, not the
+    stem's own height, so thickening slows with the tree's thickness and not with a height the table carried near h_max."""
+    span = h_max - H0
+    return H0 + span * -jnp.expm1(-g_s * (jnp.maximum(d, D_REC) - D_REC) / span)
+
+
 def white_core(t):
     """(core age, yr; diameter at it, cm: 2 rings of mm a year)."""
     age, ring = WHITE_OPEN[t]
@@ -425,15 +432,14 @@ def white_core(t):
 
 
 def kg_open(h_max, g_s, b, c, age, d_target):
-    """kG under height_growth split whose lone tree at R = 1, height on its top-height curve from (D_REC, H0), is d_target cm
-    thick after `age` years: bisection, the increment being linear in kG."""
+    """kG under height_growth split whose lone tree at R = 1, its diameter pace reading h_open, is d_target cm thick after `age`
+    years: bisection, the increment being linear in kG. b and c are unused (kept for the call)."""
     def d_at(kg):
-        d, h = D_REC, H0
+        d = D_REC
         for _ in range(int(age)):
+            h = H0 + (h_max - H0) * -np.expm1(-g_s * (d - D_REC) / (h_max - H0))
             fh = g_s * (1 - (h - H0) / (h_max - H0))
             d = d + max(kg * d * (1 - h / h_max) / (200 * h + 100 * fh * d), 0.0)
-            u = min(max(h, H0) / h_max, 1.0) ** (1 / c)
-            h = min(h + (c * b * max(h, H0) * (1 - u) / max(u, 1e-9) if u < 1 else 0.0), h_max)
         return d
     lo, hi = 1e-3, 1e3
     for _ in range(80):
