@@ -878,3 +878,22 @@ def test_a_checkpoint_carries_the_waters_memory_beside_the_trees_and_refuses_two
             _counted_run(False).load(ck)  # a ground without one
         with open(ck, "rb") as fh:
             assert pickle.load(fh)["water"] == "state.pkl.water.15"
+
+
+def test_a_kept_state_is_compact_in_every_field_even_where_an_empty_stand_holds_a_thing_and_carries_no_padding():
+    import jax.numpy as jnp
+
+    from weald.run.national import compact_get, compact_put
+
+    rng = np.random.default_rng(0)
+    frac = np.zeros((3, 4, 2)); frac[0, 0, 0] = frac[1, 2, 1] = 0.5
+    n = np.zeros((3, 4, 2, 5)); n[0, 0, 0, :2] = 1.0; n[1, 2, 1, 0] = 2.0
+    vig = np.zeros((3, 4, 2, 5)); vig[0, 0, 0] = rng.normal(size=5); vig[2, 3, 0] = rng.normal(size=5)  # an empty stand stepped as padding
+    st = {"frac": jnp.asarray(frac), "n": jnp.asarray(n), "vig": jnp.asarray(vig)}
+    for stay in (True, False):
+        c = compact_get(st, stay=stay)
+        assert c["led"] == {"n", "vig"} and len(c["idx"]) == 3
+        assert all(np.shape(c["fields"][k])[0] == 3 for k in c["led"])
+        back = compact_put(c)
+        for k in ("frac", "n", "vig"):
+            assert np.array_equal(np.asarray(back[k]), np.asarray(st[k])), k

@@ -110,7 +110,8 @@
     "hazel",
     16.6
    ]
-  ]
+  ],
+  "drought_end": "hard"
  },
  "air": "hadcm3_fine",
  "edges": "/work/weald/bench_box/edges/edges_shore.json",

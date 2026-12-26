@@ -137,6 +137,15 @@ def _squeeze(big, pad, empty):
     return {k: v[pad] for k, v in flat.items()}, held
 
 
+@jax.jit
+def _holding(big, empty):
+    """Per stand, whether any big field holds a thing there; compiled as one."""
+    any_ = jnp.zeros(empty.shape, bool)
+    for v in big.values():
+        any_ = any_ | (v != 0).any(tuple(range(empty.ndim, v.ndim)))
+    return any_
+
+
 @functools.partial(jax.jit, static_argnums=2)
 def _spread(rows, pad, lead):
     """The dense fields back from their squeezed rows; compiled as one."""
@@ -148,12 +157,17 @@ def compact_get(st, stay=False):
     is zero in every empty stand; other fields are copied whole."""
     frac = np.asarray(jax.device_get(st["frac"]))
     lead = frac.shape
-    idx = np.flatnonzero(frac.reshape(-1) > 0)
-    rows, held = _squeeze({k: v for k, v in st.items() if _big(v, lead)}, _padded(idx), jnp.asarray(frac == 0))
+    big = {k: v for k, v in st.items() if _big(v, lead)}
+    # the occupied stands and any other that holds a thing (stepped as padding while empty), so every per-stand field goes compact
+    keep = (frac > 0) | np.asarray(jax.device_get(_holding(big, jnp.asarray(frac == 0))))
+    idx = np.flatnonzero(keep.reshape(-1))
+    rows, held = _squeeze(big, _padded(idx), jnp.asarray(~keep))
     held = jax.device_get(held)
     led = {k for k, h in held.items() if not h}
     out = {k: rows[k] if k in led else v for k, v in st.items()}
-    if not stay:
+    if stay:  # the padding up to PAD off, on the device too
+        out = {k: v[: len(idx)] if k in led else v for k, v in out.items()}
+    else:
         out = {k: np.asarray(v)[: len(idx) if k in led else None] for k, v in jax.device_get(out).items()}
     return {"lead": lead, "idx": idx, "fields": out, "led": led}
 
@@ -205,7 +219,7 @@ def compact_put(c):
 
     def full(v):
         if isinstance(v, jax.Array):
-            return v
+            return jnp.concatenate([v, jnp.repeat(v[:1], len(pad) - len(idx), 0)]) if len(idx) else jnp.zeros((len(pad),) + v.shape[1:], v.dtype)
         return np.concatenate([v, np.repeat(v[:1], len(pad) - len(idx), 0)]) if len(idx) else np.zeros((len(pad),) + v.shape[1:], v.dtype)
 
     dense = _spread({k: full(v) for k, v in c["fields"].items() if k in led}, pad, tuple(lead))
