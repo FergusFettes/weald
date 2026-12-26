@@ -29,7 +29,7 @@ MODULES = ("processes.rates", "processes.water", "processes.ground_layer", "core
 NO_RULES = {  # modules not walked, and why
     "core.rng": "keyed random draws", "processes.browse": "wights' browse rule copied whole; its sources are wights' (docs/deer-and-trees.md there) and its cases in tests/data", "core.reads": "traces which traits a run reads", "processes.registry": "names the rules",
     "observe.table": "lays out the observation table", "taxa.library": "loads the trait tables, whose values carry their own sources",
-    "run.null": "a model that does nothing, for checks of the runner", "bench": "scores runs against checks", "cards": "keeps scores",
+    "run.null": "a model that does nothing, for checks of the runner", "run.boxes": "names a set of Config choices (orch's rulings for boxes); each number is a Config field's, recorded there", "bench": "scores runs against checks", "cards": "keeps scores",
     "cli": "hands on what it is told", "provenance": "this", "provenance.walk": "this",
 }
 SHORT = {m.rsplit(".", 1)[-1]: m for m in MODULES}  # "rates.H0" is processes.rates.H0
