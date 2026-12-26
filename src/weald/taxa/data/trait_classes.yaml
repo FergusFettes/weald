@@ -1447,3 +1447,29 @@ crab_apple:
   fol_c2:
     class: published
     note: ForClim foliage allometry by leaf type
+spruce:
+  tcmin_est:
+    class: published
+  tcmin_surv:
+    class: published
+  gdd5min_est:
+    class: published
+  twmin_est:
+    class: published
+  max_age:
+    class: published
+  canopy_yr:
+    class: published
+    note: years to 15 m top height in a yield table
+  est_max:
+    class: published
+    note: LPJ-GUESS shade class
+  fol94_a1:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  fol94_a2:
+    class: published
+    note: ForClim 1994 foliage group mean curve
+  tcmax_est:
+    class: published
+    note: LPJ-GUESS Pic_sit tcmax_est

@@ -39,7 +39,7 @@ rates.STORM_LIFT_GUST,55.0,adapted,source,"FC Bulletin 45 (1968 storm) Table 1: 
 rates.STORM_LIFT_H50,9.55,fitted,source,"FC Bulletin 45 Table 10: share of crop area windthrown by height class, Carron Valley (storm_rule lift only); least squares on the six classes to 12 m, both soils averaged; young planted spruce, area not stems"
 rates.STORM_LIFT_SIGMA,0.345,fitted,source,FC Bulletin 45 Table 10 (storm_rule lift only); fitted with STORM_LIFT_H50
 rates.CREG_SOIL,"{'A': 1.0, 'B': 0.682716049382716, 'C': 0.7777777777777778, 'D': 0.9672839506172839}",adapted,source,"nicoll2006anchorage Table 5: Sitka spruce Creg 162.0, 110.6, 126.0, 156.7 N m/kg on soil groups A-D, rooting 40-80 cm (storm_rule lift); Sitka's ratios to group A, used for every species"
-rates.CREG_A,{'pine': 146.4},published,source,"nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6"
+rates.CREG_A,"{'pine': 146.4, 'spruce': 162.0}",published,source,"nicoll2006anchorage Table 5: Scots pine, soil A, 40-80 cm, 71 trees at 5 sites, SE 9.6"
 rates.CREG_BROADLEAF,150.0,assumed,none,assumed: no broadleaf in nicoll2006anchorage; the range spans its conifers on soil A
 rates.CREG_REF,118.3,adapted,source,"nicoll2006anchorage Table 5: Sitka spruce on B and C, 40-80 cm, averaged, for Carron Valley's crop (FC Bulletin 45)"
 rates.VON_KARMAN,0.4,published,source,ForestGALES 2.5 manual technical appendix p. 53

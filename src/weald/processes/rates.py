@@ -502,7 +502,7 @@ STORM_LIFT_SIGMA = 0.345  # in log moment
 # Anchorage: critical turning moment per kg of green stem, N m/kg (Nicoll et al. 2006, Can. J. For. Res. 36, Table 5,
 # rooting 40-80 cm). Soil groups: A freely draining mineral, B gleyed mineral, C peaty mineral, D deep peat (Table 1).
 CREG_SOIL = {"A": 1.0, "B": 110.6 / 162.0, "C": 126.0 / 162.0, "D": 156.7 / 162.0}  # Sitka spruce, the one species on all four
-CREG_A = {"pine": 146.4}  # Scots pine, 71 trees at 5 sites; no broadleaf was pulled
+CREG_A = {"pine": 146.4, "spruce": 162.0}  # Scots pine, 71 trees at 5 sites; Sitka spruce on soil A; no broadleaf was pulled
 CREG_BROADLEAF = 150.0  # assumed: within the conifers' 105-198 on soil A
 CREG_REF = (110.6 + 126.0) / 2  # Carron's crop: Sitka spruce on gley and peaty gley, 40-80 cm
 
@@ -1142,7 +1142,7 @@ GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.
                 "ash": (4.6, 4.6, 1.4, 0.6, 0.4, 0.3), "sycamore": (4.3, 1.0, 0.2, 0.1, 0.4, 0.4), "lime": (3.6, 0.6, 0.2, 0, 0, 0),
                 "beech": (3.3, 1.2, 0.4, 0.3, 0.2, 0.4), "hornbeam": (1.6, 1.7, 0.3, 0.2, 0.1, 0.1)}
 GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "birch", "hazel": "hornbeam",  # the librarian's guesses
-                   "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam"}  # weald's guesses
+                   "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam", "spruce": "pine"}  # weald's guesses
 
 
 # counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young

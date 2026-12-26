@@ -36,7 +36,8 @@ LPJ = "lpjguess2026europeins"
 CANOPY = {"sycamore": ("Acer pseudoplatanus", "broad", None, None),
           "hornbeam": ("Carpinus betulus", "broad", None, None),
           "cherry": ("Acer campestre", "broad", "as the generic broadleaf group", None),
-          "crab_apple": ("Acer campestre", "broad", "as the generic broadleaf group", None)}
+          "crab_apple": ("Acer campestre", "broad", "as the generic broadleaf group", None),
+          "spruce": ("Picea abies", "spruce", "as Picea abies (Sitka spruce is not in Pretzsch 2014)", "as Picea abies")}
 TM_MAXSEED = {"sycamore": 13787.5 * 40, "hornbeam": 3850.0 * 40}  # TreePars2 maxseed, as swiss30 builds it
 
 TAXA = {
@@ -72,19 +73,36 @@ TAXA = {
         "disp_m": (None, "prior: as rowan (bird-dispersed)", "prior"),
         "seed_m2": (None, "prior: as rowan", "prior"),
     }),
+    # Sitka spruce: LPJ-GUESS's Pic_sit for its climate, life and shade class; Nicoll 2006 for its anchorage (rates.CREG_A);
+    # Booklet 48's yield-class curves for its height curve; the rest pine's, marked prior
+    "spruce": ("Picea sitchensis", "pine", 3.0, 2.6, {
+        "shade_tol": (0.5, f"guess: {LPJ} (Pic_sit) intermediate shade class, after Savill; not in Niinemets & Valladares", "prior"),
+        "wl_tol": (0.4, "guess: about pine's; not in Niinemets & Valladares", "prior"),
+        "tcmin_est": (-17, f"{LPJ} (Pic_sit)", "sourced"),
+        "tcmin_surv": (-18, f"{LPJ} (Pic_sit)", "sourced"),
+        "gdd5min_est": (450, f"{LPJ} (Pic_sit)", "sourced"),
+        "twmin_est": (-1000, f"{LPJ} (Pic_sit): no summer limit", "sourced"),
+        "max_age": (700, f"{LPJ} (Pic_sit) longevity", "sourced"),
+        "est_max": (0.15, f"{LPJ} shade class (intermediate, Pic_sit)", "sourced"),
+        "alpha_min": (0.5, "prior: LPJ-GUESS drought_tolerance (Pic_sit 0.5), as british15", "prior"),
+        "kddmin": (450, "prior: LPJ-GUESS gdd5min_est (Pic_sit), not in Huber's table", "prior"),
+        "canopy_yr": (35, "edwards1981yield (FC Booklet 48) Fig. 10: unthinned YC 12 at 2.0 m, top height 14.9 m at 35 years", "sourced"),
+        "h_max": (45, "guess: Booklet 48's yield-class curves still rising past 35 m; no maximum given", "prior"),
+        "agent": ("wind", "prior", "prior"),
+    }),
     "crab_apple": ("Malus sylvestris", "rowan", 2.32, 1.68, {
         "h_max": (10, "prior", "prior"),
         "max_age": (100, "prior", "prior"),
         "alpha_min": (0.3, "prior: as hazel, the nearest Niinemets drought score (3.04 vs 3.16)", "prior"),
     }),
 }
-KLA_PRIOR = {"cherry": ("Sorbus aucuparia", "as rowan, a light-demanding bird-sown tree"),
+KLA_PRIOR = {"spruce": ("Picea abies", "as Picea abies"), "cherry": ("Sorbus aucuparia", "as rowan, a light-demanding bird-sown tree"),
              "crab_apple": ("Sorbus aucuparia", "as rowan, a light-demanding bird-sown tree")}
 CLASS = {"d_max": ("published", "Huber 2019 kDMax1, the values his size mortality (eq. 10) was set with"),
          "kligha": ("published", "TreeMig template adult light class"), "max_age": ("published", None),
          "kddmin": ("published", None), "kdrtol": ("published", None), "h_max": ("published", None),
          "tcmin_est": ("published", None), "tcmin_surv": ("published", None), "gdd5min_est": ("published", None),
-         "twmin_est": ("published", None),
+         "twmin_est": ("published", None), "canopy_yr": ("published", "years to 15 m top height in a yield table"),
          "tcmax_est": ("published", "ForClim kWiTX, Huber 2019 ch. 4 Table S1.1"),
          "kla94": ("published", "ForClim 1994 shade tolerance class"),
          "kly94": ("published", "ForClim 1994 shade tolerance class"),
@@ -119,13 +137,15 @@ def main():
             tr[k] = {**tr[k], "value": v, "src": src, "method": m}
         for k, (v, src, m) in canopy_traits(*CANOPY[name]).items():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
-        for k, (v, src, m) in fol94_traits(species, False).items():
+        for k, (v, src, m) in fol94_traits(species, name == "spruce").items():
             tr[k] = {"value": v, "unit": UNITS[k], "src": src, "method": m}
         for k, (v, src, m) in kla_traits(species, *KLA_PRIOR.get(name, (None, None))).items():
             tr[k] = {"value": v, "unit": "1 tolerant..9 intolerant", "src": src, "method": m}
         for k, (v, src, m) in warm_trait(species).items():
             tr[k] = {"value": v, "unit": "degC", "src": src, "method": m}
-        for k, (v, src, m) in fire.fire_traits(False).items():
+        if name == "spruce":  # LPJ-GUESS's own winter limit for Sitka, where ForClim has none
+            tr["tcmax_est"] = {"value": 5.5, "unit": "degC", "src": f"{LPJ} (Pic_sit) tcmax_est", "method": "sourced"}
+        for k, (v, src, m) in fire.fire_traits(name == "spruce").items():
             tr[k] = {"value": v, "unit": fire.UNITS[k], "src": src, "method": m}
         if name in TM_MAXSEED:
             tr["seed_m2"] = {**tr["seed_m2"], "value": round(TM_MAXSEED[name] / tr["a_adult"]["value"], 1),
@@ -140,9 +160,11 @@ def main():
         classes[name] = {k: {"class": CLASS[k][0], **({"note": CLASS[k][1]} if CLASS[k][1] else {})}
                          for k, v in tr.items() if v["method"] == "sourced"}
     doc = {"library": "british_more",
-           "from": "tools/british_more/build.py. Four lowland trees beside british15; each starts from a british15 "
+           "from": "tools/british_more/build.py. Four lowland trees and Sitka spruce beside british15; each starts from a british15 "
                    "analog, every inherited value marked prior.",
            "taxa": out}
+    if "--write" not in sys.argv:  # other builders write into british_more.yaml too; a rebuild would drop their values
+        raise SystemExit("british_more.yaml carries values other tools wrote; rebuild only with --write, and append a new kind instead")
     (DATA / "british_more.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, width=120))
     tc = yaml.safe_load((DATA / "trait_classes.yaml").read_text())
     tc.update(classes)

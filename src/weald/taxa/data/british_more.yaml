@@ -977,3 +977,275 @@ taxa:
         unit: 1 tolerant..9 intolerant
         src: 'prior: as rowan, a light-demanding bird-sown tree; bugmann1994ecology Tab. 3.11 p. 84'
         method: prior
+  spruce:
+    species: Picea sitchensis
+    traits:
+      shade_score:
+        value: 1.67
+        unit: 1 intolerant..5 tolerant
+        src: 'prior: as british15 pine'
+        method: prior
+      very_poor_esc:
+        value: 1
+        unit: 1 suitable (yield ratio 0.5-0.75), 0 unsuitable (under 0.5) on Very Poor ground
+        src: 'prior: as british15 pine'
+        method: prior
+      poor_peat_entry:
+        value: 1.0
+        unit: establishment on Very Poor ground over elsewhere
+        src: 'prior: as british15 pine'
+        method: prior
+      tcmin_est:
+        value: -17
+        unit: degC
+        src: lpjguess2026europeins (Pic_sit)
+        method: sourced
+      tcmin_surv:
+        value: -18
+        unit: degC
+        src: lpjguess2026europeins (Pic_sit)
+        method: sourced
+      gdd5min_est:
+        value: 450
+        unit: degC d
+        src: lpjguess2026europeins (Pic_sit)
+        method: sourced
+      twmin_est:
+        value: -1000
+        unit: degC
+        src: 'lpjguess2026europeins (Pic_sit): no summer limit'
+        method: sourced
+      alpha_min:
+        value: 0.5
+        unit: AET/PET
+        src: 'prior: LPJ-GUESS drought_tolerance (Pic_sit 0.5), as british15'
+        method: prior
+      wet:
+        value: -1
+        unit: -1..1
+        src: 'prior: as british15 pine'
+        method: prior
+      a_adult:
+        value: 40
+        unit: m2
+        src: 'prior: as british15 pine'
+        method: prior
+      cast:
+        value: 0.4
+        unit: fraction transmitted
+        src: 'prior: as british15 pine'
+        method: prior
+      soil_yr:
+        value: 80
+        unit: yr
+        src: 'prior: as british15 pine'
+        method: prior
+      agent:
+        value: wind
+        unit: ''
+        src: prior
+        method: prior
+      stratum:
+        value: canopy
+        unit: ''
+        src: 'prior: as british15 pine'
+        method: prior
+      shade_tol:
+        value: 0.5
+        unit: 0..1
+        src: 'guess: lpjguess2026europeins (Pic_sit) intermediate shade class, after Savill; not in Niinemets & Valladares'
+        method: prior
+      d_max:
+        value: 286
+        unit: cm
+        src: 'prior: D at 0.95 h_max on the kSMin curve'
+        method: prior
+      kligha:
+        value: 5.0
+        unit: 1 tolerant..9 intolerant
+        src: 'derived: 9 - 8 shade_tol'
+        method: derived
+      lc:
+        value: 0.35
+        unit: fraction of open light
+        src: 'prior: as british15 pine'
+        method: prior
+      wl_tol:
+        value: 0.4
+        unit: 0..1
+        src: 'guess: about pine''s; not in Niinemets & Valladares'
+        method: prior
+      flood_lim:
+        value: 23
+        unit: flood days a year
+        src: 'prior: as british15 pine'
+        method: prior
+      ntol:
+        value: 1
+        unit: kNTol class 1 (tolerant of low N) to 3
+        src: 'prior: as british15 pine'
+        method: prior
+      max_age:
+        value: 700
+        unit: yr
+        src: lpjguess2026europeins (Pic_sit) longevity
+        method: sourced
+      maturity_yr:
+        value: 15
+        unit: yr
+        src: 'prior: as british15 pine'
+        method: prior
+      canopy_yr:
+        value: 35
+        unit: yr
+        src: 'edwards1981yield (FC Booklet 48) Fig. 10: unthinned YC 12 at 2.0 m, top height 14.9 m at 35 years'
+        method: sourced
+      tw_seed:
+        value: 0
+        unit: degC
+        src: 'prior: as british15 pine'
+        method: prior
+      seed_m2:
+        value: 550
+        unit: seeds m-2 crown yr-1
+        src: 'prior: as british15 pine'
+        method: prior
+      est_max:
+        value: 0.15
+        unit: saplings m-2 yr-1
+        src: lpjguess2026europeins shade class (intermediate, Pic_sit)
+        method: sourced
+      disp_m:
+        value: 64
+        unit: m
+        src: 'prior: as british15 pine'
+        method: prior
+      h_max:
+        value: 45
+        unit: m
+        src: 'guess: Booklet 48''s yield-class curves still rising past 35 m; no maximum given'
+        method: prior
+      root_beta:
+        value: 0.976
+        unit: cumulative root share 1 - beta^(depth cm)
+        src: 'prior: as british15 pine'
+        method: prior
+      root_depth:
+        value: 1.96
+        unit: m
+        src: 'prior: as british15 pine'
+        method: prior
+      ellenberg_r:
+        value: 2
+        unit: 1..9
+        src: 'prior: as british15 pine'
+        method: prior
+      kddmin:
+        value: 450
+        unit: degC d above 5.5 C
+        src: 'prior: LPJ-GUESS gdd5min_est (Pic_sit), not in Huber''s table'
+        method: prior
+      kddmin94:
+        value: 610
+        unit: degC d above 5.5 C (ForClim 1994 sum)
+        src: 'prior: as british15 pine'
+        method: prior
+      kdrtol:
+        value: 0.37
+        unit: 1 - AET/PET
+        src: 'prior: as british15 pine'
+        method: prior
+      cpa_a1:
+        value: -0.86
+        unit: ln m2
+        src: 'prior: as Picea abies (Sitka spruce is not in Pretzsch 2014); huber2019projections ch. 3 Table S4 p. 189 (Pretzsch
+          2014): Picea abies'
+        method: prior
+      cpa_b1:
+        value: 1.05
+        unit: '-'
+        src: 'prior: as Picea abies (Sitka spruce is not in Pretzsch 2014); huber2019projections ch. 3 Table S4 p. 189 (Pretzsch
+          2014): Picea abies'
+        method: prior
+      cpa_a2:
+        value: -0.2
+        unit: ln m2
+        src: 'prior: as Picea abies (Sitka spruce is not in Pretzsch 2014); huber2019projections ch. 3 Table S4 p. 189 (Pretzsch
+          2014): Picea abies'
+        method: prior
+      cpa_b2:
+        value: 1.01
+        unit: '-'
+        src: 'prior: as Picea abies (Sitka spruce is not in Pretzsch 2014); huber2019projections ch. 3 Table S4 p. 189 (Pretzsch
+          2014): Picea abies'
+        method: prior
+      fol_a1max:
+        value: 0.534
+        unit: kg cm^-a2
+        src: 'prior: as Picea abies; huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment
+          Table 2 group d'
+        method: prior
+      fol_a1min:
+        value: 0.09
+        unit: kg cm^-a2
+        src: 'prior: as Picea abies; huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment
+          Table 2 group d'
+        method: prior
+      fol_a2:
+        value: 1.5
+        unit: '-'
+        src: 'prior: as Picea abies; huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment
+          Table 2 group d'
+        method: prior
+      fol_c1:
+        value: 0.45
+        unit: dry/fresh
+        src: 'prior: as Picea abies; huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment
+          Table 2 group d'
+        method: prior
+      fol_c2:
+        value: 6.0
+        unit: m2 kg-1
+        src: 'prior: as Picea abies; huber2019projections ch. 1 Table 1 (ForClim defaults) (Picea abies); wehrli2007establishment
+          Table 2 group d'
+        method: prior
+      fire_f:
+        value: 0.11
+        unit: m (kW/m)^-0.667
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_slope:
+        value: 0.0292
+        unit: cm/cm
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      bark_0:
+        value: 0.2632
+        unit: cm
+        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        method: prior
+      fol94_a1:
+        value: 0.23
+        unit: kg cm^-a2
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Abies alba, Picea, P. cembra, P. montana'
+        method: sourced
+      fol94_a2:
+        value: 1.56
+        unit: '-'
+        src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Abies alba, Picea, P. cembra, P. montana'
+        method: sourced
+      tcmax_est:
+        value: 5.5
+        unit: degC
+        src: lpjguess2026europeins (Pic_sit) tcmax_est
+        method: sourced
+      kla94:
+        value: 5.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as Picea abies; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
+      kly94:
+        value: 5.0
+        unit: 1 tolerant..9 intolerant
+        src: 'prior: as Picea abies; bugmann1994ecology Tab. 3.11 p. 84'
+        method: prior
