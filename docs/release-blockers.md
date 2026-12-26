@@ -4,19 +4,17 @@ Checked on 26 December 2026 at `9a17471`, over today's files and all 1,048 commi
 
 ## Must be settled first
 
-### 1. TreeMig's species values
+### 1. TreeMig's species values: settled
 
-- **Holds it:** 71 values in `src/weald/taxa/data/british15.yaml`, 7 in `british_more.yaml`, 5 lines in `riparian.yaml`, and 450 in `tools/swiss/swiss30.yaml`, which is close to a copy of `TreePars2.txt`. Also `paper/tables/forclim-like/traits.csv`.
-- **Found:** TreeMig's site gives its Fortran core under CC BY-NC-SA 4.0. The record of the package's code (doi:10.16904/envidat.753) says CC BY-SA. The site also says TreeMig and its example data "can be freely used for your work". None names the species file.
-- **Why it matters:** either licence would clash with Apache-2.0 for a copied table. Single facts cited from a source are a weaker case than `swiss30.yaml`, which takes the table whole.
-- **Clears it:** a line from WSL on the species file. Or leave `swiss30.yaml` out (only `tools/swiss/` and `tools/sets_probe.py` use it) and take the `british15` values from other sources.
+- **Holds it:** 71 lines in `src/weald/taxa/data/british15.yaml`, 7 in `british_more.yaml`, 5 in `riparian.yaml`, and 450 values in `tools/swiss/swiss30.yaml`, which is close to a copy of `TreePars2.txt`. Also `paper/tables/forclim-like/traits.csv`.
+- **Found:** the species file comes with TreeMig's starter kit, doi:10.16904/envidat.533, which is under CC BY-SA 4.0. Only the Fortran core is under CC BY-NC-SA.
+- **Decided by Fergus, 26 December 2026:** it is CC BY-SA, and nobody need be asked. Single values stay, with the credit in `checks/data/README.md`. `swiss30.yaml` stays out of the release, as `scripts/clean_history.py` does.
 
-### 2. Hülsmann's reserve plots
+### 2. Hülsmann's reserve plots: settled
 
-- **Holds it:** `checks/data/hulsmann2018_plots.csv` (197 plots) and `hulsmann2018_parts.csv` (54 reserves).
-- **Found:** EnviDat doi:10.16904/envidat.27 is under ODbL with the Database Contents License. A table worked out from it is a derivative database, which may only go out under ODbL (4.4). It may lie beside code under another licence as part of a collection (4.5a).
-- **So:** it cannot be under Apache-2.0, but can sit in an Apache-2.0 repository if it is marked as ODbL. No such mark exists today: only the checks' `licence` lines say so.
-- **Clears it:** a folder of its own with the ODbL notice, the authors and the DOI. Or leave it out and fetch it.
+- **Holds it:** `checks/data/odbl/`: `hulsmann2018_plots.csv` (197 plots) and `hulsmann2018_parts.csv` (54 reserves).
+- **Found:** EnviDat doi:10.16904/envidat.27 is under ODbL with the Database Contents License. A table worked out from it may only go out under ODbL (4.4), and may lie beside code under another licence (4.5a). Fetching it instead changes nothing: scores and figures made from it call for the same (4.4c, 4.6).
+- **Done:** a folder of its own with the licence and the credit, and `tools/hulsmann_plots.py`, which rebuilds the plots table from EnviDat's file byte for byte. `paper/methods.md`, section 6, carries the notice (4.3).
 
 ### 3. Rows kept for tests
 
@@ -24,6 +22,7 @@ Checked on 26 December 2026 at `9a17471`, over today's files and all 1,048 commi
 - **Test:** 24 reserves, 101 plots, in the same files. Checks 2.1 to 2.3 have already been scored on them once (`checks/results/looks.txt`, 24 December).
 - **Not quite blind already:** `paper/gaps.md` gives medians over all 197 plots, sealed ones included.
 - **Pinewoods:** no survey row and no wood's name from the nine set aside is here. Their numbers are, in `tools/pinewoods/setaside.txt`, `seal.py` and `ids.txt`. Numbers alone spend nothing, for UKCEH's data are public.
+- **What the cleaner cannot do:** EnviDat's file is open, `hulsmann2018_parts.csv` names the sealed reserves, and `tools/hulsmann_plots.py --sealed` makes their rows. Leaving the rows out keeps them from being read by accident, no more.
 - **Clears it:** publish the build rows only, in a file of their own, and take the old files out of the history.
 
 ### 4. The history
@@ -40,7 +39,7 @@ Two ways out:
 | | Keeps | Must strip |
 |---|---|---|
 | One-commit copy, as wold's `public_copy.py` | today's files on a list | nothing old goes; needs a `public.yaml` for weald |
-| Cleaned history, as wold's `clean_history.py` | forecasts dated before results, which is what the experiment log rests on | the address (mailmap and text), `/Users/` and `~` paths in files and messages, every version of the two Hülsmann files, `swiss30.yaml` if item 1 goes badly |
+| Cleaned history, as wold's `clean_history.py` | forecasts dated before results, which is what the experiment log rests on | the address (mailmap and text), `/Users/` and `~` paths in files and messages, the sealed rows of the Hülsmann plots, `swiss30.yaml` |
 
 **weald's own cleaner is `scripts/clean_history.py`** (tried on 26 December 2026: 960 commits in, 960 out, four seconds). It copies master to a new folder and changes nothing here:
 
@@ -55,7 +54,7 @@ uv run python scripts/clean_history.py ../weald-clean "Name <address>"
 
 On the day, as wold did it:
 
-1. Settle items 1, 2 and 6, and merge what should go.
+1. Merge what should go.
 2. `git bundle create ../weald-before-clean.bundle --all`, and `git bundle verify` it.
 3. Run the cleaner; it must say "nothing found that must not be shown". Run the tests in the copy.
 4. Copy `.git/filter-repo/commit-map` to `docs/old-commits.txt` in the copy and commit it, for files and messages go on naming old marks.
@@ -64,20 +63,13 @@ On the day, as wold did it:
 
 ## Should be mended
 
-### 5. Forestry Commission figures
+### 5. Forestry Commission figures: settled
 
-- **Holds it:** `bk34_main_crop.csv` (most of Tables 58 and 70 to 72 for four species groups), `carron1968*.csv`, `storm1987_*.csv`.
-- **Found:** Crown copyright. Forest Research's archive page for Booklet 34 says "All content is available under the Open Government Licence v3.0, except where otherwise stated." The scanned booklet's own notice could not be read.
-- **Clears it:** the OGL credit beside the files, and a look at the first pages of Booklet 34 and Bulletins 45 and 87 for a notice that says otherwise.
+`bk34_main_crop.csv`, `carron1968*.csv` and `storm1987_*.csv` come from Booklet 34 and Bulletins 45 and 87. All three carry a plain Crown copyright notice and name no one else's rights in the tables used. Forest Research gives them under the OGL v3 and asks for a credit line of its own, which is in `checks/data/README.md`.
 
-### 6. No notice of whose data is here
+### 6. Notice of whose data is here: settled
 
-There is no file that credits sources. A `checks/data/README.md` should give each file its origin, licence and credit. Also owed:
-
-- **UKCEH pinewoods**, OGL v3: "Contains data supplied by UK Centre for Ecology & Hydrology." In `tools/pinewoods/MANIFEST.txt`, not where a reader would look.
-- **MeteoSwiss**, CC BY 4.0: "Source: MeteoSwiss", for `tools/swiss/climate.csv`. In `sites.py` only.
-- **`tools/humber_squares.csv`:** numbers from wold's store; its sources' credits are in wold's registry and were not traced here.
-- **LPJ-GUESS**, MPL 2.0: 73 values in `british15.yaml` come from its European species file. Few and cited, but it should be named.
+`checks/data/README.md` gives each file's origin, licence and credit, those in `tools/` and the values taken from LPJ-GUESS and TreeMig among them. The sources of `tools/humber_squares.csv` are read from wold's code of the day, for its store's own list was not at hand.
 
 ### 7. Names only we understand
 
