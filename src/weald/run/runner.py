@@ -501,14 +501,14 @@ class Runner:
         c, names = self.cfg, list(self.lib.names)
         young = ""
         if c.establishment == "counted_young":
-            young = " young " + ",".join(f"{t}={v:.3g}({'young_oak:' + c.young_oak if t == 'oak' and c.young_oak else 'young_m2'})"
+            young = " young " + ",".join(f"{t}={v:.3g}({'young_oak:' + c.young_oak if t == 'oak' and c.young_oak else 'young_m2' if t in dict(c.young_m2) else 'young_end:' + str(c.young_end)})"
                                          for t, v in zip(names, self.model._young_m2))
         hz = f" hazel l0={c.young_hazel_l0} seed={c.young_hazel_seed} leaf_crown={dict(c.leaf_crown).get('hazel')}" if "hazel" in names else ""
         dr = f" drought={c.drought_form}" + (f"/{c.drought_end}/{c.drought_slopes}" if c.drought_form == "line" else "")
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{young}")
+                f" disturbance={c.disturbance}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else ""))
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (or aggregate) this year."""

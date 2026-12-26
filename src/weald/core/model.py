@@ -277,6 +277,14 @@ class Config:
     # counted_young: one number a kind, young trees of 1.3 m a year per m2 of ripe crown in the open, from its own seed;
     # seed is still carried for spread. ((taxon, young_m2), ...); kinds not given take counted crop / seeds_per_tree
     young_m2: tuple = ()
+    # counted_young: kinds not in young_m2 take rates.YOUNG_BY_SEED's low | high end (pine, birch, oak, hazel, beech counted;
+    # the rest borrow the nearest in seed size, rates.YOUNG_BY_SEED_AS, a guess)
+    young_end: str | None = None
+    entry_cap: str = "est_max"  # counted_young: est_max (est_max (1 - exp(-seed / half))) | none (seed landed x young_m2 over the crop; room is light and crowding)
+    # counted_young: the counts of young at 1.3 m in grass hold their deaths, waiting and turf, so the seedling stage keeps its
+    # years and bites only, and ground plants act as their est over entry_ground_ref (the est of the grassland counted)
+    count_once: bool = False
+    entry_ground_ref: float | None = None
     young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
@@ -412,6 +420,12 @@ class Model:
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed | counted_young")
         if cfg.entry_room is not None and (cfg.establishment not in ("counted_seed", "counted_young") or cfg.entry_room <= 0):
             raise ValueError("entry_room: a positive number, with counted_seed or counted_young")
+        if (cfg.young_end is not None or cfg.entry_cap != "est_max" or cfg.count_once) and cfg.establishment != "counted_young":
+            raise ValueError("young_end, entry_cap and count_once belong to establishment counted_young")
+        if cfg.young_end not in (None, "low", "high") or cfg.entry_cap not in ("est_max", "none"):
+            raise ValueError("young_end: low | high; entry_cap: est_max | none")
+        if cfg.entry_ground_ref is not None and not (cfg.count_once and cfg.entry_ground_ref > 0):
+            raise ValueError("entry_ground_ref: a positive est, under count_once")
         if cfg.young_m2 and cfg.establishment != "counted_young":
             raise ValueError("young_m2 needs establishment='counted_young'")
         if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
@@ -523,7 +537,8 @@ class Model:
         if cfg.young_oak is not None and (cfg.establishment != "counted_young" or cfg.young_oak not in rates.YOUNG_OAK_ENDS or "oak" in dict(cfg.young_m2)):
             raise ValueError(f"young_oak: {sorted(rates.YOUNG_OAK_ENDS)} under establishment counted_young, with oak not also in young_m2")
         if cfg.establishment == "counted_young":
-            given = dict(cfg.young_m2) | ({"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {})
+            given = (rates.young_by_seed(list(taxa), cfg.young_end) if cfg.young_end else {}) | dict(cfg.young_m2)
+            given |= {"oak": rates.YOUNG_OAK_ENDS[cfg.young_oak]} if cfg.young_oak else {}
             if set(given) - set(taxa):
                 raise ValueError(f"young_m2: not taxa here: {sorted(set(given) - set(taxa))}")
             rest = [t for t in taxa if t not in given]
@@ -1924,7 +1939,16 @@ class Model:
             half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)
             lit = rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
             land = area * (1 - self._cw(self.treeless, cls))  # ground where seed is past the cap, whether or not anything can enter there
-            if cfg.entry_room is None:
+            if cfg.entry_cap == "none":
+                if cfg.entry_room is not None:
+                    raise ValueError("entry_cap none has no shared room: leave entry_room None")
+                rate = dens / jnp.asarray(spt, dens.dtype) * lit
+                state = state | {"_capped": land[..., None] * jnp.zeros_like(dens)}
+                if cfg.observe_entry:
+                    door = rates.light_response(floor[..., None], rates.est_threshold(p))
+                    pre = dens / jnp.asarray(spt, dens.dtype)
+                    state = state | {"_entry": jnp.stack([dens, pre, pre, pre * door, rate], -1) * land[..., None, None]}
+            elif cfg.entry_room is None:
                 rate = p["est_max"] * -jnp.expm1(-dens / half) * lit
                 state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
                 if cfg.observe_entry:
@@ -1951,7 +1975,9 @@ class Model:
         if "est_scale" in f:
             rate = rate * f["est_scale"]
         if est is not None:  # ground plants hold seedlings back
-            rate = rate * est[..., None]
+            if cfg.count_once and cfg.entry_ground_ref is None:
+                raise ValueError("count_once with ground plants: name entry_ground_ref, the est of the grassland the counts came from")
+            rate = rate * (est[..., None] / cfg.entry_ground_ref if cfg.count_once else est[..., None])
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
         if cfg.seedling_stage:
             exp_n, state = self._seedlings(state, exp_n, floor, drv, f, p)
@@ -2037,7 +2063,7 @@ class Model:
         pace = pace * (1 - bitten)
         on = jnp.isfinite(p["sd_years"])
         dh = rates.H0 / jnp.where(on, p["sd_years"], 1.0)[..., None] * pace * p["sd_pace"]
-        lost = rates.SEEDLING_DEATH * (1 - pace) + jnp.clip(f.get("seedling_killed", 0.0), 0.0, 1.0)
+        lost = (0.0 if cfg.count_once else rates.SEEDLING_DEATH * (1 - pace)) + jnp.clip(f.get("seedling_killed", 0.0), 0.0, 1.0)
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
         sdl = sdl.at[..., 0].add(exp_n)
         return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}

@@ -549,6 +549,22 @@ HAZEL_TRUNK_CM2 = 19.0
 # Young oaks of 1.3 m a year by m2 of oak crown, frozen before their judges (reviewer young-oak-marks.md) are opened: two ends, no
 # middle. Counted: 0.002 (young-ruler-1, two storm woods, one parent oak at Halliku). By seeds: 0.065 (13 acorns a m2 of crown over
 # 200 a young oak, librarian young-oaks-and-jays-1.md; the seed route's own number, so never beside it). 0.13 once, on the bench.
+# young of 1.3 m a year per m2 of ripe crown in the open, low and high ends (young-ruler-1.csv): pine Debain 2007 (Causse Mejean,
+# parents counted); birch Harmer 1999 Foxenhole (low) and Holmstrom 2016 Halland (high, every plot); oak, hazel, beech their own ends
+YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0012, 0.0028), "hazel": (0.042, 0.29), "beech": (0.16, 0.52)}
+# nearest counted kind in seed size, by eye, no source read
+YOUNG_BY_SEED_AS = {"alder": "birch", "willow": "birch", "aspen": "birch", "elm": "pine", "rowan": "pine", "juniper": "pine",
+                    "holly": "pine", "lime": "beech", "ash": "beech", "yew": "beech", "spruce": "pine"}
+
+
+def young_by_seed(names, end):
+    i = ("low", "high").index(end)
+    out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][i] for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}
+    if missing := [t for t in names if t not in out]:
+        raise ValueError(f"young_by_seed: no count or borrowing for {missing}")
+    return out
+
+
 YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13}
 CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
 
