@@ -316,6 +316,7 @@ class Config:
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
     seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
+    seedling_pace: str | None = None  # under seedling_stage, pine's pace by height (rates.SEEDLING_PACE_PINE, Rao 2017): None (even) | hold | open
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     split_room: bool = False  # with height_growth split: height growth the yield table's pace times the stand's stems a ha over rates.ROOM_STEMS (to 1) plus the open-grown curve's (rates.h_open at the new diameter) times the rest, so a tree with room is shorter and thicker
@@ -651,6 +652,11 @@ class Model:
             if cfg.seedling_end not in ("hill", "lowland"):
                 raise ValueError("seedling_end: hill | lowland")
             yrs = rates.SEEDLING_YEARS_HILL if cfg.seedling_end == "hill" else rates.SEEDLING_YEARS
+            if cfg.seedling_pace not in (None, *rates.SEEDLING_PACE_PINE):
+                raise ValueError(f"seedling_pace: None | {' | '.join(rates.SEEDLING_PACE_PINE)}")
+            S = len(rates.SEEDLING_EDGES) - 1
+            self.params0["sd_pace"] = jnp.asarray([rates.SEEDLING_PACE_PINE[cfg.seedling_pace] if cfg.seedling_pace and t == "pine"
+                                                   else (1.0,) * S for t in self.taxa], float)
             self.params0["sd_years"] = jnp.asarray([yrs.get(t, np.nan) for t in self.taxa], float)
             self.params0["sd_shade"] = jnp.asarray([rates.SEEDLING_SHADE[rates.SEEDLING_SHADE_AS.get(t, t)] if t in rates.SEEDLING_YEARS
                                                     else rates.SEEDLING_SHADE["birch"] for t in self.taxa], float)
@@ -2029,7 +2035,7 @@ class Model:
         bitten = jnp.clip(f.get("seedling_bitten", 0.0), 0.0, 1.0)
         pace = pace * (1 - bitten)
         on = jnp.isfinite(p["sd_years"])
-        dh = rates.H0 / jnp.where(on, p["sd_years"], 1.0)[..., None] * pace
+        dh = rates.H0 / jnp.where(on, p["sd_years"], 1.0)[..., None] * pace * p["sd_pace"]
         lost = rates.SEEDLING_DEATH * (1 - pace) + jnp.clip(f.get("seedling_killed", 0.0), 0.0, 1.0)
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
         sdl = sdl.at[..., 0].add(exp_n)

@@ -412,6 +412,13 @@ SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.1
 SEEDLING_SHADE_AS = {t: "pine" for t in ("rowan", "beech", "holly", "yew", "hornbeam", "hazel", "elm", "lime", "ash", "sycamore", "spruce")} | \
     {t: "birch" for t in ("oak", "willow", "aspen", "alder", "juniper", "cherry", "crab_apple")}
 SEEDLING_DEATH = 0.1
+# Pine's pace by height (Config.seedling_pace), a share of its even pace in each 0.1 m class: Rao 2017, Mar Lodge, medians of 319
+# marked wild pines where nothing was bitten, read off figures by eye (via wights), cm gained a year at a height: 3.5 at about 12 cm
+# (fenced, 2006-07), 2.2 at 22, 2.5 at 24, 4.5 at 26, 7.6 at 31, 6.5 at 38, 5.8 at 45; over weald's hill pace there (R about 0.69,
+# 9.9 cm a year): 0.25 under 0.2 m (2.5 of 9.9), 0.44 from 0.2 to 0.3 (the 2.5 and 4.5 together), 0.62 from 0.3 to 0.5 (6.15 of
+# 9.9). Nothing is told past 0.5 m: hold keeps 0.62 there, open goes back to the even pace. Years to H0 at R 1, hill end: 18.3 (hold),
+# 14.9 (open), against 9.0 even.
+SEEDLING_PACE_PINE = {"hold": (0.25, 0.25, 0.44, 0.62, 0.62) + (0.62,) * 8, "open": (0.25, 0.25, 0.44, 0.62, 0.62) + (1.0,) * 8}
 
 
 def seedling_shade(light, table):
