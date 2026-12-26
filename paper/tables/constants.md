@@ -53,6 +53,7 @@
 | rates.SEEDLING_DEATH | 0.1 | assumed | none | assumed: wights browse.SEEDLING_DEATH, a prior; a year for each share of the open pace lost |
 | rates.SEEDLING_EDGES | (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3) | assumed | none | assumed: class width, a numerical choice |
 | rates.SEEDLING_LIGHTS | (0.0, 0.05, 0.1, 0.2, 0.5, 1.0) | published | source | the light levels of gaudio2011 and wright1998 |
+| rates.ROOM_STEMS | 1020.0 | adapted | source | kuehne2013 via young-heights-1.md; the leading trees' height the same from 1,020 to 30,780 planted a ha, unthinned, 24 years; under 1,020 a ha the weight falls linearly to a lone tree's open-grown curve, a guess |
 | rates.CROWD_K | 0.14 | adapted | source | kuehne2013 via young-heights-1.md; slope of log thickness of the leading oaks on log room a plant over the eight rings, 0.33 to 9.8 m2; ash gives 0.136 |
 | rates.WHITE_OPEN | {'oak': (80, 4.0), 'beech': (70, 5.0), 'ash': (50, 5.0), 'lime': (80, 5.0), 'sycamore': (80, 6.0), 'pine': (70, 5.0)} | published | source | white1998estimating Table 1a p. 4, good site, open grown |
 | rates.WHITE_OPEN_AS | 0.62 | assumed | none | assumed: oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out |

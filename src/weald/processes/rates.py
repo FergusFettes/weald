@@ -369,6 +369,7 @@ WHITE_OPEN_AS = 0.62  # kinds White leaves out: oak's open kG over its Huber kG 
 # Crowding on thickness: Kuehne 2013 (librarian's young-heights-1.md), oak planted 1,020 to 30,780 a ha, unthinned, 24 years: the
 # leading trees' thickness against room a plant, slope of log on log over the eight rings (ash, the check, gives 0.136).
 CROWD_K = 0.14
+ROOM_STEMS = 1020.0  # stems a ha from which a stand's leaders keep the yield table's height (split_room): Kuehne 2013, the same leaders' height from 1,020 to 30,780 a ha; under it, linear to the open-grown curve, a guess
 
 
 # Seedling stage, seed to H0 (Config.seedling_stage). Classes of 0.1 m. Years to H0 in the open at R = 1: pine 8.0, Hagglund 1974's

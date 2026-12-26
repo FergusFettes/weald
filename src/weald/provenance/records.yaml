@@ -1029,6 +1029,7 @@ constants:
   rates.SEEDLING_DEATH: {value: 0.1, status: assumed, how: 'wights browse.SEEDLING_DEATH, a prior; a year for each share of the open pace lost', cite: '', read: none}
   rates.SEEDLING_EDGES: {value: '0 to 1.3 m by 0.1', status: assumed, how: 'class width, a numerical choice', cite: '', read: none}
   rates.SEEDLING_LIGHTS: {value: '0, 0.05, 0.1, 0.2, 0.5, 1', status: published, cite: 'the light levels of gaudio2011 and wright1998', read: source}
+  rates.ROOM_STEMS: {value: 1020, status: adapted, how: 'the leading trees'' height the same from 1,020 to 30,780 planted a ha, unthinned, 24 years; under 1,020 a ha the weight falls linearly to a lone tree''s open-grown curve, a guess', cite: 'kuehne2013 via young-heights-1.md', read: source}
   rates.CROWD_K: {value: 0.14, status: adapted, how: 'slope of log thickness of the leading oaks on log room a plant over the eight rings, 0.33 to 9.8 m2; ash gives 0.136', cite: 'kuehne2013 via young-heights-1.md', read: source}
   rates.WHITE_OPEN: {value: 'oak 80/4, beech 70/5, ash 50/5, lime 80/5, sycamore 80/6, pine (Pinus nigra) 70/5 (age yr / ring mm)', cite: 'white1998estimating Table 1a p. 4, good site, open grown', status: published, read: source}
   rates.WHITE_OPEN_AS: {value: 0.62, status: assumed, how: 'oak''s open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out', cite: '', read: none}
