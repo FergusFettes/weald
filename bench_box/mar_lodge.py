@@ -1,0 +1,80 @@
+"""Pine entry on Mar Lodge's moor (orch 5c811689; a kept judge: set-up only). Two glens as 2 x 2 km of 25 m cells, edges wrapped,
+one stand a cell, single trees with the patch the whole cell; old coning pines scattered as one tree in a cell, Poisson at 0.28 a ha
+so that a fifth of the ground lies within 50 m of one (the set-up: under a fifth of plots); each 18 m tall at 50 cm (old open
+pines; a guess). The boxes preset, entry by seed at END, the seedling stage at SEND (hill). 1985 to spring 2015; deer bites from
+BITES=<npz> (wights; keys bitten, killed, (years, 13) by seedling class, 1985 on) or none. GLEN lui (podsol, 6.0 C, 1,000 mm) | derry
+(wet gley: the wet class whole, 5.5 C, 1,100 mm); weather synthetic, a guess near Braemar. Gusts: wold's Rannoch (none at Mar Lodge).
+Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
+eight round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
+hold is not applied (it would cut entry by est over pine's ground ref 0.6).
+args: glen end seed   env SEND=hill BITES"""
+import json, os, sys, time
+import numpy as np
+from weald.bench.common import make, recipe, taxa
+from weald.ground.synthetic import SyntheticGround
+from weald.run.boxes import REP, boxes
+
+glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
+SEND = os.environ.get("SEND", "hill")
+N, CELL, Y0, Y1 = 80, 25.0, 1985, 2015
+site = {"t_mean": 6.0, "t_amp": 6.5, "precip": 1000.0} if glen == "lui" else {"t_mean": 5.5, "t_amp": 6.5, "precip": 1100.0, "wetness": 1.0}
+CLS = [1] if glen == "lui" else [2]
+g = SyntheticGround.sites([site] * N, patches=N, cell_m=CELL)
+_gz = np.load(os.environ.get("GUSTS", os.path.expanduser("gusts_rannoch.npz")))
+G50, GUSTS = float(_gz["g50_9"]), _gz[f"gust_9_{seed}"]
+B = np.load(os.environ["BITES"]) if os.environ.get("BITES") else None
+
+
+def forcing(years, read=g.forcing):
+    f = dict(read(years))
+    yy = np.asarray(list(years))
+    for k, v in list(f.items()):
+        if np.ndim(v) >= 4 and np.shape(v)[3] == len(g.classes):
+            f[k] = np.ascontiguousarray(np.asarray(v)[:, :, :, CLS])
+    sh = np.shape(f["t_cold"])
+    f["site_fraction"] = np.ones(sh + (1,))
+    f |= {"gust": np.broadcast_to(GUSTS[yy % len(GUSTS)][:, None, None, None], sh + (1,)).copy(), "gust_50": np.full(sh + (1,), G50),
+          "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+    if B is not None:
+        i = np.clip(yy, 0, len(B["bitten"]) - 1)
+        for key, src in (("seedling_bitten", "bitten"), ("seedling_killed", "killed")):
+            f[key] = np.broadcast_to(B[src][i][:, None, None, None, None, :], sh + (1, 1, B[src].shape[-1])).copy()
+    return f
+
+
+g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.classes[c] for c in CLS), "static": g.static,
+                    "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+cfg, name = boxes(young_end=end, seedling_end=SEND, bog="none", drought_slopes=g.pet_form,
+                  changes=dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2), edges="wrapped", light_even=True, seed_rain=0.0)
+print(name, "glen", glen, flush=True)
+r = make(recipe(REP), g2, lib=taxa(["pine"]), **cfg)
+m = r.model
+rng = np.random.default_rng(1000 + seed)
+cone = rng.random((N, N)) < 1 - np.exp(-0.28 * CELL ** 2 / 1e4)
+st = r.init_state(0)
+st, _ = r.plant(st, "pine", cone.astype(float)[..., None] * (np.asarray(st["frac"]) > 0), 18.0, dbh=50.0, seed=seed, year=0)
+T0 = time.time()
+p = m.live(r.params)
+
+
+def standing(st):
+    h, n, q, _ = m._elements(st, p)
+    h = np.asarray(h); n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
+    trees = ((h > 0) * n).sum((-1, -2)) - cone  # young trees past 1.3 m, the coning pines left out
+    return (trees + np.asarray(st["sdl"]).sum((-1, -2, -3))) / CELL ** 2 * 1e4  # a ha, seedlings in every class and young trees
+
+
+st, _, _ = r.run(range(0, Y1 - 3 - Y0), state=st, seed=seed)
+was = standing(st)
+st, _, _ = r.run(range(Y1 - 3 - Y0, Y1 - Y0), state=st, seed=seed)
+young = np.minimum(was, standing(st))  # older than three years in 2015: standing in 2012 and still (deaths only take away)
+yy, xx = np.mgrid[-2:3, -2:3]
+near = np.zeros((N, N), bool)
+for dy, dx in zip(yy.ravel(), xx.ravel()):
+    if (dy * dy + dx * dx) * CELL ** 2 <= 50.0 ** 2:  # cell centres within 50 m
+        near |= np.roll(np.roll(cone, dy, 0), dx, 1)
+plot = lambda dens: float((1 - np.exp(-dens * 60 / 1e4)).mean())  # noqa: E731
+print(json.dumps({"glen": glen, "end": end, "seed": seed, "send": SEND, "bites": bool(B is not None), "coning_ha": round(float(cone.mean() * 1e4 / CELL ** 2), 2),
+                  "near_share": round(float(near.mean()), 3), "pines_ha_near": round(float(young[near].mean()), 1), "pines_ha_beyond": round(float(young[~near].mean()), 1),
+                  "plots_with_pine_near": round(plot(young[near]), 3), "plots_with_pine_beyond": round(plot(young[~near]), 3),
+                  "pines_ha_all": round(float(young.mean()), 1), "plots_with_pine_all": round(plot(young), 3), "seconds": round(time.time() - T0)}), flush=True)
