@@ -38,4 +38,4 @@ def test_the_stand_moment_has_no_pole_in_tall_stands_and_is_unchanged_where_the_
     m = np.asarray(rates.stand_moment(h, 3.0, 3.0, rates.CROWN_FRAC * h, 20.0))
     assert np.isfinite(m).all() and (m > 0).all() and m.max() < 1e6
     was, top = (np.asarray(x) for x in old(h, 3.0, 3.0, rates.CROWN_FRAC * h, 20.0))
-    np.testing.assert_allclose(m[top <= 10.0], was[top <= 10.0], rtol=1e-12)
+    np.testing.assert_allclose(m[top <= 10.0], was[top <= 10.0], rtol=2e-6)  # PHI_POLY: log(phi) by a polynomial, error 2.8e-7
