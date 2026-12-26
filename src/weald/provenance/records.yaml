@@ -365,13 +365,13 @@ rules:
     read: source
     how: 'the step''s shape fitted to Carron''s crop area windthrown by height (STORM_LIFT_H50, STORM_LIFT_SIGMA); anchorage relative to Carron''s Sitka spruce divides the moment'
   storm, gales:
-    code: [processes.rates._drag, processes.rates._drag_pow, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._canopy, core.model.Model.neighbour_canopy]
+    code: [processes.rates._drag, processes.rates._drag_pow, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._on_live, core.model.Model._canopy, core.model.Model.neighbour_canopy]
     equation: 'P(fall) = Phi(ln(M / A) / GALES_SIGMA); M = min(stand moment at the hourly mean g / GUST_MEAN, open drag on a rhomboid crown in g), g the gust left by shelter; A = Creg x green stem weight'
     status: adapted
     cite: ForestGALES 2.5 manual technical appendix eqs. 5-12 (Gardiner et al. 2000 and Raupach 1994, secondhand); nicoll2006anchorage Table 5
     read: source
     how: 'shelter: the log profile over a closed canopy (Raupach at its cap) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand'
-    numbers: {0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+    numbers: {1024: 'the live pool sized in whole 1,024s, so a run compiles for few sizes', 0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
   stems felled or burnt:
     code: [core.model.Model._blow, core.model.Model.blow, core.model.Model._burn, core.model.Model.burn, run.runner.Runner.blow, run.runner.Runner.burn]
     equation: 'each stem dies with its storm rule''s or fire''s chance: bins take whole stems by the configured draws, individuals by a uniform each'
