@@ -1036,3 +1036,16 @@ def test_open_pace_puts_the_lone_oak_on_whites_core_diameter_and_needs_split():
     g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1000}] * 2, patches=1, cell_m=30.0)
     with pytest.raises(ValueError, match="open_pace"):
         runner("individuals", g, lib=load("british15").subset(["oak"]), open_pace=True)
+
+
+def test_seedling_step_moves_seedlings_up_and_out_and_loses_the_lost():
+    import jax.numpy as jnp
+    from weald.processes import rates
+
+    S = len(rates.SEEDLING_EDGES) - 1
+    sdl = jnp.zeros(S).at[0].set(10.0)
+    new, out = rates.seedling_step(sdl, jnp.full(S, 0.15), jnp.full(S, 0.1))
+    assert np.isclose(float(new.sum() + out), 9.0) and np.isclose(float(new[1]), 4.5) and np.isclose(float(new[2]), 4.5)
+    new, out = rates.seedling_step(jnp.zeros(S).at[S - 1].set(2.0), jnp.full(S, 0.1), jnp.zeros(S))
+    assert np.isclose(float(out), 2.0)
+    assert np.isclose(float(rates.seedling_shade(jnp.asarray(0.2), jnp.asarray(rates.SEEDLING_SHADE["pine"]))), 0.49)

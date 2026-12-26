@@ -371,6 +371,46 @@ WHITE_OPEN_AS = 0.62  # kinds White leaves out: oak's open kG over its Huber kG 
 CROWD_K = 0.14
 
 
+# Seedling stage, seed to H0 (Config.seedling_stage). Classes of 0.1 m. Years to H0 in the open at R = 1: pine 8.0, Hagglund 1974's
+# self-sown pine at site index 30 (Swedish model, via the forester R port); birch 3, read between Aosaar 2016 (self-sown silver
+# birch 6.6 m at 8 yr, rich old farmland, seeds-to-saplings-1.md) and Willoughby 2007 (planted, 32 to 306 cm in 5 yr); rowan as
+# birch, a guess. Height growth even with height. Shade: share of open height growth by light, pine Gaudio 2011 and birch Wright
+# 1998 (sapling-growth-by-light-1.md), rowan as pine ("relatively shade tolerant, particularly during the seedling stage", Raspe
+# 2000), a guess. Deaths: SEEDLING_DEATH a year for each share of the open pace lost (wights' prior, unsourced), so a stage
+# stretched from T to T' years loses SEEDLING_DEATH (T' - T).
+SEEDLING_EDGES = tuple(round(0.1 * i, 1) for i in range(14))
+SEEDLING_YEARS = {"pine": 8.0, "birch": 3.0, "rowan": 3.0}
+SEEDLING_LIGHTS = (0.0, 0.05, 0.1, 0.2, 0.5, 1.0)
+SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.17, 0.34, 0.57, 0.86, 1.0)}
+SEEDLING_SHADE_AS = {"rowan": "pine"}
+SEEDLING_DEATH = 0.1
+
+
+def seedling_shade(light, table):
+    """Share of open height growth at floor light, piecewise linear through SEEDLING_LIGHTS; table (..., T, 6)."""
+    x = jnp.clip(light, 0.0, 1.0)[..., None]
+    xs = jnp.asarray(SEEDLING_LIGHTS)
+    lo, hi = xs[:-1], xs[1:]
+    w = jnp.clip((x - lo) / (hi - lo), 0.0, 1.0)
+    return table[..., 0] + (w * (table[..., 1:] - table[..., :-1])).sum(-1)
+
+
+def seedling_step(sdl, dh, lost):
+    """A year of seedlings in height classes (..., S): survivors of `lost` move up dh / class width classes (split between
+    the two classes either side). Returns the classes and what passed H0."""
+    S = sdl.shape[-1]
+    k = dh / (SEEDLING_EDGES[1] - SEEDLING_EDGES[0])
+    m = jnp.floor(k)
+    phi = k - m
+    i = jnp.arange(S)
+    a = jnp.minimum(i + m, S).astype(jnp.int32)
+    b = jnp.minimum(i + m + 1, S).astype(jnp.int32)
+    s = sdl * jnp.clip(1 - lost, 0.0, 1.0)
+    moved = (jax.nn.one_hot(a, S + 1, dtype=sdl.dtype) * (s * (1 - phi))[..., None]
+             + jax.nn.one_hot(b, S + 1, dtype=sdl.dtype) * (s * phi)[..., None]).sum(-2)
+    return moved[..., :S], moved[..., S]
+
+
 def white_core(t):
     """(core age, yr; diameter at it, cm: 2 rings of mm a year)."""
     age, ring = WHITE_OPEN[t]
