@@ -42,7 +42,25 @@ Two ways out:
 | One-commit copy, as wold's `public_copy.py` | today's files on a list | nothing old goes; needs a `public.yaml` for weald |
 | Cleaned history, as wold's `clean_history.py` | forecasts dated before results, which is what the experiment log rests on | the address (mailmap and text), `/Users/` and `~` paths in files and messages, every version of the two Hülsmann files, `swiss30.yaml` if item 1 goes badly |
 
-wold's cleaner needs three changes here. Its `DATA` rule drops old versions of data but keeps today's, so sealed rows would stay: they must first leave today's tree. Its climate rule (`HELD`) has nothing to find in weald. Its private folder is `paper/private/`, which weald lacks. Commit marks change, and `step3-frozen`, `boxes@…` notes and results that name commits keep the old ones; the commit map must be kept.
+**weald's own cleaner is `scripts/clean_history.py`** (tried on 26 December 2026: 960 commits in, 960 out, four seconds). It copies master to a new folder and changes nothing here:
+
+```
+uv run python scripts/clean_history.py ../weald-clean "Name <address>"
+```
+
+- **Left out of every commit:** the values of the 16 sealed plots, `swiss30.yaml`, the work address, home folders and private folders. Build and test rows, dates, order and the tag `step3-frozen` stay.
+- **Not touched:** the TreeMig values in `british15.yaml` (item 1), the test rows, medians over all 197 plots in `paper/gaps.md`, and commit messages that name the librarian or the orchestrator.
+- **It breaks:** `tools/swiss/` and the `swiss30` arm of `tools/sets_probe.py` need the library built again from TreeMig's file. Results of card 2 keep the mark of the plots file as it was.
+- **Only master goes.** On that day ten branches held work master lacks. Merge them first or leave them in the old repository.
+
+On the day, as wold did it:
+
+1. Settle items 1, 2 and 6, and merge what should go.
+2. `git bundle create ../weald-before-clean.bundle --all`, and `git bundle verify` it.
+3. Run the cleaner; it must say "nothing found that must not be shown". Run the tests in the copy.
+4. Copy `.git/filter-repo/commit-map` to `docs/old-commits.txt` in the copy and commit it, for files and messages go on naming old marks.
+5. Rename the old GitHub repository to `weald-archive` and keep it private. Push the copy to a new `weald`. A force-push over the old one will not do: GitHub goes on serving old commits by their marks.
+6. Every other clone must be cloned afresh. One push from an old clone brings the old history back.
 
 ## Should be mended
 
