@@ -46,6 +46,7 @@
 | rates.VON_KARMAN | 0.4 | published | source | ForestGALES 2.5 manual technical appendix p. 53 |
 | rates.AIR | 1.226 | published | none | air density at sea level, 15 C |
 | rates.RAUPACH | {'cd1': 7.5, 'cs': 0.003, 'cr': 0.3, 'cw': 2.0, 'lam_max': 0.6} | published | source | ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand) |
+| rates.PHI_POLY | (0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0.0004025411035399884, -2.719239637372084e-05) | adapted | none | -log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source |
 | rates.DRAG_CN | {'pine': (3.07, 0.75), 'spruce': (2.35, 0.51)} | adapted | source | ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's |
 | rates.F_CW | 1.1 | assumed | none | assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given |
 | rates.STEM_FORM | 0.45 | assumed | none | assumed: between a cone (0.33) and a paraboloid (0.5) |

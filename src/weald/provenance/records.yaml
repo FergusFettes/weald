@@ -365,13 +365,13 @@ rules:
     read: source
     how: 'the step''s shape fitted to Carron''s crop area windthrown by height (STORM_LIFT_H50, STORM_LIFT_SIGMA); anchorage relative to Carron''s Sitka spruce divides the moment'
   storm, gales:
-    code: [processes.rates._drag, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._canopy, core.model.Model.neighbour_canopy]
+    code: [processes.rates._drag, processes.rates._drag_pow, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._canopy, core.model.Model.neighbour_canopy]
     equation: 'P(fall) = Phi(ln(M / A) / GALES_SIGMA); M = min(stand moment at the hourly mean g / GUST_MEAN, open drag on a rhomboid crown in g), g the gust left by shelter; A = Creg x green stem weight'
     status: adapted
     cite: ForestGALES 2.5 manual technical appendix eqs. 5-12 (Gardiner et al. 2000 and Raupach 1994, secondhand); nicoll2006anchorage Table 5
     read: source
     how: 'shelter: the log profile over a closed canopy (Raupach at its cap) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand'
-    numbers: {1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+    numbers: {0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
   stems felled or burnt:
     code: [core.model.Model._blow, core.model.Model.blow, core.model.Model._burn, core.model.Model.burn, run.runner.Runner.blow, run.runner.Runner.burn]
     equation: 'each stem dies with its storm rule''s or fire''s chance: bins take whole stems by the configured draws, individuals by a uniform each'
@@ -792,6 +792,9 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - run.national.National.save
   - run.national.blocks
   - run.national.compact_get
+  - run.national._holding
+  - run.national._narrow
+  - run.national._widen
   - run.national.compact_put
   - run.national.pack
   - run.national.unpack
@@ -962,6 +965,7 @@ constants:
   rates.VON_KARMAN: {value: 0.4, cite: ForestGALES 2.5 manual technical appendix p. 53, status: published, read: source}
   rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
   rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
+  rates.PHI_POLY: {value: '0.4999963, -0.0416426, -5.4013e-05, 4.0254e-04, -2.7192e-05', status: adapted, how: '-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source', cite: '', read: none}
   rates.DRAG_CN: {value: 'pine 3.07/0.75, spruce 2.35/0.51', cite: 'ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine''s', status: adapted, read: source}
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
   rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}
