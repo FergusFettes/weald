@@ -897,3 +897,32 @@ def test_a_kept_state_is_compact_in_every_field_even_where_an_empty_stand_holds_
         back = compact_put(c)
         for k in ("frac", "n", "vig"):
             assert np.array_equal(np.asarray(back[k]), np.asarray(st[k])), k
+
+
+def test_a_value_every_empty_stand_carries_is_copied_whole_and_keeps_no_stand():
+    import jax.numpy as jnp
+
+    from weald.run.national import compact_get, compact_put
+
+    frac = np.zeros((3, 4, 2)); frac[0, 0, 0] = frac[1, 2, 1] = 0.5
+    n = np.zeros((3, 4, 2, 5)); n[0, 0, 0, :2] = 1.0; n[1, 2, 1, 0] = 2.0
+    soil = np.arange(24.0).reshape(3, 4, 2) + 1  # soil's age, in every stand
+    st = {"frac": jnp.asarray(frac), "n": jnp.asarray(n), "soil": jnp.asarray(soil)}
+    for stay in (True, False):
+        c = compact_get(st, stay=stay)
+        assert c["led"] == {"n"} and len(c["idx"]) == 2
+        back = compact_put(c)
+        for k in st:
+            assert np.array_equal(np.asarray(back[k]), np.asarray(st[k])), k
+
+
+def test_an_empty_slot_carries_no_vigour():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 800}] * 4, patches=2, cell_m=30.0)
+    r = runner("individuals", g, lib=load("british15").subset(["birch", "oak"]), seed_rain=1.0, slots=256, vigour_sd=0.1, patch_m2=900.0)
+    st, _, _ = r.run(range(30), seed=1)
+    n, vig = np.asarray(st["n"]), np.asarray(st["vig"])
+    assert (n > 0).any() and (vig[n > 0] != 0).any() and not vig[n <= 0].any()

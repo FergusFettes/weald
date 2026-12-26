@@ -1873,10 +1873,11 @@ class Model:
             if "dd_n" in state:  # a new tree has no growth to its name
                 fresh_t = was_free & (state["n"] > 0)
                 state = state | {k: jnp.where(fresh_t, 0, state[k]).astype(state[k].dtype) for k in ("dd_bar", "dd_bar5", "dd_n") if k in state}
-            if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on
+            if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on; an empty slot holds none
                 z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
                 k = cfg.vigour_keep
-                state = state | {"vig": jnp.where(was_free & (state["n"] > 0), z, k * state["vig"] + (1 - k * k) ** 0.5 * z)}
+                carried = jnp.where(was_free, z, k * state["vig"] + (1 - k * k) ** 0.5 * z)
+                state = state | {"vig": jnp.where(state["n"] > 0, carried, 0.0).astype(state["vig"].dtype)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
                 z = _normal(u)

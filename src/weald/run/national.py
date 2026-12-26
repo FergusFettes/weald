@@ -139,10 +139,12 @@ def _squeeze(big, pad, empty):
 
 @jax.jit
 def _holding(big, empty):
-    """Per stand, whether any big field holds a thing there; compiled as one."""
+    """Per stand, whether any big field holds a thing there, leaving out fields that hold one in most empty stands
+    (a value every stand carries, as soil's age; those are copied whole); compiled as one."""
     any_ = jnp.zeros(empty.shape, bool)
     for v in big.values():
-        any_ = any_ | (v != 0).any(tuple(range(empty.ndim, v.ndim)))
+        h = (v != 0).any(tuple(range(empty.ndim, v.ndim)))
+        any_ = any_ | (h & (2 * (h & empty).sum() <= empty.sum()))
     return any_
 
 
