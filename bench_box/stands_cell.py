@@ -69,7 +69,8 @@ pe0 = {k: np.asarray(v) for k, v in m.live(r.params).items()}
 START = os.environ.get("START", "closed")  # closed (planted 18 m canopy) | bare (nothing standing; closed_yearly's outside crop each year)
 for t, k in enumerate(r.lib.names if START == "closed" else ()):
     ca = float(rates.crown_area(jnp.asarray(18.0), {a: jnp.asarray(b[t]) for a, b in pe0.items()}))
-    st, _ = r.plant(st, k, np.full(st["frac"].shape, A / N / ca / len(KINDS)), 18.0, seed=seed, year=0)
+    on = 900.0 if REP == "individuals" else A / N  # single trees stand on the patch, which speaks for the stand
+    st, _ = r.plant(st, k, np.full(st["frac"].shape, on / ca / len(KINDS)), 18.0, seed=seed, year=0)
 p = m.live(r.params)
 T0, yr, rows = time.time(), 0, {}
 CAUSES = ("age", "slow", "cold", "flood", "drought", "felled")
@@ -81,6 +82,8 @@ for t in READ:
     died = {c: round(per(c), 2) for c in CAUSES} | {"other": round(per("deaths") - sum(per(c) for c in CAUSES), 2), "all": round(per("deaths"), 2)}
     h, n, q, _ = m._elements(st, p)
     h, n = np.asarray(h), np.broadcast_to(np.asarray(n), np.shape(h))
+    if REP == "individuals":  # a patch's stems, times the ground it speaks for
+        n = n * np.asarray(m.speaks(st["frac"]))[..., None]
     d = np.asarray(rates.stem_dbh(jnp.asarray(h), q))
     young = ((d < 7) & (n > 0) & (h >= 1.3)) * n
     big = (d >= 7) * n
