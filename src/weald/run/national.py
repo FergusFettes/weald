@@ -169,7 +169,22 @@ def compact_get(st, stay=False):
         out = {k: v[: len(idx)] if k in led else v for k, v in out.items()}
     else:
         out = {k: np.asarray(v)[: len(idx) if k in led else None] for k, v in jax.device_get(out).items()}
-    return {"lead": lead, "idx": idx, "fields": out, "led": led}
+    out, dtypes = _narrow(out)
+    return {"lead": lead, "idx": idx, "fields": out, "led": led, "dtypes": dtypes}
+
+
+def _narrow(fields):
+    """Single trees' taxon as uint8 and slow-year count as uint16 while a state waits (both whole numbers, so exact);
+    the dtypes they go back to."""
+    if "tx" not in fields or np.ndim(fields["slow"]) != np.ndim(fields["tx"]):
+        return fields, {}
+    small = {"tx": np.uint8, "slow": np.uint16}
+    dtypes = {k: fields[k].dtype for k in small}
+    return fields | {k: fields[k].astype(t) for k, t in small.items()}, dtypes
+
+
+def _widen(c):
+    return {k: v.astype(c["dtypes"][k]) if k in c.get("dtypes", {}) else v for k, v in c["fields"].items()}
 
 
 def _padded(idx):
@@ -202,7 +217,7 @@ def unpack(c):
     if c is None or "idx" not in c:
         return c
     st = {}
-    for k, v in c["fields"].items():
+    for k, v in _widen(c).items():
         if k in c["led"]:
             dense = np.zeros((int(np.prod(c["lead"])),) + v.shape[1:], v.dtype)
             dense[c["idx"]] = v
@@ -222,8 +237,9 @@ def compact_put(c):
             return jnp.concatenate([v, jnp.repeat(v[:1], len(pad) - len(idx), 0)]) if len(idx) else jnp.zeros((len(pad),) + v.shape[1:], v.dtype)
         return np.concatenate([v, np.repeat(v[:1], len(pad) - len(idx), 0)]) if len(idx) else np.zeros((len(pad),) + v.shape[1:], v.dtype)
 
-    dense = _spread({k: full(v) for k, v in c["fields"].items() if k in led}, pad, tuple(lead))
-    return {k: dense[k] if k in led else jnp.asarray(v) for k, v in c["fields"].items()}
+    fields = _widen(c)
+    dense = _spread({k: full(v) for k, v in fields.items() if k in led}, pad, tuple(lead))
+    return {k: dense[k] if k in led else jnp.asarray(v) for k, v in fields.items()}
 
 
 def blocks(NY, NX, by, bx, land):
