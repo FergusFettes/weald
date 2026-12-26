@@ -485,6 +485,14 @@ rules:
     read: source
     how: 'Config.height_growth = split, individuals only; a kg_peak_obs fitted to height is not used for diameter (yew''s measured one is)'
     numbers: {0: none}
+  Shaded stems follow their height:
+    code: [core.model.Model.phase_a]
+    equation: 'under split, dD = min(open-pace dD, dH / f_h), f_h = gS (1 - (H - H0)/(h_max - H0)), gS = s_min + s_e1 (1 - L)'
+    status: adapted
+    cite: huber2019projections App. S1 eqs. 4-5 (the light allometry)
+    read: source
+    how: 'Config.split_follow; no new number: the allometry weald already uses for the kg pace'
+    numbers: {}
   Crowding on thickness:
     code: [core.model.Model.phase_a]
     equation: 'dD x min(1, stand crown cover ^ -CROWD_K), every stem, leaders too; height untouched'

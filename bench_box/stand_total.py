@@ -21,7 +21,7 @@ for k in [k for k, v in kw.items() if isinstance(v, tuple) and v and isinstance(
     kw[k] = tuple(x for x in kw[k] if x[0] == kind)
 if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
     kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
-for flag in ("open_pace", "crowd_diameter"):  # OPEN_PACE=1 CROWD_DIAMETER=1
+for flag in ("open_pace", "crowd_diameter", "split_follow"):  # OPEN_PACE=1 CROWD_DIAMETER=1 SPLIT_FOLLOW=1
     if os.environ.get(flag.upper()):
         kw[flag] = True
 g = SyntheticGround.sites([{"t_mean": float(os.environ.get("T_MEAN", 8.0)), "precip": float(os.environ.get("PRECIP", 1400))}] * K, patches=1, cell_m=30.0)
