@@ -144,7 +144,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry", "shade_score")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry", "shade_score", "kg_peak_obs")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")

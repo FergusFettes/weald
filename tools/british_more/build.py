@@ -87,7 +87,7 @@ TAXA = {
         "alpha_min": (0.5, "prior: LPJ-GUESS drought_tolerance (Pic_sit 0.5), as british15", "prior"),
         "kddmin": (450, "prior: LPJ-GUESS gdd5min_est (Pic_sit), not in Huber's table", "prior"),
         "canopy_yr": (35, "edwards1981yield (FC Booklet 48) Fig. 10: unthinned YC 12 at 2.0 m, top height 14.9 m at 35 years", "sourced"),
-        "h_max": (45, "guess: Booklet 48's yield-class curves still rising past 35 m; no maximum given", "prior"),
+        "h_max": (60, "fitted with kg_peak_obs 1.05 (bench_box/sitka_fit.py): height pace only, to Booklet 48 Fig. 10's YC 12 top height", "fitted"),
         "agent": ("wind", "prior", "prior"),
     }),
     "crab_apple": ("Malus sylvestris", "rowan", 2.32, 1.68, {

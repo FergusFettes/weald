@@ -1121,10 +1121,15 @@ taxa:
         src: 'prior: as british15 pine'
         method: prior
       h_max:
-        value: 45
+        value: 60
         unit: m
-        src: 'guess: Booklet 48''s yield-class curves still rising past 35 m; no maximum given'
-        method: prior
+        src: 'fitted (bench_box/sitka_fit.py, with kg_peak_obs): height pace only, to edwards1981yield (FC Booklet 48) Fig. 10 top height, unthinned YC 12 at 2.0 m, 20-75 years; RMS 1.26 m'
+        method: fitted
+      kg_peak_obs:
+        value: 1.05
+        unit: cm/yr
+        src: 'fitted with h_max (the same fit): g1''s peak dbh increment'
+        method: fitted
       root_beta:
         value: 0.976
         unit: cumulative root share 1 - beta^(depth cm)
