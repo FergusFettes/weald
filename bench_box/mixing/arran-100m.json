@@ -101,7 +101,7 @@
         "drought_keep": [
             "alder"
         ],
-        "young_hazel_seed": 0.1,
+        "young_hazel_seed": 0.05,
         "crowns": "crowded",
         "crown_elm": "own",
         "crown_hazel_cm2": 19.0,
