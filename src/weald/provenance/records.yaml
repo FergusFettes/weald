@@ -965,6 +965,7 @@ constants:
   rates.VON_KARMAN: {value: 0.4, cite: ForestGALES 2.5 manual technical appendix p. 53, status: published, read: source}
   rates.AIR: {value: 1.226, status: published, cite: 'air density at sea level, 15 C', read: none}
   rates.RAUPACH: {value: 'cd1 7.5, cs 0.003, cr 0.3, cw 2, lambda max 0.6', cite: 'ForestGALES 2.5 manual p. 54, after Raupach 1994 (secondhand)', status: published, read: source}
+  model.ENTRY: {value: 'e_seed, e_offer, e_room, e_light, e_fit', status: assumed, how: 'names of the observe_entry columns, counted entry link by link; no number', cite: '', read: none}
   rates.PHI_POLY: {value: '0.4999963, -0.0416426, -5.4013e-05, 4.0254e-04, -2.7192e-05', status: adapted, how: '-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source', cite: '', read: none}
   rates.DRAG_CN: {value: 'pine 3.07/0.75, spruce 2.35/0.51', cite: 'ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine''s', status: adapted, read: source}
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}

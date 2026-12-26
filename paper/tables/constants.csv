@@ -108,6 +108,10 @@ rates.VERY_POOR_BASE,0.12,adapted,source,"wold sources/ground.py: peat 0.1, lowe
 rates.SOIL_FOOD_CARBONATE,5.0,assumed,none,assumed: code of carbonate ground on the soil food scale
 rates.SOIL_FOOD_M,0.71,adapted,secondhand,"pyatt2001esc p. 34: 0.625, the middle of suitable, over 0.875, the middle of very suitable"
 rates.ESC_SUITABLE,0.625,adapted,source,"pyatt2001esc p. 34: suitable 0.5-0.75, the middle"
+model.ENTRY,"('e_seed', 'e_offer', 'e_room', 'e_light', 'e_fit')",assumed,none,"assumed: names of the observe_entry columns, counted entry link by link; no number"
+model.ENTRY_SIZES,5,assumed,none,assumed: parts an entry splits into in mean classes (bin_move mean)
+model.ENTRY_OPEN_FLOOR,0.5,assumed,none,assumed: floor light below which an entry comes as one cohort
+model.MERGE_PASSES,4,assumed,none,assumed: passes of cohort merging a year
 water.AWC_PER_M,150.0,assumed,none,assumed: loam available water per m; no source read
 water.TOP_M,0.3,assumed,none,assumed: top layer depth; LPJ-GUESS uses 0.5 m
 water.TOP_DRAW,0.8,assumed,none,assumed: monthly draw limit of the top layer
@@ -143,9 +147,6 @@ config.wet_depth,0.3,assumed,none,"assumed: m, water within this depth counts as
 ground_layer.K_A,0.6,assumed,source,assumed: wights standin.py _growth; extinction for the light standing leaf catches; a prior there
 ground_layer.K_COVER,0.5,assumed,none,"assumed: cover = 1 - exp(-K_COVER LAI), and shading of lower kinds by taller ones"
 ground_layer.COVER_MIN,0.05,assumed,none,assumed: cover below which a kind's height is taken at this cover
-model.ENTRY_SIZES,5,assumed,none,assumed: parts an entry splits into in mean classes (bin_move mean)
-model.ENTRY_OPEN_FLOOR,0.5,assumed,none,assumed: floor light below which an entry comes as one cohort
-model.MERGE_PASSES,4,assumed,none,assumed: passes of cohort merging a year
 landsim.START_BP,11700,published,source,"landsim (year 0 = 11,700 BP); years BP of year 0"
 landsim.EDGE_SEED,1.0,assumed,none,assumed: seeds/m2/yr on a continental edge cell once its taxon's date has come; as seed_rain
 spatial.BIRD_HOPS,"{'jay': (('oak', 'hazel', 'beech'), 200.0, 1200.0), 'rook': (('oak',), 1000.0, 4000.0), 'nutcracker': (('hazel',), 2000.0, 6000.0)}",published,secondhand,"librarian far-seed-shares-1.md: jay 1.2 km at most counted (0.2 km inner edge assumed), rook 1-4 km, nutcracker 2-6 km; kinds carried and the span (m) a buried nut lands at"

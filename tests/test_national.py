@@ -926,3 +926,20 @@ def test_an_empty_slot_carries_no_vigour():
     st, _, _ = r.run(range(30), seed=1)
     n, vig = np.asarray(st["n"]), np.asarray(st["vig"])
     assert (n > 0).any() and (vig[n > 0] != 0).any() and not vig[n <= 0].any()
+
+
+def test_observe_entry_gives_counted_entry_link_by_link():
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 800}] * 4, patches=2, cell_m=30.0)
+    for room in (None, 0.15):
+        r = runner("individuals", g, lib=load("british15").subset(["birch", "hazel"]), seed_rain=1.0, slots=256, patch_m2=900.0,
+                   establishment="counted_young", young_m2=(("birch", 0.38), ("hazel", 0.11)), entry_room=room,
+                   observe_entry=True, observe_due=True)
+        _, raw, _ = r.run(range(20), seed=1)
+        c = {k: np.asarray(raw)[..., RAW.index(k)].sum() for k in ("e_seed", "e_offer", "e_room", "e_light", "e_fit", "due")}
+        assert c["e_seed"] > 0 and c["e_offer"] >= c["e_room"] >= c["e_light"] >= c["e_fit"] > 0
+        assert np.isclose(c["e_fit"], c["due"], rtol=1e-6)
