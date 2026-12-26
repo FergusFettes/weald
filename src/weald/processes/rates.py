@@ -551,12 +551,14 @@ HAZEL_TRUNK_CM2 = 19.0
 # 200 a young oak, librarian young-oaks-and-jays-1.md; the seed route's own number, so never beside it). 0.13 once, on the bench.
 # young of 1.3 m a year per m2 of ripe crown in the open, low and high ends (young-ruler-1.csv): pine Debain 2007 (Causse Mejean,
 # parents counted); birch Harmer 1999 Foxenhole (low) and Holmstrom 2016 Halland (high, every plot); oak, hazel, beech their own ends
-# parents unseen, Halliku only (crown near a guess): elm its own ends; alder, ash, willow and aspen the ruler's middle at both ends,
-# no own spread told (aspen ONE tree)
+# GUESSES, parents not told (Halliku, crown near a guess; young-ruler-1 section 3's row ends; aspen ONE tree): a count without its seed
+# trees is no share per crown, so these move together with young_end and none may decide a result alone
 YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0012, 0.0028), "hazel": (0.042, 0.29), "beech": (0.16, 0.52),
-                 "elm": (0.0083, 0.17), "alder": (0.33, 0.33), "ash": (0.11, 0.11), "willow": (0.04, 0.04), "aspen": (0.0023, 0.0023)}
-# no count: nearest counted kind in seed size, by eye, no source read
-YOUNG_BY_SEED_AS = {"rowan": "pine", "juniper": "pine", "holly": "pine", "lime": "beech", "yew": "beech", "spruce": "pine"}
+                 "elm": (0.0083, 0.17), "alder": (0.075, 1.5), "ash": (0.026, 0.52), "willow": (0.0082, 0.19), "aspen": (0.00014, 0.019)}
+YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
+# no count. Berry kinds, bird-sown: hazel's (nuts carried by jays), at its LOW end at both ends, a guess. The rest by seed size, by eye
+YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
+YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
 
 
 # ground plants' est on the ground each kind's count came from, a guess by likeness, no ground layer run there: pine grazed grass
@@ -570,7 +572,8 @@ def entry_ground_ref(names):
 
 def young_by_seed(names, end):
     i = ("low", "high").index(end)
-    out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][i] for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}
+    out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][0 if t in YOUNG_LOW_ONLY else i]
+           for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}
     if missing := [t for t in names if t not in out]:
         raise ValueError(f"young_by_seed: no count or borrowing for {missing}")
     return out

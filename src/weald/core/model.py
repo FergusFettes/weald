@@ -251,7 +251,9 @@ class Config:
     young_hazel_l0: float | None = None  # hazel's darkest living light, no count: name an end, 0.008 or 0.026
     crowns: str = "today"  # today (a guessed grown crown, trunk to the 1.5) | counted | crowded: each kind on its own counted line (rates.CROWN_COUNTED), hazel by its stool
     crown_hazel_cm2: float = 19.0  # hazel's trunk at 1.3 m a m2 of crown under counted crowns: 19, ends 11 and 27
-    crown_elm: str = "own"  # own (44 trees, nearly all one place) | lime: elm's line under counted crowns
+    # own (44 trees, nearly all one place: no line for Scotland, and gave crown cover 2.5-3 in mixed boxes) | lime: elm's line under
+    # counted crowns, the boxes' (orch 56c19b3d)
+    crown_elm: str = "own"
     crown_ash: str = "own"  # own (387 trees, nearly all one place) | hemery: ash's line under counted crowns
     young_hazel_seed: float | None = None  # hazel from seed at 0.8 m (librarian hazel-two-counts-1.md: about 0.10, 0.05-0.15); the grown bush keeps young_hazel_l0 from 2 m
     young_p0: float = 0.30  # chance a year of dying of shade at the darkest living light

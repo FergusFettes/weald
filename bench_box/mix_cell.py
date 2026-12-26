@@ -5,7 +5,7 @@ today rules, no deer. Rannoch-like synthetic weather: ELEV 200 (7.0 C, 1,800 mm)
 (wetness 0) | wet (the wet class whole, soil 0.5 m). START bare (each cell a seed clump of its kind at 10 % crown cover) | closed (each
 cell's kind at full crown cover). Reads each kind's share of crowns, a ha and over the 16 ha, and the leader's share.
 TAKE (one part out, for the kind TAKE_KIND=elm): shade (its shade traits set to oak's) | height (h_max 25, birch's and alder's) |
-seed (its young_m2 at its low end, the rest at END) | gales (no storm, all kinds) | crown (elm on lime's crown line)
+seed (its young_m2 at its low end, the rest at END) | gales (no storm, all kinds) | crown (elm back on its own crown line; lime's is the default)
 args: end(low|high) seed   env START ELEV GROUND READ=100,200,300 GUSTS=<npz> TAKE TAKE_KIND"""
 import json, os, sys, time
 import numpy as np
@@ -42,7 +42,7 @@ g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.c
                     "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
 TODAY = dict(crowns="crowded", young_light="counted", young_p0=0.05, young_m=10.0, young_k="today",
              mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
-             drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes=g.pet_form, crown_hazel_cm2=19.0,
+             drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes=g.pet_form, crown_hazel_cm2=19.0, crown_elm="lime",
              leaf_crown=(("hazel", 16.6),), young_hazel_l0=0.026, young_hazel_seed=0.05, drought_keep=("alder",))
 TAKE, TK = os.environ.get("TAKE", ""), os.environ.get("TAKE_KIND", "elm")
 lib = load("british15").subset(KINDS)
@@ -51,7 +51,7 @@ if TAKE in ("shade", "height"):
     for tr in (("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha") if TAKE == "shade" else ("h_max",)):
         lib.taxa[TK][tr] = dict(lib.taxa[TK][tr], value=lib.taxa["oak"][tr]["value"] if TAKE == "shade" else 25.0)
 extra = dict(young_m2=((TK, rates.YOUNG_BY_SEED[TK][0]),)) if TAKE == "seed" else {}
-extra |= dict(crown_elm="lime") if TAKE == "crown" else {}
+TODAY = TODAY | (dict(crown_elm="own") if TAKE == "crown" else {})  # crown: elm back on its own line
 r = runner("individuals", g2, lib=lib, patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt",
            support_m=1500.0, edges="wrapped", disturbance="none" if TAKE == "gales" else "storm", **({} if TAKE == "gales" else dict(storm_rule="gales", storm_spread=0.25)), **extra, seed_rain=0.0, climate="fixed",
            wet_rule="limits", establishment="counted_young", entry_cap="none", young_end=end, count_once=True, **TODAY)
