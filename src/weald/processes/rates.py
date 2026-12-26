@@ -387,9 +387,29 @@ SEEDLING_YEARS = {"pine": 8.0, "birch": 3.0, "rowan": 3.0}  # the "lowland" end
 # pine, YC 4, top height 17.3 m at 100 years), 12.0 years, over R 0.75 (weald's pine, Rannoch at 500 m): 9.0. Lapland's self-sown
 # pine near the timberline, 50 cm at 10 years with reindeer and cold, is slower: a floor, not used. NOTHING JUDGES EITHER END.
 SEEDLING_YEARS_HILL = {"pine": 9.0, "birch": 15.4, "rowan": 15.4}
+# Every other kind, lowland end: oak 6 years seed to 1.3 m in the open (oak-by-age-3.md); ash 10 and beech 11 in openings
+# (Suserup, ash-coming-up-1.md), in partial shade so perhaps slow. GUESSES by like kind: willow, aspen, alder, cherry, crab apple
+# as birch; hazel as oak; elm, lime, sycamore as ash; holly, hornbeam as beech; juniper and yew as pine x 1.5 (slower); spruce as
+# pine. Willow and aspen also come from root suckers and stools, which grow faster: not built. Hill end: lowland x the like kind's
+# hill over lowland, birch's (15.4 / 3) for broadleaves, pine's (9 / 8) for conifers.
+_SD_HELD = {"oak": 6.0, "ash": 10.0, "beech": 11.0}
+_SD_AS = {"willow": "birch", "aspen": "birch", "alder": "birch", "cherry": "birch", "crab_apple": "birch", "hazel": "oak",
+          "elm": "ash", "lime": "ash", "sycamore": "ash", "holly": "beech", "hornbeam": "beech", "spruce": "pine"}
+_SD_SLOW = {"juniper": 1.5, "yew": 1.5}  # x pine
+_CONIFER = ("pine", "spruce", "juniper", "yew")
+for _t in (*_SD_HELD, *_SD_AS, *_SD_SLOW):
+    _y = _SD_HELD.get(_t) or (SEEDLING_YEARS[_SD_AS[_t]] if _t in _SD_AS and _SD_AS[_t] in SEEDLING_YEARS else None)
+    _y = _y or (_SD_HELD[_SD_AS[_t]] if _t in _SD_AS else SEEDLING_YEARS["pine"] * _SD_SLOW[_t])
+    SEEDLING_YEARS[_t] = _y
+    _ratio = SEEDLING_YEARS_HILL["pine"] / SEEDLING_YEARS["pine"] if _t in _CONIFER else SEEDLING_YEARS_HILL["birch"] / SEEDLING_YEARS["birch"]
+    SEEDLING_YEARS_HILL[_t] = round(_y * _ratio, 2)
 SEEDLING_LIGHTS = (0.0, 0.05, 0.1, 0.2, 0.5, 1.0)
 SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.17, 0.34, 0.57, 0.86, 1.0)}
-SEEDLING_SHADE_AS = {"rowan": "pine"}
+# Shade, guesses by tolerance: the tolerant (rowan, Raspe 2000; beech, holly, yew, hornbeam, hazel, elm, lime, ash, sycamore,
+# spruce) on pine's curve, which keeps more growth in deep shade; the light-demanders (oak, willow, aspen, alder, juniper, cherry,
+# crab apple) on birch's.
+SEEDLING_SHADE_AS = {t: "pine" for t in ("rowan", "beech", "holly", "yew", "hornbeam", "hazel", "elm", "lime", "ash", "sycamore", "spruce")} | \
+    {t: "birch" for t in ("oak", "willow", "aspen", "alder", "juniper", "cherry", "crab_apple")}
 SEEDLING_DEATH = 0.1
 
 
