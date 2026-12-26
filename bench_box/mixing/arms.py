@@ -26,8 +26,8 @@ for box, (base, bounds, block, split) in boxes.items():
             a |= COMMON | {"bounds": bounds, "block": block, "split": split, "seed": seed}
             a["model"] = a["model"] | change.get("model", {})
             a |= {k: v for k, v in change.items() if k != "model"}
-            if box == "sussex":
-                a["every"] = 1
+            if box == "sussex":  # building ground only: the national peat file, worked or not on these squares
+                a |= {"every": 1, "run": "peat-nation-68f4a91-before/nation-washes-3.0-lakes.npz", "run_covers": "part"}
             label = f"mix-{box}-{name}-{seed}"
             a["label"], a["mix"] = label, f"/work/weald/bench_box/{label}/mix.npz"
             (out / f"{label}.json").write_text(json.dumps(a))
