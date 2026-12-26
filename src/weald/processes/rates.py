@@ -557,6 +557,15 @@ YOUNG_BY_SEED_AS = {"alder": "birch", "willow": "birch", "aspen": "birch", "elm"
                     "holly": "pine", "lime": "beech", "ash": "beech", "yew": "beech", "spruce": "pine"}
 
 
+# ground plants' est on the ground each kind's count came from, a guess by likeness, no ground layer run there: pine grazed grass
+# (Causse Mejean, as open hill grass), birch bare fill and trenched clearfell, oak, hazel and beech cleared storm ground
+ENTRY_GROUND_REF = {"pine": 0.6, "birch": 1.0, "oak": 1.0, "hazel": 1.0, "beech": 1.0}
+
+
+def entry_ground_ref(names):
+    return np.array([ENTRY_GROUND_REF[t if t in ENTRY_GROUND_REF else YOUNG_BY_SEED_AS[t]] for t in names], float)
+
+
 def young_by_seed(names, end):
     i = ("low", "high").index(end)
     out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][i] for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}

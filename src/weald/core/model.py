@@ -285,7 +285,7 @@ class Config:
     # counted_young: the counts of young at 1.3 m in grass hold their deaths, waiting and turf, so the seedling stage keeps its
     # years and bites only, and ground plants act as their est over entry_ground_ref (the est of the grassland counted)
     count_once: bool = False
-    entry_ground_ref: float | None = None
+    entry_ground_ref: float | str | None = None  # a share, or "counted" (rates.ENTRY_GROUND_REF a kind)
     young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
@@ -425,8 +425,8 @@ class Model:
             raise ValueError("young_end, entry_cap and count_once belong to establishment counted_young")
         if cfg.young_end not in (None, "low", "high") or cfg.entry_cap not in ("est_max", "none"):
             raise ValueError("young_end: low | high; entry_cap: est_max | none")
-        if cfg.entry_ground_ref is not None and not (cfg.count_once and cfg.entry_ground_ref > 0):
-            raise ValueError("entry_ground_ref: a positive est, under count_once")
+        if cfg.entry_ground_ref is not None and not (cfg.count_once and (cfg.entry_ground_ref == "counted" or (not isinstance(cfg.entry_ground_ref, str) and cfg.entry_ground_ref > 0))):
+            raise ValueError("entry_ground_ref: a positive est or 'counted', under count_once")
         if cfg.young_m2 and cfg.establishment != "counted_young":
             raise ValueError("young_m2 needs establishment='counted_young'")
         if cfg.disturbance == "storm+reset" and not cfg.reset_besides_wind:
@@ -1978,7 +1978,8 @@ class Model:
         if est is not None:  # ground plants hold seedlings back
             if cfg.count_once and cfg.entry_ground_ref is None:
                 raise ValueError("count_once with ground plants: name entry_ground_ref, the est of the grassland the counts came from")
-            rate = rate * (est[..., None] / cfg.entry_ground_ref if cfg.count_once else est[..., None])
+            ref = jnp.asarray(rates.entry_ground_ref(list(self.taxa)), rate.dtype) if cfg.entry_ground_ref == "counted" else cfg.entry_ground_ref
+            rate = rate * (est[..., None] / ref if cfg.count_once else est[..., None])
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
         if cfg.seedling_stage:
             exp_n, state = self._seedlings(state, exp_n, floor, drv, f, p)
