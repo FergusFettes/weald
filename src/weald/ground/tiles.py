@@ -30,7 +30,7 @@ def read_box(root: str | Path, bounds, profile: str = "open") -> tuple[dict, dic
     m = json.loads((root / "manifest.json").read_text())
     if m["format"] != FORMAT:
         raise ValueError(f"{root}: format {m['format']!r}, weald reads {FORMAT!r}")
-    res, (X0, Y0, X1, Y1) = m["res"], m["bounds"]
+    res, (X0, _, _, Y1) = m["res"], m["bounds"]
     c0, c1 = int(np.floor((bounds[0] - X0) / res)), int(np.ceil((bounds[2] - X0) / res))
     r0, r1 = int(np.floor((Y1 - bounds[3]) / res)), int(np.ceil((Y1 - bounds[1]) / res))
     c0, r0 = max(c0, 0), max(r0, 0)
@@ -137,7 +137,7 @@ class TileGround:
                 raise ValueError(f"field {k!r} is {st} on land in this box; name a fallback to run")
             fb = self.fallbacks[k]
             self.used["fallbacks"][k] = fb
-            shape = land.shape + (() if v is None else v.shape[land.ndim:])
+            shape = land.shape + (v.shape[land.ndim:] if v is not None else (len(self.manifest["classes"]),) if k.endswith("[class]") else ())
             v = np.full(shape, fb, np.float32) if v is None else np.where(np.isnan(v), fb, v)
         return np.nan_to_num(np.asarray(v, float), nan=0.0)
 

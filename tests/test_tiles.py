@@ -15,7 +15,7 @@ from weald.ground.tiles import TileGround  # noqa: E402
 CLASSES = [dict(name="water", wetness=1.0, treeless=True, flood_days=365.0, soil_depth=None, scour=0.0),
            dict(name="floodplain", wetness=0.4, treeless=False, flood_days=10.0, soil_depth=1.5, scour=0.002),
            dict(name="slope", wetness=0.05, treeless=False, flood_days=0.0, soil_depth=None, scour=0.0)]
-REAL = Path(os.environ.get("WOLD_GB", Path.home() / "worldtree/personal/wold/out/gb/natural"))
+REAL = Path(os.environ.get("WOLD_GB", "WOLD_GB-is-not-set"))
 
 
 def store(tmp: Path, ny=6, nx=8, block=4):
@@ -93,6 +93,19 @@ def test_missing_field_needs_a_fallback(tmp_path):
         TileGround(root, (0, 0, 8000, 6000))
     g = TileGround(root, (0, 0, 8000, 6000), fallbacks={"base_status": 0.5})
     assert g.used["fallbacks"] == {"base_status": 0.5}
+
+
+def test_a_missing_class_field_falls_back_for_every_class(tmp_path):
+    root, _ = store(tmp_path)
+    mf = root / "open/manifest.json"
+    m = json.loads(mf.read_text())
+    m["groups"]["habitat"] = [{**b, "field": "unread"} if b["field"] == "base_status[class]" else b for b in m["groups"]["habitat"]]
+    del m["fields"]["base_status[class]"]
+    mf.write_text(json.dumps(m))
+    g = TileGround(root, (0, 0, 8000, 6000), fallbacks={"base_status[class]": 0.5})
+    assert g.per["base_status"].shape == g.frac.shape
+    st, raw, _ = runner("bins", g, seed_rain=1.0).run(range(2))
+    assert np.isfinite(raw).all()
 
 
 @pytest.mark.skipif(not (REAL / "open/manifest.json").exists(), reason="no national wold store")
