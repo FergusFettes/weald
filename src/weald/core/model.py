@@ -280,6 +280,7 @@ class Config:
     # counted_young: kinds not in young_m2 take rates.YOUNG_BY_SEED's low | high end (pine, birch, oak, hazel, beech counted;
     # the rest borrow the nearest in seed size, rates.YOUNG_BY_SEED_AS, a guess)
     young_end: str | None = None
+    # boxes, provisional (orch 15176e05, until a kept field set judges it): counted_young, entry_cap none, count_once, both young_ends run
     entry_cap: str = "est_max"  # counted_young: est_max (est_max (1 - exp(-seed / half))) | none (seed landed x young_m2 over the crop; room is light and crowding)
     # counted_young: the counts of young at 1.3 m in grass hold their deaths, waiting and turf, so the seedling stage keeps its
     # years and bites only, and ground plants act as their est over entry_ground_ref (the est of the grassland counted)
