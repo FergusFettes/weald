@@ -250,6 +250,9 @@ class Config:
     young_hazel_seed: float | None = None  # hazel from seed at 0.8 m (librarian hazel-two-counts-1.md: about 0.10, 0.05-0.15); the grown bush keeps young_hazel_l0 from 2 m
     young_p0: float = 0.30  # chance a year of dying of shade at the darkest living light
     young_m: float = 3.0  # light, over the darkest living, at which that chance reaches nought
+    # (young_p0, young_m) for the light-demanders, LPJ-GUESS's shade-intolerant class (est_max 0.2: birch, willow, juniper,
+    # aspen); young_p0 and young_m then hold for the rest. A class rule: the shade-bearers' pair rests on one elm count
+    young_shade_light: tuple[float, float] | None = None
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
@@ -600,6 +603,8 @@ class Model:
             self.params0 |= {k: jnp.asarray(v) for k, v in rates.crown_counted_params(list(self.taxa), cfg.crowns, cfg.crown_hazel_cm2, cfg.crown_elm, cfg.crown_ash).items()}
         elif cfg.crown_hazel_cm2 != rates.HAZEL_TRUNK_CM2 or cfg.crown_elm != "own" or cfg.crown_ash != "own":
             raise ValueError("crown_hazel_cm2, crown_elm and crown_ash belong to crowns counted | crowded")
+        if cfg.young_shade_light is not None and cfg.young_light != "counted":
+            raise ValueError("young_shade_light: the light-demanders' young shade death, under young_light counted")
         if cfg.young_hazel_seed is not None and (cfg.young_light != "counted" or cfg.young_hazel_l0 is None):
             raise ValueError("young_hazel_seed: hazel's light from seed beside its grown bush's, under young_light counted with young_hazel_l0")
         if cfg.young_light == "counted":
@@ -1527,7 +1532,11 @@ class Model:
             if young:
                 is_slow = jnp.where(d_now < rates.YOUNG_SLOW_D, (dd_out < rates.SLOW_DD) | (R_out < rates.STRESS_R), is_slow)
                 l0 = rates.young_l0_at(h, pe["yl0"], pe["yl1"], pe["yl2"])
-                p_sh = rates.young_shade_p(L, l0, cfg.young_p0, cfg.young_m)
+                p0, mm = cfg.young_p0, cfg.young_m
+                if cfg.young_shade_light is not None:  # LPJ-GUESS's shade-intolerant class (est_max 0.2) by its own pair
+                    light = pe["est_max"] >= rates.EST_MAX_INTOLERANT
+                    p0, mm = jnp.where(light, cfg.young_shade_light[0], p0), jnp.where(light, cfg.young_shade_light[1], mm)
+                p_sh = rates.young_shade_p(L, l0, p0, mm)
                 drv_e = drv_e | {"shade_young_hz": -pe["_young_w"] * jnp.log1p(-p_sh)}
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)

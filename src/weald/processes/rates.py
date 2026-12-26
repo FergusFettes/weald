@@ -762,6 +762,7 @@ YOUNG_L0 = {"pine": (0.110, 0.139, 0.343), "birch": (0.045, 0.096, 0.230), "will
 YOUNG_SCORE = {"pine": 1.67, "birch": 1.94, "willow": 2.16, "aspen": 2.22, "oak": 2.59, "ash": 2.66, "elm": 3.53,
                "lime": 4.18, "hornbeam": 3.97}
 YOUNG_D = (3.0, 5.0)  # cm: wholly young below, wholly grown above, linear between (the reviewer's fade)
+EST_MAX_INTOLERANT = 0.2  # LPJ-GUESS's shade-intolerant class's est_max (europe.ins group shade_intolerant)
 YOUNG_ENTRY_H = 1.3  # m: a young tree is set down, and enters, at this height
 YOUNG_SLOW_D = 4.0  # cm: the slow-year count changes rule here, where STRESS_P_SAPLING gives way to stress_p
 # counted height growth at the lowest light, 2 m tall (evstigneev2018 via the librarian, secondhand), m/yr

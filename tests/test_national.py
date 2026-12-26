@@ -943,3 +943,23 @@ def test_observe_entry_gives_counted_entry_link_by_link():
         c = {k: np.asarray(raw)[..., RAW.index(k)].sum() for k in ("e_seed", "e_offer", "e_room", "e_light", "e_fit", "due")}
         assert c["e_seed"] > 0 and c["e_offer"] >= c["e_room"] >= c["e_light"] >= c["e_fit"] > 0
         assert np.isclose(c["e_fit"], c["due"], rtol=1e-6)
+
+
+def test_young_shade_light_kills_only_the_shade_intolerant_class_and_its_own_pair_changes_nothing():
+    from weald.bench.common import runner
+    from weald.core.model import RAW
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 800}] * 4, patches=2, cell_m=30.0)
+    lib = load("british15").subset(["birch", "elm"])
+    kw = dict(seed_rain=1.0, slots=256, patch_m2=900.0, establishment="counted_young", young_m2=(("birch", 0.38), ("elm", 0.036)),
+              young_light="counted", young_p0=0.05, young_m=10.0, mortality=("background_max_age", "slow_growth_forclim", "shade_young"))
+    out = {}
+    for name, extra in (("none", {}), ("same", {"young_shade_light": (0.05, 10.0)}), ("hard", {"young_shade_light": (0.30, 3.0)})):
+        _, raw, _ = runner("individuals", g, lib=lib, **kw, **extra).run(range(120), seed=1)
+        out[name] = np.asarray(raw)
+    assert np.array_equal(out["none"], out["same"])
+    st = RAW.index("stems")
+    b0, b1 = (out[k][..., 0, st].sum() for k in ("none", "hard"))
+    assert b1 < b0

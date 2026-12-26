@@ -109,7 +109,7 @@ for y in range(YEARS):
                   "to2m": float((nn * up * (now["tx"] == i)).sum()), "stems": float((nn * mine).sum()),
                   "dead": {c: s(c) for c in ("deaths",) + CAUSES}}
     years_rows.append(row)
-    if (y + 1) % 50 == 0:
+    if (y + 1) % 50 == 0 or (y + 1) in (40, 60):
         bi = names.index("birch")
         mine = (now["tx"] == bi) & (now["n"] > 0)
         d = np.asarray(rates.stem_dbh(jnp.asarray(hh), pe))

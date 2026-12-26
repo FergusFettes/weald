@@ -66,7 +66,8 @@ YOUNG_M2 = {"birch": 0.38, "pine": 0.19, "oak": 0.002, "beech": 0.3, "lime": 0.0
 CAND = dict(establishment="counted_young", seeds_end="low", young_m2=((kind, YOUNG_M2[kind]),), entry_room=0.15, entry_fit="outside",
             young_lump=0.1, observe_light=True, young_light="counted", young_p0=0.0 if YS else 0.05, young_m=10.0, young_k="today",
             mortality=MORT + ("shade_young",) + (("slow_young",) if YS else ()), disturbance="storm+reset", reset_besides_wind=1200,
-            young_slow=YS, young_slow_with_shade=bool(YS), slow_mean=SLOW in ("mean", "both-kind", "both-hard"))  # young_slow FOR shade_young: its deaths set to nought (p0 0), counted growth and door kept
+            young_slow=YS, young_slow_with_shade=bool(YS), slow_mean=SLOW in ("mean", "both-kind", "both-hard"),
+            young_shade_light=tuple(float(v) for v in os.environ["YSL"].split(",")) if os.environ.get("YSL") else None)  # YSL=p0,m: the light-demanders' pair  # young_slow FOR shade_young: its deaths set to nought (p0 0), counted growth and door kept
 TODAY = dict(mortality=MORT, disturbance="storm", disturbance_interval=None)
 r = runner("individuals", g2, lib=load("british15").subset([kind]), seed_rain=0.0, slots=1536, vigour_sd=0.1, patch_m2=900.0,
            number="whole", growth_budget="light", light_even=True, est_light="score", climate="yearly", growth_mean=10,
