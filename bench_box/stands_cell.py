@@ -63,7 +63,8 @@ REP = os.environ.get("REP", "bins")  # bins (palimpsest's) | individuals (closed
 SHAPE = (dict(n_bins=10, bin_move="mean") if not os.environ.get("BINS") else dict(n_bins=int(os.environ["BINS"].split(",")[0]), **({"bin_move": os.environ["BINS"].split(",")[1]} if "," in os.environ["BINS"] else {}))) if REP == "bins" else dict(patch_m2=900.0, slots=1536, vigour_sd=0.1)
 r = runner(REP, g2, lib=load("british15").subset(KINDS), **SHAPE, dispersal="two_dt", support_m=1500.0 if os.environ.get("BIRDS", "off") == "off" else 4100.0,  # rooks hop to 4 km
           
-           edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", storm_spread=float(os.environ.get("SPREAD", 0)), seed_rain=0.0, climate="yearly", **TODAY)
+           edges="wrapped", bird_carry=os.environ.get("BIRDS", "off"), disturbance="storm", storm_rule="gales", storm_spread=float(os.environ.get("SPREAD", 0)), seed_rain=0.0, climate="yearly", **TODAY,
+           **({} if os.environ.get("ENTRY", "today") == "today" else dict(establishment="counted_young", entry_cap="none", young_end=os.environ["ENTRY"], count_once=True)))  # ENTRY=low|high: entry by seed
 m, A = r.model, 1e4
 st = r.init_state(0)
 pe0 = {k: np.asarray(v) for k, v in m.live(r.params).items()}
@@ -106,4 +107,4 @@ for t in READ:
                "young_by_kind": {k: round(float(young[..., j, :].sum() / (M * M))) for j, k in enumerate(r.lib.names)},
                "ba_by_kind": {k: round(float(cell_ba[..., j].mean()), 1) for j, k in enumerate(r.lib.names)},
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3) if len(KINDS) > 1 else None}
-print(json.dumps({"kind": kind, "seed": seed, "rep": REP, "gplace": GPLACE, "spread": float(os.environ.get("SPREAD", 0)),  "bins": os.environ.get("BINS", "10,mean"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
+print(json.dumps({"kind": kind, "seed": seed, "rep": REP, "gplace": GPLACE, "spread": float(os.environ.get("SPREAD", 0)),  "bins": os.environ.get("BINS", "10,mean"), "entry": os.environ.get("ENTRY", "today"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
