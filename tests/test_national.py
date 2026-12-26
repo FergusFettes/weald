@@ -975,6 +975,8 @@ def test_esc_climate_slows_growth_by_the_worse_of_warmth_and_wind_and_never_stop
     assert np.isclose(s(775, 10)[0], rates.ESC_SHARE[1]) and np.isclose(s(1500, 16)[0], rates.ESC_SHARE[1])
     assert np.isclose(s(300, 30)[0], rates.ESC_SHARE[2]) and s(300, 30)[1] == 1.0
     assert s(700, 17)[0] == min(s(700, 10)[0], s(1500, 17)[0])
+    nf = lambda at5, dams: np.asarray(rates.esc_share(jnp.full((1, 1, 1), at5), jnp.full((1, 1, 1), dams), p, False)).ravel()  # noqa: E731
+    assert np.isclose(nf(775, 10)[0], s(775, 10)[0]) and nf(300, 10)[0] == 0.0 and nf(1500, 30)[0] == 0.0 and 0 < nf(440, 10)[0] < rates.ESC_SHARE[2]
     xs = [s(a, 12)[0] for a in range(300, 1300, 10)]
     assert all(b >= a for a, b in zip(xs, xs[1:])) and max(np.diff(xs)) < 0.05
 

@@ -1339,8 +1339,9 @@ ESC_SHARE = (1.0, 0.625 / 0.875, 0.25 / 0.875)  # each class's middle yield rati
 ESC_HALF = (100.0, 1.0)  # half a column of each figure: the slope's run either side of a class edge, AT5 and DAMS
 
 
-def esc_ramp(x, vs, u, rising):
-    """Share by one driver: very suitable's 1 past vs, unsuitable's middle past u, linear through the edges' means and the suitable middle."""
+def esc_ramp(x, vs, u, rising, floor=True):
+    """Share by one driver: very suitable's 1 past vs, unsuitable's middle past u, linear through the edges' means and the suitable middle.
+    floor False: past unsuitable's middle the last slope runs on to 0 (the class reaches down to nothing)."""
     a, b, c = ESC_SHARE
     if rising:  # warmth: more is better; vs > u
         w = ESC_HALF[0]
@@ -1350,7 +1351,8 @@ def esc_ramp(x, vs, u, rising):
         xs = jnp.stack([-(u + w), -u, -0.5 * (u + vs), -vs, -(vs - w)], -1)
         x = -x
     ys = jnp.asarray([c, 0.5 * (b + c), b, 0.5 * (a + b), a])
-    out = jnp.where(x <= xs[..., 0], c, jnp.where(x >= xs[..., 4], a, 0.0))
+    below = c if floor else jnp.clip(c - (xs[..., 0] - x) * (ys[1] - ys[0]) / jnp.maximum(xs[..., 1] - xs[..., 0], 1e-9), 0, c)
+    out = jnp.where(x <= xs[..., 0], below, jnp.where(x >= xs[..., 4], a, 0.0))
     for i in range(4):
         x0, x1 = xs[..., i], xs[..., i + 1]
         t = jnp.clip((x - x0) / jnp.maximum(x1 - x0, 1e-9), 0, 1)
@@ -1359,10 +1361,10 @@ def esc_ramp(x, vs, u, rising):
     return out
 
 
-def esc_share(at5, dams, p):
+def esc_share(at5, dams, p, floor=True):
     """Growth share by ESC climate, worst of warmth and wind; kinds the bulletin does not rate keep 1. at5, dams (..., 1, 1) -> (..., 1, T)."""
-    w = esc_ramp(at5, p["esc_w_vs"], p["esc_w_u"], True)
-    d = esc_ramp(dams, p["esc_d_vs"], p["esc_d_u"], False)
+    w = esc_ramp(at5, p["esc_w_vs"], p["esc_w_u"], True, floor)
+    d = esc_ramp(dams, p["esc_d_vs"], p["esc_d_u"], False, floor)
     return jnp.where(jnp.isnan(p["esc_w_vs"]), 1.0, jnp.minimum(w, d))
 
 

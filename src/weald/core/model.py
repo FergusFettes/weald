@@ -168,6 +168,7 @@ class Config:
     soil_food_under: float = 0.29  # share of growth where the guide puts a kind under its middle third: 0 to 0.57, the middle of 0-0.5 over 0.875
     soil_food_lent: tuple = ()  # ((kind, kind whose row it takes), ...): a guess for a kind with no row of its own, by name
     # Very Poor ground (bog peat by base status): off | growth (ESC yield ratio) | entry (Zehetmayr) | both
+    esc_floor: bool = True  # under esc_climate: unsuitable's middle a floor, or (False) the last slope on to 0, slow-growth deaths thinning
     esc_climate: bool = False  # growth by ESC's warmth (AT5, the ground's gdd5) and windiness (DAMS, the ground's "dams") classes, worst of the two (rates.ESC_WARM, ESC_WIND)
     very_poor: str = "entry"
     est_light: str = "kly94"  # floor light for entry: kly94 (ForClim class) | score (rates.score_bar on shade_score)
@@ -1435,7 +1436,7 @@ class Model:
         if cfg.esc_climate:
             if "dams" not in f:
                 raise ValueError("esc_climate needs the ground's dams (DAMS windiness score) per cell")
-            share = rates.esc_share(f["gdd5"][..., None, None], f["dams"][..., None, None], p)
+            share = rates.esc_share(f["gdd5"][..., None, None], f["dams"][..., None, None], p, cfg.esc_floor)
             drv = drv | {"f_esc": jnp.broadcast_to(share, full).astype(state["frac"].dtype)}
         if cfg.very_poor != "off":
             vp = rates.very_poor(env["base_status"], p, cfg.very_poor_unsuitable, cfg.very_poor)
