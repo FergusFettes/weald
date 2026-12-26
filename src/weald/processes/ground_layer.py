@@ -21,13 +21,17 @@ MONTH_DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 FIELDS = ("live", "dead", "growth", "to_dead", "decayed", "lai", "cover", "height", "digest_live", "digest_dead", "age")
 MONTHLY = ("grow", "loss", "decay", "digest_live", "digest_dead")
 SCALAR = ("g", "arrive", "kla", "alpha_min", "wl_tol", "wet_need", "ellenberg_r", "ntol", "sla", "stubble", "life", "fresh", "tier",
-          "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block", "k_light", "light_open")
+          "bulk_density", "fine_fuel", "burn_live", "burn_dead", "est_block", "k_light", "light_open", "warm_lo", "warm_hi",
+          "spread_m", "leave_live")
 STATE = ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month", "gl_floor", "gl_est")
 DATA = Path(__file__).resolve().parent.parent / "taxa" / "data"
 
 
 # Traits a kind may leave out: k_light 0 takes ForClim's curve by kla; else growth L'(1 + k)/(L' + k), L' = min(L / light_open, 1)
-OPTIONAL = {"k_light": 0.0, "light_open": 1.0}
+# warm_lo, warm_hi: growth times clip((gdd5 - lo) / (hi - lo), 0, 1), off when hi is 0; spread_m: a front's metres a year, so a
+# kind absent from a stand arrives with chance spread_m / cell side in place of arrive (0: arrive); leave_live: a kind whose live
+# mass at the year's turn is under this (kg DM/ha) has gone from the stand (0: never goes)
+OPTIONAL = {"k_light": 0.0, "light_open": 1.0, "warm_lo": 0.0, "warm_hi": 0.0, "spread_m": 0.0, "leave_live": 0.0}
 
 
 def load(name: str = "ground4"):
@@ -58,6 +62,12 @@ def site_factor(moisture, wetness, base_status, p):
     return f_w * f_wet * f_s
 
 
+def warmth(gdd5, p):
+    """Warmth factor of each kind, (..., C, K), from the year's degree-days above 5 C, gdd5 (..., C, 1)."""
+    span = jnp.maximum(p["warm_hi"] - p["warm_lo"], 1e-9)
+    return jnp.where(p["warm_hi"] > 0, jnp.clip((gdd5 - p["warm_lo"]) / span, 0, 1), 1.0)
+
+
 def _caught(lai, p):
     return 1 - jnp.exp(-K_A * jnp.maximum(lai, p["stubble"]))
 
@@ -71,10 +81,14 @@ def _older(age, stock, grew, warm):
     return (age + warm) * (1 - new) + 0.5 * warm * new
 
 
-def arrive(gs, p, u=None):
-    """Kinds present after this year's arrivals: u (..., C, K) uniforms (a kind absent arrives with chance arrive);
-    none: all present."""
-    return jnp.ones_like(gs["gl_live"]) if u is None else jnp.maximum(gs["gl_here"], (u < p["arrive"]).astype(gs["gl_live"].dtype))
+def arrive(gs, p, u=None, cell_m=None):
+    """Kinds present after this year's arrivals: u (..., C, K) uniforms (a kind absent arrives with chance arrive, or
+    spread_m / cell_m where spread_m > 0); kinds whose live mass is under leave_live go first; none: all present."""
+    if u is None:
+        return jnp.ones_like(gs["gl_live"])
+    here = gs["gl_here"] * jnp.where(p["leave_live"] > 0, gs["gl_live"] >= p["leave_live"], True)
+    chance = p["arrive"] if cell_m is None else jnp.where(p["spread_m"] > 0, p["spread_m"] / cell_m, p["arrive"])
+    return jnp.maximum(here, (u < chance).astype(gs["gl_live"].dtype))
 
 
 def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS, much=1.0):
@@ -122,12 +136,12 @@ def month(gs, m, tas_m, floor, site, on, p, fields=FIELDS, much=1.0):
     return out, jnp.stack([row[k] for k in fields], -1), jnp.prod(1 - p["est_block"] * cover, -1) / 12
 
 
-def year(gs, tas, floor, site, on, p, u=None, fields=FIELDS):
+def year(gs, tas, floor, site, on, p, u=None, fields=FIELDS, cell_m=None):
     """Twelve months. gs: the gl_* state; tas (..., C|1, 12) air temperature, C; floor (..., C) tree floor light;
     site (..., C, K) from site_factor; on (..., C) 1 where the stand holds plants; u (..., C, K) uniforms for this
     year's arrivals (a kind absent from a stand arrives with chance arrive; none: all present). Returns (state,
     establishment factor (..., C): the year's mean of prod_k (1 - est_block_k cover_k))."""
-    gs = gs | {"gl_here": arrive(gs, p, u)}
+    gs = gs | {"gl_here": arrive(gs, p, u, cell_m)}
     rows, est = [], 0.0
     for m in range(12):
         gs, row, e = month(gs, m, tas[..., m], floor, site, on, p, fields)

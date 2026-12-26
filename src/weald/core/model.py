@@ -848,7 +848,7 @@ class Model:
         gs = {k: state[k] for k in ground_layer.STATE}
         hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), cls)
         gs, est = ground_layer.year(gs, f["tas"][..., None, :], floor, site, on, self.gl, rng.uniform(hu),
-                                       self.cfg.ground_fields)
+                                       self.cfg.ground_fields, self.cell_m)
         return state | gs, est
 
     def ground_month(self, state, f, m, p, gcell, seed, year, much=1.0):
@@ -860,7 +860,7 @@ class Model:
         gs = {k: state[k] for k in ground_layer.STATE}
         if m == 0:
             hu = self._eh(rng.cell_hash(gcell, seed, year, P_GROUND), (len(self.gl_names),), None)
-            gs = gs | {"gl_here": ground_layer.arrive(gs, self.gl, rng.uniform(hu)), "gl_est": jnp.zeros_like(gs["gl_est"])}
+            gs = gs | {"gl_here": ground_layer.arrive(gs, self.gl, rng.uniform(hu), self.cell_m), "gl_est": jnp.zeros_like(gs["gl_est"])}
         gs, row, e = ground_layer.month(gs, m, f["tas"][..., None, m], floor, site, on, self.gl, much=much)
         keep = jnp.stack([row[..., ground_layer.FIELDS.index(k)] for k in self.cfg.ground_fields], -1)
         gs = gs | {"gl_month": gs["gl_month"].at[..., m, :].set(keep), "gl_est": gs["gl_est"] + e}
@@ -872,6 +872,8 @@ class Model:
         wet = jnp.broadcast_to(env["wetness"], floor.shape + (1,))
         base = jnp.broadcast_to(env["base_status"], floor.shape + (1,))
         site = ground_layer.site_factor(moisture, wet, base, self.gl)
+        if "gdd5" in f:  # times 1 for kinds without warm_hi
+            site = site * ground_layer.warmth(jnp.broadcast_to(jnp.asarray(f["gdd5"])[..., None], floor.shape)[..., None], self.gl)
         if self.cfg.fertility == "forclim1994":
             site = site * rates.f_nitrogen(jnp.broadcast_to(f.get("n_avail", self.cfg.n_avail), floor.shape), self.gl["ntol"])
         return site, (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))

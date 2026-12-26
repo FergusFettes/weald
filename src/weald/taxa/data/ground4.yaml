@@ -52,7 +52,11 @@ kinds:
     burn_dead: {value: 0.95, src: prior}
     est_block: {value: 0.6, src: prior}
   bracken:
-    arrive: {value: 0.02, src: "prior; GAP: spreads slowly by rhizome, rarely from spores; yearly chance a kind absent from a stand arrives"}
+    arrive: {value: 0.02, src: "prior: used only without spread_m"}
+    spread_m: {value: 0.40, unit: m/yr, src: "Pakeman et al. 2002 via sefari2024 (rapid evidence review, bracken and asulam): rhizome fronts about 40 cm a year; spores do not establish even on burnt, sprayed or bared grassland (Wynn 2002, same review)"}
+    warm_lo: {value: 773, unit: degree-days above 5 C, src: "Smith 1900 via ader1988 p. 11: bracken to 547 m on south-facing slopes near Kinloch Rannoch; Rannoch's yearly degree-days above 5 C at 547 m on palimpsest's air (HadUK-Grid, 100 m cells, linear in height): 773"}
+    warm_hi: {value: 960, unit: degree-days above 5 C, src: "Smith 1900 via ader1988 p. 11: the Pentlands' limit is 456 m south-facing and 380 m north-facing, so below 380 m every aspect holds it; Rannoch's degree-days at 380 m: 960. A reading: one hill's aspect range taken as the band over which stands thin (sefari2024: 'at high altitudes, bracken stands thin out'; 'rarely found above 500 m in Scotland')"}
+    leave_live: {value: 2.0, unit: kg DM/ha, src: "prior: under it at the year's turn (about 40 kg/ha grown the year before, a hundredth of g) the rhizome has gone; lets shade, cold and wet take a stand back"}
     g: {value: 4000, unit: kg DM/ha/yr, src: "prior; GAP: no measured yearly growth at hand"}
     grow: {value: [0, 0, 0, 0, 0.2, 0.4, 0.3, 0.1, 0, 0, 0, 0], src: "prior: fronds grow May to August"}
     loss: {value: [0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0.5, 0.9, 0], src: "prior: fronds die in autumn"}
@@ -61,7 +65,7 @@ kinds:
     digest_dead: {value: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], src: "not eaten"}
     kla: {value: 6, src: "prior: grows under light canopy"}
     alpha_min: {value: 0.7, src: prior}
-    wl_tol: {value: 0.1, src: "prior: needs drained ground"}
+    wl_tol: {value: 0.0, src: "sefari2024 and Garden Organic 2007 (via the same search): avoids poorly drained, deep acid peat; young rhizomes cannot tolerate waterlogging. None on peat (wetness 1), 0.3 of its growth on wet ground (0.7)"}
     wet_need: {value: 0, src: none}
     ellenberg_r: {value: 3, src: prior}
     ntol: {value: 1, src: "Hill et al. 2000 Ellenberg N (Great Britain, via tichy2023indicator) Pteridium aquilinum 3, to kNTol class by the rule of bugmann1994ecology Tab. A-9 (1-3, 4-6, 7-9)"}

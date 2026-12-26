@@ -577,7 +577,7 @@ rules:
     how: eq. 6 read as min(alpha (T - Tsnow) d, snow) below 5.5 C; it prints max(..., 10)
     numbers: {30.5: 'days a month (kDays, bugmann1994ecology eq. 3.72)'}
   ground layer, simple:
-    code: [processes.ground_layer.site_factor, processes.ground_layer._caught, processes.ground_layer._stage, processes.ground_layer._older, processes.ground_layer.arrive, processes.ground_layer.month, processes.ground_layer.year, processes.ground_layer.burn, processes.ground_layer.set_closing, core.model.Model._ground, core.model.Model._ground_site, core.model.Model.ground_month, core.model.Model.set_ground, run.runner.Runner.ground_month, run.runner.Runner.set_ground]
+    code: [processes.ground_layer.site_factor, processes.ground_layer.warmth, processes.ground_layer._caught, processes.ground_layer._stage, processes.ground_layer._older, processes.ground_layer.arrive, processes.ground_layer.month, processes.ground_layer.year, processes.ground_layer.burn, processes.ground_layer.set_closing, core.model.Model._ground, core.model.Model._ground_site, core.model.Model.ground_month, core.model.Model.set_ground, run.runner.Runner.ground_month, run.runner.Runner.set_ground]
     equation: 'monthly growth = G x share(month) x light x water x wetness x soil x A; A = light caught by the standing leaf / light caught by the same kind ungrazed; loss to dead and decay by month; cover = 1 - exp(-K_COVER LAI)'
     status: assumed
     cite: wights standin.py _growth (light caught, A)
