@@ -179,6 +179,7 @@ class Config:
     # wet ground: weald (flood days slow growth and kill, FLOOD_FULL) | limits (rates.wet_stress: saturation from
     # water_depth and flood days against per-taxon limits; over 1 bars establishment, and with wet_adults kills) |
     # graded (rates.wet_room: the share of roots under water slows growth and establishment; no bars)
+    # where the ground gives no water_depth, limits and graded read it as 99 m, no stem waterlogged (synthetic grounds give none)
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     wet_adults: bool = True
@@ -232,7 +233,7 @@ class Config:
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
     storm_spread: float = 0.0
-    storm_rule: str = "gales"  # quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
+    storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
@@ -786,6 +787,7 @@ class Model:
             self.bin_layer_idx = jnp.asarray(lay)
         if cfg.ground_layer != "off":
             self.gl_names, gp, _ = ground_layer.load(cfg.ground_kinds)
+            self.gl_warm = bool(np.any(np.asarray(gp["warm_hi"]) > 0))
             self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
         if cfg.dispersal != "none":
             K, self.radius = kernels(cfg.dispersal, np.asarray(self.params0["disp_m"]), cell_m, cfg.support_m)
@@ -1545,6 +1547,24 @@ class Model:
         x = (h - rates.H0) / (pe["h_max"] - rates.H0)
         return n, x, dd < rates.SLOW_DD, R < rates.STRESS_R
 
+    def _need(self, f):
+        """Settings that are on and read a ground field the forcing lacks raise, rather than run as if it were nought."""
+        cfg, miss = self.cfg, []
+        if "storm" in cfg.disturbance and "gust" not in f:
+            miss.append("disturbance with storm reads the ground's gust")
+        if "fire" in cfg.disturbance and "burned" not in f:
+            miss.append("disturbance with fire reads the ground's burned")
+        if cfg.wet_slope is not None and "water_depth" not in f:
+            miss.append("wet_slope reads the ground's water_depth")
+        if cfg.ground_layer != "off" and self.gl_warm and "gdd5" not in f:
+            miss.append("ground kinds with warm_hi (bracken) read the ground's gdd5")
+        if cfg.browse_shelter != "none" and "browse_lost" not in f:
+            miss.append("browse_shelter turns away the ground's bites (browse_lost); weald's own deer are not sheltered")
+        if cfg.seedling_stage and cfg.browse != "off" and "seedling_bitten" not in f:
+            miss.append("seedling_stage under weald's own deer: the ground gives no seedling_bitten, and weald's deer do not bite seedlings")
+        if miss:
+            raise ValueError("; ".join(miss))
+
     def phase_a(self, state, f, p, year, seed, gcell, cls=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
@@ -2274,6 +2294,7 @@ class Model:
         return f | out
 
     def _browse(self, state, f, p, lay=None):
+        self._need(f)
         if self.cfg.browse_shelter != "none" and "browse_lost" in f:
             f = self._shelter(state, f, p, lay)
         if self.cfg.browse == "off":
