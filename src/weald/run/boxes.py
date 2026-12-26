@@ -1,0 +1,47 @@
+"""'boxes': every ruling for box runs in one place (orch 4c4dbbf1). A run names the preset, its hash, each end, and only what it
+changes; an end not named raises, and so does a change to a setting the preset does not hold.
+
+Trees counted as palimpsest's today (crowded crowns, hazel's stool, counted young, the drought line), with: single trees, one
+stand a cell; per-stand gusts (storm_spread 0.25) in place of clearing; entry by seed (counted_young, no cap, count_once, ground
+refs counted); elm on lime's crown line; the seedling stage with pine's hold pace; the tree line (exposure height, ESC warmth
+and wind, no floor). Bracken's mend is the ground layer's own and needs no setting."""
+import hashlib
+import json
+
+BOXES = dict(
+    crowns="crowded", leaf_crown=(("hazel", 16.6),), crown_elm="lime", crown_hazel_cm2=19.0,
+    young_light="counted", young_p0=0.05, young_m=10.0, young_k="today", young_hazel_l0=0.026, young_hazel_seed=0.05,
+    mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
+    drought_form="line", drought_end="hard", drought_keep=("alder",), growth_budget="light",
+    patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt", support_m=1500.0,
+    disturbance="storm", storm_rule="gales", storm_spread=0.25,
+    establishment="counted_young", entry_cap="none", count_once=True, entry_ground_ref="counted",
+    seedling_stage=True, seedling_pace="hold",
+    exposure_height=True, esc_climate=True, esc_floor=False,
+)
+REP = "individuals"
+BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.1), "none": {}}  # thin: pine and birch on bog at a tenth of their growth, A GUESS; none: no tree lives on it
+ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
+GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
+OPEN = ("edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact")  # how a box is run, not what grows in it
+HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
+
+
+def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, changes=None, **open_):
+    """Settings for a box run and its one-line name. changes: settings the preset holds, changed on purpose and named."""
+    ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
+    for k, v in ends.items():
+        if v not in ENDS[k]:
+            raise ValueError(f"boxes: name {k}, one of {ENDS[k]}, not {v!r}")
+    if drought_slopes is None:
+        raise ValueError("boxes: name drought_slopes, the ground's evaporation (its pet_form)")
+    if bad := sorted(set(open_) - set(OPEN)):
+        raise ValueError(f"boxes: {bad} are not how a box is run; a change to what grows goes in changes, and only a setting the preset holds")
+    changes = dict(changes or {})
+    if bad := sorted(set(changes) - set(BOXES) - set(ENDS) - set(BOG["thin"])):
+        raise ValueError(f"boxes: {bad} not in the preset; add it to the preset by ruling, not to one run")
+    if bad := sorted(set(changes) & set(ENDS)):
+        raise ValueError(f"boxes: {bad} are ends: name them as arguments")
+    cfg = BOXES | BOG[bog] | {"young_end": young_end, "seedling_end": seedling_end, "drought_slopes": drought_slopes} | changes | open_
+    name = f"weald preset: boxes@{HASH} young_end={young_end} seedling_end={seedling_end} bog={bog}" + (f" changes={changes}" if changes else "")
+    return cfg, name

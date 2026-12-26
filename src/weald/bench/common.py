@@ -156,6 +156,14 @@ def runner(rep, ground, lib=None, rec_kw=None, **cfg):
     return make(recipe(rep, **(rec_kw or {})), ground, lib=lib, **(preset(rep) | cfg))
 
 
+def boxes_runner(ground, lib=None, **kw):
+    """A runner on the 'boxes' preset (weald.run.boxes): ends, drought_slopes and changes as boxes() takes them. Prints its name."""
+    from weald.run.boxes import REP, boxes
+    cfg, name = boxes(**kw)
+    print(name, flush=True)
+    return make(recipe(REP), ground, lib=lib, **cfg)
+
+
 # ForClim: "seeds of all species are always available" (huber2019projections ch. 3 p. 131, p. 177); weald's seed
 # term saturates at infinite rain, so establishment rests on est_max and the filters alone.
 SEED_RAIN = float("inf")
