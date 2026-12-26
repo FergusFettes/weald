@@ -38,10 +38,13 @@ SHIFT = 13 * seed
 DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 g = SyntheticGround.sites([{}] * K, patches=1)
 x, y = (float(v) for v in w["easting_northing"][PLACE])
-sys.path.insert(0, os.path.expanduser("src"))
-from wold.engine import storm  # noqa: E402
-G50 = float(storm.fifty_year_gust(np.array([x]), np.array([y]), np.array([0.0]))[0])
-GUSTS = storm.gust(G50, storm.rarity(seed, 400))
+if os.environ.get("GUSTS"):  # GUSTS=<npz>: wold's gusts saved beforehand, keys g50_<place> and gust_<place>_<seed>
+    _gz = np.load(os.environ["GUSTS"]); G50, GUSTS = float(_gz[f"g50_{PLACE}"]), _gz[f"gust_{PLACE}_{seed}"]
+else:
+    sys.path.insert(0, os.path.expanduser("src"))
+    from wold.engine import storm  # noqa: E402
+    G50 = float(storm.fifty_year_gust(np.array([x]), np.array([y]), np.array([0.0]))[0])
+    GUSTS = storm.gust(G50, storm.rarity(seed, 400))
 
 
 def forcing(years, read=g.forcing):

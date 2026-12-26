@@ -1,7 +1,7 @@
 """Total trunk area grown (standing + every death at its size when it died), planted, nothing fitted: sitka_mark's stand and
 settings for any kind. Against Booklet 34's main crop: lower = standing; upper = standing + each 5-yr stem drop at the main crop's
 mean dbh (thinning takes smaller trees, so this over-counts).
-args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400 HEIGHT_GROWTH=split"""
+args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400 HEIGHT_GROWTH=split GYC=<share> (exposure_height at that gyc_share)"""
 import json, os, sys
 from pathlib import Path
 import numpy as np
@@ -28,6 +28,14 @@ if os.environ.get("FIT"):  # the joint fit's numbers (bench_box/fitset.py)
     sys.path.insert(0, str(Path(__file__).parent)); import fitset; kw |= fitset.apply()
 g = SyntheticGround.sites([{"t_mean": float(os.environ.get("T_MEAN", 8.0)), "precip": float(os.environ.get("PRECIP", 1400))}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
+if os.environ.get("GYC"):
+    kw["exposure_height"] = True
+    _was, _gs = g.forcing, float(os.environ["GYC"])
+    def _forcing(years):
+        out = _was(years)
+        out["gyc_share"] = np.full((len(years), *g.grid.shape), _gs)
+        return out
+    g.forcing = _forcing
 r = runner("individuals", g, lib=load("british15+british_more").subset([kind]), seed_rain=0.0, est_cap=0.0, disturbance="none",
            light_even=True, dtype="float32", **kw)
 m = r.model
