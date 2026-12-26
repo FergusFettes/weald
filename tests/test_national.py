@@ -1049,3 +1049,25 @@ def test_seedling_step_moves_seedlings_up_and_out_and_loses_the_lost():
     new, out = rates.seedling_step(jnp.zeros(S).at[S - 1].set(2.0), jnp.full(S, 0.1), jnp.zeros(S))
     assert np.isclose(float(out), 2.0)
     assert np.isclose(float(rates.seedling_shade(jnp.asarray(0.2), jnp.asarray(rates.SEEDLING_SHADE["pine"]))), 0.49)
+
+
+def test_seedling_bite_reaches_the_stage_through_the_runner():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.taxa.library import load
+
+    S = len(rates.SEEDLING_EDGES) - 1
+    g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 1200}] * 2, patches=1, cell_m=30.0)
+    lib = load("british15").subset(["birch", "pine", "rowan"])
+    base = g.forcing
+    def bitten(years):
+        f = base(years)
+        lead = np.shape(f["site_fraction"])
+        return f | {"seedling_bitten": np.ones(lead + (3, S))}
+    g.forcing = bitten
+    r = runner("individuals", g, lib=lib, seed_rain=50.0, disturbance="none", seedling_stage=True)
+    st, _, _ = r.run(range(6), state=r.init_state(0), seed=1)
+    sdl = np.asarray(st["sdl"])
+    assert sdl[..., 0].sum() > 0 and sdl[..., 1:].sum() == 0
+    assert np.asarray(st["n"]).sum() == 0
