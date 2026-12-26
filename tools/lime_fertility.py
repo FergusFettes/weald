@@ -6,7 +6,7 @@ mean. Daily maxima about the monthly mean are taken as AR(1) with the spread and
 England maxima in July and August 1961-1990 (HadCET); flowering lasts up to 2 weeks (p. 821), taken as 15 days.
 Prints the table weald.processes.rates.LIME_TX and LIME_P hold.
 
-    uv run python tools/lime_fertility.py maxtemp_daily.txt
+    uv run python tools/lime_fertility.py CET_DIR/maxtemp_daily.txt
 """
 import sys
 

@@ -2,7 +2,7 @@
 browsing through wights.browse.effect at a bitten share for all taxa; from bare ground and from a wood grown 200 years unbrowsed.
 Told at 10, 30 and 100 years: stems per ha under 2 m, 2-5 m, over 5 m, passing 2 m in all, and crown by species.
 
-uv run --with-editable wights python -I bench_box/class_check.py <n_bins> <bitten> <bare|grown> <seed>"""
+uv run --with-editable WIGHTS_DIR python -I bench_box/class_check.py <n_bins> <bitten> <bare|grown> <seed>"""
 import json
 import sys
 

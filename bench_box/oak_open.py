@@ -7,7 +7,7 @@ from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
 from weald.taxa.library import load
-sys.path.insert(0, os.path.expanduser("src"))
+sys.path.insert(0, os.environ["WOLD_SRC"])
 from wold.engine import storm
 
 seed, Y, K, C, CLEAR = int(sys.argv[1]), 900, 8, 5, os.environ.get("CLEAR", "storm")

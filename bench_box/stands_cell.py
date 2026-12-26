@@ -4,7 +4,7 @@ outside) under wold's gusts and the gales rule, no reset. Starts closed: 18 m tr
 third of the cover each of pine, birch and oak). Seed is the only thing a cell's stands share: each cell's crop is pooled and lands
 evenly a m2 on its stands; light stays in its stand, shelter comes from the eight cells around.
 args: kind(pine|birch|oak|mix) seed   env BIRDS=off|low|high (weald's bird_carry: jays) N=1|4|9|16 M=4 READ=50,100,150,200 PLACE=0 GUSTS=<npz, keys g50_<place>, gust_<place>_<seed>>
-Weather: bench-weather-wold.npz as closed_yearly (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), looped, start shifted by seed."""
+Weather: BENCH_WEATHER=<npz> as closed_yearly (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), looped, start shifted by seed."""
 import json, os, sys, time
 import numpy as np
 import jax.numpy as jnp
@@ -19,7 +19,7 @@ kind, seed = sys.argv[1], int(sys.argv[2])
 N, M, PLACE = int(os.environ.get("N", 1)), int(os.environ.get("M", 4)), int(os.environ.get("PLACE", 0))
 READ = tuple(int(x) for x in os.environ.get("READ", "50,100,150,200").split(","))
 KINDS = ["pine", "birch", "oak"] if kind == "mix" else [kind]
-w = np.load(os.path.expanduser("bench-weather-wold.npz"))
+w = np.load(os.environ["BENCH_WEATHER"])
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")  # one index a run: the mix takes the broadleaves'
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))
 NY, SHIFT = tas.shape[0], 13 * seed

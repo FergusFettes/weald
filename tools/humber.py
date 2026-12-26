@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from weald.core.model import RAW
 from weald.ground.tiles import TileGround
 from weald.taxa.library import load
 
-STORE = Path.home() / "worldtree/personal/wold/out/gb/natural"
+STORE = os.environ.get("WOLD_GB")  # wold's natural store of Britain
 LOW = 0.02
 VARIANTS = [(h, w, s) for h in ("mosaic", "tile") for w in ("class", "cell", "rescaled") for s in ("always", "0.02")] + [
     (h, "class", "local") for h in ("mosaic", "tile")]
@@ -71,13 +72,15 @@ def main():
     ap.add_argument("--years", type=int, default=800)
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--only", default=None, help="label of one square")
-    ap.add_argument("--store", action="append", default=None, help="store root(s); default the national 1 km store")
+    ap.add_argument("--store", action="append", default=None, help="store root(s); default WOLD_GB")
     ap.add_argument("--fallback", action="append", default=[], help="field=value, used where the field has gaps")
     ap.add_argument("--bank-index", type=float, default=None,
                     help="what-if: the riverbank's drought index (aet_pet_tm) set to this value")
     ap.add_argument("--no-flood-hazard", action="store_true", help="what-if: the unsourced flood hazard off")
     ap.add_argument("--variants", default=None, help="comma list of habitats/wetness/seed to run")
     a = ap.parse_args()
+    if not (a.store or STORE):
+        ap.error("name a store: --store or WOLD_GB")
     sq = pd.read_csv(a.squares)
     if a.only:
         sq = sq[sq.label == a.only]

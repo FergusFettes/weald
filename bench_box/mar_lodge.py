@@ -7,7 +7,7 @@ BITES=<npz> (wights' mar-lodge-pine-bites, RULE liked|height, EARLY 13|21 deer t
 Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
 eight round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
 hold is not applied (it would cut entry by est over pine's ground ref 0.6).
-args: glen end seed   env SEND=hill BITES"""
+args: glen end seed   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
 from weald.bench.common import make, recipe, taxa
@@ -20,7 +20,7 @@ N, CELL, Y0, Y1 = 80, 25.0, 1985, 2015
 site = {"t_mean": 6.0, "t_amp": 6.5, "precip": 1000.0} if glen == "lui" else {"t_mean": 5.5, "t_amp": 6.5, "precip": 1100.0, "wetness": 1.0}
 CLS = [1] if glen == "lui" else [2]
 g = SyntheticGround.sites([site] * N, patches=N, cell_m=CELL)
-_gz = np.load(os.environ.get("GUSTS", os.path.expanduser("gusts_rannoch.npz")))
+_gz = np.load(os.environ["GUSTS"])
 G50, GUSTS = float(_gz["g50_9"]), _gz[f"gust_9_{seed}"]
 RULE, EARLY = os.environ.get("RULE", "liked"), os.environ.get("EARLY", "13")
 _bz = np.load(os.environ["BITES"]) if os.environ.get("BITES") else None  # wights 29bdcf1: (seed, year 1985-2015, ground dry|bog, class)

@@ -6,7 +6,7 @@ ENTRY=candidate (the joined strips' entry, light and young deaths, entry_fit out
 CROWNS=crowded | counted | today
 SLOW=none | mean (slow_mean) | young-kind | young-hard (young_slow FOR shade_young) | both-kind | both-hard (the two together)
 The line's slopes are the runs' set, on wold's own index (aet_pet_tm, all months for pine).
-Weather: bench-weather-wold.npz (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
+Weather: BENCH_WEATHER=<npz> (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
 import json, os, sys
 import numpy as np
 import jax.numpy as jnp
@@ -27,7 +27,7 @@ assert SLOW in ("none", "mean", "young-kind", "young-hard", "both-kind", "both-h
 YS = SLOW.split("-")[1] if "-" in SLOW else None
 if ENTRY not in ("candidate", "today"):
     sys.exit("name the entry: ENTRY=candidate | today")
-w = np.load(os.path.expanduser("bench-weather-wold.npz"))
+w = np.load(os.environ["BENCH_WEATHER"])
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))
 if WEATHER == "steady":
@@ -41,7 +41,7 @@ x, y = (float(v) for v in w["easting_northing"][PLACE])
 if os.environ.get("GUSTS"):  # GUSTS=<npz>: wold's gusts saved beforehand, keys g50_<place> and gust_<place>_<seed>
     _gz = np.load(os.environ["GUSTS"]); G50, GUSTS = float(_gz[f"g50_{PLACE}"]), _gz[f"gust_{PLACE}_{seed}"]
 else:
-    sys.path.insert(0, os.path.expanduser("src"))
+    sys.path.insert(0, os.environ["WOLD_SRC"])
     from wold.engine import storm  # noqa: E402
     G50 = float(storm.fifty_year_gust(np.array([x]), np.array([y]), np.array([0.0]))[0])
     GUSTS = storm.gust(G50, storm.rarity(seed, 400))

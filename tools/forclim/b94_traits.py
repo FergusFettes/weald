@@ -1,13 +1,9 @@
-"""ForClim 1994 shade classes kLa (adults) and kLy (saplings), Bugmann 1994 Tab. 3.11 (p. 84), from the transcription
-in species.csv (thesis rows)."""
-
-import csv
-from pathlib import Path
+"""ForClim 1994 shade classes kLa (adults) and kLy (saplings), Bugmann 1994 Tab. 3.11 (p. 84), from a transcription of
+its thesis rows (not in the repository)."""
 
 SRC = "bugmann1994ecology Tab. 3.11 p. 84"
-CSV = Path.home() / "tmp/forclim/species.csv"
 ALIAS = {"Fagus sylvatica": "Fagus silvatica", "Pinus sylvestris": "Pinus silvestris", "Ulmus glabra": "Ulmus scabra"}
-# kLa, kLy of Tab. 3.11 copied here so the builders do not read ~/tmp
+# kLa, kLy of Tab. 3.11 copied here so the builders read no other file
 KLA = {"Abies alba": (1, 3), "Larix decidua": (9, 8), "Picea abies": (5, 5), "Pinus cembra": (5, 6),
        "Pinus montana": (9, 8), "Pinus silvestris": (9, 7), "Taxus baccata": (3, 4), "Acer campestre": (5, 5),
        "Acer platanoides": (4, 2), "Acer pseudoplatanus": (4, 2), "Alnus glutinosa": (5, 5), "Alnus incana": (7, 6),

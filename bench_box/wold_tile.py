@@ -6,14 +6,14 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, os.path.expanduser("experiments"))
+sys.path.insert(0, os.environ["WOLD_EXPERIMENTS"])
 from tile_ground import tile  # noqa: E402
 
 from weald.bench.common import runner  # noqa: E402
 from weald.core.model import RAW  # noqa: E402
 from weald.taxa.library import load  # noqa: E402
 
-W = Path.home() / "worldtree/personal/wold/out"
+W = Path(os.environ["WOLD_OUT"])
 JOIN5 = [[0], [1], [2], [3], [4, 5], [6, 7]]  # lower + mid slope, upper slope + steep
 
 
@@ -78,7 +78,7 @@ class Held:
 arm = json.loads(sys.argv[1])
 label, N, ncls = arm["label"], arm.get("N", 1), arm.get("classes", 8)
 start, years, seg = arm.get("start", 6000), arm.get("years", 1000), 100
-out = Path.home() / "tmp/runb" / label
+out = Path(os.environ.get("BENCH_OUT", "out/runb")) / label
 out.mkdir(parents=True, exist_ok=False)
 t0 = time.time()
 # store and peat go together: gb-68f4a91 with peat-nation-68f4a91 (from 24 Dec); old runs name the old three in the arm

@@ -32,7 +32,7 @@ if set(arm) - _READ:
 O = Path(os.environ["WOLD_OUT"])
 years, N, (by, bx), start = arm.get("years", 20), arm.get("N", 10), arm.get("block", [260, 220]), arm.get("start", 6000)
 label = arm.get("label")
-out = Path("/work/weald/bench_box" if Path("/work/weald").exists() else Path.home() / "tmp") / label if label else None
+out = Path(os.environ.get("BENCH_OUT") or ("/work/weald/bench_box" if Path("/work/weald").exists() else "out/bench_box")) / label if label else None
 if out is not None:
     out.mkdir(parents=True, exist_ok=True)
 T = {}

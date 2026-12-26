@@ -1,12 +1,12 @@
 """weald national frames as a palimpsest history: leading tree, tree cover, crown_<Tree> in m2 a ha, first arrivals and losses.
-uv run --project palimpsest-britain --with "zarr>=3" python -I bench_box/to_palimpsest.py FRAMES_DIR RUN50.zarr STORE.zarr OUT.npz TITLE FAULTS"""
+uv run --project $PALIMPSEST_DIR --with "zarr>=3" python -I bench_box/to_palimpsest.py FRAMES_DIR RUN50.zarr STORE.zarr OUT.npz TITLE FAULTS"""
 import os, sys
 from pathlib import Path
 
 import numpy as np
 import zarr
 
-sys.path.insert(0, os.path.expanduser("tools"))
+sys.path.insert(0, os.path.join(os.environ["PALIMPSEST_DIR"], "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from weald.run.events import square_events  # noqa: E402
 from from_landsim import KM, NORTH, WEST, height  # noqa: E402

@@ -13,9 +13,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools" / "pinewoods"
-OPEN_DIR = Path(os.environ.get("PINEWOODS_DIR", Path.home() / "tmp/pinewoods/open"))
-INPUTS = Path.home() / "orchestrator/tree-lib/data"
-OUT = Path.home() / "tmp/pinewoods/cards"
+OPEN_DIR = Path(os.environ.get("PINEWOODS_DIR", "PINEWOODS_DIR-is-not-set")) / "open"  # the folder seal.py writes
+INPUTS = Path(os.environ.get("PINEWOODS_INPUTS", "PINEWOODS_INPUTS-is-not-set"))  # wold's weather and ground at the 18 woods
+OUT = ROOT / "out" / "pinewoods-cards"
 CUT = 20  # cm
 
 

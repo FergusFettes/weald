@@ -4,7 +4,7 @@ Each landsim taxon carries one free-text `src` of '; '-separated segments, each 
 covers then the source ("tol/wl niinemets2006tolerance"). A trait takes the text of the segment that
 names it; a trait no segment names, or a segment that says prior, is method: prior.
 
-    uv run tools/convert_landsim_taxa.py taxa.yaml > src/weald/taxa/data/british15.yaml
+    uv run tools/convert_landsim_taxa.py LANDSIM_DIR/priors/taxa.yaml > src/weald/taxa/data/british15.yaml
 """
 
 import re

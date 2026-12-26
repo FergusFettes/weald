@@ -7,8 +7,8 @@ from card3 import ledger, observed
 
 CHECK = dict(
     id="3.2", mark="reported only: coupled with browsing",
-    data=["open", "pinewoods-18-weather.csv",
-          "pinewoods-18-ground.csv"],
+    data=["$PINEWOODS_DIR/open", "$PINEWOODS_INPUTS/pinewoods-18-weather.csv",
+          "$PINEWOODS_INPUTS/pinewoods-18-ground.csv"],
     licence="Open Government Licence v3: Contains data supplied by UK Centre for Ecology & Hydrology",
     kind="look", levels=["standard"], minutes=5,
     expected="weald without deer above the woods' small-stem basal area",

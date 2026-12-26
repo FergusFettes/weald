@@ -4,11 +4,11 @@ from pathlib import Path
 import jax, numpy as np
 from weald.bench.common import runner
 from weald.ground.landsim import LandsimGround
-S = Path(os.environ.get("LANDSIM", Path.home() / "worldtree/personal/sim"))
+S = Path(os.environ["LANDSIM"])
 arm = json.loads(sys.argv[1]); y0, x0, n = arm.pop("y0", 705), arm.pop("x0", 555), arm.pop("n", 50)
 years = arm.pop("years", 1000); ch = arm.pop("chunk", 100)
 g = LandsimGround(S / arm.pop("store", "data/stores/britain-1km.zarr"), S / arm.pop("caches", "data/forcing/britain-1km/delta-hadcm3"),
-                  Path(arm.pop("run50", str(Path.home() / "tmp/landsim/water/run50.zarr"))), y0=y0, x0=x0, ny=n, nx=n)
+                  Path(arm.pop("run50", None) or os.environ["RUN50"]), y0=y0, x0=x0, ny=n, nx=n)
 f0 = g.forcing(range(0, 1)); fr = f0["site_fraction"][0][g.grid.land]
 print("land", int(g.grid.land.sum()), "class shares", np.round(fr.mean(0), 3), "classes>1% per cell", round(float((fr > 0.01).sum(-1).mean()), 2))
 r = runner("bins", g, gdd_scale="gdd5", **arm); r.chunk, r.hold, r.frames = ch, True, True

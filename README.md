@@ -26,6 +26,8 @@ runs with nothing else. Taxa are data: the first library is `british15`, fifteen
 The harness (`weald.bench.harness`) scores the standard observation table
 (`weald.observe.table`), never a model object.
 
+`scripts/picture.py` draws a stand, or a box of real ground: `docs/first-picture.md`.
+
 ## Results and sources
 
 - `paper/methods.md`: the model description (ODD), every default and the rules left out with their results (section 8.5); `paper/gaps.md`: open questions.
@@ -33,9 +35,24 @@ The harness (`weald.bench.harness`) scores the standard observation table
 - `src/weald/provenance/records.yaml`: the source records the tables are built from.
 - Bench output goes to `out/` (not in git).
 
-## To do before opening the repository to others
+## Before opening the repository to others
 
-- History holds a home path in `tools/pinewoods/` (power2.py, power3.py, seal.py; now read from `PINEWOODS_DIR`) and an authors line with a work email in `pyproject.toml`.
+`docs/release-blockers.md` says what stands in the way.
+
+## Files that are not here
+
+Some scripts read files too large, or not ours, to keep here. Each is named by an environment variable; a script stops, or its test or check is skipped, when one it needs is not set.
+
+| Variable | What it names | Read by |
+|---|---|---|
+| `PINEWOODS_DIR` | folder with `raw/` (UKCEH's surveys) and `open/`, which `tools/pinewoods/seal.py` writes | `checks/card3.py`, `tools/pinewoods/` |
+| `PINEWOODS_INPUTS` | folder with wold's `pinewoods-18-weather.csv` and `pinewoods-18-ground.csv` | `checks/card3.py` |
+| `WOLD_GB` | wold's natural store of Britain | `tools/humber.py`, `tests/test_tiles.py` |
+| `CROWN_TABLE` | crown area by trunk thickness, from Tallo | `tests/test_crowns_counted.py` |
+| `WOLD_SRC`, `WOLD_EXPERIMENTS`, `WOLD_OUT` | wold's `src/`, `experiments/` and `out/` | `bench_box/` |
+| `PALIMPSEST_DIR`, `WIGHTS_DIR` | those packages' folders | `bench_box/` |
+| `BENCH_WEATHER`, `GUSTS`, `RANNOCH_GROUND`, `JFIT_CLASSES` | saved weather, gusts, ground and stand classes | `bench_box/` |
+| `LANDSIM`, `RUN50`, `BENCH_OUT` | landsim's folder, its water run, where runs are written | `bench_box/` |
 
 ## Stem draws
 

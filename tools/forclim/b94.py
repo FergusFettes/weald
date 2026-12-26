@@ -203,7 +203,7 @@ BRITISH = ["Betula pendula", "Pinus silvestris", "Corylus avellana", "Quercus ro
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--species-csv", type=Path, default=Path.home() / "tmp/forclim/species.csv")
+    ap.add_argument("--species-csv", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--years", type=int, default=1200)
     ap.add_argument("--record", type=int, default=1000)

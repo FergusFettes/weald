@@ -9,8 +9,8 @@ from card3 import ledger, observed
 
 CHECK = dict(
     id="3.1", mark="weald's wood MAE under B0's",
-    data=["open", "pinewoods-18-weather.csv",
-          "pinewoods-18-ground.csv"],
+    data=["$PINEWOODS_DIR/open", "$PINEWOODS_INPUTS/pinewoods-18-weather.csv",
+          "$PINEWOODS_INPUTS/pinewoods-18-ground.csv"],
     licence="Open Government Licence v3: Contains data supplied by UK Centre for Ecology & Hydrology",
     kind="split", parts=["build"],
     expected="All 17 woods are build. Redrawn after the family results (3.1 was total BA, where rules with steady ingrowth "

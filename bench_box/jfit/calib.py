@@ -1,7 +1,7 @@
 """share per class so top height at 60 meets the table (bisection on log share, 7 steps; share 1 if even 1 falls short)."""
 import json, os, subprocess, sys
 name = sys.argv[1]
-C = json.load(open(os.path.expanduser("classes.json")))[name]
+C = json.load(open(os.environ["JFIT_CLASSES"]))[name]
 def h60(gs):
     env = os.environ | {"T_MEAN": "9", "K": "8", "GYC": str(gs), "FIT": '{"share":0.62}', "OMP_NUM_THREADS": "1"}
     o = subprocess.run(["uv", "run", "python", "bench_box/stand_total.py", C["kind"], "1", str(C["planted"])], env=env, capture_output=True, text=True).stdout

@@ -21,7 +21,7 @@ TODAY = os.environ.get("ENTRY") == "today"  # today's entry (forclim1994_seeded)
 RESET = os.environ.get("RESET")  # years between whole-stand clearings by all but wind, beside GALE's storms
 GALE = os.environ.get("GALE")  # "x,y" BNG metres: wold's storms of today at that place, on level ground
 if GALE:
-    sys.path.insert(0, os.path.expanduser("src"))
+    sys.path.insert(0, os.environ["WOLD_SRC"])
     from wold.engine import storm
     gx, gy = (float(v) for v in GALE.split(","))
     G50 = float(storm.fifty_year_gust(np.array([gx]), np.array([gy]), np.array([0.0]))[0])

@@ -1,4 +1,5 @@
 import csv
+import os
 from pathlib import Path
 
 import jax.numpy as jnp
@@ -11,7 +12,7 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 KINDS = ["birch", "pine", "hazel", "oak", "elm", "alder", "lime", "ash", "beech", "willow", "aspen", "yew"]
-CSV = Path.home() / "orchestrator/tree-lib/reports/canopy-crown-at-dbh.csv"
+CSV = Path(os.environ.get("CROWN_TABLE", "CROWN_TABLE-is-not-set"))
 
 
 def test_lines_stand_on_the_counted_points():

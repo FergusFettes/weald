@@ -7,7 +7,7 @@ args: kind seed   env PLACE=0|1 (Breckland | middle square) WEATHER=yearly|stead
 ENTRY=candidate (the joined strips' entry, light and young deaths, entry_fit outside; soil_food and the ground layer left out) | today
 CROWNS=crowded | counted | today   DTYPE=float64 | float32
 The line's slopes are the runs' set, on wold's own index (aet_pet_tm, all months for pine).
-Weather: bench-weather-wold.npz (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
+Weather: BENCH_WEATHER=<npz> (wold-engine; OGL v3, HadUK-Grid; CHELSA v2.1 CC0), 40 years looped whole, the start shifted by seed."""
 import json, os, sys
 import numpy as np
 import jax.numpy as jnp
@@ -25,7 +25,7 @@ END, START, K = os.environ.get("END", "hard"), os.environ.get("START", "bare"), 
 CROWNS = os.environ.get("CROWNS", "crowded")
 if ENTRY not in ("candidate", "today"):
     sys.exit("name the entry: ENTRY=candidate | today")
-w = np.load(os.path.expanduser("bench-weather-wold.npz"))
+w = np.load(os.environ["BENCH_WEATHER"])
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))
 if WEATHER == "steady":
@@ -36,7 +36,7 @@ SHIFT = 13 * seed
 DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 g = SyntheticGround.sites([{}] * K, patches=1)
 x, y = (float(v) for v in (os.environ["GUST"].split(",") if os.environ.get("GUST") else w["easting_northing"][PLACE]))
-sys.path.insert(0, os.path.expanduser("src"))
+sys.path.insert(0, os.environ["WOLD_SRC"])
 from wold.engine import storm  # noqa: E402
 G50 = float(storm.fifty_year_gust(np.array([x]), np.array([y]), np.array([0.0]))[0])
 GUSTS = storm.gust(G50, storm.rarity(seed, 400))

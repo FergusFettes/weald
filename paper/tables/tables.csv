@@ -63,7 +63,7 @@ processes.rates.YOUNG_L0,"darkest light where living young trees stood, by heigh
 processes.rates.YOUNG_SCORE,shade scores of the kinds with a counted darkest light,published,niinemets2006tolerance Appendix A via light-by-tree-1.md; hornbeam 3.97 by the reviewer,secondhand,in the code
 processes.rates.YOUNG_H,heights the darkest light was counted at,published,evstigneev2018 Table 1 height columns via light-by-tree-1.md,secondhand,in the code
 processes.rates.YOUNG_D,thickness over which the young rule gives way to the grown,assumed,shared-reviewer 25 Dec (young-light review): fade between 3 and 5 cm,none,in the code
-processes.rates.YOUNG_K_LOW,elm's k for young_k low,adapted,"YOUNG_DH_LOW for elm, solved by bisection on the model's own step (one young class at 2 m, light laid at its darkest), klow.py; the reviewer's reading 0.1-0.15",none,in the code
+processes.rates.YOUNG_K_LOW,elm's k for young_k low,adapted,"YOUNG_DH_LOW for elm, solved by bisection on the model's own step (one young class at 2 m, light laid at its darkest), klow.py (not in the repository); the reviewer's reading 0.1-0.15",none,in the code
 processes.rates.YOUNG_DH_LOW,"elm and ash height growth at their darkest light, for young_k low",published,"evstigneev2018 via librarian shade-edge-1.md (two readings agree): height growth at lowest light, 2 m",secondhand,in the code
 processes.rates.LOWEST_LIGHT,"lowest light where barely living saplings about 2 m tall were found, %",published,"evstigneev2018 Table 1 via librarian light-by-tree-1.md, 2 m column",secondhand,in the code
 processes.rates.SHADE_CURVES,each tree's hazard at 5 % light and its fall to 10 %,adapted,"from SHADE_DEAD, each tree alone",source,in the code

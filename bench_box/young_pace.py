@@ -11,7 +11,7 @@ from weald.processes import rates
 
 rules, seed = sys.argv[1], int(sys.argv[2])
 KINDS, YEARS = ("birch", "pine", "rowan") if rules == "arena" else ("birch", "pine"), int(os.environ.get("YEARS", 30))  # the candidate's growth table has no rowan
-z = np.load(Path.home() / ".cache/wights/arena/rannoch-1-ground.npz")
+z = np.load(os.environ["RANNOCH_GROUND"])
 head = json.loads(str(z["head"]))
 fields = {k[4:]: z[k] for k in z.files if k.startswith("now/")}
 warm = fields["tas"].mean(-1) if fields["tas"].ndim == 3 else fields["tas"]

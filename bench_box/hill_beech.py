@@ -25,7 +25,7 @@ assert SLOW in ("none", "mean", "young-kind", "young-hard", "both-kind", "both-h
 YS = SLOW.split("-")[1] if "-" in SLOW else None
 if ENTRY not in ("candidate", "today"):
     sys.exit("name the entry: ENTRY=candidate | today")
-w = np.load(os.path.expanduser("bench-weather-wold.npz"))
+w = np.load(os.environ["BENCH_WEATHER"])
 idx_key = "aet_pet_tm" + ("_all_months" if kind == "pine" else "")
 tas, pr, pet, idx = (np.asarray(w[k][PLACE], float) for k in ("tas", "pr", "pet", idx_key))
 tas = tas - 0.6 * UP / 100.0
@@ -40,7 +40,7 @@ SHIFT = 13 * seed
 DAYS = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 g = SyntheticGround.sites([{}] * K, patches=1)
 x, y = (float(v) for v in w["easting_northing"][PLACE])
-sys.path.insert(0, os.path.expanduser("src"))
+sys.path.insert(0, os.environ["WOLD_SRC"])
 from wold.engine import storm  # noqa: E402
 G50 = float(storm.fifty_year_gust(np.array([x]), np.array([y]), np.array([0.0]))[0])
 GUSTS = storm.gust(G50, storm.rarity(seed, 400))
