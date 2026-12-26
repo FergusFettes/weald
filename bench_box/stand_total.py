@@ -1,7 +1,7 @@
 """Total trunk area grown (standing + every death at its size when it died), planted, nothing fitted: sitka_mark's stand and
 settings for any kind. Against Booklet 34's main crop: lower = standing; upper = standing + each 5-yr stem drop at the main crop's
 mean dbh (thinning takes smaller trees, so this over-counts).
-args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400"""
+args: kind seed planted_ha   env K=12 T_MEAN=8 PRECIP=1400 HEIGHT_GROWTH=split"""
 import json, os, sys
 from pathlib import Path
 import numpy as np
@@ -19,6 +19,8 @@ kw = {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(
 kw["young_m2"] = (("spruce", 0.19),) if kind == "spruce" else tuple(x for x in kw["young_m2"] if x[0] == kind)
 for k in [k for k, v in kw.items() if isinstance(v, tuple) and v and isinstance(v[0], tuple) and isinstance(v[0][0], str) and k != "young_m2"]:
     kw[k] = tuple(x for x in kw[k] if x[0] == kind)
+if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
+    kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
 g = SyntheticGround.sites([{"t_mean": float(os.environ.get("T_MEAN", 8.0)), "precip": float(os.environ.get("PRECIP", 1400))}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
 r = runner("individuals", g, lib=load("british15+british_more").subset([kind]), seed_rain=0.0, est_cap=0.0, disturbance="none",

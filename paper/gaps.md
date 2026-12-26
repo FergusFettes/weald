@@ -141,6 +141,8 @@ Numbered as in `methods.md`.
 - **Settle:** height and diameter with paces of their own: a change of form, not another fit.
 - **Move:** Sitka's stems and trunk area; labelled unthinned, own seed untested.
 
+Tried (height_growth split, off): height on Booklet 48's top-height curve and diameter at Huber's peak by height group, each at its own pace. Sitka at 2,500 a ha, 8 C / 1,400 mm, 3 seeds: trunk area 52 m2/ha at 20 yr (table 24), stems 550 at 60 (table 1,209), top height 14 at 40 (table 17.2; the curve times R lags the table, light budget or not). Pine and oak grow MORE wood young under split (total at 20 yr 75 v 47, 60 v 45), beech the same: the excess is Huber's diameter peak itself, not the coupling.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |

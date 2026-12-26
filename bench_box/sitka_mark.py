@@ -2,7 +2,7 @@
 trees on K stands of 900 m2, 2,500 a ha planted at 1.3 m, no entry (est_cap 0) and no wind (the table is unthinned and
 unblown), an ordinary upland climate held steady (T_MEAN 8 C, PRECIP 1400 mm; a guess at an upland Yield Class 12 site).
 Top height (mean of the 100 tallest a ha), stems and trunk area a ha at 20, 40 and 60 years.
-args: seed   env K=20 T_MEAN=8 PRECIP=1400 TRAITS=k=v,... (a sensitivity)"""
+args: seed   env K=20 T_MEAN=8 PRECIP=1400 TRAITS=k=v,... (a sensitivity) HEIGHT_GROWTH=split"""
 import json, os, sys
 from pathlib import Path
 import numpy as np
@@ -18,6 +18,8 @@ drop = ("ground_layer", "ground_kinds", "ground_fields", "soil_food", "soil_food
         "crown_elm", "crown_hazel_cm2", "leaf_crown", "young_hazel_l0", "young_hazel_seed", "drought_keep")
 kw = {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in cand.items() if k not in drop}
 kw["young_m2"] = (("spruce", 0.19),)  # prior: as pine; no young enter here (est_cap 0)
+if os.environ.get("HEIGHT_GROWTH"):  # kg | top_height | split
+    kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
 g = SyntheticGround.sites([{"t_mean": T_MEAN, "precip": PRECIP}] * K, patches=1, cell_m=30.0)
 g.pet_form = "runs"
 lib = load("british15+british_more").subset(["spruce"])

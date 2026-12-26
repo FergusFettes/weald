@@ -1007,3 +1007,17 @@ def test_exposure_height_caps_stature_by_worrells_share_and_needs_it_from_the_gr
     g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1000}] * 2, patches=1, cell_m=30.0)
     with pytest.raises(ValueError, match="gyc_share"):
         runner("bins", g, lib=load("british15").subset(["birch"]), exposure_height=True).run(range(2), seed=1)
+
+
+def test_height_growth_split_keeps_height_on_the_table_curve_and_needs_individuals():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 8.0, "precip": 1000}] * 2, patches=1, cell_m=30.0)
+    lib = load("british15").subset(["pine"])
+    with pytest.raises(ValueError, match="split"):
+        runner("bins", g, lib=lib, height_growth="split")
+    r = runner("individuals", g, lib=lib, height_growth="split", seed_rain=0.0, est_cap=0.0, disturbance="none")
+    assert np.isfinite(np.asarray(r.model.params0["kg_split"])).all()
+    assert "th_b" in r.model.params0

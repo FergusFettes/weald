@@ -17,6 +17,8 @@ drop = ("ground_layer", "ground_kinds", "ground_fields", "soil_food", "soil_food
         "crown_elm", "crown_hazel_cm2", "leaf_crown", "young_hazel_l0", "young_hazel_seed", "drought_keep")
 kw = {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) if isinstance(v, list) else v for k, v in cand.items() if k not in drop}
 kw["young_m2"] = (("spruce", 0.19),)
+if os.environ.get("HEIGHT_GROWTH"):  # split: peak is ignored, h_max alone sets the height pace
+    kw["height_growth"] = os.environ["HEIGHT_GROWTH"]
 lib = load("british15+british_more").subset(["spruce"])
 taxa = copy.deepcopy(lib.taxa)
 taxa["spruce"]["h_max"]["value"] = h_max

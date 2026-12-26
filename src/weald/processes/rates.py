@@ -219,6 +219,7 @@ SIZE_MORT = (0.1, 2.3)  # background probability 0.1 (dbh / d_max)^2.3 (huber201
 # species' top British yield class; age is growing seasons since planting (p. 197). jeffers1956: hazel coppice, mean height
 # of the dominant shoot per stool by years since cutting (FC Bulletin 27, Table 3).
 TOP_HEIGHT_TABLES = {
+    "SS12": (tuple(range(20, 76, 5)), (7.3, 10.0, 12.5, 14.9, 17.2, 19.2, 21.0, 22.5, 23.7, 24.8, 25.7, 26.5)),  # Booklet 48 Fig. 10, unthinned YC 12 at 2.0 m
     "SP14": (tuple(range(15, 101, 5)), (8.3, 10.9, 13.2, 15.3, 17.3, 19.1, 20.8, 22.4, 23.8, 25.1, 26.3, 27.3, 28.2, 28.9,
                                          29.6, 30.2, 30.7, 31.1)),  # Table 58, p. 114
     "OAK8": (tuple(range(20, 151, 5)), (10.2, 12.5, 14.6, 16.6, 18.3, 19.9, 21.3, 22.6, 23.8, 24.9, 25.9, 26.7, 27.5, 28.2,
@@ -230,7 +231,7 @@ TOP_HEIGHT_TABLES = {
     "HAZ": ((5, 10, 15, 20, 25), (3.4, 5.2, 6.4, 7.0, 7.3)),
 }
 # Fitted with the taxon's own h_max held: its table, or the booklet's Appendix V assignment (elm on beech, alder on SAB).
-TOP_HEIGHT_OWN = {"pine": "SP14", "oak": "OAK8", "beech": "BE10", "elm": "BE10", "birch": "SAB12", "ash": "SAB12",
+TOP_HEIGHT_OWN = {"spruce": "SS12", "pine": "SP14", "oak": "OAK8", "beech": "BE10", "elm": "BE10", "birch": "SAB12", "ash": "SAB12",
                   "alder": "SAB12", "hazel": "HAZ", "sycamore": "SAB12", "hornbeam": "BE10"}
 # Named stand-ins, no table of their own: the shape (b, c) fitted to the table at the h_max given, on their own h_max.
 TOP_HEIGHT_STANDIN = {"lime": ("BE10", 40.0), "holly": ("BE10", 40.0), "yew": ("BE10", 40.0), "juniper": ("BE10", 40.0),

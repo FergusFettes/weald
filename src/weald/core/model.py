@@ -314,7 +314,7 @@ class Config:
     allometry: str = "light"  # diameter: light (gS from light at the tree) | taxon (kSMin) | fixed (ALLOM_S)
     # diameter: kg (Huber's diameter increment, height following) | top_height (height from the yield tables' top height
     # by age at R, diameter following through the light-dependent slope gS, capped near h_max by TOP_HEIGHT_CAP)
-    height_growth: str = "kg"
+    height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
     resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
     # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
     sprout_from: str = "recruit"  # recruit: any stem from D_REC sprouts (no lower limit found: johansson1992 birch of 1.6 cm, oak seedlings) | age: from the open-grown width at the youngest age
@@ -640,7 +640,19 @@ class Model:
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
-        if cfg.height_growth == "top_height":
+        if cfg.height_growth == "split":
+            if cfg.growth_state != "diameter" or cfg.representation != "individuals":
+                raise ValueError("height_growth='split' needs growth_state='diameter' and individuals")
+            hm = np.asarray(self.params0["h_max"], float)
+            b_, c_ = rates.top_height_params(self.taxa, hm, cfg.hazel_seed_lag)
+            self.params0["th_b"], self.params0["th_c"] = jnp.asarray(b_, float), jnp.asarray(c_, float)
+            tp = "_tp" if cfg.kla_source == "treepars2" else ""
+            s0 = rates.ALLOM_S if cfg.allometry == "fixed" else np.asarray(self.params0["s_min" + tp], float)
+            peak = np.full(len(hm), np.nan)  # a peak fitted to height (kg_peak_obs) is spent on height here; only a measured one stays
+            if cfg.yew_measured and "yew" in self.taxa:
+                peak[list(self.taxa).index("yew")] = rates.YEW_MEASURED["kg_peak"]
+            self.params0["kg_split"] = jnp.asarray(rates.kg_g1(hm, np.broadcast_to(s0, hm.shape), peak), float)
+        elif cfg.height_growth == "top_height":
             if cfg.growth_state != "diameter":
                 raise ValueError("height_growth='top_height' needs growth_state='diameter'")
             hm = np.asarray(self.params0["h_max"], float)
@@ -1534,13 +1546,20 @@ class Model:
                 cap = jnp.where(d_now < pe["d_cap"], rates.TOP_HEIGHT_CAP * R,
                                 rates.dbh_increment(d_now, h, pe["h_max"], fh, pe["kg_cap"], R))
                 dd_d = jnp.minimum(rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R / jnp.maximum(fh, 1e-6), cap)
+            elif cfg.height_growth == "split":
+                kg = pe["kg_split"]
+                dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
             else:
                 dd_d = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, R)
+            split = cfg.height_growth == "split"
+            dh = rates.top_height_dh(h, pe["h_max"], pe["th_b"], pe["th_c"]) * R if split else None
             if "vig" in state:
-                dd_d = dd_d * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
+                v_ = jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
+                dd_d, dh = dd_d * v_, (dh * v_ if split else None)
             if "h_cap" in drv_e:  # the slowing toward h_max taken toward the cell's tallest height instead
                 at_cap = jnp.clip(1 - h / jnp.maximum(drv_e["h_cap"], 1e-6), 0, 1) / jnp.maximum(1 - h / pe["h_max"], 1e-6)
                 dd_d = dd_d * jnp.minimum(at_cap, 1.0)
+                dh = dh * jnp.minimum(at_cap, 1.0) if split else None
             young = cfg.young_light == "counted"
             if young:  # slowness of the young by growth with the light part out
                 dd_out = rates.dbh_increment(d_now, h, pe["h_max"], fh, kg, pe["_R_out"])
@@ -1550,12 +1569,13 @@ class Model:
                     dd_out = dd_out * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
                 R_out = pe["_R_out"]
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
-                s = self._budget(state, f, h, n, fh * dd_d, L, pe, floor, area, dd_d)
+                s = self._budget(state, f, h, n, dh if split else fh * dd_d, L, pe, floor, area, dd_d)
                 if young:  # the young under taller crowns go nearly free, a thicket that is its own top pays (s**L)
                     s_l = s ** L
                     dd_out, R_out = dd_out * s_l, R_out * s_l
                     s = s ** (pe["_young_w"] * L + (1 - pe["_young_w"]))
                 dd_d, g, R = dd_d * s, g * s, R * s
+                dh = dh * s if split else None
             is_slow = (dd_d < rates.SLOW_DD) | (R < rates.STRESS_R)
             if young:
                 is_slow = jnp.where(d_now < rates.YOUNG_SLOW_D, (dd_out < rates.SLOW_DD) | (R_out < rates.STRESS_R), is_slow)
@@ -1576,6 +1596,7 @@ class Model:
             g = g * keep
             if cfg.growth_state == "diameter":
                 dd_d = dd_d * keep
+                dh = dh * keep if cfg.height_growth == "split" else dh
         bins = cfg.representation == "bins"
         if bins:
             s = state["slow"]
@@ -1710,7 +1731,7 @@ class Model:
         else:
             hh = h
             if cfg.growth_state == "diameter":
-                hh = jnp.minimum(h + fh * dd_d, pe["h_max"])
+                hh = jnp.minimum(h + (dh if cfg.height_growth == "split" else fh * dd_d), pe["h_max"])
                 state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
