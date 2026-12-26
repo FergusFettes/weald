@@ -21,7 +21,8 @@ bounds = [int(v) for v in os.environ.get("BOUNDS", "192000,631000,193000,632000"
 START, YEARS = int(os.environ.get("START", 9900)), int(os.environ.get("YEARS", 1000))
 arm |= {"bounds": bounds, "start": START, "years": YEARS, "seed": seed, "seed_rain": 0.0, "far": False, "N": 1, "block": [40, 40], "state_copy": "sync",
         "run": "bogs-in-parts-a1ade48-coast/arran-ring-warmth.npz", "run_covers": "part"}
-arm["model"] = arm["model"] | {"observe_entry": True}
+arm["model"] = arm["model"] | {"observe_entry": True, "observe_due": True}
+PLANT_AT = int(os.environ.get("PLANT_AT", 30))
 if os.environ.get("ARM"):
     change = json.loads(Path(os.environ["ARM"]).read_text())
     arm["model"] = arm["model"] | change.pop("model", {})
@@ -56,11 +57,18 @@ def height_at(kind, d_cm):
 
 
 planted = {}
-for k in ("hazel", "oak", "elm"):
-    h10 = height_at(k, 10.0)
-    put = (occ & (rng.random(frac.shape) < 0.45)).astype("f4")
-    st, add = r.plant(st, k, put, h10, dbh=10.0, seed=seed, year=0)
-    planted[k] = {"stems": float(np.asarray(add).sum()), "h_m": round(h10, 2)}
+
+
+def put_in(st, y):
+    for k in ("hazel", "oak", "elm"):
+        h10 = height_at(k, 10.0)
+        put = (occ & (rng.random(frac.shape) < 0.45)).astype("f4")
+        st, add = r.plant(st, k, put, h10, dbh=10.0, seed=seed, year=y)
+        planted[k] = {"patches": float(np.asarray(add).sum()), "h_m": round(h10, 2), "year": y}
+    return st
+
+
+wst = (frac * occ * float(g.grid.cell_m) ** 2 / 900.0)[..., None]  # trees a patch slot stands for
 T, ripe_h = len(names), np.asarray(P["h_mat"])
 W = ["birch", "hazel", "oak", "elm"]
 WI = [names.index(k) for k in W]
@@ -73,10 +81,14 @@ def host(st):
 
 
 prev = host(st)
-born = np.where(prev["n"] > 0, -50.0, np.nan)  # the planted: birch at 0 years old, the others about 50 (a 10 cm tree)
-born = np.where((prev["n"] > 0) & (prev["tx"] == names.index("birch")), 0.0, born)
+born = np.where(prev["n"] > 0, 0.0, np.nan)
 years_rows, birch_rows = [], []
 for y in range(YEARS):
+    if y == PLANT_AT:
+        st = put_in(st, y)
+        p0 = host(st)
+        born = np.where((p0["n"] > 0) & (prev["n"] <= 0), float(y) - 50.0, born)  # a 10 cm tree, about 50
+        prev = p0
     st, raw, _ = r.run(range(y, y + 1), state=st)
     raw = np.asarray(raw)[0]  # (ny, nx, C, T, RAW)
     now = host(st)
@@ -84,7 +96,8 @@ for y in range(YEARS):
     born = np.where(fresh, float(y), np.where(now["n"] > 0, born, np.nan))
     up = (now["n"] > 0) & (prev["n"] > 0) & (now["tx"] == prev["tx"]) & (prev["h"] < 2.0) & (now["h"] >= 2.0) & ~fresh
     hp = m._elements(st, P)
-    hh, nn, pe = np.asarray(hp[0]), np.asarray(hp[1]), hp[2]
+    hh, pe = np.asarray(hp[0]), hp[2]
+    nn = np.asarray(hp[1]) * wst
     ca = np.asarray(rates.crown_area(jnp.asarray(hh), pe))
     row = {"y": y}
     for k, i in zip(W, WI):
