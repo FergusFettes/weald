@@ -97,6 +97,11 @@ if START.startswith("canopy"):  # START=canopy70: a canopy of 18 m trees planted
     _P = m.live(r.params); _pe = {k: v[0] for k, v in _P.items()}
     _ca = float(rates.crown_area(jnp.asarray(18.0), _pe))
     st, _ = r.plant(st, kind, np.full(st["frac"].shape, float(START[6:]) / 100 * A / _ca), 18.0, seed=seed, year=0)
+if START.startswith("patchy"):  # START=patchy70: the same 18 m canopy at full cover on that share of the K stands, none on the rest
+    _P = m.live(r.params); _pe = {k: v[0] for k, v in _P.items()}
+    _ca = float(rates.crown_area(jnp.asarray(18.0), _pe))
+    _on = (np.arange(K) < round(float(START[6:]) / 100 * K)).astype(float).reshape(st["frac"].shape[:2] + (1,) * (st["frac"].ndim - 2))
+    st, _ = r.plant(st, kind, np.broadcast_to(_on * A / _ca, st["frac"].shape).copy(), 18.0, seed=seed, year=0)
 if START == "thick":
     st, _ = r.plant(st, kind, np.full(st["frac"].shape, 5000.0 * A / 1e4), 1.3, seed=seed, year=0)  # 5,000 a ha
 p = m.live(r.params)
