@@ -378,8 +378,7 @@ def on_frame(y, fr):
 ck = Path(arm["checkpoint"]) if arm.get("checkpoint") else None if out is None else out / "state.pkl"
 y0 = 0
 if arm.get("resume") and ck is not None and ck.exists():
-    for b in nat.bl:  # weald's check of its settings reads year 0's ground, so it goes before trees and water are taken up
-        b.runner._check_edits(b.runner.params)
+    nat.bl[0].runner._check_edits(nat.bl[0].runner.params)  # reads year 0's ground, so it goes before trees and water are taken up
     y0 = nat.load(ck)
 if y0:
     print(f"taken up at year {y0}, trees and {'water' if nat.water is not None else 'no water memory'}", flush=True)
