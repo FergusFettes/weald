@@ -143,6 +143,38 @@ Numbered as in `methods.md`.
 
 Tried (height_growth split, off): height on Booklet 48's top-height curve and diameter at Huber's peak by height group, each at its own pace. Sitka at 2,500 a ha, 8 C / 1,400 mm, 3 seeds: trunk area 52 m2/ha at 20 yr (table 24), stems 550 at 60 (table 1,209), top height 14 at 40 (table 17.2; the curve times R lags the table, light budget or not). Pine and oak grow MORE wood young under split (total at 20 yr 75 v 47, 60 v 45), beech the same: the excess is Huber's diameter peak itself, not the coupling.
 
+## GAP 17. Closed woods hold too much trunk
+- **Unclear:** why single trees under the `boxes` preset, from bare on Rannoch-like ground, reach 60–63 m²/ha of pine at 100 years and 42–49 of birch at 80. The marks are 46 and 31: Booklet 34's poorest main crop and half again, the half a guess.
+- **Matters:** shade under closed woods, and which kinds hold them.
+- **Settle:** an unthinned stand table that builds and judges nothing (none is open). Then a death rule between today's and the table of deaths by growth.
+- **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
+
+Tried, one at a time; none is adopted:
+
+| Changed | Pine at 100 yr | Birch at 80 yr | Why not |
+|---|---|---|---|
+| nothing | 60–63 | 42–49 | |
+| pine's crowns half as wide again (1 end) | 60–62 | | cover goes 1.0 → 1.5 and trunk area does not move: shade comes from leaf by trunk, not from crowns |
+| deaths by growth (`growth_table`, ten-year mean) | 54–55 | 30 low end, 34–35 high | oak at 200 yr 34–39 → 23–26 (mark 30–41); beech at 100 yr 44–46 → 56–57 (mark 47); two kinds left of three to five in the mixed high end |
+| the same, falling with trunk size | 52–55 | 27–31 | birch passes; oak 27–31, beech and mixing fail as above |
+| light use as its sources give it (1.0, not 1.4; 1 seed) | 52 | 42 | grows the Finnish pines too slowly |
+| the same, with deaths by growth of the year (1 seed) | 44 | 29 | passes both marks for the wrong reason: the Finnish pines reach 30 m²/ha, measured 37 |
+| leaf spread down a third or half of the tree (1 seed) | 67–74 | 44–45 | more trunk: the overtopped live longer |
+| height with a pace of its own (`split`, `top_height`; 1 seed) | 59–63 | 0–51 | no less pine; `split` loses birch |
+
+Three measured pine plots (Saarinen et al. 2022; `bench_box/finn_control.py`), 13 years from 1,336 stems and 27.6 m²/ha:
+
+| | Stems a ha | m²/ha | Trunk area dying a year |
+|---|---|---|---|
+| measured | 1,249 | 37.1 | not told |
+| preset | 1,320–1,324 | 36.3–36.5 | 0.02–0.04 |
+| with deaths by growth | 1,200–1,217 | 34.0–34.3 | 0.18–0.20 |
+| Nordic inventories' rule (Siipilehto et al. 2020) at the measured stand | | | 0.10 |
+
+So growth in trunk area is about right, too few trees die under the preset, and too many under the table. Weald's pines there grow 1.4 m taller in the time, the real ones 5.5 m: not explained. The plots were still gaining 0.7 m²/ha a year and had been thinned once, in the early 1990s, so their crown cover (0.62–0.99 by outline, `tools/finn_crowns.py`) is no ceiling. Deaths from stand crowding by the Nordic rule are 0.2–0.3 m²/ha a year for pine at 46–62 m²/ha, too few to hold it at 46.
+
+Pine's mark may itself be low. It is class 4's, 17.3 m tall at 100 years; weald's pine is 21.3 m, between classes 6 and 8, where the same sum gives about 52. This does not change the verdict: the preset is over that too.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
