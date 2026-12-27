@@ -1,0 +1,30 @@
+status: building
+question: How much growth returns if the smallest surviving pines die at the start?
+code: 7a3efa2 plus the driver in this commit
+run: uv run python experiments/finn_release.py
+inputs: >
+  Same pooled synthetic stand and preset as finn_survivors.yaml, no entry.
+  Saarinen et al. (2022), Tables 1 and 2, CC BY 4.0,
+  https://doi.org/10.3389/fpls.2022.817792. Palomäki, Pollari and Vesijako
+  together lost 1336 minus 1249 = 87 stems/ha on average and gained
+  37.1 minus 27.6 = 9.5 m2/ha in 13 years. Match changes because the
+  synthetic stand starts at 1333 stems/ha and 27.1 m2/ha.
+method: >
+  Count natural losses towards 87. Remove the smallest final preset survivors
+  to make up the difference. Split the boundary tree by weight for the exact
+  fixed-growth bound. Cost is the signed change from preset gain.
+  Then round the cut to whole stems and compare removing those same trees
+  before year one versus after year thirteen. Release is early minus late
+  at that rounded count. Check identical final live slots and weights.
+  All gains include the cut and use the original uncut starting area.
+  Areas in m2/ha. Differences taken before rounding.
+columns: [seed, whole_loss_per_ha, preset_gain, cost, exact_bound, release, whole_early_gain]
+rows:
+  - [1, 87.1111, 9.4391, -0.4006, 9.0385, 0.0005, 9.0382]
+  - [2, 87.1111, 9.2556, -0.3679, 8.8877, 0.0003, 8.8872]
+  - [3, 87.1111, 9.3324, -0.3745, 8.9579, 0.0004, 8.9575]
+result: >
+  The preset already falls short. Moving the extra losses forward thirteen
+  years recovers less than 0.001 on each seed. Selection uses hindsight.
+  Only the fixed-growth arithmetic is a bound. Larger neighbours could
+  free more light and would also cost more trunk.
