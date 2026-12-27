@@ -1,0 +1,35 @@
+status: building
+question: Does extra growth repay the trunk lost when larger pines die early?
+code: 21bc705 plus the driver in this commit
+run: uv run python experiments/finn_neighbours.py
+inputs: >
+  Same pooled synthetic stand, boxes settings and seeds as finn_release.yaml.
+  Saarinen et al. (2022), Tables 1 and 2, CC BY 4.0,
+  https://doi.org/10.3389/fpls.2022.817792. The three controls together
+  averaged 87 fewer stems/ha and 9.5 m2/ha more trunk over 13 years.
+method: >
+  Rank preset survivors by final diameter. Remove the smallest, those closest
+  to the median, or the largest. Count natural losses towards 87 and round
+  to whole trees. Late removes them after growth. Early removes the same
+  slots before year one and lets growth and deaths respond without entry.
+  Both gains use the original uncut start. Cost is area removed late.
+  Release (early minus late) equals extra growth on shared survivors plus
+  area saved (alive only early) minus area lost (alive only late).
+  Early gain equals preset gain minus cost plus release. Loss counts
+  are stems/ha and areas m2/ha. Differences taken before rounding.
+columns: [seed, removed, late_loss, early_loss, preset_gain, cost, shared_growth_delta, saved, lost, release, early_gain]
+rows:
+  - [1, small, 87.1111, 87.1111, 9.4391, 0.4014, 0.0005, 0, 0, 0.0005, 9.0382]
+  - [1, middle, 87.1111, 87.5556, 9.4391, 1.8338, 0.2134, 0, 0.0091, 0.2043, 7.8096]
+  - [1, large, 87.1111, 88.4444, 9.4391, 5.1482, 1.7864, 0, 0.0317, 1.7547, 6.0456]
+  - [2, small, 87.1111, 87.1111, 9.2556, 0.3687, 0.0003, 0, 0, 0.0003, 8.8872]
+  - [2, middle, 87.1111, 87.1111, 9.2556, 1.7169, 0.1973, 0, 0, 0.1973, 7.7360]
+  - [2, large, 87.1111, 87.1111, 9.2556, 4.8700, 1.6949, 0, 0, 1.6949, 6.0805]
+  - [3, small, 87.1111, 87.1111, 9.3324, 0.3753, 0.0004, 0, 0, 0.0004, 8.9575]
+  - [3, middle, 87.1111, 87.1111, 9.3324, 1.7194, 0.1950, 0, 0, 0.1950, 7.8080]
+  - [3, large, 87.1111, 87.1111, 9.3324, 4.9479, 1.7235, 0, 0, 1.7235, 6.1081]
+result: >
+  Against removing the smallest early, removing the middle early reduces
+  gain by 1.08 to 1.23 and the largest by 2.81 to 2.99. The middle was
+  added after seeing both extremes. Only seed 1 changes survival beyond
+  the cut. Selection uses hindsight and tests no actual cause of death.
