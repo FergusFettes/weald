@@ -46,6 +46,11 @@ for seed in (1, 2, 3):
                       edges="wrapped", light_even=True, seed_rain=0.0, observe="stand", changes={"slots": 3072})
     print(name, flush=True)
     run = make(recipe(REP), ground, lib=lib, chunk=1, **cfg)
+    if "--limits" in sys.argv:
+        from esc_limits import report
+
+        report(ground, run.model.params0, cfg["esc_floor"], globals().get("omitted", ()))
+        break
     state, peak = run.init_state(0), 0
     for year in range(100):
         state, raw, area = run.run(range(year, year + 1), state=state, seed=seed)

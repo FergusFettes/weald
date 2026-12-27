@@ -1,0 +1,46 @@
+status: building
+question: Did the new wind ratings change any growth multiplier on the Rannoch strip?
+code: 3653850 plus the diagnostic in this commit
+inputs: >
+  Same OS Terrain 50 archive, licence, checksum, 17 squares, assumed climate
+  and boxes settings as esc_rannoch.yaml. Contains OS data © Crown copyright
+  and database right 2026. Use the two partial arms from esc_loans.yaml too.
+run: |
+  # Fetch and check terrain.zip as in esc_rannoch.yaml.
+  uv run --with matplotlib python experiments/esc_rannoch.py terrain.zip --limits
+  for arm in direct-only loans-only; do
+    uv run --with matplotlib python experiments/esc_loans.py terrain.zip "$arm" --limits
+  done
+design: >
+  Compare growth shares before competition. Check that warmth and wind
+  scores repeat every year for 100 years. Neither takes the tree seed.
+  Compare the smaller share to esc_share with the floor off. Check the
+  omitted kinds alone get 1 at 600 day-degrees and DAMS 18. Count ties
+  separately. For sensitivity raise DAMS by half and one column of
+  Bulletin 124 Fig. 11, holding warmth fixed.
+# Full table. Columns give the probe share, squares limited by warmth
+# alone, wind alone, ties, then squares with zero share (including ties).
+full:
+  oak:   [0, 17, 0, 0, 10]
+  ash:   [0.125, 17, 0, 0, 5]
+  elm:   [0, 17, 0, 0, 9]
+  alder: [0, 17, 0, 0, 8]
+  lime:  [0, 11, 0, 6, 10]
+  hazel: [0, 17, 0, 0, 8]
+  holly: [0.125, 17, 0, 0, 5]
+  yew:   [0.125, 17, 0, 0, 5]
+  pine:  [0.5, 0, 17, 0, 0]
+  birch: [0.5972, 9, 8, 0, 0]
+strict_wind_limits_among_new_kinds:
+  dams_plus_1: {}
+  dams_plus_2: {ash: 12, alder: 4, hazel: 4}
+reading: >
+  For the eight newly rated kinds, warmth alone gives exactly the same
+  multiplier on all 17 squares. The six ties for lime are zeros. Thus
+  the old-to-full changes in esc_rannoch.yaml (pine share +0.64, +2.26,
+  +2.00 percentage points and tree line unchanged in seeds 1, 2, 3)
+  need only the new warmth limits, keeping all seven older ratings.
+  Pine itself feels wind on every square. Raising the assumed wind score
+  by two points breaks the equivalence. This checks the drivers only.
+  It gives no mixture under stronger wind and cannot judge local shelter,
+  soil or weather. The mapped ground comparison remains open.
