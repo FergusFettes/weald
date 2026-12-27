@@ -4,8 +4,12 @@ code: c504e0d (arms); the leaf readout below was added to bench_box/rannoch_ba.p
 run: uv run python bench_box/closed_deaths.py out.jsonl 14 base,shaded,shaded_leaf   # needs GUSTS, as closed_deaths says
 arms:
   base: the boxes preset
-  shaded: canopy forclim2009, the published rule whole. Leaf runs from a high to a low line by the leaf above, and growth is cut by the leaf lost
-  shaded_leaf: the same leaf, the cut to growth switched off (A_CLGF 1e9). Our split, not the source's; the light budget already limits growth by leaf caught
+  shaded: canopy forclim2009, with the growth cut. Leaf runs from a high to a low line by the leaf above, and growth is cut by the leaf lost
+  shaded_leaf: the same shade with the growth cut switched off (A_CLGF 1e9), our split
+interpretation: >
+  Both shaded arms use 2009 leaf for shade and 1994 leaf times local light per stem
+  to divide the stand's caught light. Their difference tests the growth cut. Neither
+  tests using the shaded leaf throughout.
 marks: pine at 100 yr at most 46 (about 52 at weald's height); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47
 columns: [kind, young_end, start, year, arm, m2_ha seeds 1 2 3, less base on the same seed]
 rows:
@@ -79,7 +83,7 @@ leaf_held:
   - [shaded_leaf, oak, closed, 100, 83.7, 6.03, 0.053]
 cheap_check: >
   Seed 1 of every bench on this machine, about 20 s a run. Both arms brought birch
-  under its mark and pine to 36 and 48.5, and the whole rule already failed the
+  under its mark and pine to 36 and 48.5, and shaded already failed the
   Finnish plots, oak and the mixing bench.
 Cost: 90 runs of 9 to 25 stands, 14 at a time on the compute box, 2 min 32 s, 9 GB, 3 paired seeds
 result: Neither arm is adopted. See paper/gaps.md, gap 17.
