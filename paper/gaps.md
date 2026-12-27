@@ -149,7 +149,7 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
 - **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), then a death rule between today's and the table of deaths by growth. For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone.
 - **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
 
-Tried, one at a time; none is adopted:
+Oak and beech use the low end for young trees only. The last four rows are single-seed looks outside `closed_deaths.py`. The corresponding settings include `GB_SCALE=1.0`, adding `growth_table` with `growth_mean=0` for the next row, and `height_growth=split` or `top_height` for the last. The exact commands were not preserved. None is adopted.
 
 | Changed | Pine at 100 yr | Birch at 80 yr | Why not |
 |---|---|---|---|
@@ -172,7 +172,11 @@ Three measured pine plots (Saarinen et al. 2022; `bench_box/finn_control.py`), 1
 | with deaths by growth | 1,200–1,217 | 34.0–34.3 | 0.18–0.20 |
 | Nordic inventories' rule (Siipilehto et al. 2020) at the measured stand | | | 0.10 |
 
-So growth in trunk area is about right, too few trees die under the preset, and too many under the table. Weald's pines there grow 1.4 m taller in the time, the real ones 5.5 m: not explained. The plots were still gaining 0.7 m²/ha a year and had been thinned once, in the early 1990s, so their crown cover (0.62–0.99 by outline, `tools/finn_crowns.py`) is no ceiling. Deaths from stand crowding by the Nordic rule are 0.2–0.3 m²/ha a year for pine at 46–62 m²/ha, too few to hold it at 46.
+So growth in trunk area is about right, too few trees die under the preset, and too many under the table. Weald's pines there grow 1.4 m taller in the time, the real ones 5.5 m: not explained. Across the controls the mean gain was (37.1 − 27.6) / 13 = 0.73 m²/ha a year. Their crown cover (0.62–0.99 by outline, `tools/finn_crowns.py`) therefore gives no ceiling. [Saarinen et al., Fig. 2 and accompanying text](https://doi.org/10.3389/fpls.2022.817792) report no thinning of the controls since establishment of the trials in 2005–06. The earlier claim here of a single thinning in the early 1990s lacks a verified source.
+
+The Nordic estimates of 0.10 above and 0.2–0.3 m²/ha a year for pine at 46–62 m²/ha were worked out by hand. The substitution into the published equations was not recorded and weald did not run this rule. Those estimates alone cannot tell whether it would hold pine at 46.
+
+**Intermediate deaths, building** ([paired runs](../experiments/finn_scale.yaml)). The simulated stand starts at 27.1 m²/ha against 27.6 measured. Compare gains over 13 years. The preset gains 9.2–9.4 against 9.5 measured. At three quarters of the table hazard the stand loses 85–103 stems/ha against a measured net loss of 87, but gains only 7.5–7.9 m²/ha. Against the preset on the same seeds that is 76–90 fewer stems and 1.5–1.8 m²/ha less trunk. Even half strength widens the gap in trunk gain. Before fitting deaths to stem counts, check which sizes die and how much the survivors grow.
 
 Pine's mark may itself be low. It is class 4's, 17.3 m tall at 100 years; weald's pine is 21.3 m, between classes 6 and 8, where the same sum gives about 52. This does not change the verdict: the preset is over that too.
 

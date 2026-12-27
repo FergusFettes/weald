@@ -1,0 +1,45 @@
+status: building
+question: Can intermediate death rates recover both the stem loss and the trunk gain of the Finnish controls?
+code: 02c1dbc plus the driver in this commit
+run: uv run python experiments/finn_scale.py
+inputs: >
+  bench_box/finn_control.py, 13 years without entry or gales, boxes with the low
+  young end. One synthetic stand from the pooled control summaries of Palomäki,
+  Pollari and Vesijako, not three independent simulations. Saarinen et al. (2022),
+  Tables 1 and 2, https://doi.org/10.3389/fpls.2022.817792 (CC BY 4.0).
+  The prior look in gap 17 used the same observations.
+arms: >
+  Preset alone, then add growth_table with growth_mean=10. Multiply its hazard
+  before subtracting background mortality (rates.growth_table). Compare the
+  existing lower bound 0.5, the derived midpoint 0.75 and the counted 1.0.
+  These factors do not multiply all deaths. No fitting or change to boxes.
+# Stems/ha, trunk area in m2/ha, mean tree height in m.
+observed_start: [1336, 27.6, 14.7]
+observed_end: [1249, 37.1, 20.2]
+model_start: [1333, 27.1, 14.7]
+# Differences use the printed endpoints for the same seed.
+columns: [seed, arm, end_stems, end_area, end_height, dead_area_per_year, stems_minus_preset, area_minus_preset]
+rows:
+  - [1, "preset", 1324, 36.5, 16.1, 0.023, 0, 0.0]
+  - [1, 0.5, 1279, 35.7, 16.2, 0.081, -45, -0.8]
+  - [1, 0.75, 1248, 35.0, 16.2, 0.133, -76, -1.5]
+  - [1, 1.0, 1217, 34.3, 16.2, 0.181, -107, -2.2]
+  - [2, "preset", 1320, 36.3, 16.1, 0.037, 0, 0.0]
+  - [2, 0.5, 1271, 35.4, 16.2, 0.101, -49, -0.9]
+  - [2, 0.75, 1236, 34.6, 16.2, 0.158, -84, -1.7]
+  - [2, 1.0, 1208, 34.0, 16.2, 0.204, -112, -2.3]
+  - [3, "preset", 1320, 36.4, 16.1, 0.031, 0, 0.0]
+  - [3, 0.5, 1265, 35.4, 16.2, 0.102, -55, -1.0]
+  - [3, 0.75, 1230, 34.6, 16.2, 0.155, -90, -1.8]
+  - [3, 1.0, 1200, 34.0, 16.2, 0.202, -120, -2.4]
+cheap_check: >
+  Seed 1 at half strength took 14 seconds and left 1279 stems, between
+  the two earlier arms in gap 17. The setting moved the count.
+Cost: one stand, 12 sequential runs in 3 min 10 s locally, 3 paired seeds
+result: >
+  At 0.75 the stand lost 85, 97 and 103 stems/ha against the observed
+  net loss of 87. It gained 7.9, 7.5 and 7.5 m2/ha against 9.5.
+  Even half strength cost 0.8 to 1.0 m2/ha against a preset already
+  short of the observed gain. No tested scale improves both means.
+  The observations give net change, not a count of deaths. Seed ranges
+  describe simulation noise, not variation among the three plots.
