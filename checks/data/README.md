@@ -1,5 +1,7 @@
 # Data in weald: origins, licences, credits
 
+A new data file needs a line here: `tests/test_data_listed.py` fails without one.
+
 weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps its own licence, given here. Where a licence asks for a credit, the credit is the line in quotes.
 
 ## checks/data/
@@ -26,6 +28,18 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Geology** (BGS Geology 625k): "Contains British Geological Survey materials © UKRI 2026."
 - **Climate** (HadUK-Grid v1.3.0.ceda, 1981-2010): Met Office; Hollis, D. et al. 2019, *Geoscience Data Journal* 6:151-159. "Contains public sector information licensed under the Open Government Licence v3.0."
 - **Climate where HadUK-Grid has none** (CHELSA v2.1): Karger, D. N. et al. 2017, *Scientific Data* 4:170122; https://doi.org/10.16904/envidat.228.
+
+## bench_box/
+
+| file | from | licence | credit |
+|---|---|---|---|
+| `bench_box/jfit/classes.json`, `bench_box/jfit/gyc.json` | Top heights and basal areas by age in Forestry Commission Booklet 34, as `bk34_main_crop.csv`, and fits to them | Open Government Licence v3.0 | as `bk34_main_crop.csv` |
+
+## weald's own, under Apache-2.0
+
+- **Settings and lists:** `bench_box/arms/candidate.json`, `bench_box/mixing/arran-100m.json`, `tools/humber_fine_box.csv`, `tools/pinewoods/ids.txt`, `tools/pinewoods/setaside.txt`.
+- **Results:** `checks/results/`, `paper/tables/`.
+- **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
 
