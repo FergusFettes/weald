@@ -4,7 +4,7 @@ Multi-taxon forest dynamics in JAX. A model is a recipe of process implementatio
 representations (`bins`: diameter classes; `individuals`: whole trees in patches) that share the
 same rate functions. Ground arrives through a declared contract (`weald.ground.contract`); the
 built-in `SyntheticGround` provides designed climates, landforms and site-class mosaics, so weald
-runs with nothing else. Taxa are data: the first library is `british15`, fifteen British taxa. Design: `docs/architecture/index.html`.
+runs with nothing else. Taxa are data: the first library is `british15`, fifteen British taxa. The model is described in `paper/methods.md`.
 
 ## Run
 

@@ -84,7 +84,7 @@ On the day, as wold did it:
 
 ### 8. Stale pages
 
-- **`docs/architecture/index.html`:** last touched before today at `0a01a18`, 952 commits before `9a17471`. It calls itself "sketch v0.3" and tells of landsim's tree model as today's. `README.md` names it as the design. Rewrite it or drop it.
+- **`docs/architecture/index.html`:** dropped on 27 December 2026.
 - **`paper/methods.md`:** last touched at `c3d947b`, 504 commits before `9a17471`. The `boxes` preset and what came with it are later. Its tables are current, for a test holds them to the code; its words are not.
 
 ## Done on 26 December 2026
