@@ -54,11 +54,13 @@ pine_change_points:
   full_minus_loans: [-0.1083, 1.8521, 0.4274]
   full_minus_old: [0.6389, 2.2601, 2.0021]
 reading: >
-  Pine gained share in all three pairs with the direct ratings alone.
+  With direct ratings alone pine changed little in seed 1 (+0.08 points)
+  and gained 2.27 and 1.74 points in seeds 2 and 3.
   Its own trunk area changed by -0.50, +1.11 and +0.95 m²/ha against
   the old rule. Alder lost 2.02 to 2.18 points. Adding the loans then
   cost yew 1.47, 1.31 and 1.40 points, but pine took little of that
-  share in two seeds. The effects do not add up independently.
+  share in two seeds. The effects may not add up. Three pairs
+  give little sense of the noise.
   All four arms gave the same highest square with a tree at least 5 m
   tall in every seed (746 m, next square 803 m). Only elevation is
   mapped. The assumed weather, wind and soil cannot judge the loans

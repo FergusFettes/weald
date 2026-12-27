@@ -28,4 +28,4 @@ def partial_share(at5, dams, p, floor=True):
 
 print("Old full share for", sorted(omit), flush=True)
 with patch.object(rates, "esc_share", partial_share):
-    runpy.run_path(str(Path(__file__).with_name("esc_rannoch.py")))
+    runpy.run_path(str(Path(__file__).with_name("esc_rannoch.py")), init_globals={"omitted": omit})
