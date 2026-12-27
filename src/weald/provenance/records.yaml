@@ -540,7 +540,7 @@ rules:
     cite: pyatt2001esc (FC Bulletin 124) Fig. 9 p. 28 and Fig. 11 p. 30, p. 34 (yield ratio bands); quine1993revised (DAMS)
     read: source
     how: Config.esc_climate, Config.esc_floor (unsuitable's middle a floor, or the last slope on to 0, as the class runs from 0.5 down to nothing; Fig. 15's smooth curves are for Sitka spruce alone, whose windiness curve is still about 0.45 at DAMS 24, so no floor is read for these kinds); edges read off the figures where a class ends inside a column; downy birch, pedunculate oak (as for degree days), wych elm, common alder, small-leaved lime, wild cherry and Sitka spruce; loans are guesses; the classes are timber judgement, so unsuitable slows and never kills; the ground gives AT5 as gdd5 and DAMS as dams
-    numbers: {4: AT5 and DAMS edges of pine, birch, aspen, and the guessed three}
+    numbers: {4: AT5 and DAMS edges for 13 kinds in ESC_WARM and ESC_WIND plus eight named loans in ESC_LOANS}
   Shelter from browsing in bramble:
     code: [core.model.Model._shelter]
     equation: 'each stand''s share bitten x (1 - SHELTER x bramble_cover) / the cell''s offer-weighted mean of that, so the cell''s share eaten stands; est_scale and browsed follow by browse.effect'
