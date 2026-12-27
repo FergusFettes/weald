@@ -1,0 +1,34 @@
+status: building
+question: Does the extra loss of trunk come from the sizes that die or slower growth among survivors?
+code: b170ca3 plus the slot export and driver in this commit
+run: uv run python experiments/finn_survivors.py
+inputs: >
+  Repeat the preset and 0.75 arms of finn_scale.yaml (same ground, starts,
+  settings and seeds). The latter adds growth_table at three quarters of
+  its hazard with growth_mean 10. It came closest there to the pooled net
+  loss of 87 stems/ha in 13 years. The measured gain was 37.1 minus 27.6
+  or 9.5 m2/ha (Saarinen et al. 2022, Tables 1 and 2, CC BY 4.0,
+  https://doi.org/10.3389/fpls.2022.817792).
+method: >
+  Match whole stems by slot from identical starts without entry. Lost means
+  alive at the end only under the preset, saved only under the table.
+  Compare mean initial diameters in cm. Charge lost trees at their final
+  preset area, including growth they would have made after death. Credit
+  saved trees at their final table area. For trees alive in both, the
+  difference in final area equals the difference in growth. All areas
+  in m2/ha, counts per ha. Delta = saved area - lost area + growth difference.
+  Best gain holds preset growth fixed and removes the smallest final stems
+  down to each table count. This gives an upper bound for selection alone
+  among preset survivors, with no response to freed light.
+columns: [seed, lost, saved, lost_dbh, common_dbh, lost_area, saved_area, common_growth_delta, area_delta, best_gain]
+rows:
+  - [1, 76.000, 0, 14.012, 15.466, 1.634, 0, 0.101, -1.533, 9.051]
+  - [2, 83.556, 0, 13.876, 15.467, 1.760, 0, 0.092, -1.668, 8.811]
+  - [3, 90.667, 0, 13.640, 15.503, 1.832, 0, 0.096, -1.736, 8.835]
+Cost: one synthetic stand, six local runs in 99 seconds, three paired seeds
+result: >
+  Extra deaths favour smaller stems. Common survivors grow slightly more.
+  Even selecting the smallest stems leaves gain below 9.5 at fixed growth.
+  A different timing of deaths could change growth. The pooled observations
+  tell us neither the sizes of dead trees nor the growth of individual survivors.
+  Differences here precede rounding, unlike the endpoint differences in finn_scale.
