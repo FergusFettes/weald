@@ -1,0 +1,65 @@
+status: building
+question: Does pine still gain on the Rannoch strip without the three new loans?
+code: d494b30 plus esc_loans.py in this commit
+design: >
+  Complete the four combinations on the 17 squares of esc_rannoch.yaml.
+  Reuse its old and full results, terrain checksum, settings, kind order
+  and seeds. The model and picture script are unchanged since ad9d3fe.
+  Keep the seven old ratings throughout. Direct-only adds oak, ash, elm,
+  alder and lime. Loans-only adds hazel (alder), holly and yew (beech).
+  For the group left out, give full ESC growth as in da4a964. Each arm
+  starts bare and runs 100 years. Occupancy is checked at year end only.
+run: |
+  # Fetch terrain.zip as in esc_rannoch.yaml.
+  for arm in direct-only loans-only; do
+    uv run --with matplotlib python experiments/esc_loans.py terrain.zip "$arm"
+  done
+direct-only:
+  - seed: 1
+    peak_slots: 1453
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 37.7453
+    percent: [20.3295, 58.7341, 0.0201, 0.0, 0.0, 0.0291, 0.0, 0.0, 0.0, 2.7006, 12.8988, 0.0025, 1.7051, 0.0, 3.5802]
+  - seed: 2
+    peak_slots: 1511
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 40.8811
+    percent: [23.2107, 56.3439, 0.0086, 0.0, 0.0, 0.0358, 0.0, 0.0, 0.0, 3.4387, 12.0564, 0.0197, 1.5139, 0.0, 3.3721]
+  - seed: 3
+    peak_slots: 1493
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 39.0169
+    percent: [21.1626, 56.8517, 0.0114, 0.0, 0.0, 0.0432, 0.0, 0.0, 0.0, 3.4547, 12.4994, 0.002, 1.654, 0.0, 4.321]
+loans-only:
+  - seed: 1
+    peak_slots: 1509
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 38.3307
+    percent: [19.1858, 59.3995, 0.0, 0.0, 0.0, 2.213, 0.0, 0.0, 0.0, 2.6998, 12.6779, 0.0005, 0.1856, 0.0, 3.638]
+  - seed: 2
+    peak_slots: 1577
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 40.4704
+    percent: [23.9839, 54.4788, 0.0014, 0.0, 0.0, 2.2312, 0.0, 0.0, 0.0, 3.4363, 12.1317, 0.0031, 0.1704, 0.0, 3.5632]
+  - seed: 3
+    peak_slots: 1537
+    tree_line_m: 746.3
+    mean_basal_area_m2_ha: 38.5409
+    percent: [20.3739, 56.6842, 0.0, 0.0, 0.0, 2.3976, 0.0, 0.0, 0.0, 3.3001, 12.6693, 0.0303, 0.2067, 0.0, 4.338]
+# Seeds 1, 2, 3. Shares of pooled trunk area in percentage points.
+pine_change_points:
+  direct_minus_old: [0.0818, 2.2731, 1.7422]
+  loans_minus_old: [0.7472, 0.4080, 1.5747]
+  full_minus_direct: [0.5571, -0.0130, 0.2599]
+  full_minus_loans: [-0.1083, 1.8521, 0.4274]
+  full_minus_old: [0.6389, 2.2601, 2.0021]
+reading: >
+  Pine gained share in all three pairs with the direct ratings alone.
+  Its own trunk area changed by -0.50, +1.11 and +0.95 m²/ha against
+  the old rule. Alder lost 2.02 to 2.18 points. Adding the loans then
+  cost yew 1.47, 1.31 and 1.40 points, but pine took little of that
+  share in two seeds. The effects do not add up independently.
+  All four arms gave the same highest square with a tree at least 5 m
+  tall in every seed (746 m, next square 803 m). Only elevation is
+  mapped. The assumed weather, wind and soil cannot judge the loans
+  or tell whether the mixture is closer to the wood.
