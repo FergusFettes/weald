@@ -1,4 +1,4 @@
-"""Building. Complete the two missing arms of esc_rannoch's comparison."""
+"""Building. Restore full growth for selected kinds on the Rannoch strip."""
 import runpy
 import sys
 from pathlib import Path
@@ -11,8 +11,8 @@ from weald.bench.common import taxa
 from weald.processes import rates
 
 # british15 order is also the last axis of esc_share. Keep all seven old
-# ratings (including the three old loans) in both arms.
-omit = {"direct-only": loans, "loans-only": direct}[sys.argv.pop(2)]
+# ratings (including the three old loans) in every arm.
+omit = {"direct-only": loans, "loans-only": direct, "except-alder": {"alder"}}[sys.argv.pop(2)]
 names = taxa().names
 assert direct <= rates.ESC_WARM.keys() and loans <= rates.ESC_LOANS.keys()
 assert direct | loans | {"beech", "pine", "birch", "aspen", "rowan", "willow", "juniper"} == set(names)

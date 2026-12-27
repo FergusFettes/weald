@@ -78,11 +78,12 @@ windier:
     Repeat the pairs above with two more DAMS points throughout, one
     column of Bulletin 124 Fig. 11. Keep gusts and the stature share
     fixed. This tests the sensitivity of the comparison to assumed
-    exposure. It changes wind scores for all kinds in both arms.
+    exposure. Only rated kinds respond to the higher DAMS through ESC.
+    The old rule leaves eight kinds, including alder, at full growth.
     The cheaper check (esc_limits.yaml) found wind would then limit
     ash on 12 squares and alder and hazel on four each.
   run: |
-    # Fetch and verify terrain.zip as above. Use this commit's driver.
+    # Fetch and verify terrain.zip as above. Use the driver from 162d7b7.
     mkdir .before
     git archive da4a964 src | tar -x -C .before
     for src in .before/src src; do
@@ -112,10 +113,12 @@ windier:
       change_points: [16.6952, 1.9064, -0.0344, 0.0, 0.0, -18.344, 0.0, 0.0, 0.0, 0.3396, -0.1375, 0.0, -1.3292, 0.0, 0.9038]
   reading: >
     Filling the table left the tree line unchanged in all three pairs
-    at 682.7 m (next square 730.1 m). Raising DAMS lowered it from
+    at 682.7 m. A shift below the next square at 730.1 m could
+    go unseen. Raising DAMS lowered the sampled tree line from
     746.3 m with either table. With higher DAMS the old rule gave
     alder 18 to 19 percent of trunk area against about 2 percent above.
-    The filled table held it near 0.1 percent. Birch gained 12.92,
+    Alder escaped the wind limit while rated rivals slowed.
+    The filled table held alder near 0.1 percent. Birch gained 12.92,
     14.17 and 16.70 points and pine gained 5.58, 3.07 and 1.91 points.
     Pine trunk area rose by 2.20, 1.44 and 1.02 m²/ha. This compares
     whole tables under assumed weather. It cannot separate the effect
