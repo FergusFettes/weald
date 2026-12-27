@@ -69,3 +69,54 @@ reading: >
   changed by -1.04, +0.03 and +0.16 m²/ha. Pine itself changed by
   -0.37, +0.93 and +0.86 m²/ha. Rerun with local weather, exposure and mapped
   soil before drawing conclusions about the wood.
+
+windier:
+  status: building
+  before: da4a964
+  after: b28b9a2
+  design: >
+    Repeat the pairs above with two more DAMS points throughout, one
+    column of Bulletin 124 Fig. 11. Keep gusts and the stature share
+    fixed. This tests the sensitivity of the comparison to assumed
+    exposure. It changes wind scores for all kinds in both arms.
+    The cheaper check (esc_limits.yaml) found wind would then limit
+    ash on 12 squares and alder and hazel on four each.
+  run: |
+    # Fetch and verify terrain.zip as above. Use this commit's driver.
+    mkdir .before
+    git archive da4a964 src | tar -x -C .before
+    for src in .before/src src; do
+      PYTHONPATH="$src" uv run --with matplotlib python experiments/esc_rannoch.py terrain.zip --windier
+    done
+  pairs:
+    - seed: 1
+      peak_slots: [1654, 1406]
+      tree_line_m: [682.7, 682.7]
+      mean_basal_area_m2_ha: [30.8380, 32.1289]
+      before_percent: [31.6845, 31.3148, 0.0284, 0.0, 0.0, 18.6753, 0.0, 0.0, 0.0, 2.2922, 10.5142, 0.0, 1.9199, 0.0, 3.5706]
+      after_percent: [44.6048, 36.8901, 0.0, 0.0, 0.0, 0.0859, 0.0, 0.0, 0.0, 2.6382, 10.4513, 0.0005, 0.4641, 0.0, 4.8651]
+      change_points: [12.9203, 5.5753, -0.0284, 0.0, 0.0, -18.5894, 0.0, 0.0, 0.0, 0.346, -0.0629, 0.0005, -1.4558, 0.0, 1.2945]
+    - seed: 2
+      peak_slots: [1696, 1444]
+      tree_line_m: [682.7, 682.7]
+      mean_basal_area_m2_ha: [31.8738, 33.1728]
+      before_percent: [32.2228, 32.2926, 0.0193, 0.0, 0.0, 18.0832, 0.0, 0.0025, 0.0, 2.4013, 9.2689, 0.0, 1.7952, 0.0, 3.9142]
+      after_percent: [46.3895, 35.3579, 0.0005, 0.0, 0.0, 0.1019, 0.0, 0.0, 0.0, 2.6786, 9.3359, 0.0011, 0.4724, 0.0, 5.6622]
+      change_points: [14.1667, 3.0653, -0.0188, 0.0, 0.0, -17.9813, 0.0, -0.0025, 0.0, 0.2773, 0.067, 0.0011, -1.3228, 0.0, 1.748]
+    - seed: 3
+      peak_slots: [1728, 1467]
+      tree_line_m: [682.7, 682.7]
+      mean_basal_area_m2_ha: [31.1686, 32.3726]
+      before_percent: [29.2012, 33.7998, 0.0344, 0.0, 0.0, 18.4463, 0.0, 0.0, 0.0, 2.3242, 10.2051, 0.0003, 1.7996, 0.0, 4.1892]
+      after_percent: [45.8964, 35.7062, 0.0, 0.0, 0.0, 0.1023, 0.0, 0.0, 0.0, 2.6638, 10.0676, 0.0003, 0.4704, 0.0, 5.093]
+      change_points: [16.6952, 1.9064, -0.0344, 0.0, 0.0, -18.344, 0.0, 0.0, 0.0, 0.3396, -0.1375, 0.0, -1.3292, 0.0, 0.9038]
+  reading: >
+    Filling the table left the tree line unchanged in all three pairs
+    at 682.7 m (next square 730.1 m). Raising DAMS lowered it from
+    746.3 m with either table. With higher DAMS the old rule gave
+    alder 18 to 19 percent of trunk area against about 2 percent above.
+    The filled table held it near 0.1 percent. Birch gained 12.92,
+    14.17 and 16.70 points and pine gained 5.58, 3.07 and 1.91 points.
+    Pine trunk area rose by 2.20, 1.44 and 1.02 m²/ha. This compares
+    whole tables under assumed weather. It cannot separate the effect
+    of alder's own wind rating from changes in its competitors.

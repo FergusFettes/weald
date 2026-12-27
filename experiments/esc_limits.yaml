@@ -11,6 +11,9 @@ run: |
   for arm in direct-only loans-only; do
     uv run --with matplotlib python experiments/esc_loans.py terrain.zip "$arm" --limits
   done
+# North to south. Rounded for checking the counts, not for driving the model.
+height_m: [254.57, 337.82, 318.17, 283.60, 283.30, 300.84, 337.63, 441.60, 642.68, 599.02, 569.90, 587.30, 682.70, 730.12, 746.28, 802.66, 805.45]
+at5: [998.0, 896.3, 917.9, 955.7, 956.1, 936.8, 896.5, 782.6, 562.3, 610.1, 642.0, 623.0, 518.4, 466.5, 448.7, 394.0, 391.9]
 design: >
   Compare growth shares before competition. Check that warmth and wind
   scores repeat every year for 100 years. Neither takes the tree seed.
