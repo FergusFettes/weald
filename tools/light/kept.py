@@ -4,7 +4,7 @@ Stems = basal area / area of one stem; the diameter is taken as given, not throu
 floor_light_default:    weald's canopy, stems x crown area (ca_coef D^1.5) x LAI_CROWN x k_ext, Beer-Lambert to the floor.
 floor_light_candidate1: Bugmann 1994 eqs. 3.18-3.21, double-sided foliage kC2 kA1 D^kA2 per stem, light exp(-kLAtt x foliage).
 
-Traits are frozen from weald's libraries (british15, british_more, riparian) at the commit that added this file.
+Traits are frozen from weald's libraries (british15, british_more, riparian) at the commit that added this file; spruce, which came later, at 8955224.
 """
 
 import math
@@ -34,6 +34,7 @@ TRAITS = {
     "cherry": (0.15199324744497497, 0.183258146374831, 12.0, 0.06, 1.7),
     "crab_apple": (0.1448950137455107, 0.13862943611198905, 12.0, 0.06, 1.7),
     "white_willow": (0.10132883162998332, 0.13862943611198905, 12.0, 0.08, 1.43),
+    "spruce": (0.033945179049628287, 0.183258146374831, 6.0, 0.23, 1.56),
 }
 
 

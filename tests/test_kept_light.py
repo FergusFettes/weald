@@ -46,9 +46,9 @@ def test_all_taxa_covered():
 
 def test_unknown_taxon_is_an_error():
     with pytest.raises(KeyError):
-        kept.floor_light_default("spruce", 30.0, 30.0)
+        kept.floor_light_default("larch", 30.0, 30.0)
     with pytest.raises(KeyError):
-        kept.floor_light_candidate1("spruce", 30.0, 30.0)
+        kept.floor_light_candidate1("larch", 30.0, 30.0)
 
 
 def test_more_basal_area_is_darker():
