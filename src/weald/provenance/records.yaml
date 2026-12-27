@@ -535,11 +535,11 @@ rules:
     numbers: {2: Worrell's coefficients and b by kind}
   Growth by ESC climate (warmth and wind):
     code: [processes.rates.esc_ramp, processes.rates.esc_share]
-    equation: 'growth R x min(share by AT5, share by DAMS); each straight through the class edges (the mean of the two classes there) and the suitable middle, very suitable 1 and unsuitable''s middle flat beyond half a column; a kind the bulletin does not rate 1'
+    equation: 'growth R x min(share by AT5, share by DAMS); each straight through the class edges (the mean of the two classes there) and the suitable middle, very suitable 1 and unsuitable''s middle flat beyond half a column; use ESC_LOANS for unrated kinds and refuse missing rows'
     status: adapted
     cite: pyatt2001esc (FC Bulletin 124) Fig. 9 p. 28 and Fig. 11 p. 30, p. 34 (yield ratio bands); quine1993revised (DAMS)
     read: source
-    how: Config.esc_climate, Config.esc_floor (unsuitable's middle a floor, or the last slope on to 0, as the class runs from 0.5 down to nothing; Fig. 15's smooth curves are for Sitka spruce alone, whose windiness curve is still about 0.45 at DAMS 24, so no floor is read for these kinds); edges read off the figures where a class ends inside a column; birch as downy birch; rowan, willow and juniper take downy birch's, a guess; the classes are timber judgement, so unsuitable slows and never kills; the ground gives AT5 as gdd5 and DAMS as dams
+    how: Config.esc_climate, Config.esc_floor (unsuitable's middle a floor, or the last slope on to 0, as the class runs from 0.5 down to nothing; Fig. 15's smooth curves are for Sitka spruce alone, whose windiness curve is still about 0.45 at DAMS 24, so no floor is read for these kinds); edges read off the figures where a class ends inside a column; downy birch, pedunculate oak (as for degree days), wych elm, common alder, small-leaved lime, wild cherry and Sitka spruce; loans are guesses; the classes are timber judgement, so unsuitable slows and never kills; the ground gives AT5 as gdd5 and DAMS as dams
     numbers: {4: AT5 and DAMS edges of pine, birch, aspen, and the guessed three}
   Shelter from browsing in bramble:
     code: [core.model.Model._shelter]
@@ -970,6 +970,7 @@ tables:     # lookup tables and names in the modules
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
   processes.rates.SOIL_FOOD_MEASURED: {status: adapted, cite: 'reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md', read: secondhand, what: 'rows that replace the guide''s'}
+  processes.rates.ESC_LOANS: {status: assumed, cite: '', read: none, what: 'warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew'}
   processes.rates.SOIL_FOOD: {status: published, cite: 'pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv', read: secondhand, what: 'third of the yield range by soil food'}
   processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
   processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}
@@ -1050,8 +1051,8 @@ constants:
   rates.WORRELL: {value: 'elevation -0.032 /m, topex 0.0332, sin(aspect) 1.17, cos(aspect) 0.328, hilltop -1.73, at 350 m and topex 30', cite: 'worrell1987predicting App. 2', status: published, read: source}
   rates.HEIGHT_BY_YC: {value: 'pine 0.532, birch 0.359, beech 0.646, oak 0.545', status: adapted, how: 'slope of log top height at 60 years on log yield class over the classes printed', cite: 'Booklet 34 via checks/data/bk34_main_crop.csv (SP, SAB, beech, oak)', read: source}
   rates.HEIGHT_BY_YC_AS: {value: 0.359, status: assumed, how: 'birch''s, for kinds the tables leave out', cite: '', read: none}
-  rates.ESC_WARM: {value: 'beech 1200/775, pine 975/575, birch (downy) 975/490, aspen 975/685; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 9 p. 28, read off the figure', status: adapted, read: source}
-  rates.ESC_WIND: {value: 'beech 14/20, pine 14/18, birch (downy) 14/20, aspen 14/18; rowan, willow, juniper as downy birch (guess)', cite: 'pyatt2001esc Fig. 11 p. 30', status: adapted, read: source}
+  rates.ESC_WARM: {value: 'AT5 by species. Within-column midpoints rounded to five day-degrees for new rows. Sitka spruce still suitable at 375, assume unsuitable beyond the plot', cite: 'pyatt2001esc Fig. 9 p. 28, read off the figure', status: adapted, read: source}
+  rates.ESC_WIND: {value: 'DAMS by species', cite: 'pyatt2001esc Fig. 11 p. 30', status: adapted, read: source}
   rates.ESC_SHARE: {value: '1, 0.714, 0.286', cite: 'pyatt2001esc p. 34: yield ratio very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5; each band''s middle over very suitable''s', status: adapted, read: source}
   rates.ESC_HALF: {value: '100 day-degrees, 1 DAMS', status: assumed, how: 'half a column of each figure: how far either side of an edge the slope runs', cite: '', read: none}
   rates.EST_MAX_INTOLERANT: {value: 0.2, cite: 'lpjguess2026europeins, group shade_intolerant est_max', status: published, read: source}

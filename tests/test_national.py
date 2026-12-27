@@ -968,16 +968,38 @@ def test_esc_climate_slows_growth_by_the_worse_of_warmth_and_wind_and_never_stop
     import jax.numpy as jnp
     from weald.processes import rates
 
-    p = {"esc_w_vs": jnp.asarray([975.0, np.nan]), "esc_w_u": jnp.asarray([575.0, np.nan]), "esc_d_vs": jnp.asarray([14.0, np.nan]), "esc_d_u": jnp.asarray([18.0, np.nan])}
+    p = {"esc_w_vs": jnp.asarray([975.0]), "esc_w_u": jnp.asarray([575.0]), "esc_d_vs": jnp.asarray([14.0]), "esc_d_u": jnp.asarray([18.0])}
     s = lambda at5, dams: np.asarray(rates.esc_share(jnp.full((1, 1, 1), at5), jnp.full((1, 1, 1), dams), p)).ravel()  # noqa: E731
     assert np.allclose(s(1500, 10), 1.0)
     assert np.isclose(s(775, 10)[0], rates.ESC_SHARE[1]) and np.isclose(s(1500, 16)[0], rates.ESC_SHARE[1])
-    assert np.isclose(s(300, 30)[0], rates.ESC_SHARE[2]) and s(300, 30)[1] == 1.0
+    assert np.isclose(s(300, 30)[0], rates.ESC_SHARE[2])
     assert s(700, 17)[0] == min(s(700, 10)[0], s(1500, 17)[0])
     nf = lambda at5, dams: np.asarray(rates.esc_share(jnp.full((1, 1, 1), at5), jnp.full((1, 1, 1), dams), p, False)).ravel()  # noqa: E731
     assert np.isclose(nf(775, 10)[0], s(775, 10)[0]) and nf(300, 10)[0] == 0.0 and nf(1500, 30)[0] == 0.0 and 0 < nf(440, 10)[0] < rates.ESC_SHARE[2]
     xs = [s(a, 12)[0] for a in range(300, 1300, 10)]
     assert all(b >= a for a, b in zip(xs, xs[1:])) and max(np.diff(xs)) < 0.05
+
+
+def test_esc_climate_rates_every_kind_or_names_its_lender(monkeypatch):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.taxa.library import load
+
+    g = SyntheticGround.sites([{"t_mean": 6.0, "precip": 1400}])
+    lib = load("british15+british_more+riparian")
+    assert rates.ESC_WARM.keys() == rates.ESC_WIND.keys()
+    assert rates.ESC_WARM.keys().isdisjoint(rates.ESC_LOANS)
+    p = runner("bins", g, lib=lib, esc_climate=True).model.params0
+    for i, kind in enumerate(lib.names):
+        donor = rates.ESC_LOANS.get(kind, kind)
+        for key, table in (("esc_w", rates.ESC_WARM), ("esc_d", rates.ESC_WIND)):
+            assert (p[key + "_vs"][i], p[key + "_u"][i]) == table[donor]
+    for cold, windy in ((0, 10), (1800, 30)):
+        assert np.allclose(rates.esc_share(cold, windy, p, False), 0)
+    monkeypatch.delitem(rates.ESC_LOANS, "holly")
+    with pytest.raises(ValueError, match="esc_climate.*holly"):
+        runner("bins", g, lib=lib, esc_climate=True)
 
 
 def test_esc_climate_off_by_default_changes_nothing_and_on_needs_dams():

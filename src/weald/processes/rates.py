@@ -1484,9 +1484,25 @@ def wet_growth(water_depth, depth, p):
 VERY_POOR_BASE = 0.12  # wold's grown bog is 0.1, its most acid rock 0.15; mapped peat, half peat and half rock, is 0.125 and over
 # pyatt2001esc (FC Bulletin 124) Fig. 9 (AT5, day-degrees over 5 C) and Fig. 11 (DAMS, quine1993revised): each kind's (very
 # suitable from, unsuitable below) in AT5 and (very suitable below, unsuitable from) in DAMS, edges read off the figures where a
-# class ends inside a column. birch as downy birch, the upland one; rowan, willow and juniper are not in it: downy birch's, a guess.
-ESC_WARM = {"beech": (1200.0, 775.0), "pine": (975.0, 575.0), "birch": (975.0, 490.0), "aspen": (975.0, 685.0), "rowan": (975.0, 490.0), "willow": (975.0, 490.0), "juniper": (975.0, 490.0)}
-ESC_WIND = {"beech": (14.0, 20.0), "pine": (14.0, 18.0), "birch": (14.0, 20.0), "aspen": (14.0, 18.0), "rowan": (14.0, 20.0), "willow": (14.0, 20.0), "juniper": (14.0, 20.0)}
+# class ends inside a column. POK matches oak's degree-day traits. SS stays suitable to the cold edge plotted.
+ESC_WARM = {
+    "beech": (1200., 775.), "pine": (975., 575.), "birch": (975., 490.), "aspen": (975., 685.),
+    "oak": (1475., 1090.), "ash": (1200., 775.), "elm": (1200., 975.), "alder": (1200., 875.),
+    "lime": (1475., 1090.), "sycamore": (1200., 775.), "hornbeam": (1475., 1090.),
+    "cherry": (1200., 875.), "spruce": (975., 375.),
+}
+ESC_WIND = {
+    "beech": (14., 20.), "pine": (14., 18.), "birch": (14., 20.), "aspen": (14., 18.),
+    "oak": (12., 18.), "ash": (14., 18.), "elm": (14., 18.), "alder": (12., 18.),
+    "lime": (12., 16.), "sycamore": (14., 20.), "hornbeam": (14., 16.),
+    "cherry": (12., 18.), "spruce": (14., 22.),
+}
+# Priors for both axes. Keep the existing upland loans, use alder for its relative hazel,
+# cherry for its relative crab apple and shade-tolerant beech for the two woodland evergreens.
+ESC_LOANS = {
+    "rowan": "birch", "willow": "birch", "white_willow": "birch", "juniper": "birch",
+    "hazel": "alder", "crab_apple": "cherry", "holly": "beech", "yew": "beech",
+}
 ESC_SHARE = (1.0, 0.625 / 0.875, 0.25 / 0.875)  # each class's middle yield ratio (very suitable 0.75-1, suitable 0.5-0.75, unsuitable under 0.5), as a share of very suitable's
 ESC_HALF = (100.0, 1.0)  # half a column of each figure: the slope's run either side of a class edge, AT5 and DAMS
 
@@ -1514,10 +1530,10 @@ def esc_ramp(x, vs, u, rising, floor=True):
 
 
 def esc_share(at5, dams, p, floor=True):
-    """Growth share by ESC climate, worst of warmth and wind; kinds the bulletin does not rate keep 1. at5, dams (..., 1, 1) -> (..., 1, T)."""
+    """Growth share by ESC climate, worst of warmth and wind; at5, dams (..., 1, 1) -> (..., 1, T)."""
     w = esc_ramp(at5, p["esc_w_vs"], p["esc_w_u"], True, floor)
     d = esc_ramp(dams, p["esc_d_vs"], p["esc_d_u"], False, floor)
-    return jnp.where(jnp.isnan(p["esc_w_vs"]), 1.0, jnp.minimum(w, d))
+    return jnp.minimum(w, d)
 
 
 # Stature by exposure: Worrell's General Yield Class of Sitka spruce in the northern uplands (worrell1987predicting, FC Bulletin 72,
