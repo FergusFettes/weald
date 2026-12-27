@@ -146,7 +146,7 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
 ## GAP 17. Closed woods hold too much trunk
 - **Unclear:** why single trees under the `boxes` preset, from bare on Rannoch-like ground, reach 60–63 m²/ha of pine at 100 years and 42–49 of birch at 80. The marks are 46 and 31: Booklet 34's poorest main crop and half again, the half a guess.
 - **Matters:** shade under closed woods, and which kinds hold them.
-- **Settle:** an unthinned stand table that builds and judges nothing (none is open). Then a death rule between today's and the table of deaths by growth.
+- **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), then a death rule between today's and the table of deaths by growth. For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone.
 - **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
 
 Tried, one at a time; none is adopted:
@@ -154,9 +154,10 @@ Tried, one at a time; none is adopted:
 | Changed | Pine at 100 yr | Birch at 80 yr | Why not |
 |---|---|---|---|
 | nothing | 60–63 | 42–49 | |
-| pine's crowns half as wide again (1 end) | 60–62 | | cover goes 1.0 → 1.5 and trunk area does not move: shade comes from leaf by trunk, not from crowns |
-| deaths by growth (`growth_table`, ten-year mean) | 54–55 | 30 low end, 34–35 high | oak at 200 yr 34–39 → 23–26 (mark 30–41); beech at 100 yr 44–46 → 56–57 (mark 47); two kinds left of three to five in the mixed high end |
-| the same, falling with trunk size | 52–55 | 27–31 | birch passes; oak 27–31, beech and mixing fail as above |
+| pine's crowns half as wide again (low end) | 60–62 | | cover goes 1.0 → 1.5 and trunk area does not move: shade comes from leaf by trunk, not from crowns |
+| deaths by growth (`growth_table`, ten-year mean) | 54–55 | 30 low end, 34–35 high | oak at 200 yr 34–39 → 22–26 (mark 30–41); beech at 100 yr 44–46 → 56–57 (mark 47); in the mixed high end two kinds are left at 300 yr, of three to five |
+| the same, falling with trunk size | 52–55 | 27–28 low end, 31 high | birch passes at the low end and sits on its mark at the high; oak 27–31, beech and mixing fail as above |
+| leaf by trunk as measured (`leaf_stem`, Forrester 2017) | 64–65 | 25–28 | birch passes at both ends, beech is untouched and three to five kinds stay mixed; but oak falls to 11–15 at 200 yr, and pine rises |
 | light use as its sources give it (1.0, not 1.4; 1 seed) | 52 | 42 | grows the Finnish pines too slowly |
 | the same, with deaths by growth of the year (1 seed) | 44 | 29 | passes both marks for the wrong reason: the Finnish pines reach 30 m²/ha, measured 37 |
 | leaf spread down a third or half of the tree (1 seed) | 67–74 | 44–45 | more trunk: the overtopped live longer |
