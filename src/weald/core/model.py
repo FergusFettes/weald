@@ -800,9 +800,13 @@ class Model:
         if cfg.exposure_height:
             self.params0["yc_b"] = jnp.asarray([rates.HEIGHT_BY_YC.get(t, rates.HEIGHT_BY_YC_AS) for t in taxa], float)
         if cfg.esc_climate:
+            rated = [rates.ESC_LOANS.get(t, t) for t in taxa]
+            for t, donor in zip(taxa, rated):
+                if donor not in rates.ESC_WARM or donor not in rates.ESC_WIND:
+                    raise ValueError(f"esc_climate needs warmth and wind ratings or a named loan for {t}")
             for key, table in (("esc_w", rates.ESC_WARM), ("esc_d", rates.ESC_WIND)):
                 for j, name in enumerate(("vs", "u")):
-                    self.params0[f"{key}_{name}"] = jnp.asarray([table[t][j] if t in table else np.nan for t in taxa], float)
+                    self.params0[f"{key}_{name}"] = jnp.asarray([table[t][j] for t in rated], float)
         self.wet = jnp.asarray([c.wetness for c in self.classes], float)
         self.treeless = jnp.asarray([float(c.treeless) for c in self.classes])
         self.mort = [get("mortality", m).fn for m in cfg.mortality]
