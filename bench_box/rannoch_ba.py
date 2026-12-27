@@ -2,7 +2,8 @@
 a hectare, one stand each, edges wrapped; from bare with closed_yearly's outside crop landing each year (pine 77, birch 3,800 a m2);
 Rannoch-like synthetic weather 7.0 C, 1,800 mm; wold's Rannoch gusts; DAMS 16 and gyc_share 0.8 for the tree line (a guess, open hill).
 ARM: base | cold (5.5 C, 2,200 mm) | poor (Bulletin 124 soil food 1, poor, under soil_food esc) | verypoor (soil food 0) |
-crowd (crowd_diameter: Kuehne's diameter brake under crown cover). Reads trunk area, stems past 7 cm, top height, quadratic mean dbh.
+crowd (crowd_diameter: Kuehne's diameter brake under crown cover). Reads trunk area, stems past 7 cm, top height, quadratic mean dbh,
+one-sided leaf area and light at the floor.
 PLACE=lowland (9.8 C, 650 mm, DAMS 10, height uncut, the same gusts, as 98dc1b8's) for oak and beech; START=closed plants 18 m trees to full
 crown cover, START=thick 5,000 a ha of 1.3 m. DEATHS=growth_table adds deaths by name, ALSO and RATES are JSON (settings outside the preset;
 rates constants by name).
@@ -72,7 +73,8 @@ for t in READ:
     d = np.asarray(rates.stem_dbh(jnp.asarray(h), q)) if "d" not in st else np.asarray(st["d"])
     big = (d >= 7) * n
     cover = float((n * np.asarray(rates.crown_area(jnp.asarray(h), q))).sum() / (M * M * 1e4))
-    rows[t] = {"cover": round(cover, 2), "ba_ha": round(float((big * np.pi * (d / 200) ** 2).sum() / (M * M)), 1), "stems7_ha": round(float(big.sum() / (M * M))),
+    tau = np.asarray(m._tau(st, jnp.asarray(h), st["n"], q, m.stand_area(st["frac"]))).sum(-1)
+    rows[t] = {"leaf_m2_m2": round(float(tau.mean()) / rates.K_LATT / 2, 2), "floor_light": round(float(np.exp(-tau).mean()), 3), "cover": round(cover, 2), "ba_ha": round(float((big * np.pi * (d / 200) ** 2).sum() / (M * M)), 1), "stems7_ha": round(float(big.sum() / (M * M))),
                "stems_ha": round(float(n.sum() / (M * M))), "top_h": round(float(h[n > 0].max()), 1) if (n > 0).any() else 0.0,
                "qmd": round(float(np.sqrt((big * d ** 2).sum() / max(big.sum(), 1e-9))), 1)}
 print(json.dumps({"kind": kind, "end": end, "seed": seed, "arm": ARM, "place": PLACE, "start": START, "deaths": os.environ.get("DEATHS", ""), "rates": os.environ.get("RATES", ""), "at": rows, "seconds": round(time.time() - T0)}), flush=True)

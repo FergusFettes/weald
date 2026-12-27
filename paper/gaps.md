@@ -146,7 +146,7 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
 ## GAP 17. Closed woods hold too much trunk
 - **Unclear:** why single trees under the `boxes` preset, from bare on Rannoch-like ground, reach 60–63 m²/ha of pine at 100 years and 42–49 of birch at 80. The marks are 46 and 31: Booklet 34's poorest main crop and half again, the half a guess.
 - **Matters:** shade under closed woods, and which kinds hold them.
-- **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), check which sizes die and how much the survivors grow (below). For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone.
+- **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), check which sizes die and how much the survivors grow (below). For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone. First get that source's rows with stand trunk area in them, and measured leaf area of closed pine and birch stands ("Leaf that falls under shade", below).
 - **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
 
 Oak and beech use the low end for young trees only. The last four rows are single-seed looks outside `closed_deaths.py`. The corresponding settings include `GB_SCALE=1.0`, adding `growth_table` with `growth_mean=0` for the next row, and `height_growth=split` or `top_height` for the last. The exact commands were not preserved. None is adopted.
@@ -181,6 +181,20 @@ The Nordic estimates of 0.10 above and 0.2–0.3 m²/ha a year for pine at 46–
 **Which pines die, building** ([paired trees](../experiments/finn_survivors.yaml)). At three quarters of the table hazard, the extra trees lost started at 13.6–14.0 cm mean diameter against 15.5 cm for those surviving both runs. Under the preset those lost trees would have held 1.63–1.83 m²/ha at the end. The common survivors gained only 0.09–0.10 more under the table. At fixed growth, taking the smallest final trees to reach each table count costs 0.39–0.50 m²/ha against the preset, which already falls short.
 
 **When the smallest die, building** ([paired runs](../experiments/finn_release.yaml)). At the measured net loss of 87 stems/ha on every seed, taking the smallest preset survivors costs 0.40, 0.37 and 0.37 m²/ha. That leaves gains of 8.89–9.04 against 9.5 measured. With whole trees (87.11 lost per ha), moving those extra deaths from the end to the start gives the remaining trees less than 0.001 m²/ha extra over thirteen years on each seed. This uses hindsight to pick trees in one synthetic stand. Next check whether losing larger neighbours frees enough growth to offset their greater cost.
+
+**Leaf that falls under shade, building** ([paired runs](../experiments/shaded_leaf.yaml)). Didion et al. 2009 (`didion2009gaining`) let the leaf on a trunk of given thickness fall as the leaf above it grows, and cut growth with it (`canopy="forclim2009"`). The rule was in the code and had not been tried here. Trunk area in m²/ha, three seeds:
+
+| | Pine, 100 yr (at most 46) | Birch, 80 yr (at most 31) | Oak, 200 yr (30–41), from thick young trees | Beech, 100 yr (at most 47) | Finnish pines, gain in 13 yr (9.5) | Kinds left at 300 yr |
+|---|---|---|---|---|---|---|
+| preset | 60–63 | 42–49 | 35–39 | 44–46 | 9.2–9.4 | 3–5 |
+| the whole rule | 31–36 | 15–19 | 22–24 | 28–30 | 3.5–3.7 | 1–2 |
+| its leaf alone, growth not cut again | 45–49 | 19–24 | 28 | 49 | 7.3–7.4 | 3–6 |
+
+The whole rule passes pine, birch and beech, and fails oak, the Finnish pines and the mixing bench. The light budget already limits growth by the leaf that catches light, so the rule's own cut may count shade twice; that split is ours, not the source's. With the leaf alone, pine lands about its mark, birch passes and several kinds stay mixed, but oak is just short, beech just over, and the Finnish pines gain 2 m²/ha too little. Oak planted at one height runs away to 62–79: trees of equal height all drop to their least leaf together (leaf area 2.8 on day one, against 6.7), so few die. Not adopted.
+
+**What sets the trunk area.** On one seed, the preset, the measured leaf (`leaf_stem`) and the leaf above all end with 4.4–6.2 m² of leaf (one side) over each m² of ground, for pine, birch and oak grown from bare or thick young stands. Trunk area ranges from 13 to 65. So the closed wood fills to a leaf area, and the leaf carried by each m² of trunk decides how much trunk that is. Too much trunk means too little leaf on a trunk, or too much leaf held. No measured leaf area of closed stands has been set beside these yet.
+
+**The birch lead is weaker than it looked.** The measured birch leaf (Forrester et al. 2017) comes from stands of 7.7–21.3 m²/ha, mean 15.5, with trees of 8.5 cm on average ([authors' manuscript](https://air.unimi.it/handle/2434/564213), Table 2). It is used here up to 28. The same paper reports that leaf at a given thickness generally falls as stand trunk area rises. The line in the code has no such term, so birch may pass its mark by carrying too much leaf. The rows with that term are in the paper's data file, which could not be fetched by machine.
 
 Pine's mark may itself be low. It is class 4's, 17.3 m tall at 100 years; weald's pine is 21.3 m, between classes 6 and 8, where the same sum gives about 52. This does not change the verdict: the preset is over that too.
 
