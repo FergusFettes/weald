@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-LEFT_OUT = ("tools/swiss/swiss30.yaml",)  # close to a copy of TreeMig's species table, which is CC BY-SA 4.0 and cannot go out under Apache-2.0 (docs/release-blockers.md, 1)
+LEFT_OUT = ("tools/swiss/swiss30.yaml",)  # close to a copy of TreeMig's species table, which is CC BY-SA 4.0 and cannot go out under Apache-2.0
 PLOTS, PARTS = "checks/data/odbl/hulsmann2018_plots.csv", "checks/data/odbl/hulsmann2018_parts.csv"
 HOME = r"/(?:Users|home)/[A-Za-z][\w.-]*"
 FOLDER = r"~/(?:orchestrator|worldtree|wkt|tmp)/(?:[\w.-]+/)*"  # goes, and the file's own name stays

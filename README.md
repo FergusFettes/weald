@@ -39,9 +39,11 @@ The harness (`weald.bench.harness`) scores the standard observation table
 
 The code is under Apache-2.0 (`LICENSE`). Data from others keep their own licences: `checks/data/README.md` lists them, with the credits. `checks/data/odbl/` is under the ODbL.
 
-## Before opening the repository to others
+## Not in this copy
 
-`docs/release-blockers.md` says what stands in the way.
+- **Old commit marks.** Files and commit messages name commits by the marks they had before this repository was opened; `docs/old-commits.txt` gives the new one for each.
+- **`tools/swiss/swiss30.yaml`** is close to a copy of TreeMig's species table, which is under CC BY-SA 4.0. `tools/swiss/build_library.py` makes it from TreeMig's own file (https://doi.org/10.16904/envidat.533); `tools/swiss/` and one arm of `tools/sets_probe.py` need it.
+- **Sealed reserves** are left out of `checks/data/odbl/hulsmann2018_plots.csv`. Please leave them shut: they are kept to score a release on.
 
 ## Files that are not here
 

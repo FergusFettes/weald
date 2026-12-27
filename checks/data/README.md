@@ -38,7 +38,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 ## weald's own, under Apache-2.0
 
 - **Settings and lists:** `bench_box/arms/candidate.json`, `bench_box/mixing/arran-100m.json`, `tools/humber_fine_box.csv`, `tools/pinewoods/ids.txt`, `tools/pinewoods/setaside.txt`.
-- **Results:** `checks/results/`, `paper/tables/`.
+- **Results and records:** `checks/results/`, `paper/tables/`, `docs/old-commits.txt`.
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
