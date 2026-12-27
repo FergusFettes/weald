@@ -30,6 +30,6 @@ rows:
   - [3, large, 87.1111, 87.1111, 9.3324, 4.9479, 1.7235, 0, 0, 1.7235, 6.1081]
 result: >
   Against removing the smallest early, removing the middle early reduces
-  gain by 1.08 to 1.23 and the largest by 2.81 to 2.99. The middle was
+  gain by 1.15 to 1.23 and the largest by 2.81 to 2.99. The middle was
   added after seeing both extremes. Only seed 1 changes survival beyond
   the cut. Selection uses hindsight and tests no actual cause of death.

@@ -32,7 +32,9 @@ def trial(seed, path):
         n, d, live, end = (data[k] for k in ("n", "d", "live", "end"))
     target = n.sum() - (1336 - 1249)  # net stem loss, finn_release.yaml
     preset = area(live, end) - area(n, d)
-    # Equal whole stems in this bench. Keep trees farthest from the median.
+    # The median and whole-tree cuts need equal stems in every living slot.
+    np.testing.assert_allclose(live[live > 0], live.max())
+    # Keep trees farthest from the median.
     distance = np.abs(end - np.median(end[live > 0]))
     for name, rank in (("small", end), ("middle", distance), ("large", -end)):
         keep = selection(live, rank, target)
