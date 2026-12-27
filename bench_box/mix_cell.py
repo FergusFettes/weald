@@ -6,6 +6,7 @@ today rules, no deer. Rannoch-like synthetic weather: ELEV 200 (7.0 C, 1,800 mm)
 cell's kind at full crown cover). Reads each kind's share of crowns, a ha and over the 16 ha, and the leader's share.
 TAKE (one part out, for the kind TAKE_KIND=elm): shade (its shade traits set to oak's) | height (h_max 25, birch's and alder's) |
 seed (its young_m2 at its low end, the rest at END) | gales (no storm, all kinds) | crown (elm back on its own crown line; lime's is the default)
+DEATHS=growth_table adds deaths by name; ALSO is JSON, settings; RATES is JSON, rates constants by name.
 args: end(low|high) seed   env START ELEV GROUND READ=100,200,300 GUSTS=<npz> TAKE TAKE_KIND"""
 import json, os, sys, time
 import numpy as np
@@ -52,6 +53,14 @@ if TAKE in ("shade", "height"):
         lib.taxa[TK][tr] = dict(lib.taxa[TK][tr], value=lib.taxa["oak"][tr]["value"] if TAKE == "shade" else 25.0)
 extra = dict(young_m2=((TK, rates.YOUNG_BY_SEED[TK][0]),)) if TAKE == "seed" else {}
 TODAY = TODAY | (dict(crown_elm="own") if TAKE == "crown" else {})  # crown: elm back on its own line
+TODAY = TODAY | json.loads(os.environ.get("ALSO", "{}"))
+if "growth_table" in os.environ.get("DEATHS", ""):
+    rates.GROWTH_DEATH_AS.setdefault("rowan", "birch")  # A GUESS, this bench only: the table has no row for rowan and refuses it
+TODAY["mortality"] = tuple(TODAY["mortality"]) + tuple(x for x in os.environ.get("DEATHS", "").split(",") if x)
+for _k, _v in json.loads(os.environ.get("RATES", "{}")).items():
+    if not hasattr(rates, _k):
+        raise ValueError(f"no rates.{_k}")
+    setattr(rates, _k, _v)
 r = runner("individuals", g2, lib=lib, patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt",
            support_m=1500.0, edges="wrapped", disturbance="none" if TAKE == "gales" else "storm", **({} if TAKE == "gales" else dict(storm_rule="gales", storm_spread=0.25)), **extra, seed_rain=0.0, climate="fixed",
            wet_rule="limits", establishment="counted_young", entry_cap="none", young_end=end, count_once=True, **TODAY)
@@ -88,4 +97,4 @@ for t in READ:
                "kinds_5pct_ha_mean": round(float((share >= 0.05).sum(-1).mean()), 2), "kinds_5pct_whole": int((whole >= 0.05).sum()),
                "leader": names[int(whole.argmax())], "leader_share": round(float(whole.max()), 3),
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3)}
-print(json.dumps({"end": end, "seed": seed, "start": START, "elev": ELEV, "ground": GROUND, "take": TAKE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)
+print(json.dumps({"end": end, "seed": seed, "start": START, "elev": ELEV, "ground": GROUND, "take": TAKE, "deaths": os.environ.get("DEATHS", ""), "rates": os.environ.get("RATES", ""), "at": rows, "seconds": round(time.time() - T0)}), flush=True)
