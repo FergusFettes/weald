@@ -315,8 +315,11 @@ class Config:
     # individuals, whole: a kind expecting under young_lump young on a patch in a year gets one with chance e / young_lump,
     # counting young_lump trees, so the year a rare kind takes hold rests on many small draws, not one
     young_lump: float | None = None
-    observe_due: bool = False
-    observe_entry: bool = False  # raw ENTRY columns, counted entry link by link  # raw "due": young expected before the draw (its last bits differ between compact and dense)
+    observe_due: bool = False  # raw "due": young expected before the draw (its last bits differ between compact and dense)
+    observe_entry: bool = False  # raw ENTRY columns, counted entry link by link
+    # single trees: per-tree storm work done on a pool of the live slots alone, sized to this share of all slots
+    # (the whole grid as before in any year with more live); None: on every slot
+    live_pool: float | None = None
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -1173,20 +1176,42 @@ class Model:
         nb = jnp.maximum(top, f["h_nb"]) if "h_nb" in f else top
         nb = stand(nb)
         spacing = stand(jnp.sqrt(jnp.maximum(self.stand_area(state["frac"]), 1.0) / jnp.maximum(k, 1.0)))
-        hs = jnp.maximum(h, rates.GALES_H_MIN)
-        b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
-        depth = rates.CROWN_FRAC * hs
-        g = gust * rates.shelter(hs, nb)
-        m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
         soil = stand(jnp.asarray(f["creg_soil"])) if "creg_soil" in f else 1.0
-        anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
-        if z is None:
-            fall = rates.gales_fall(m, anchor)
-        else:
-            sp = self.cfg.storm_spread
+        sp = self.cfg.storm_spread
+
+        def per_tree(h, spacing, nb, gust, soil, z, pe):
+            hs = jnp.maximum(h, rates.GALES_H_MIN)
+            b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
+            depth = rates.CROWN_FRAC * hs
+            g = gust * rates.shelter(hs, nb)
+            m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
+            anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
+            if z is None:
+                return rates.gales_fall(m, anchor)
             tree = jnp.sqrt(jnp.maximum(rates.GALES_SIGMA**2 - sp**2, 1e-6))
-            fall = jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
+            return jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
+
+        fall = self._on_live(per_tree, n, (h, spacing, nb, gust, soil, z, pe))
         return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), fall, 0.0)
+
+    def _on_live(self, fn, n, args):
+        """fn of per-slot arrays (args broadcast to n's shape), worked on the live slots alone where cfg.live_pool
+        holds them all, else on every slot. Elementwise, so the live slots' values are the same either way."""
+        share = self.cfg.live_pool
+        full = lambda a: None if a is None else jnp.broadcast_to(a, n.shape)  # noqa: E731
+        if share is None or self.cfg.representation != "individuals":
+            return fn(*args)
+        size = n.size
+        cap = min(size, -(-int(size * share) // 1024) * 1024)
+        live = (n > 0).reshape(-1)
+        idx = jnp.nonzero(live, size=cap, fill_value=size)[0]
+
+        def pooled(_):
+            take = lambda a: None if a is None else full(jnp.asarray(a, n.dtype)).reshape(-1).at[idx].get(mode="fill", fill_value=1)  # noqa: E731
+            out = fn(*jax.tree.map(take, args, is_leaf=lambda a: a is None))
+            return jnp.zeros(size, out.dtype).at[idx].set(out, mode="drop").reshape(n.shape)
+
+        return jax.lax.cond(live.sum() <= cap, pooled, lambda _: fn(*jax.tree.map(full, args, is_leaf=lambda a: a is None)), None)
 
     def neighbour_canopy(self, state, p, lay=None):
         """Mean canopy height of each cell's eight neighbours, edges repeated, across tiles as on the plain grid.
