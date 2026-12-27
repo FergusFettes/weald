@@ -52,6 +52,7 @@ Some scripts read files too large, or not ours, to keep here. Each is named by a
 | `PINEWOODS_DIR` | folder with `raw/` (UKCEH's surveys) and `open/`, which `tools/pinewoods/seal.py` writes | `checks/card3.py`, `tools/pinewoods/` |
 | `PINEWOODS_INPUTS` | folder with wold's `pinewoods-18-weather.csv` and `pinewoods-18-ground.csv` | `checks/card3.py` |
 | `WOLD_GB` | wold's natural store of Britain | `tools/humber.py`, `tests/test_tiles.py` |
+| `KALUGA_STEMS` | the trees of Kaluzhskie Zaseki in 1988 and 2018 (Shashkov et al. 2022) | `bench_box/kaluga.py` |
 | `CROWN_TABLE` | crown area by trunk thickness, from Tallo | `tests/test_crowns_counted.py` |
 | `WOLD_SRC`, `WOLD_EXPERIMENTS`, `WOLD_OUT` | wold's `src/`, `experiments/` and `out/` | `bench_box/` |
 | `PALIMPSEST_DIR`, `WIGHTS_DIR` | those packages' folders | `bench_box/` |

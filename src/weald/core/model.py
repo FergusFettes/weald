@@ -604,6 +604,8 @@ class Model:
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
+        if cfg.establishment == "counted_seed":  # a run-time number, so one process can try many
+            self.params0["seeds_per"] = jnp.asarray(rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score"), float)
         if cfg.soil_food in ("esc", "measured"):
             if cfg.very_poor in ("growth", "both"):
                 raise ValueError("soil_food and very_poor's growth are the same brake on bog: use one")
@@ -1970,7 +1972,7 @@ class Model:
             rate = n_new / jnp.maximum(area, 1e-9)[..., None] * (cfg.est_cap > 0)
         elif cfg.establishment in ("counted_seed", "counted_young"):
             if cfg.establishment == "counted_seed":
-                spt = rates.seeds_per_tree(list(self.taxa), cfg.seeds_per_tree, cfg.seeds_end, cfg.est_light == "score")
+                spt = p["seeds_per"]
             else:  # seeds for one young tree: the kind's crop over its young a m2 of crown, so the crop cancels where seed is thin
                 spt = p["seed_m2"] / p["young_m2"]
             half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)

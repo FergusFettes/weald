@@ -194,3 +194,15 @@ def test_storm_and_reset_together_clear_stands_and_fell_in_gales():
     assert both[..., i].sum() > 0 and both[-1, ..., j].sum() > 0 and storm[..., i].sum() == 0
     with pytest.raises(ValueError, match="reset_besides_wind"):
         runner("bins", g, seed_rain=1.0, disturbance="storm+reset")
+
+
+@pytest.mark.parametrize("share", [0.5, 1e-9])
+def test_gales_on_the_live_trees_alone_change_nothing(share):
+    """live_pool: as without it, whether the pool holds every live tree or is too small and the whole grid is worked."""
+    g = _Gusty(SyntheticGround.sites([{}, {}], patches=4), lambda y: 40.0 if y % 5 == 4 else 0.0)
+    kw = dict(seed_rain=1.0, disturbance="storm", storm_spread=0.18, slots=256)
+    (sa, ra, _), (sb, rb, _) = [runner("individuals", g, live_pool=v, **kw).run(range(30), seed=3) for v in (None, share)]
+    np.testing.assert_array_equal(np.asarray(ra), np.asarray(rb))
+    for k in sa:
+        np.testing.assert_array_equal(np.asarray(sa[k]), np.asarray(sb[k]), err_msg=k)
+    assert np.asarray(ra)[..., RAW.index("felled")].sum() > 0

@@ -68,3 +68,11 @@ Far seed, far_q by kind (young trees per far seed landed past 12 km): far_q = (s
 - ash 2.5e-6 / 3.3e-4 / 3.0e-3
 - oak 0 / 4.3e-8 / 4.3e-6; hazel 0 / 8.6e-9 / 8.6e-7; beech 0 / 2.9e-8 / 2.9e-6 (jays at the table's shares)
 None from pollen arrival dates nor from runs before the seed-sum mend. Water (downstream) and rooks (oak in open grass, to 4 km) are not in the kernels; hazel by nutcracker is a what-if.
+
+## Young crowded woods, and oak and lime on single trees (palimpsest-sim, 25 December, merged late)
+Forecasts and verdicts are in the messages of the merged commits (`git log --grep=<name>`); the benches are `bench_box/planted.py`, `old_wood.py`, `oak_open.py`, `kaluga.py`, `ash_oak_race.py`, `wood_account.py`. Made on the code of that day.
+- **Crowded plots fill 2 to 5 times too fast, wide ones are right** (planted-crowd). Beech planted at 2,500 a ha goes from 7.9 to 31 m2 in 7 years for a counted 16 to 19. Single trees with vigour do not mend it (thickets-single).
+- **Three height rules tried for it, all failed:** height paid before thickness (height-first), the yield tables' height (top-height-first), height by the light at the treetop (leader-height). The first and last were switches, `budget_first` and `height_growth: leader`, and are not in the code; commits d8fee06 and 6d321b6 have them.
+- **The cause differs by kind** (young-crowd-leaf-and-wood): shape in beech and birch, growth for its leaf in oak, too much leaf too early in pine. One brake for the crowd would mend beech and spoil birch (girth-at-height).
+- **Old beech on single trees with counted entry stands right** (old-beech-single): 42 m2 with 478 stems over 8 cm, for 30 to 47 and 196 to 479. It passes on stems by one tree, and the mark is spent.
+- **Single trees do not keep oak** (oak-table-single-own-crops): 0 to 3 % of crowns, with openings every 1,000 or 1,500 years. Lime's share moves by up to 30 points with its unknown seeds a young tree, and two counted woods cannot settle that number (elm-lime-ends-own-crops).
