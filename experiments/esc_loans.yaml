@@ -65,3 +65,44 @@ reading: >
   tall in every seed (746 m, next square 803 m). Only elevation is
   mapped. The assumed weather, wind and soil cannot judge the loans
   or tell whether the mixture is closer to the wood.
+
+except-alder:
+  status: building
+  question: How much does alder's own ESC rating matter when all rivals have theirs?
+  code: bdff929 with the except-alder option in this commit
+  design: >
+    Give only alder full ESC growth. Hazel still borrows alder's two
+    ratings. Reuse the full arms of esc_rannoch.yaml (pairs and windier.pairs)
+    with their terrain, settings and seeds. Compare at year 100. Only
+    elevation is mapped. Check the mask first at 600 day-degrees and
+    DAMS 18 and across the original strip with --limits.
+  run: |
+    # Fetch and verify terrain.zip as in esc_rannoch.yaml.
+    uv run --with matplotlib python experiments/esc_loans.py terrain.zip except-alder --limits
+    uv run --with matplotlib python experiments/esc_loans.py terrain.zip except-alder
+    uv run --with matplotlib python experiments/esc_loans.py terrain.zip except-alder --windier
+  # Each list follows seeds 1, 2, 3. Changes are full minus except-alder.
+  original:
+    peak_slots: [1509, 1577, 1537]
+    tree_line_m: [746.3, 746.3, 746.3]
+    mean_basal_area_m2_ha: [38.3307, 40.4708, 38.5409]
+    alder_percent: [2.213, 2.2341, 2.3976]
+    alder_change_points: [-2.1546, -2.183, -2.3388]
+    alder_change_m2_ha: [-0.8263, -0.8834, -0.9013]
+    pine_change_points: [-0.1083, 1.8526, 0.4274]
+  windier:
+    peak_slots: [1574, 1581, 1633]
+    tree_line_m: [682.7, 682.7, 682.7]
+    mean_basal_area_m2_ha: [30.1052, 31.2457, 30.6466]
+    alder_percent: [19.2303, 18.6577, 18.2845]
+    alder_change_points: [-19.1444, -18.5558, -18.1822]
+    alder_change_m2_ha: [-5.7617, -5.7959, -5.5705]
+    pine_change_points: [5.2149, 3.6323, 1.8258]
+  reading: >
+    With all rivals rated, applying alder's own limits cost it 2.15 to
+    2.34 points of trunk area on the original strip and 18.18 to 19.14
+    points with two more DAMS. Alder lost trunk area in absolute terms
+    too. The large gap under stronger wind arose even when alder alone
+    escaped both limits. This comparison cannot separate its cold and
+    wind responses. The highest sampled square with a 5 m tree stayed
+    the same in each pair. Shifts between squares could go unseen.
