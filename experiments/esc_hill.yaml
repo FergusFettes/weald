@@ -1,0 +1,33 @@
+status: building
+question: Does filling the ESC rows change the upper reach of trees or the mixture on a made-up hill?
+before: da4a964
+after: 1f64dac
+run: Keep experiments/esc_hill.py at both revisions and run uv run --with matplotlib python experiments/esc_hill.py
+ground: >
+  Synthetic Rannoch weather and wind from scripts/picture.py at 200 m,
+  cooled by 0.6 C per 100 m up to 900 m as in bench_box/mix_cell.py.
+  Two hectare cells per band, one stand each. Rain, DAMS 16 and outside
+  seed held fixed to isolate the response along the temperature gradient.
+settings: >
+  boxes@25ba8cbe, low young survival, hill seedlings, no bog, wrapped edges,
+  from bare for 100 years without deer. Six kinds with outside seed in picture.
+  The tree line here is the highest band with any living stem at least 5 m tall.
+tree_line_m: All three seeds reached 600 m in both arms. Paired changes 0, 0, 0 m.
+trunk_area_percent:
+  order: [pine, birch, oak, ash, elm, hazel]
+  pairs:
+    - seed: 1
+      before: [96.602, 3.037, 0.005, 0.006, 0.000, 0.351]
+      after:  [96.923, 3.062, 0.000, 0.000, 0.000, 0.015]
+    - seed: 2
+      before: [96.982, 2.639, 0.000, 0.004, 0.003, 0.372]
+      after:  [97.262, 2.723, 0.000, 0.002, 0.000, 0.013]
+    - seed: 3
+      before: [96.859, 2.739, 0.000, 0.006, 0.000, 0.396]
+      after:  [97.170, 2.811, 0.000, 0.000, 0.000, 0.019]
+reading: >
+  Pine gained 0.321, 0.280 and 0.311 percentage points and hazel lost
+  0.336, 0.359 and 0.377. Hazel borrows both ratings from alder, a guess.
+  Pine already held over 96 percent.
+  The bands miss smaller shifts and the fixed wind misses exposed ridges.
+  Rannoch on mapped ground with the full native mixture remains to be run.
