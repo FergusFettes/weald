@@ -366,6 +366,7 @@ class National:
         for b in self.bl[1:]:  # same shapes and settings: compile once (gcell and the layout are arguments)
             b.runner._scan, b.runner._scan_c, b.runner._scan_batch = r._scan, r._scan_c, r._scan_batch
             b.runner._landing = r._landing
+            b.runner._edits_checked = True  # the first block's check holds for them all
         p = r.model.live(r.params)
         self.taxa = list(r.model.taxa)
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])

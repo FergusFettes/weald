@@ -279,23 +279,26 @@ lib = load("british15").subset([k for k in ["birch", "pine", "hazel", "oak", "el
 inflow = None
 if arm.get("seed_file"):  # seed from an outer run: npz bp (P,), taxa (T,), cell_m, seed (P, ny, nx, T) seeds/m2/yr on this run's grid
     sf = np.load(arm["seed_file"])
-    if float(sf["cell_m"]) != float(g.grid.cell_m) or sf["seed"].shape[1:3] != (g.grid.ny, g.grid.nx):
-        sys.exit(f"seed_file grid {sf['seed'].shape[1:3]} at {float(sf['cell_m'])} m is not this run's {(g.grid.ny, g.grid.nx)} at {g.grid.cell_m} m")
     s_bp, s_tx = np.asarray(sf["bp"]), [str(t) for t in sf["taxa"]]
-    s_seed = np.zeros(sf["seed"].shape[:3] + (len(lib.names),), "f4")
-    for i, t in enumerate(lib.names):
-        if t in s_tx:
-            s_seed[..., i] = sf["seed"][..., s_tx.index(t)]
+
+    def outer(k):  # read once: an npz unpacks the whole array at every look
+        v = sf[k]
+        w = np.zeros(v.shape[:3] + (len(lib.names),), "f4")
+        for i, t in enumerate(lib.names):
+            if t in s_tx:
+                w[..., i] = v[..., s_tx.index(t)]
+        return w
+
+    s_seed = outer("seed")
+    if float(sf["cell_m"]) != float(g.grid.cell_m) or s_seed.shape[1:3] != (g.grid.ny, g.grid.nx):
+        sys.exit(f"seed_file grid {s_seed.shape[1:3]} at {float(sf['cell_m'])} m is not this run's {(g.grid.ny, g.grid.nx)} at {g.grid.cell_m} m")
 
     def inflow(bp):  # the record at or before this year, none before the first
         j = np.searchsorted(-s_bp, -bp, side="right") - 1
         return s_seed[j] if j >= 0 else np.zeros_like(s_seed[0])
     s_far = None
     if "far" in sf.files:  # far seeds a year landing on each square from the outer run's trees: founders by far_q, drawn as the inner run's own
-        s_far = np.zeros_like(s_seed)
-        for i, t in enumerate(lib.names):
-            if t in s_tx:
-                s_far[..., i] = sf["far"][..., s_tx.index(t)]
+        s_far = outer("far")
 print(f"entry_room {arm.get('model', {}).get('entry_room')}", flush=True)
 if arm.get("model", {}).get("establishment") == "counted_young":  # every kind on the one ruler, or no run
     ym = dict(arm["model"].get("young_m2", []))
@@ -376,8 +379,7 @@ def on_frame(y, fr):
 ck = Path(arm["checkpoint"]) if arm.get("checkpoint") else None if out is None else out / "state.pkl"
 y0 = 0
 if arm.get("resume") and ck is not None and ck.exists():
-    for b in nat.bl:  # weald's check of its settings reads year 0's ground, so it goes before trees and water are taken up
-        b.runner._check_edits(b.runner.params)
+    nat.bl[0].runner._check_edits(nat.bl[0].runner.params)  # reads year 0's ground, so it goes before trees and water are taken up
     y0 = nat.load(ck)
 if y0:
     print(f"taken up at year {y0}, trees and {'water' if nat.water is not None else 'no water memory'}", flush=True)
