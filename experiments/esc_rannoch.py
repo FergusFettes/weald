@@ -33,6 +33,10 @@ base, wind, _ = SITES["rannoch"]
 sites = [base | {"t_mean": base["t_mean"] - 0.006 * (h - 200)} for h in z]
 # Prior sensitivity gradient through picture's open hill score at 400 m.
 dams = 16 + (z - 400) / 100
+if "--windier" in sys.argv:
+    if "--limits" in sys.argv:
+        raise SystemExit("--limits already checks wind shifts from the original gradient")
+    dams += 2 * rates.ESC_HALF[1]  # One column of Bulletin 124 Fig. 11.
 print("height, assumed DAMS", np.column_stack((z, dams)).round(2), flush=True)
 lib = taxa()
 kinds = lib.names
