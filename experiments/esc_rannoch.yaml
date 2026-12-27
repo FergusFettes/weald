@@ -36,7 +36,8 @@ pilot: >
   The first 14 squares with the old rule reached the highest square
   (730 m) and filled all 1536 slots at a five-year check in seeds 2 and 3.
   Extend south three squares onto the ridge and double slots for both
-  arms. Check occupancy every year.
+  arms. Count occupied slots at each year end. A brief fill within a year
+  could go unseen.
 order: [birch, pine, hazel, oak, elm, alder, lime, ash, beech, willow, juniper, aspen, yew, holly, rowan]
 pairs:
   - seed: 1
