@@ -50,11 +50,14 @@ uv run python scripts/clean_history.py ../weald-clean "Name <address>"
 - **Left out of every commit:** the values of the 16 sealed plots, `swiss30.yaml`, the work address, home folders and private folders. Build and test rows, dates, order and the tag `step3-frozen` stay.
 - **Not touched:** the TreeMig values in `british15.yaml` (item 1), the test rows, medians over all 197 plots in `paper/gaps.md`, and commit messages that name the librarian or the orchestrator.
 - **It breaks:** `tools/swiss/` and the `swiss30` arm of `tools/sets_probe.py` need the library built again from TreeMig's file. Results of card 2 keep the mark of the plots file as it was.
-- **Only master goes.** On that day ten branches held work master lacks. Merge them first or leave them in the old repository.
+- **Only master goes.** The ten branches that held work master lacked were read on 27 December 2026:
+  - **merged:** `palimpsest/ground-kept`, `feat/live-pool`, and `palimpsest/soil-food` but for its two failed height rules (`docs/parked.md`, last section);
+  - **already in master in a later form:** `feat/candidate-2-preset`, `feat/candidate-5`, `palimpsest/counted-seed`, `palimpsest/fast-britain`;
+  - **left behind:** `feat/storm-edge` (no effect, `paper/methods.md`), `palimpsest/near-entry` (scripts with no result written down; its one bench of use came with soil-food), `palimpsest/hill-bands` (hill squares by bands of height: never judged, and the national driver has moved on since).
 
 On the day, as wold did it:
 
-1. Merge what should go.
+1. Merge what should go (done on 27 December 2026).
 2. `git bundle create ../weald-before-clean.bundle --all`, and `git bundle verify` it.
 3. Run the cleaner; it must say "nothing found that must not be shown". Run the tests in the copy.
 4. Copy `.git/filter-repo/commit-map` to `docs/old-commits.txt` in the copy and commit it, for files and messages go on naming old marks.

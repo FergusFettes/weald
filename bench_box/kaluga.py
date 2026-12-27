@@ -23,7 +23,7 @@ lib = load("british15").subset(["birch", "hazel", "oak", "elm", "lime", "ash", "
 crop = rates.counted_crop(T, lib.arrays(("seed_m2",))["seed_m2"]); crop = np.array([CROP.get(t, c) for t, c in zip(T, crop)], float)
 g = SyntheticGround.sites([{"t_mean": 5.5, "t_amp": 13.0, "precip": 1000}] * K, patches=K)
 SLOTS = int(os.environ.get("SLOTS", 0))
-r = runner(*(("individuals", g) if SLOTS else ("bins", g)), lib=lib, seed_rain=0.0, **({"slots": SLOTS, "vigour_sd": 0.1} if SLOTS else {"n_bins": 10, "bin_move": "mean"}), number="whole", growth_budget="light", light_even=True, est_light="score", dispersal="two_dt", edges="wrapped",
+r = runner(*(("individuals", g) if SLOTS else ("bins", g)), lib=lib, seed_rain=0.0, **({"slots": SLOTS, "patch_m2": 900.0, "vigour_sd": 0.1} if SLOTS else {"n_bins": 10, "bin_move": "mean"}), number="whole", growth_budget="light", light_even=True, est_light="score", dispersal="two_dt", edges="wrapped",
            establishment="counted_seed", seeds_per_tree=(("ash", float(os.environ.get("ASH", 45))), ("elm", 400.0), ("lime", 400.0)), disturbance="none", disturbance_interval=None,
            **({"shade_death": os.environ["DEATH"]} if os.environ.get("DEATH") else {}),
            mortality=(*(("shade_light",) if os.environ.get("DEATH") else ()), "background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))

@@ -36,7 +36,7 @@ class Ground:
 
 
 r = runner("individuals", Ground(), lib=load("british15").subset([kind]), seed_rain=0.0, disturbance="storm", disturbance_interval=None, slots=int(os.environ.get("SLOTS", 256)),
-           vigour_sd=float(os.environ.get("VIG", 0.1)), number="whole", growth_budget="light", light_even=True, est_light="score", establishment="counted_seed", seeds_per_tree=((kind, SPT),),
+           patch_m2=900.0, vigour_sd=float(os.environ.get("VIG", 0.1)), number="whole", growth_budget="light", light_even=True, est_light="score", establishment="counted_seed", seeds_per_tree=((kind, SPT),),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
 r.params = dict(r.params) | {"seed_m2": r.params["seed_m2"] * 0}
 p, st, rows = r.model.live(r.params), None, []

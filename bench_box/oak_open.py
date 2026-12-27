@@ -39,7 +39,7 @@ if TODAY: crop = np.asarray(lib.arrays(("seed_m2",))["seed_m2"], float)
 GIVEN = tuple((k.lower(), float(os.environ[k])) for k in ("BEECH", "ASH", "ELM", "LIME") if os.environ.get(k))  # elm, lime, ash have none of their own in the table
 kw = {"storm": dict(disturbance="storm", disturbance_interval=None)}.get(CLEAR) or dict(disturbance="reset", disturbance_interval=float(CLEAR))
 SLOTS = int(os.environ.get("SLOTS", 0))  # single trees with vigour 0.1 in place of classes
-r = runner(*(("individuals" if SLOTS else "bins"), G()), lib=lib, seed_rain=0.0, **({"slots": SLOTS, "vigour_sd": 0.1} if SLOTS else {"n_bins": 10, "bin_move": "mean"}), number="whole", growth_budget="light", light_even=True, est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
+r = runner(*(("individuals" if SLOTS else "bins"), G()), lib=lib, seed_rain=0.0, **({"slots": SLOTS, "patch_m2": 900.0, "vigour_sd": 0.1} if SLOTS else {"n_bins": 10, "bin_move": "mean"}), number="whole", growth_budget="light", light_even=True, est_light="score", soil_food=os.environ.get("SOIL", "esc"), dispersal="two_dt", edges="wrapped", **({"resprout": "stump", "sprout_taxa": () if os.environ["SPROUT"] == "all" else (os.environ["SPROUT"],)} if os.environ.get("SPROUT") else {}),
            **({"establishment": "forclim1994_seeded"} if TODAY else {"establishment": "counted_seed", "seeds_per_tree": GIVEN}),
            mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"), **kw)
 p = dict(r.params) | {"seed_m2": jnp.asarray(crop, r.params["seed_m2"].dtype)}

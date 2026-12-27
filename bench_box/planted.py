@@ -13,7 +13,7 @@ from weald.taxa.library import load
 kind, seed, sp, K, TO = sys.argv[1], int(sys.argv[2]), [int(x) for x in sys.argv[3:]], 10, int(os.environ.get("TO", 40))
 g = SyntheticGround.sites([{}] * (K * len(sp)), patches=1); A = g.grid.cell_m ** 2 / 1e4
 REP = os.environ.get("REP", "bins")
-ONE = {"slots": int(os.environ.get("SLOTS", 1024)), "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {}
+ONE = {"slots": int(os.environ.get("SLOTS", 1024)), "patch_m2": g.grid.cell_m ** 2, "vigour_sd": float(os.environ.get("VIG", 0.1))} if REP == "individuals" else {}
 r = runner(REP, g, lib=load("british15").subset([kind]), seed_rain=0.0, disturbance="none", disturbance_interval=None, n_bins=int(os.environ.get("BINS", 10)),
            bin_move=os.environ.get("MOVE", "mean"), number="whole", growth_budget="light", light_even=True, height_growth=os.environ.get("HEIGHT", "kg"), est_light="score",
            **ONE, mortality=("background_max_age", "slow_growth_forclim", "growth_table", "cold_dieback", "flood_stress"))
