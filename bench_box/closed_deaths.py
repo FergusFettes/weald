@@ -6,6 +6,7 @@ args: out.jsonl runs_side_by_side   env GUSTS=<npz, keys g50_9, gust_9_<seed>>""
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Queue
 
 TEN = json.dumps({"growth_mean": 10})
 ARMS = {"base": {}, "table": {"DEATHS": "growth_table", "ALSO": TEN},
@@ -25,17 +26,31 @@ for s in ("1", "2", "3"):
     jobs.append(("crown", {"RATES": json.dumps({"CROWN_CROWDED": 0.675}), "READ": "60,80,100"}, ["rannoch_ba.py", "pine", "low", s]))
 
 
+SIDE = int(sys.argv[2])
+CORES = Queue()
+for i in range(SIDE):  # two cores a run: JAX otherwise starts threads for every core of the host, past a container's cap
+    CORES.put(f"{2 * i},{2 * i + 1}")
+
+
 def one(job):
     arm, env, args = job
-    out = subprocess.run([sys.executable, str(HERE / args[0]), *args[1:]], env=os.environ | env, capture_output=True, text=True)
+    on = CORES.get()
+    try:
+        return measured(arm, env, args, on)
+    finally:
+        CORES.put(on)
+
+
+def measured(arm, env, args, on):
+    out = subprocess.run(["taskset", "-c", on, sys.executable, str(HERE / args[0]), *args[1:]], env=os.environ | env, capture_output=True, text=True)
     rows = [json.loads(x) for x in out.stdout.splitlines() if x.startswith("{")]
     if out.returncode or not rows:
-        print("FAILED", arm, args, out.stderr[-600:], flush=True)
+        print("FAILED", arm, args, out.stderr[-300:], flush=True)
         return None
     return {"bench": args[0], "kind": args[1] if args[0] == "rannoch_ba.py" else "", "arm_name": arm} | rows[-1]
 
 
-with ThreadPoolExecutor(int(sys.argv[2])) as pool:
+with ThreadPoolExecutor(SIDE) as pool:
     got = list(pool.map(one, jobs))
 Path(sys.argv[1]).write_text("".join(json.dumps(r) + "\n" for r in got if r))
 print(f"{sum(r is not None for r in got)} of {len(jobs)} runs", flush=True)
