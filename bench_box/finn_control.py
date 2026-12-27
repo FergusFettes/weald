@@ -4,7 +4,7 @@
 entry or gales on the 'boxes' preset, read against 2018-19: 1,249 stems, 37.1 m2/ha, height 20.2 m, stem wood 224 -> 380 m3/ha.
 Climate: 1,195 degree days over 5 C (Palomäki's value, three-site mean 1,194); the year's swing and rain (650 mm) by hand;
 sheltered, flat ground (DAMS 8, height uncut), guesses. Building evidence: it is already read, and sets no number here.
-args: seed   env DEATHS=<more mortality names> ALSO=<json settings outside the preset> RATES=<json rates constants> YEARS=13"""
+args: seed   env DEATHS=<more mortality names> ALSO=<json settings outside the preset> RATES=<json rates constants> YEARS=13 FINN_SLOTS=<optional output .npz>"""
 import json, os, sys
 from statistics import NormalDist
 import numpy as np
@@ -62,6 +62,7 @@ def read(st):
 
 
 a = read(st)
+initial = st
 dead = 0.0  # trunk area of the trees that died, at their last size: no entry, so a slot emptied is a death
 for y in range(YEARS):
     n0, d0 = np.asarray(st["n"]), np.asarray(rates.stem_dbh(st["h"], m._elements(st, p)[2]))
@@ -69,3 +70,14 @@ for y in range(YEARS):
     gone = (n0 - np.asarray(st["n"])) * np.asarray(m.speaks(st["frac"]))[..., None]
     dead += float((gone * np.pi * (d0 / 200) ** 2).sum() / (M * M))
 print(json.dumps({"seed": seed, "deaths": os.environ.get("DEATHS", ""), "also": os.environ.get("ALSO", ""), "rates": os.environ.get("RATES", ""), "start": a, "end": read(st), "dead_ba_yr": round(dead / YEARS, 3)}), flush=True)
+
+# Optional paired diagnostic. With no entry, whole stems retain their slots.
+if path := os.environ.get("FINN_SLOTS"):
+    def slots(state):
+        h, n, q, _ = m._elements(state, p)
+        weights = np.asarray(n) * np.asarray(m.speaks(state["frac"]))[..., None] / (M * M)
+        return weights, np.asarray(rates.stem_dbh(h, q))
+
+    n, d = slots(initial)
+    live, end = slots(st)
+    np.savez(path, n=n, d=d, live=live, end=end)
