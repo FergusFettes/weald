@@ -208,7 +208,7 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     return mg, elev, aspect, bog_mask
 
 
-def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int]) -> dict:
+def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536) -> dict:
     t0 = time.time()
     lib = taxa()  # all 15 native kinds in british15
     kinds = list(lib.names)
@@ -218,11 +218,13 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     raw_wold_pet_form = mg.pet_form
 
     ground = BoxGround(mg, kinds, crop, elev, aspect, pet_form=pet_form)
+    changes = {"slots": slots} if slots != BOXES["slots"] else None
     cfg, name = boxes(
         young_end=young_end,
         seedling_end="hill",
         bog=bog,
         drought_slopes=pet_form,
+        changes=changes,
         edges="wrapped",
         light_even=True,
         seed_rain=0.0,
@@ -326,6 +328,7 @@ def main():
     ap.add_argument("--bog", default="thin,none")
     ap.add_argument("--young", default="low")
     ap.add_argument("--profiles", default="release,integration")
+    ap.add_argument("--slots", type=int, default=BOXES["slots"])
     args = ap.parse_args()
 
     swings = fetch_centre_swings(args.cache)
@@ -343,7 +346,7 @@ def main():
             for yend in youngs:
                 for seed in seeds:
                     for prof in profiles:
-                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at)
+                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at, slots=args.slots)
                         line = json.dumps(res)
                         fh.write(line + "\n")
                         fh.flush()
