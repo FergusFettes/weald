@@ -1,0 +1,84 @@
+status: building
+agenda: Winnow lists forest memory closed. Functional types takes one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  Do six rates at 100 years and twelve at 500 still pass shared_growth's
+  10% totals and 0.10 trunk share screen on seeds 4, 5 and 6? Do they
+  pass after two years at a quarter of normal rain and after 28 more
+  normal years? Apply the same limits to errors in shock minus quiet
+  changes, relative to full quiet totals and in absolute share distance.
+  Synthetic stress and horizons are priors. Keep the original three climates.
+pilot: >
+  Seed 4 at 100 years. Full mesic trunk at 102 was 50.15 m²/ha
+  after drought against 52.37 quiet. Six rates gave 47.22 after
+  drought. Both interventions moved the result.
+batch: All 15 counts, CPU up to 32 cores, 32 GB requested, about 3 minutes.
+run: 467b8e7
+repeat: |
+  uv run python experiments/growth_drought.py grow
+  uv run python experiments/growth_drought.py tell drought.npz
+design: >
+  Keep shared_growth's Ward merges on kg_g1, all 15 populations, the 40
+  bins and kinds.yaml's outside seed prior. Check that all 15 scales are
+  distinct before grouping and that each merge removes one distinct scale.
+  Grow nine patches (three per climate) from bare ground to year 500.
+  At 100 and 500 fork twice with the same state, weather history and draws.
+  Return to the original trajectory after each pair. Read stems at least
+  7 cm across and their basal area per hectare, by kind.
+scoring: >
+  For stocks divide mean absolute paired differences by the full mean
+  at that census. For effects subtract quiet from dry within each seed
+  and model before comparing. Divide by the full quiet mean at that
+  horizon. For composition use half the sum of absolute differences
+  in trunk shares or in their changes, then average over seeds.
+  Tell gives the three errors followed by one row per seed with full
+  stems and area, signed errors in both and composition distance.
+  The first table gives the worst error across sites and measures at
+  each census. Speed includes forcing and censuses for seeds 5 and 6,
+  leaving out seed 4 for every arm to omit compilation.
+archive: >
+  For the recorded batch run uv run python experiments/growth_drought.py
+  tell experiments/growth_drought.npz. Values follow counts, seeds 4 to 6,
+  ages 100 and 500, start then quiet +2 and +30 then drought +2 and +30,
+  mesic/dry/cold, names, stems and m² per hectare.
+Cost: 251100 patch-years, 133 s CPU box, 724 MB peak, 3 seeds
+smallest_passing: |
+  Age  readings                       stems area shares together
+  100  start                              3    2      4        4
+       start and quiet                    4    4      9        9
+       both drought stocks                4    4      9        9
+       both drought effects               4    1      1        4
+       all                                4    4      9       11
+  500  start                             15    4     15       15
+       start and quiet                   15    9     15       15
+       both drought stocks               15   12     15       15
+       both drought effects               1    2      1        2
+       all                               15   12     15       15
+young: >
+  Six rates pass at 100 (worst error 0.0651). By 130 even quiet mesic
+  trunk misses by 12.91% (-9.28, -0.59, -6.66 m²/ha), share distance
+  0.127. Nine and ten pass both stock paths but miss the mesic trunk
+  response at +30. Full drought minus quiet is +1.97, -2.66, +6.63
+  m²/ha. Errors are -8.07, +1.43, -3.77, averaging 10.37% in magnitude
+  against 42.67 quiet. Eleven passes all (worst 0.0708).
+old: >
+  Twelve already misses at 500. Mesic stem errors are +74, 0, +78
+  against 211, 104, 181 per hectare (30.6% mean absolute relative to
+  the full mean). Dry matches and cold errors are 0, 0, +11. Mesic
+  share distances are 0.005, 0, 0.308. In seed 6 elm takes 52.8%
+  against 24.6% and beech 37.0% against 57.4%. Even fourteen misses
+  on this one seed. Twelve passes the effects alone (worst 0.0482).
+decision_taken: >
+  Keep all fifteen for long runs. At 100 the quiet choice of nine
+  through year 130 narrowly misses the response test. Eleven is a
+  candidate on these same seeds. Passing counts need not be consecutive.
+  Small effect errors against quiet stocks can hide the wrong sign.
+  Warm patch-years/s were 2022 full, 1976 with twelve, 2009 with eleven
+  and 2153 with one. Two timed seeds in fixed order give little evidence
+  of a useful saving with all populations still present.
+limits: >
+  A repeated synthetic climate and one rainfall shock under the bench
+  drought gate. Stocks can diverge before the fork. This tests the whole
+  trajectory and cannot isolate sensitivity at identical initial structure.
+  Productivity, pooling reproduction and dispersal, response-based groups,
+  browsing and species removal remain open.
