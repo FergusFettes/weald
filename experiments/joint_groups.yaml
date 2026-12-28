@@ -8,3 +8,8 @@ decision: >
   browsing and beech removal through +30 and quiet at +200. That late
   reading was added after seeing pilot seed 10 in seed_pools, so set it
   here before looking. Keep the grown start and diameter bins fixed.
+pilot: >
+  Seed 13, cold at +200, 252 stems/ha full, 256 at eleven trait
+  groups and 352 at one. The runner's edit trace needed the new
+  seed matrices registered. After that fix all rates checked out.
+batch: CPU up to 32 cores, 32 GB requested, about two minutes.

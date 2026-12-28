@@ -53,7 +53,7 @@ def connect(r):
     r.ground.forcing = outside
 
 
-def grow(pilot):
+def grow(pilot, *, joint=False):
     lib = load("british15")
     r = stands(lib, np.ones((1, 15), bool), 3, compact=False)
     connect(r)
@@ -64,8 +64,16 @@ def grow(pilot):
         labels = z["rates"]
     np.testing.assert_array_equal(labels[0], r.params["kg_g1"])
     params = [r.params | pool(a, paths) for a in labels]
+    if joint:
+        # The runner traces edits using the keys in its own parameter dictionary.
+        r.params.update(pool(labels[0], paths))
+        for p, rates in zip(params, labels):
+            p["kg_g1"] = jnp.asarray(rates)
+            np.testing.assert_array_equal(r.model._slope(r.model.live(p), 1.)[1], rates)
+    seeds = [13, 14, 15] if joint else [10, 11, 12]
+    filename = "joint.npz" if joint else "pools.npz"
     rows, times = [], []
-    for seed in ([10] if pilot else [10, 11, 12]):
+    for seed in (seeds[:1] if pilot else seeds):
         r.take_hist({})
         state, _, _ = r.run(range(100), seed=seed, state=r.init_state(), params=params[0])
         history = r.hist()
@@ -84,7 +92,7 @@ def grow(pilot):
         times.append(seconds)
     assert np.isfinite(rows).all()
     if not pilot:
-        np.savez_compressed(Path(os.getenv("SWARM_JOB_SUMMARY", ".")) / "pools.npz",
+        np.savez_compressed(Path(os.getenv("SWARM_JOB_SUMMARY", ".")) / filename,
                             names=lib.names, labels=labels, values=np.swapaxes(rows, 0, 1),
                             times=np.array(times).T)
 
