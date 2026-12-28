@@ -1,0 +1,45 @@
+status: building
+question: How much of the change in pine's share when all seedlings grow faster comes from birch alone (issue 2)?
+code: e1174f4, boxes@25ba8cbe
+design: >
+  Same synthetic 16 ha wood, starts, gusts and priors as the whole and whole+bog in highland_pine.yaml.
+  Hold young_end fixed within each comparison. Change only the open years to 1.3 m at R = 1
+  (sd_years, from rates.SEEDLING_YEARS_HILL and rates.SEEDLING_YEARS).
+  Hill gives birch, pine and rowan 15.4, 9 and 15.4 years. quickbirch gives them 3, 9 and 15.4.
+  Lowland gives them 3, 8 and 3. Only these three kinds have seed here.
+run: |
+  GUSTS=data/gusts.npz READ=100,200,300,400 uv run python experiments/highland_pine.py all runs.jsonl 12 whole,whole+quickbirch,whole+lowland,whole+bog,whole+bog+quickbirch,whole+bog+lowland
+pilot: On dry ground, low end, seed 1, quickbirch gave pine 54 % at 100 years against 84 in highland_pine.yaml.
+gusts_sha256: 2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36
+capacity_check: >
+  Both fast treatments reached 1536 slots at the high count on both soils. Keep those rows for diagnosis only.
+  Repeat all high counts at 120b93f with the same inputs, one arm and seed at a time,
+  SLOTS=3072 uv run python experiments/highland_pine.py one ARM high SEED (same GUSTS and READ).
+columns: [year, ground, young_end, hill, quickbirch, lowland, quickbirch minus hill, lowland minus quickbirch]
+measure: >
+  Pine % of total trunk area, then paired differences in percentage points, seeds 1 to 3 in order.
+  Divide before rounding, using trunk areas in m2/ha from the driver. Read slots every 100 years.
+slots_1536:
+  - [100, 'whole', 'low', [83.9, 82.6, 81.0], [54.2, 53.4, 51.4], [56.6, 56.8, 55.2], [-29.7, -29.2, -29.6], [2.4, 3.4, 3.8]]
+  - [100, 'whole', 'high', [86.8, 85.6, 84.7], [36.7, 34.8, 35.1], [40.2, 38.7, 38.4], [-50.1, -50.8, -49.6], [3.5, 3.9, 3.3]]
+  - [100, 'whole+bog', 'low', [91.7, 86.9, 87.4], [64.0, 50.6, 52.4], [66.2, 53.3, 54.3], [-27.6, -36.3, -35.0], [2.2, 2.6, 1.9]]
+  - [100, 'whole+bog', 'high', [80.7, 74.9, 75.5], [41.5, 33.3, 37.1], [44.1, 35.8, 38.5], [-39.2, -41.6, -38.5], [2.6, 2.5, 1.4]]
+  - [400, 'whole', 'low', [36.3, 33.2, 38.2], [12.6, 17.5, 13.7], [3.8, 15.0, 13.5], [-23.7, -15.7, -24.6], [-8.8, -2.6, -0.2]]
+  - [400, 'whole', 'high', [52.9, 52.3, 53.8], [26.3, 20.4, 32.7], [9.8, 19.0, 31.6], [-26.6, -31.9, -21.1], [-16.5, -1.4, -1.2]]
+  - [400, 'whole+bog', 'low', [89.4, 82.2, 80.4], [36.0, 34.7, 26.0], [41.8, 38.4, 30.5], [-53.4, -47.5, -54.4], [5.8, 3.6, 4.5]]
+  - [400, 'whole+bog', 'high', [87.1, 81.0, 82.9], [26.9, 28.0, 24.1], [24.7, 31.3, 26.8], [-60.2, -53.0, -58.8], [-2.2, 3.3, 2.7]]
+slots_3072:
+  - [100, 'whole', 'high', [86.8, 85.6, 84.7], [36.7, 34.8, 35.1], [40.2, 38.7, 38.4], [-50.2, -50.8, -49.6], [3.5, 3.9, 3.3]]
+  - [100, 'whole+bog', 'high', [80.7, 74.9, 75.5], [41.3, 33.2, 36.9], [44.0, 35.7, 38.3], [-39.4, -41.7, -38.6], [2.7, 2.5, 1.4]]
+  - [400, 'whole', 'high', [52.6, 52.2, 54.2], [26.0, 21.1, 30.6], [9.3, 19.4, 32.0], [-26.7, -31.1, -23.6], [-16.6, -1.7, 1.3]]
+  - [400, 'whole+bog', 'high', [87.1, 81.0, 82.9], [27.1, 27.9, 24.2], [25.0, 31.5, 26.6], [-60.0, -53.1, -58.7], [-2.1, 3.5, 2.4]]
+Cost: 36 runs in 104 s, 9120 MB peak, then 18 in 70 s, 7322 MB peak, three paired seeds on the compute box.
+reading: >
+  The low count used at most 950 of 1536 slots at readings, the high repeat 2756 of 3072.
+  Use the repeat for high. Between readings we did not check for full stands.
+  At 400 years faster birch alone costs pine 15.7 to 24.6 points on dry ground and 47.5 to 54.4 on bog (low),
+  23.6 to 31.1 and 53.1 to 60.0 (high). The extra loss on bog by seed is 29.7, 31.8, 29.9 points (low)
+  and 33.4, 22.0, 35.1 (high). So pine owes much of its lead on bog to slow birch seedlings.
+  Speeding pine and rowan too gives pine back 3.6 to 5.8 points on bog at low counts. At high counts the sign varies.
+  These are alternative assumptions about growth. Neither pace has been judged on a Highland bog.
+  The start, soil and weather are made up. This does not apportion the mapped result or test a new wood.

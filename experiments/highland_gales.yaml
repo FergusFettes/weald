@@ -1,6 +1,6 @@
 status: building
 question: Do gales hand Highland ground to pine (issue 2)? The one part of the set-up highland_pine.yaml did not swap.
-code: the driver of the commit "Highland driver, no gales"; the boxes preset (25ba8cbe) is unchanged
+code: f29ad8a; the boxes preset (25ba8cbe) is unchanged
 run: |
   GUSTS=<npz, as highland_pine.yaml> READ=20,50,100,200,300,400,600,800,1000 uv run python experiments/highland_pine.py all out.jsonl 15 whole,whole+leafless,whole+calm,...
 why: >
@@ -175,7 +175,8 @@ reading: >
   Dry ground, 400 years: leafless takes 1 to 5 points off (low), 1 to 12 (high); on the cold arm 2 to 8 and 3 to 10.
   Bog keeps the difference. Leafless takes 6 to 15 points off at 100 years (low), 3 to 12 at 400, 35 to 42 at 1,000; at the
   high end 2 to 9, 3 to 11 and 21 to 27. With five cells of pine to one of birch, 88 to 96 at 400 years becomes 86 to 89.
-  Gales as a whole do not favour pine: they fell the old pines. With none, pine holds 7 to 25 points more on dry ground at 400 years.
-  Nor do they explain why pine then dies out: with none it still ends at 0 to 1 % on the whole. Its young stems
+  On dry ground at 400 years gales cost pine 7 to 25 points against calm. On bog at 100 years (low),
+  they help pine instead, 92, 87, 87 % against 77, 77, 76 without gales.
+  Gales do not explain why pine then dies out: with none it still ends at 0 to 1 % on the whole. Its young stems
   thin out under birch: 18 to 60 a hectare of 5 to 10 cm at 400 years (low) beside 634 to 812 birches, and none at 1,000.
   So winter-bare crowns are a part of pine's lead on bog, and a small one on dry ground. Nothing here is a changed default.
