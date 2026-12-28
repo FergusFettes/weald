@@ -1,6 +1,6 @@
 """Works out checks/data/odbl/hulsmann2018_plots.csv, a row a plot, from Hülsmann et al.'s open calibration data (EnviDat, doi:10.16904/envidat.27, ODbL 1.0).
 
-uv run python tools/hulsmann_plots.py <mortality_calibration_data.csv> [--sealed] [--write]
+uv run python tools/hulsmann_plots.py <mortality_calibration_data.csv> [--sealed] [--write] [--lead]
 
 Without --write it only says whether the file held is the one it makes. Rows of sealed reserves are neither made nor compared unless --sealed is given, and never printed.
 hulsmann2018_parts.csv is not worked out: it is weald's own dealing of the reserves' names into build, test and sealed, and is read here.
@@ -44,15 +44,28 @@ def table(raw, leave_out=()):
     return pd.DataFrame([row(r, p, t) for (r, p), t in raw.groupby(["Reserve", raw.Plot.astype(str)])])  # plots in the order of text: 1, 10, 11, 2
 
 
+def lead(raw, parts):
+    """The leading kind by trunk area, and its share of all the plot's recorded trunk area, a row a plot of the build reserves alone."""
+    raw = raw[raw.Reserve.isin(parts.index[parts == "build"])]
+    ba = (raw.DBH**2).groupby([raw.Reserve, raw.Plot.astype(str), raw.Species.map(TAXA).fillna(raw.Species)]).sum()
+    share = ba / ba.groupby(level=[0, 1]).transform("sum")
+    top = share[share.groupby(level=[0, 1]).idxmax()]
+    return pd.DataFrame([(r, p, k, to(v, 2)) for (r, p, k), v in top.items()], columns=["reserve", "plot", "lead", "share"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path, help=f"from {SOURCE}")
     ap.add_argument("--sealed", action="store_true", help="the sealed reserves too")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--lead", action="store_true", help="print the build plots' leading kinds, and nothing else")
     a = ap.parse_args()
     if hashlib.sha256(a.source.read_bytes()).hexdigest() != SHA256:
         ap.error("not the file the tables were made from")
     parts = pd.read_csv(HERE / "hulsmann2018_parts.csv").set_index("reserve").part
+    if a.lead:
+        print(lead(pd.read_csv(a.source, encoding="latin-1"), parts).to_csv(index=False, lineterminator="\n"), end="")
+        return
     shut = () if a.sealed else tuple(parts.index[parts == "sealed"])
     made = table(pd.read_csv(a.source, encoding="latin-1"), shut).to_csv(index=False, lineterminator="\n")
     held = HERE / "hulsmann2018_plots.csv"
