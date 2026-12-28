@@ -28,10 +28,10 @@ WHOLE = ("hill", "limits", "seeds", "grown")
 OTHER = ("lowland", "cold", "bog", "life", "stout", "height", "shade")
 START = ("fair", "pure")  # on the whole only
 WIDE = ("mixed", "pure", "reach", "lowland", "height", "stout")
-ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE), "whole+cold+bog", "whole+cold+pure", "whole+cold+windy", "whole+cold-limits"]  # signs may be strung together
+ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE), "whole+cold+bog", "whole+cold+pure", "whole+cold+windy", "whole+cold-limits", "whole+berry", "whole+cold+berry"]  # signs may be strung together
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
 # reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
-# windy: DAMS 18, not 16
+# windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
@@ -94,7 +94,7 @@ def one(arm, end, seed):
     order = np.random.default_rng(7).permutation(M * M)  # mix_cell's
     cells = [KINDS[i % len(KINDS)] for i in order]
     if "seeds" in on:
-        count = NEAR | ({"birch": 4} if "fair" in on else {"pine": 5, "birch": 1} if "pure" in on else {})
+        count = NEAR | ({"birch": 4} if "fair" in on else {"pine": 5, "birch": 1} if "pure" in on else {}) | ({"rowan": 4} if "berry" in on else {})
         if "wide" in on:
             count = {"pine": 16, "birch": 16 if "pure" not in on else 1, "rowan": 1}
         near = [k for k, n in count.items() for _ in range(n)]
