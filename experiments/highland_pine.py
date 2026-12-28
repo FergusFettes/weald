@@ -57,7 +57,7 @@ def parts(arm):
     return on
 
 
-def one(arm, end, seed):
+def one(arm, end, seed, *, audit=None):
     import jax.numpy as jnp
 
     from weald.bench.common import make, recipe
@@ -141,6 +141,8 @@ def one(arm, end, seed):
             if c == k:
                 want[i // M, i % M] = cover * 900.0 / float(rates.crown_area(jnp.asarray(h), q))
         st, _ = r.plant(st, k, want * (np.asarray(st["frac"]) > 0), h, seed=seed, year=0)
+    if audit:
+        return audit(r, st, seed, read, arm, end)
     yr, at = 0, {}
     for t in read:
         st, raw, _ = r.run(range(yr, t), state=st, seed=seed)
