@@ -28,10 +28,11 @@ WHOLE = ("hill", "limits", "seeds", "grown")
 OTHER = ("lowland", "cold", "bog", "life", "stout", "height", "shade")
 START = ("fair", "pure")  # on the whole only
 WIDE = ("mixed", "pure", "reach", "lowland", "height", "stout")
-ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE), "whole+cold+bog", "whole+cold+pure", "whole+cold+windy", "whole+cold-limits", "whole+berry", "whole+cold+berry"]  # signs may be strung together
+ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE), "whole+cold+bog", "whole+cold+pure", "whole+cold+windy", "whole+cold-limits", "whole+berry", "whole+cold+berry", "whole+cold+berry+plain"]  # signs may be strung together
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
 # reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
-# windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one
+# windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one;
+# plain: rowan with birch's shade traits
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
@@ -82,6 +83,9 @@ def one(arm, end, seed):
     for p in on & set(TRAITS):
         for t in TRAITS[p]:
             lib.taxa["pine"][t] = dict(lib.taxa["pine"][t], value=lib.taxa["birch"][t]["value"])
+    if "plain" in on:
+        for t in TRAITS["shade"]:
+            lib.taxa["rowan"][t] = dict(lib.taxa["rowan"][t], value=lib.taxa["birch"][t]["value"])
     limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
     if not stage:
