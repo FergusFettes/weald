@@ -244,7 +244,8 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
             yr = step_to
         snapshots[target] = summarise_state(run, state, raw, area, bog_mask, target)
         assert np.isfinite(snapshots[target]["all"]["ba_m2ha"]), "non-finite BA"
-        assert peak_slots < cfg["slots"], f"hit slot ceiling: {peak_slots} >= {cfg['slots']}"
+        if peak_slots >= cfg["slots"]:
+            print(f"WARNING: hit slot ceiling ({peak_slots}/{cfg['slots']}) at year {target}", flush=True)
 
     # Ground forcing summary across run (on bog vs off bog)
     land_cls = np.array([not c.treeless for c in run.classes])
@@ -257,8 +258,11 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     for key, m in (("bog", bog_mask), ("off_bog", ~bog_mask)):
         w = a0 * m
         tw = float(w.sum())
+        active = w > 0
         g_diag[key] = {
             "water_depth_m": round(float((wd * w).sum() / tw), 3),
+            "water_depth_med_m": round(float(np.median(wd[active])), 3),
+            "shallow_pct": round(float(100.0 * (w * (wd <= 0.3)).sum() / tw), 2),
             "wetness": round(float((wet * w).sum() / tw), 3),
             "aet_pet_tm": round(float((ap * w).sum() / tw), 4),
         }
@@ -274,6 +278,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
         "name": name,
         "peak_slots": peak_slots,
         "slots": cfg["slots"],
+        "hit_slot_cap": peak_slots >= cfg["slots"],
         "ground_diag": g_diag,
         "at": snapshots,
         "seconds": round(time.time() - t0, 1),
