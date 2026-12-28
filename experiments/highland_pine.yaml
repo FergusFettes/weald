@@ -1,6 +1,6 @@
 status: building
 question: Which part of the set-up hands Highland ground to pine within 400 years, when the 16 ha test wood of e33996b stays mixed (issue 2)?
-code: 443b9a3 to d763761, the driver growing arms between batches; the boxes preset (25ba8cbe) is unchanged throughout
+code: 443b9a3 to 3e4e7d8, the driver growing arms between batches; the boxes preset (25ba8cbe) is unchanged throughout
 run: |
   export GUSTS=<npz, keys g50_9, gust_9_<seed>>   # wold's Rannoch gusts, as closed_deaths says
   uv run python experiments/highland_pine.py all out.jsonl 15 [arms]     # READ=100,200,300,400,600,800,1000 for the long arms
@@ -17,7 +17,7 @@ priors: >
   own start is not on this machine, so its Rannoch run was not rebuilt or rerun. Bog is one uniform class with
   water at 5 cm (a guess) under the preset's thin rule, itself a guess: pine and birch at a tenth of their growth.
 pilot: 40 years of one seed read each part (wood and whole differ by 6 to 1 in pine to birch at 20 years); 16 stands take under half a minute for 400 years.
-cost: six batches, 15 runs at a time on the compute box, 46 min wall in all, 24 GB peak, 3 paired seeds
+cost: seven batches, 15 runs at a time on the compute box, 49 min wall in all, 24 GB peak, 3 paired seeds
 columns: [arm, young_end, year, pine % of trunk area by seed 1 2 3, birch %, rowan %, all other kinds %, m2_ha, most slots filled of 1536]
 note: the last five columns are means over seeds, but slots is the most of the three. Arms that reach 1536 slots had no room for some young trees.
 rows:
@@ -223,20 +223,63 @@ rows:
   - [whole+cold+berry, high, 1000, [10, 12, 8], 90, 0, 0, 44, 1536]
   - [whole+cold+berry+plain, low, 1000, [2, 5, 9], 95, 0, 0, 40, 849]
   - [whole+cold+berry+plain, high, 1000, [11, 14, 8], 89, 0, 0, 45, 1468]
+  - [whole+cold+berry+priors, low, 400, [46, 53, 49], 42, 9, 0, 42, 666]
+  - [whole+cold+berry+priors, high, 400, [53, 65, 56], 41, 1, 0, 48, 1170]
+  - [whole+cold+berry+sourced, low, 400, [48, 54, 52], 47, 2, 0, 43, 684]
+  - [whole+cold+berry+sourced, high, 400, [53, 64, 57], 42, 0, 0, 48, 1214]
+  - [whole+cold+berry+tol, low, 400, [46, 53, 49], 42, 9, 0, 42, 666]
+  - [whole+cold+berry+tol, high, 400, [53, 65, 56], 41, 1, 0, 48, 1170]
+  - [whole+cold+berry+lc, low, 400, [45, 54, 51], 40, 10, 0, 42, 656]
+  - [whole+cold+berry+lc, high, 400, [52, 65, 57], 41, 1, 0, 48, 1178]
+  - [whole+cold+berry+score, low, 400, [48, 55, 53], 43, 5, 0, 42, 665]
+  - [whole+cold+berry+score, high, 400, [52, 65, 56], 42, 0, 0, 48, 1190]
+  - [whole+cold+berry+kla, low, 400, [50, 54, 49], 44, 5, 0, 43, 675]
+  - [whole+cold+berry+kla, high, 400, [53, 64, 56], 43, 0, 0, 48, 1215]
+  - [whole+cold+berry+kly, low, 400, [45, 54, 51], 40, 10, 0, 42, 656]
+  - [whole+cold+berry+kly, high, 400, [52, 65, 57], 41, 1, 0, 48, 1178]
+  - [whole+cold+berry+priors, low, 1000, [1, 2, 3], 54, 44, 0, 33, 751]
+  - [whole+cold+berry+priors, high, 1000, [12, 11, 9], 89, 0, 0, 45, 1518]
+  - [whole+cold+berry+sourced, low, 1000, [4, 4, 10], 94, 0, 0, 40, 796]
+  - [whole+cold+berry+sourced, high, 1000, [9, 12, 8], 90, 0, 0, 44, 1495]
+  - [whole+cold+berry+tol, low, 1000, [1, 2, 3], 54, 44, 0, 33, 751]
+  - [whole+cold+berry+tol, high, 1000, [12, 11, 9], 89, 0, 0, 45, 1518]
+  - [whole+cold+berry+lc, low, 1000, [3, 4, 10], 51, 43, 0, 34, 705]
+  - [whole+cold+berry+lc, high, 1000, [10, 12, 8], 90, 0, 0, 44, 1536]
+  - [whole+cold+berry+score, low, 1000, [1, 4, 5], 93, 4, 0, 39, 843]
+  - [whole+cold+berry+score, high, 1000, [6, 16, 8], 90, 0, 0, 45, 1529]
+  - [whole+cold+berry+kla, low, 1000, [2, 6, 3], 93, 4, 0, 39, 779]
+  - [whole+cold+berry+kla, high, 1000, [11, 11, 7], 90, 0, 0, 44, 1527]
+  - [whole+cold+berry+kly, low, 1000, [3, 4, 10], 51, 43, 0, 34, 705]
+  - [whole+cold+berry+kly, high, 1000, [10, 12, 8], 90, 0, 0, 44, 1536]
+rowan_by_seed:  # rowan % of trunk area, low end, seeds 1 2 3: [arm, year 400, year 1000]
+  - [whole+cold+berry, [11.1, 8.7, 9.1], [50.4, 39.0, 40.4]]
+  - [whole+cold+berry+plain, [2.4, 1.6, 2.1], [0.1, 0.0, 0.0]]
+  - [whole+cold+berry+priors, [9.6, 8.5, 8.5], [56.9, 35.3, 39.2]]
+  - [whole+cold+berry+sourced, [2.9, 1.6, 2.0], [0.1, 0.0, 0.0]]
+  - [whole+cold+berry+tol, [9.6, 8.5, 8.5], [56.9, 35.3, 39.2]]
+  - [whole+cold+berry+lc, [11.1, 8.7, 9.1], [50.4, 39.0, 40.4]]
+  - [whole+cold+berry+score, [6.1, 4.2, 5.2], [6.0, 2.0, 3.3]]
+  - [whole+cold+berry+kla, [5.7, 4.3, 5.4], [8.0, 0.5, 2.8]]
+  - [whole+cold+berry+kly, [11.1, 8.7, 9.1], [50.4, 39.0, 40.4]]
 reading: >
   Seeds and start. Pine's share at 100 years is 37 to 55 in the wood and 81 to 84 in the whole (low end).
   Taking out seeds alone gives 26 to 33; no other single part moves it as far. Once oak, ash, alder and elm
   are not sown they cannot come. The more pine and the less birch stands near, the longer the lead: at 400
   years, low end, 20 to 24 % with four cells of each, 33 to 38 with four to two, 51 to 62 with five to one.
   On 16 km2, where birch must travel, one cell of birch leaves pine 72 to 78.
+  Starting pine and birch as closed wood helps pine at both ends at 100 years: clumps in its place take 8 to 17
+  points off. By 400 years that is clear at the high end only, 10 to 18; at the low end it is +6, -4 and -17, so the
+  sign hangs on the seed.
   Hill seedlings. Birch needs 15.4 years to 1.3 m at the hill end and 3.0 at the lowland end, which nothing
   judges. The lowland end takes 18 to 32 points off pine at 400 years (low end), 22 to 43 (high).
-  But without any stage pine leads more (whole-hill at 100 years), since its own seedlings are then not held back.
+  Without any stage pine leads more at 100 years, by 9 to 14 points (low) and 6 to 11 (high), perhaps since its own
+  seedlings are then not held back. By 400 years that holds at the low end only, by 4 to 39; at the high end pine is 14 to 26 lower.
   Cold and wind limits. Taking them out moves pine by -8 to +9 points at 400 years (low end), -21 to -4 (high),
   the sign changing with the seed at the low end. Colder ground (5.2 C) adds 9 to 21 and 1 to 11.
   Height and life. Pine cut to birch's 25 m loses 7 to 10 points (low) and 20 to 31 (high) at 400 years; with
   birch's d_max, which sets background deaths by thickness, 12 to 18 and 20 to 29. Pine with birch's shade
-  traits moves -1 to +10. max_age is not read by the preset: the life arm equals its base to the last digit.
+  traits moves -1 to +10. So its height and d_max weigh about as much at 400 years as which kinds stand near: sowing
+  all twelve takes 8 to 19 (low) and 28 to 35 (high). max_age is not read by the preset: the life arm equals its base to the last digit.
   Bog. It is the one part that keeps pine. At 400 years pine holds 80 to 89 % (low) and 81 to 87 (high), at
   1,000 years 65 to 72 and 37 to 45. With five cells of pine to one of birch it holds 88 to 96 at 400 years
   at both ends. Alder, where sown, takes the bog instead.
@@ -244,10 +287,14 @@ reading: >
   (low end), 7 to 8 (high), never above 17. That looks like the first pines living out their lives with few to
   follow them; ages were not read. The wide arms stop at 400 years.
   Rowan. It is the kind of the low end only. On cold ground with rowan in four cells, not one, it goes from 9
-  to 11 % at 400 years to 39 to 50 at 1,000, and with birch's shade traits to 0. So its late rise
-  hangs on how much stands near and on its bearing shade, and its shade score (0.5) and light limit (0.15)
-  are both priors. At the high end it stays at 0 or 1 from 400 years on.
+  to 11 % at 400 years to 39 to 50 at 1,000 (rowan_by_seed), and with birch's shade traits to 0. Swapped a few at
+  a time, the rise hangs on two sourced traits: with birch's shade_score alone (1.94 for 2.73, Niinemets 2006) it ends at
+  2 to 6 %, with birch's kla94 alone (9 for 7, Bugmann 1994) at 1 to 8. The two priors do not carry it: shade_tol (0.5) alone
+  leaves 35 to 57, lc (0.15) alone changes no digit, nor does kly94. What is not measured is the step from
+  score to deaths: rowan's young trees were never counted, and take theirs from a line through the kinds that were.
+  At the high end rowan stays at 0 or 1 from 400 years on.
 unknown: >
   No wood here is measured, so none of this says pine's share is right or wrong. palimpsest's Rannoch also
-  mixes dry ground with bog; its 46 to 53 % pine beside 39 to 45 % rowan at 1,000 years would follow from
+  mixes dry ground with bog; its 46 to 53 % pine beside 39 to 45 % rowan at 1,000 years
+  (five runs, low end, told in issue 2; the runs themselves were not seen here) would follow from
   pine on bog and rowan off it, which its maps could show and this cannot.
