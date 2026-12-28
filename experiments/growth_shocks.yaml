@@ -1,0 +1,22 @@
+status: building
+agenda: Winnow shows forest memory closed. Functional types occupies one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  Do nine and eleven growth rates at age 100 survive browsing and loss
+  of beech through year 130? Repeat at 500. Screen all 15 counts with
+  growth_drought's 10% totals and 0.10 share limits for stocks and
+  effects, across all three climates, seeds 4 to 6 for direct comparison.
+design: >
+  Synthetic priors. From each grown wood compare quiet years with three
+  years of 75% biting across kinds (browse.effect), or removing all
+  beech once, leaving outside seed unchanged. Beech leads in older
+  mesic and cold woods in growth_drought and is scarce on dry ground.
+  Read both shocks at +3 and +30. Keep the same 40 bins and seed prior.
+pilot: >
+  Full seed 4 dry stems/ha at 130 fell from 296 to 281 under browsing.
+  Removing beech cut cold trunk at 103 from 47.73 to 20.96 m²/ha.
+  Nine rates gave 19.97 after removal.
+batch: CPU up to 32 cores, 32 GB requested, about three minutes.
+empty: >
+  If no stem reaches 7 cm count empty as a separate share category.
+  If the full mean is zero require exact agreement on that total.

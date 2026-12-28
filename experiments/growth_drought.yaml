@@ -82,3 +82,8 @@ limits: >
   trajectory and cannot isolate sensitivity at identical initial structure.
   Productivity, pooling reproduction and dispersal, response-based groups,
   browsing and species removal remain open.
+carry_over_note: >
+  SyntheticGround computes the preceding year's water index with the
+  current rain setting. The first drought year thus assumes a dry year
+  before it and the first recovery year a normal one. This affects all
+  arms. Use a dated rainfall series for a precise two-year pulse.
