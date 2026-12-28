@@ -15,6 +15,7 @@ from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
 from weald.taxa.library import load
 
+# Milder dry and cold probes than bench.common so trees can reach 7 cm.
 PROBES = {"mesic": dict(t_mean=9., precip=850.), "dry": dict(t_mean=11., precip=500.), "cold": dict(t_mean=5.5, precip=900.)}
 SITES = ("mesic", "dry", "cold")
 SEEDS = (1, 2, 3)
@@ -35,14 +36,9 @@ def mixes(n):
     return np.vstack([*rows, np.ones(n, bool)])
 
 
-def grow(pilot):
-    lib = load("british15")
+def stands(lib, masks, patches):
     n = len(lib.names)
-    masks = mixes(n)
-    if pilot:
-        masks = masks[[0, 1, n, -1]]
     m = len(masks)
-    patches = 1 if pilot else 3
     moist = next(c for c in DEFAULT_CLASSES if c.name == "moist")
     climate = {key: np.array([PROBES[s][key] for s in SITES]).repeat(m)[:, None]
                for key in ("t_mean", "precip")}
@@ -61,6 +57,30 @@ def grow(pilot):
     # Same patch draws in every row, including the dry and cold repeats.
     assert r.gcell.shape == g.grid.shape
     r.gcell = jnp.broadcast_to(r.gcell[:1], r.gcell.shape)
+    return r
+
+
+def census(r, st):
+    patches = r.grid.shape[1]
+    h, count, q, _ = r.model._elements(st, r.model.live(r.params))
+    d = np.asarray(rates.stem_dbh(h, q))
+    stems = np.asarray(count) * (d >= 7)
+    area = stems * np.pi * (d / 200)**2
+    data = np.stack([x.sum((1, 2, 4)) for x in (stems, area)], -1)
+    data /= patches * 30**2 / 1e4
+    assert np.isfinite(data).all()
+    return data
+
+
+def grow(pilot):
+    lib = load("british15")
+    n = len(lib.names)
+    masks = mixes(n)
+    if pilot:
+        masks = masks[[0, 1, n, -1]]
+    patches = 1 if pilot else 3
+    m = len(masks)
+    r = stands(lib, masks, patches)
     times = []
     rows = []
     for seed in SEEDS[:1] if pilot else SEEDS:
@@ -68,13 +88,8 @@ def grow(pilot):
         for start in range(0, 100 if pilot else 500, 100):
             t = perf_counter()
             st, _, _ = r.run(range(start, start + 100), seed=seed, state=st)
-            h, count, q, _ = r.model._elements(st, r.model.live(r.params))
-            d = np.asarray(rates.stem_dbh(h, q))
-            stems = np.asarray(count) * (d >= 7)
-            area = stems * np.pi * (d / 200)**2
-            data = np.stack([x.sum((1, 2, 4)) for x in (stems, area)], -1)
-            data /= patches * 30**2 / 1e4
-            assert np.isfinite(data).all() and not data[rain == 0].any()
+            data = census(r, st)
+            assert not data[np.tile(~masks, (len(SITES), 1))].any()
             rows.append(data.reshape(len(SITES), m, n, 2))
             times.append(perf_counter() - t)
             print(seed, start+100, times[-1], rows[-1].sum(-2) if pilot else "", flush=True)
