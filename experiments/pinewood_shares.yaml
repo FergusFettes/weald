@@ -1,0 +1,18 @@
+status: building
+question: What share of the trunk do pine, birch and rowan hold in measured Highland woods, beside the model's 88 to 96 % pine (issue 2)?
+data: >
+  Live native stems from 5 cm in the 17 open woods of the UKCEH Scottish pinewoods, 200 m2 plots, 1971 and 2018-22
+  (Bunce, Shaw & Wood 2015; Smart et al. 2023; Open Government Licence). The nine set-aside woods were dropped in
+  memory (tools/pinewoods/fetch_open.py). These woods have been used for total trunk area and growth (card 3.1);
+  no rule was set from their shares by kind.
+forecast: >  # committed before any stem was read by kind
+  Written with only column names, the counts of rows, the 1971 site notes (which count the plots with young birch, rowan and
+  pine: 98, 78, 58) and the soil tables seen.
+  Three things push pine's share here above that of a whole Highland square without people: the woods were chosen
+  for their pine, deer take young birch and rowan first, and foresters favoured pine. One pushes it down: large pines
+  were felled. So a measured share well under 88 % would say the model holds too much pine; one above it says nothing.
+  1. Pine holds 85 % of native trunk (70 to 95), mean of woods, 1971; 80 % in 2018-22.
+  2. Rowan holds under 3 % in both. The model's late 39 to 50 % then has no match here, but deer could explain that.
+  3. Pine's share is higher on deep peat (organic layer of 40 cm or more in the 1971 pit) than on shallower soil of the
+     same wood, by about 5 points, with a range that takes in 0. The model, all bog against all dry, gives 80 to 89 against 33 to 54.
+  4. Pine loses 3 points of share between the surveys, plots seen twice.
