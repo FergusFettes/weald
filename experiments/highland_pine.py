@@ -32,10 +32,11 @@ ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" f
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
 # reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
 # windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one;
-# plain: rowan with birch's shade traits, all six; not in ARMS, so named by hand: priors, sourced and the single ones: only those of ROWAN's line
+# plain: rowan with birch's shade traits, all six; also in ARMS on whole+cold+berry: priors, sourced and the single ones: only those of ROWAN's line
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 ROWAN = {"plain": TRAITS["shade"], "priors": ("shade_tol", "lc"), "sourced": ("kly94", "kla94", "shade_score", "kligha"),
          "tol": ("shade_tol",), "lc": ("lc",), "score": ("shade_score",), "kla": ("kla94",), "kly": ("kly94",)}
+ARMS.extend(f"whole+cold+berry+{p}" for p in ROWAN if p != "plain")
 GALES = ("calm", "leafless")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
 EVERGREEN = ("pine", "juniper", "holly")
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
@@ -43,7 +44,7 @@ NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", *GALES}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -51,6 +52,8 @@ def parts(arm):
         on = on - {p[1:]} if p[0] == "-" else on | {p[1:]}
         if p == "+lowland":
             on -= {"hill"}
+    if "quickbirch" in on and ("hill" not in on or "lowland" in on):
+        raise ValueError("quickbirch needs hill seedlings")
     return on
 
 
@@ -96,6 +99,8 @@ def one(arm, end, seed):
             lib.taxa["rowan"][t] = dict(lib.taxa["rowan"][t], value=lib.taxa["birch"][t]["value"])
     limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
+    if "SLOTS" in os.environ:
+        changes["slots"] = int(os.environ["SLOTS"])
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
@@ -104,6 +109,11 @@ def one(arm, end, seed):
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
     r = make(recipe(REP), ground, lib=lib, **cfg)
     m, st = r.model, r.init_state(0)
+    if "quickbirch" in on:  # only birch takes its lowland years to 1.3 m
+        j = r.lib.names.index("birch")
+        years = r.params["sd_years"]
+        assert np.isclose(years[j], rates.SEEDLING_YEARS_HILL["birch"])
+        r.params = r.params | {"sd_years": years.at[j].set(rates.SEEDLING_YEARS["birch"])}
     if "leafless" in on:  # half the moment is twice the anchorage: the rule reads only their ratio
         r.params = r.params | {"creg": r.params["creg"] * jnp.asarray([1.0 if k in EVERGREEN else 2.0 for k in r.lib.names])}
     live = m.live(r.params)
