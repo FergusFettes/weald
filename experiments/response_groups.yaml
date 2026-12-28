@@ -19,3 +19,48 @@ pilot: >
   with eleven response rates. Both grouping methods reached the slope
   calculation and the three arms gave finite stocks.
 batch: CPU up to 32 cores, 32 GB requested, about two minutes.
+run: b33e475
+Cost: 148770 patch-years, 88 s CPU box, 760 MB peak, 3 paired seeds
+repeat: |
+  uv run python experiments/response_groups.py grow
+  uv run python experiments/response_groups.py tell experiments/response.npz
+archive: >
+  Tell reads the saved batch above. For a new batch give it response.npz.
+  Axes as growth_shocks without age. Full then 14 down to one by trait,
+  then 14 down to one by response. The two single-rate runs agree within
+  1.8e-15 in stocks by kind despite rounding in the group mean.
+  Detail rows give the worst reading, climate and measure (zero based),
+  full totals, signed errors and trunk share distance for each seed.
+smallest_passing: |
+  Each event includes stocks and effects. Individual measures can
+  skip counts. Together passes at every count from the minimum to 15.
+  Method    Readings   stems area shares together
+  trait     quiet          6    4     11       11
+            browse         6    4     11       11
+            removal       11    4      4       11
+            all           11    4     11       11
+  response  quiet          8   10     13       13
+            browse         8   10     13       13
+            removal        5   10     13       13
+            all           13   10     13       13
+result: >
+  Keep eleven trait rates as a candidate for these young woods. Both
+  quiet choices survive both shocks at the 0.10 mark. The worst error
+  at eleven by trait is mesic stems/ha at 130 after removal. Against
+  237, 219, 170 the errors are -4, +7, -15 (4.14% using unrounded counts).
+  At eleven by response they are +74, +22, +48 (23.08%). The jump comes
+  at twelve when oak joins yew (+74, +15, +48). At thirteen by response
+  the worst is mesic stems after browsing, -7, +4, -19 against 185, 230,
+  156 (5.19%). Similar contributions to a shock can hide different
+  growth rates, especially for scarce kinds.
+speed: >
+  Nine patches for 190 years including branches divided by mean seconds
+  for seeds 8 and 9. Full 1968 patch-years/s, eleven by trait 2014,
+  thirteen by response 1983. Two warm timings in fixed order give little
+  evidence for a speed gain.
+limits: >
+  The minima use the scoring seeds. Only one response definition, no
+  drought or older woods here. Eleven was a prior candidate from earlier
+  seeds. Stocks do not measure gross production. Pooling seed production
+  and dispersal remains open. A pool losing beech identity could not
+  represent this removal directly.
