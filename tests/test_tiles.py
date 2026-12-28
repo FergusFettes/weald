@@ -60,6 +60,7 @@ def test_box_across_block_edges(tmp_path):
     root, f = store(tmp_path)
     g = TileGround(root, (2000, 1000, 7000, 5000), wetness="cell")
     assert g.grid.shape == (4, 5) and (g.grid.y0, g.grid.x0) == (5 + 1, 7 + 2)
+    assert {"water_depth", "gleyed"} <= g.used["stand_ins"].keys()
     assert np.array_equal(g.f["elevation"], f["elevation"][1:5, 2:7])
     assert np.allclose(g.per["wetness"][..., 1:], f["wetness[class]"][1:5, 2:7, 1:])
 

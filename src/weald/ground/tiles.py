@@ -90,7 +90,9 @@ class TileGround:
         land = f["land_fraction"] >= 0.5
         box = m["box"]
         self.grid = Grid(*land.shape, m["res"], land=land, y0=box["y0"], x0=box["x0"], NY=box["NY"], NX=box["NX"])
-        self.used = {"fallbacks": {}, "priors": []}
+        # The store supplies neither field. Record the model's priors without
+        # fabricating arrays that would bypass the wet_slope guard.
+        self.used = {"fallbacks": {}, "priors": [], "stand_ins": {"water_depth": "99 m", "gleyed": 0}}
         need = ["elevation", "soil_depth", "base_status", "tas", "pr", "pet", "site_fraction[class]",
                 "soil_depth[class]", "base_status[class]"]
         if WETNESS[self.wetness]:

@@ -23,7 +23,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
-CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "n_avail", "soil_food", "browse_h")
+CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "creg_soil", "n_avail", "soil_food", "browse_h")
 
 
 def _u32(x):
@@ -68,6 +68,7 @@ class Runner:
         self.classes = classes_of(ground)
         self.model = Model(cfg, lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS), ground.grid.cell_m, lib.names, self.classes)
         self.params = dict(self.model.params0)  # its own dict: an edit to it is checked against params0
+        self._stand_ins = ""
         self.settings = self.settings_line()
         print(self.settings, file=sys.stderr, flush=True)
         self._static = ground.static()
@@ -92,7 +93,9 @@ class Runner:
         if self.cfg.water == "tracked":
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
-            keep |= {"swc_top", "swc_sub", "pet", "pr", "water_depth"}
+            keep |= {"swc_top", "swc_sub", "pet", "pr"}
+        if self.cfg.wet_rule in ("limits", "graded"):
+            keep.add("water_depth")
         keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
@@ -113,13 +116,13 @@ class Runner:
         if "fire" not in self.cfg.disturbance:
             keep -= {"burned", "fire_intensity"}
         if "storm" not in self.cfg.disturbance:
-            keep -= {"gust", "gust_50", "gleyed"}
+            keep -= {"gust", "gust_50", "gleyed", "creg_soil"}
         f4 = self.cfg.dtype == "float32"  # cast straight to what the card takes; the running means keep float64 on the host
         out = {k: np.asarray(v, np.float32 if f4 and k not in ("t_cold", "t_warm") else float) for k, v in f.items() if k in keep}
         if self.cfg.soil_food != "off" and "soil_food" in out and np.isnan(out["soil_food"]).any():
             raise ValueError("soil_food is empty somewhere: give every cell and class a value")
         C, nd = self.model.C, 1 + len(self.grid.shape)
-        for k in ("gust", "gust_50", "gleyed", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
+        for k in ("gust", "gust_50", "gleyed", "creg_soil", "browse_h"):  # per cell, or per stand with a class axis of 1 or C
             if k in out:
                 v = out[k]
                 v = v[..., None] if v.ndim == nd else v
@@ -139,6 +142,7 @@ class Runner:
             out["awc"] = np.broadcast_to(self._static["awc"], (len(years),) + self.grid.shape).copy()
         if self.cfg.tiles:
             out = {k: tile(v, *self.cfg.tiles, axis=1) for k, v in out.items()}
+        self._report_ground(out)
         return {k: jnp.asarray(v) for k, v in out.items()}
 
     def _running_mean(self, key, years, values, n, stop=None):
@@ -464,6 +468,8 @@ class Runner:
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
             f = self.forcing(yrs) if fields is None else fields
+            if fields is not None:
+                self._report_ground(f)
             if start == years.start:  # on the run's own first year: asking for another would rewind the ground and the running means
                 self._check_edits(p, {k: v[:1] for k, v in f.items()})
             state, (raw, area) = self._chunk(state, f, yrs, p, _u32(seed))
@@ -500,6 +506,23 @@ class Runner:
             area = untile(area, *self.cfg.tiles, axis=2)
         return state, np.asarray(raw), np.asarray(area)
 
+    def _report_ground(self, f):
+        """Only the chunk tells us which optional fields the ground supplied."""
+        c = self.cfg
+        missing = []
+        if c.wet_rule in ("limits", "graded") and c.wet_slope is None and "water_depth" not in f:
+            missing.append("water_depth=99m")
+        if "storm" in c.disturbance and c.storm_rule in ("gales", "lift"):
+            if "gleyed" not in f:
+                missing.append("gleyed=0")
+            if "creg_soil" not in f:
+                missing.append("creg_soil=1")
+        stand_ins = " stand-ins: " + " ".join(missing) if missing else ""
+        if stand_ins != self._stand_ins:
+            self._stand_ins = stand_ins
+            self.settings = self.settings_line()
+            print(self.settings, file=sys.stderr, flush=True)
+
     def settings_line(self) -> str:
         """One line of what decides entry, light, death, crowns and drought, with each kind's young and where it came from."""
         c, names = self.cfg, list(self.lib.names)
@@ -512,7 +535,7 @@ class Runner:
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else ""))
+                f" disturbance={c.disturbance}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step
