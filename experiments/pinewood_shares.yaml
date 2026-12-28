@@ -16,3 +16,56 @@ forecast: >  # committed before any stem was read by kind
   3. Pine's share is higher on deep peat (organic layer of 40 cm or more in the 1971 pit) than on shallower soil of the
      same wood, by about 5 points, with a range that takes in 0. The model, all bog against all dry, gives 80 to 89 against 33 to 54.
   4. Pine loses 3 points of share between the surveys, plots seen twice.
+code: the forecast's commit, then a table by plot added after it
+run: uv run python tools/pinewoods/fetch_open.py DIR; uv run python experiments/pinewood_shares.py DIR
+cost: seconds; the download is the slow part
+credit: Contains data supplied by UK Centre for Ecology & Hydrology.
+columns: [wood, plots 1971, "pine, birch, rowan, other % 1971", native m2/ha 1971, plots 2018-22, "pine, birch, rowan, other % 2018-22", native m2/ha 2018-22]
+rows:
+  - [Glen Tanar, 16, [100, 0, 0, 0], 9.9, 16, [100, 0, 0, 0], 25.0]
+  - [Ballochbuie, 16, [98, 2, 0, 0], 23.3, 16, [97, 3, 0, 0], 24.7]
+  - [Mar, 16, [98, 2, 0, 0], 13.6, 16, [99, 1, 0, 0], 19.9]
+  - [Rothiemurchus, 16, [74, 25, 0, 1], 9.7, 16, [85, 15, 0, 1], 25.9]
+  - [Glen Feshie, 16, [84, 15, 0, 1], 13.3, 16, [72, 27, 0, 1], 15.9]
+  - [Black Wood of Rannoch, 12, [65, 35, 0, 0], 13.1, 15, [77, 23, 0, 0], 18.5]
+  - [Old Wood of Meggernie, 16, [83, 15, 2, 0], 13.0, 16, [86, 14, 0, 0], 18.8]
+  - [Glen Moriston, 16, [81, 19, 0, 0], 4.2, 16, [78, 21, 0, 1], 20.5]
+  - [Ardgour, 16, [37, 34, 0, 29], 10.8, 16, [51, 49, 0, 0], 4.0]
+  - [Glen Cannich, 16, [50, 50, 0, 0], 4.6, 13, [69, 31, 0, 0], 12.1]
+  - [Glen Strathfarrar, 16, [75, 25, 0, 0], 26.0, 16, [56, 44, 0, 0], 11.8]
+  - [Guisachan and Cougie, 16, [68, 32, 0, 0], 16.3, 16, [56, 36, 6, 2], 7.0]
+  - [Amat, 16, [48, 47, 5, 0], 5.5, 16, [58, 42, 0, 0], 13.2]
+  - [Black Mount, 16, [65, 33, 1, 0], 5.1, 16, [38, 51, 0, 11], 3.8]
+  - [Glen Orchy, 16, [1, 89, 10, 0], 2.3, 16, [0, 92, 8, 0], 1.5]
+  - [Tyndrum, 16, [77, 19, 4, 0], 8.1, 16, [94, 6, 0, 0], 14.3]
+  - [Dulnan, 5, [100, 0, 0, 0], 24.1, 9, [100, 0, 0, 0], 49.4]
+means:  # pine %, 95 % range by drawing the woods again
+  1971: {17 woods: [70.8, [57.8, 82.0]], without Glen Orchy and Ardgour: [77.7, [69.6, 86.0]], all trunk pooled: 78.9, rowan: 1.3, woods at 88 or more: 4}
+  2018-22: {17 woods: [71.5, [58.5, 83.1]], without Glen Orchy and Ardgour: [77.6, [67.9, 86.9]], all trunk pooled: 84.3, rowan: 0.8, woods at 88 or more: 5}
+  change on the 254 plots seen twice: [0.4, [-5.5, 6.0]]
+peat:  # deep peat less shallower soil of the same wood, points of pine's share, woods with trunk on both
+  1971: {woods: 11, pine: [19.8, [4.2, 35.6]], trunk m2/ha: [6.1, 12.7]}
+  2018-22: {woods: 14, pine: [-6.4, [-31.4, 17.7]], trunk m2/ha: [10.4, 17.0]}
+by_plot:  # after the forecast; [year, native m2/ha of the plot, plots, pine % of trunk, stems/ha of 5 to 10 cm of pine, birch, rowan]
+  - [1971, under 10, 162, 48, 24, 10, 0]
+  - [1971, 10 to 30, 61, 68, 31, 18, 6]
+  - [1971, 30 or more, 34, 88, 6, 6, 0]
+  - [2018-22, under 10, 150, 44, 50, 63, 2]
+  - [2018-22, 10 to 30, 55, 65, 16, 22, 0]
+  - [2018-22, 30 or more, 56, 94, 33, 38, 0]
+reading: >
+  1. Pine holds 71 % (58 to 83), not the 85 forecast, and the same 50 years on; 78 without the two woods later filled
+     with spruce. The model's 88 to 96 at Rannoch and Breadalbane lies above both means, and above 12 or 13 of the 17 woods.
+     The two woods that lie inside those boxes hold 65 and 83 % in 1971, 77 and 86 in 2018-22; by their plots each could be
+     anything from 22 or more to 98 at most, so neither alone rules the model out.
+     Woods were chosen for pine and deer take birch and rowan first, so a whole square without people should hold
+     less pine still. Against that, felling took large pines, and plots as full as the model's woods (30 m2/ha or more)
+     are 88 and 94 % pine.
+  2. Rowan holds 1 %, as forecast. Nothing here is like the 39 to 50 % the model reaches late; with deer in, that is no proof.
+  3. Bog. The first survey has pine's share 20 points higher on deep peat, the second 6 lower with a wide range. So the
+     survey does not show the 30 to 50 points the model gives between all dry and all bog. A deep organic layer is not water at 5 cm.
+  4. Pine did not lose share (+0.4), against 3 points forecast.
+  Young pines stand under full plots too, 6 to 33 a hectare beside 6 to 38 birches, few of either.
+unknown: >
+  These woods are browsed, felled and, in places, planted; they do not measure a wood without people. They are open for
+  building and have set weald's total trunk and growth (card 3.1), though not its shares by kind, so this is no blind test.

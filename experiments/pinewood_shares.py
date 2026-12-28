@@ -14,6 +14,7 @@ from practice import NONNATIVE, OPEN, site_id, taxon
 from score import plots
 
 WOODS = [s for s in OPEN if s != 20]  # Achnashellach: a sixth of its trunk was foreign conifers in 1971 (plan-2026-12-22.md)
+NEAR_BOXES = (8, 9)  # Black Wood of Rannoch and Meggernie: the two that lie in palimpsest's boxes
 KINDS = ("pine", "birch", "rowan", "other")
 PEAT = 40.0  # cm of organic layer in the 1971 pit
 
@@ -95,6 +96,15 @@ def main(d):
         for lab, on in (("deep peat", True), ("shallower", False)):
             ks = [k for k in ba if k in pit and pit[k] == on]
             print(f"  {lab}: {len(ks)} plots, {sum(ba[k].sum() > 0 for k in ks)} with trunk, mean {np.mean([ba[k].sum() for k in ks]):.1f} m2/ha, pooled % {np.round(share(sum(ba[k] for k in ks)), 1).tolist()}")
+        # looked at after the forecast's four counts: how sure one wood is, and what stands young under a closed wood
+        for s in NEAR_BOXES:
+            v = np.array([ba[k] for k in ba if k[0] == s])
+            rng = np.random.default_rng(0)
+            b = [share(v[rng.integers(0, len(v), len(v))].sum(0))[0] for _ in range(4000)]
+            print(f"  {names[s]}: pine {share(v.sum(0))[0]:.0f} %, 95 % {np.round(np.nanpercentile(b, [2.5, 97.5])).tolist()}, its plots drawn again")
+        for lab, lo, hi in (("under 10", 0, 10), ("10 to 30", 10, 30), ("30 or more", 30, 1e9)):
+            ks = [k for k in ba if lo <= ba[k].sum() < hi]
+            print(f"  plots with {lab} m2/ha: {len(ks)}; stems/ha of 5 to 10 cm by kind {np.round(np.mean([small[k] for k in ks], 0)).tolist()}, trunk % {np.round(share(sum(ba[k] for k in ks))).tolist()}")
         gap = []
         for s in WOODS:
             a, b = (share(sum((ba[k] for k in ba if k[0] == s and pit.get(k) is on), np.zeros(4))) for on in (True, False))
