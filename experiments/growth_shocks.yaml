@@ -20,3 +20,66 @@ batch: CPU up to 32 cores, 32 GB requested, about three minutes.
 empty: >
   If no stem reaches 7 cm count empty as a separate share category.
   If the full mean is zero require exact agreement on that total.
+run: 313c5bd
+repeat: |
+  uv run python experiments/growth_shocks.py grow
+  uv run python experiments/growth_shocks.py tell shocks.npz
+archive: >
+  Use tell experiments/growth_shocks.npz for the saved batch. Axes as in
+  growth_drought with seven readings instead of five. Start, quiet +3
+  and +30, bitten +3 and +30, beech removed +3 and +30. The last axis
+  gives stems/ha and m²/ha by kind at least 7 cm across.
+scoring: >
+  As in growth_drought, average absolute paired errors over seeds then
+  divide by the full mean. For event minus quiet use the quiet denominator.
+  Half the absolute differences summed over trunk shares (or their changes)
+  gives the composition error. Take the worst climate and horizon.
+  Detail rows show full totals, signed errors and composition distance by
+  seed. Speeds count nine patches for 500 years plus six 30-year branches
+  including forcing and censuses, omitting seed 4 in each arm for compilation.
+Cost: 275400 patch-years, 157 s CPU box, 795 MB peak, 3 seeds
+checks: >
+  Starts and quiet +30 agree with growth_drought for every kind and
+  measure within 1e-10 relative and absolute tolerance. One empty reading
+  at cold age 503 after removal with one rate on seed 4.
+smallest_passing: |
+  Age  readings             stems area shares together
+  100  start and quiet          4    4      9        9
+       browsing stocks          4    4      9        9
+       removal stocks           4    7      6        7
+       browsing effects         1    1      1        1
+       removal effects          4    2      6        6
+       all                      4    7      9       11
+  500  start and quiet         15    9     15       15
+       browsing stocks         15    9     12       15
+       removal stocks          15   14     14       15
+       browsing effects         1    1      1        1
+       removal effects         12    5     14       14
+       all                     15   14     15       15
+young: >
+  Nine passes quiet and both disturbed stock paths. But on mesic ground
+  at 130 the full removal minus quiet gains are 74, 100, 78 stems/ha.
+  Nine overstates them by 15, 15, 37 (13.53% of quiet on average).
+  Eleven understates each by 3.7 (2.26%). Dry removal changes nothing.
+  Cold gains are 185, 185, 193 with errors of +22, +7, +11 at nine.
+  Six passes removal effects alone then seven through ten fail.
+  Browsing changes dry stems by -15, -19, 0, exactly matched at nine.
+  On mesic ground changes are 0, 0, -3.7 with errors 0, 0, +3.7.
+  Cold changes and errors are zero. Small responses make this a weak
+  test of browsing when scaled against the whole quiet wood.
+old: >
+  Even fourteen misses mesic stems at 503 after removal by 0, 0, +89
+  against 115, 63, 115 (30.38%). It already fails quiet and passes
+  removal effects alone. Stock errors can precede the shock.
+decision_taken: >
+  Keep all fifteen for long runs. Eleven through fifteen pass everything
+  at 100. Eleven's worst error is 0.0713. These are the same seeds that
+  picked eleven under drought. Warm patch-years/s were 2049 full, 2120
+  at eleven, 2122 at nine and 1792 at one. Two timings in fixed order
+  give little evidence for a speed gain.
+limits: >
+  A fixed bite fraction, no herd feedback, and one removal allowing
+  recolonisation. A pool that forgets beech identity cannot remove
+  beech alone without reconstructing it. All populations remain distinct
+  here. Productivity, pooling reproduction and dispersal, and comparing
+  groups chosen by disturbance response remain open.
