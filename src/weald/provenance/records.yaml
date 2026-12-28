@@ -318,7 +318,7 @@ rules:
     status: adapted
     cite: 'grzeszkiewicz2022 (pine 0.35 g stem a MJ caught), plaga2023 (beech about 0.6), both via librarian stand-growth-light-1.md and its densities (0.42, 0.58)'
     read: secondhand
-    how: 'Config.growth_budget light, off by default. Conifers take pine, broadleaves beech; the fall with age (0.5 % a year, pine) not carried; rsds from the ground, else RSDS'
+    how: 'Config.growth_budget light, off by default. Conifers take pine, broadleaves beech; the fall with age (0.5 % a year, pine) not carried; rsds from the ground, else RSDS. The leaf in w is the canopy''s: under forclim2009 its leaf at ga1, else the 1994 leaf'
     numbers: {365.0: 'days a year', 40000: 'cm2 to m2 over pi/4', 1.0e-12: 'guard', 1.0e-15: 'guard'}
   leaf by stem, measured:
     code: [processes.rates.leaf_stem_mends]

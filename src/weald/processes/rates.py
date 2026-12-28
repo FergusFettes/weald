@@ -830,16 +830,17 @@ def budget_eps(names):
     return np.array(out)
 
 
-def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None):
+def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None, leaf=None):
     """Scale each element's height growth so its stem wood stays within its share of the stand's caught light: the stand's
     caught usable light (1 - floor) shared by leaf in light (n x leaf x L); s = min(1, share x eps / potential wood). dd: the
-    stem's own diameter gain where it grows by diameter, else read from the height gain g."""
+    stem's own diameter gain where it grows by diameter, else read from the height gain g. leaf: each element's leaf area
+    where the canopy's leaf is not the 1994 leaf (forclim2009's leaf at its ga1, from Model._budget), else the 1994 leaf."""
     stand = lambda x: x.sum(tuple(range(frac_ndim, x.ndim)), keepdims=True)  # noqa: E731
     lead = lambda x: x.reshape(x.shape + (1,) * (h.ndim - x.ndim))  # noqa: E731
     d0 = stem_dbh(h, p)
     d1 = stem_dbh(h + g, p) if dd is None else d0 + dd
     pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
-    w = n * leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) * L
+    w = n * (leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) if leaf is None else leaf) * L
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
     eps = p["gb_eps"] * p.get("gb_scale", GB_SCALE) * jnp.clip(1 - p.get("gb_fall", GB_FALL) * h / p["h_max"], 0.0, 1.0)
     s = jnp.clip(caught * eps / jnp.maximum(pot, 1e-15), 0.0, 1.0)

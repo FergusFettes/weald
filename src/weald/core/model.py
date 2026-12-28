@@ -1597,14 +1597,16 @@ class Model:
         return area, h, n, pe, floor, drv, drv_e, L, g, R
 
     def _budget(self, state, f, h, n, g, L, pe, floor, area, dd=None):
-        """rates.light_budget's scale; rsds per cell, the same for every class of a cell."""
+        """rates.light_budget's scale; rsds per cell, the same for every class of a cell. Under forclim2009 the
+        shares go by that canopy's leaf at its ga1 (the leaf that shades in _tau), not by the 1994 leaf."""
         rsds = rates.RSDS
         if "rsds" not in f and not self.cfg.light_even:
             raise ValueError("growth_budget light: the forcing gives no rsds; send it, or name light_even=True for rates.RSDS everywhere")
         if "rsds" in f:
             rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
             rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]
-        s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds, dd)
+        leaf = rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) if self.cfg.canopy == "forclim2009" else None
+        s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds, dd, leaf)
         return s
 
     def stress_terms(self, state, f, p):

@@ -3,7 +3,8 @@ on lowland ground, the Finnish control plots, twelve kinds mixed. Arms: base | t
 falling with thickness, oak's own count by size lent to all) | crown (crowded crowns half as wide again and nothing else, pine) |
 leaf (leaf by trunk as measured, Forrester 2017, where weald's is more than a third off) | shaded (leaf at a given trunk falls with the leaf above it, and growth
 with it: Didion 2009, canopy forclim2009) | shaded_leaf (the same shade with the growth cut switched off).
-Both use 2009 leaf for shade but 1994 leaf to share caught light among trees.
+Both use 2009 leaf for shade and to share caught light among trees; shaded_leaf's switch (A_CLGF 1e9) also
+removes the crown-length factor beside the leaf ratio in the cut, so in a mixture it removes more than leaf lost.
 Each run is a process of its own; a run that fails is printed and counted.
 args: out.jsonl runs_side_by_side [arms, by comma]   env GUSTS=<npz, keys g50_9, gust_9_<seed>>"""
 import json, os, subprocess, sys
