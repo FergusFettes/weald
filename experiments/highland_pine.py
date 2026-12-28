@@ -99,6 +99,8 @@ def one(arm, end, seed):
             lib.taxa["rowan"][t] = dict(lib.taxa["rowan"][t], value=lib.taxa["birch"][t]["value"])
     limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
+    if "SLOTS" in os.environ:
+        changes["slots"] = int(os.environ["SLOTS"])
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
