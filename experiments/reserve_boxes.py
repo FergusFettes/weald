@@ -40,9 +40,18 @@ def build():
     return card2.plots(Data(ROOT / "checks/data", "build"), "build")
 
 
+def pin(count):
+    """Two cores for each worker, before jax starts a thread for every core it sees (Linux)."""
+    with count.get_lock():
+        i, count.value = count.value, count.value + 1
+    cores = sorted(os.sched_getaffinity(0))
+    os.sched_setaffinity(0, {cores[2 * i % len(cores)], cores[(2 * i + 1) % len(cores)]})
+
+
 def grow(out, workers):
     jobs = [(arm, s, r) for arm in ARMS for s in SEEDS for r in build()]
-    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex, open(out, "w") as f:
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(workers, mp_context=ctx, initializer=pin, initargs=(ctx.Value("i", 0),)) as ex, open(out, "w") as f:
         for x in ex.map(job, jobs):
             f.write(json.dumps(x) + "\n")
             f.flush()
