@@ -39,8 +39,13 @@ def audit(r, st, seed, read, arm, end):
         )
 
     def record(state, p, rec, deaths, area, **kwargs):
-        # Reuse two observation columns so the scan and patch weighting stay unchanged.
+        # Reuse three observation columns so the scan and patch weighting stay unchanged.
         kwargs["seeds"], kwargs["could"] = deaths["gain"], deaths["loss"]
+        h, n, q, _ = m._elements(state, p)
+        # The open woods counted trunks from 5 cm. Keep all sizes for the balance.
+        kwargs["due"] = m._per_taxon(
+            state, n * rates.basal_area(h, q) * (rates.stem_dbh(h, q) >= 5)
+        )
         return observe(state, p, rec, deaths, area, **kwargs)
 
     m.phase_a, m.observe = trace, record
@@ -91,6 +96,8 @@ def audit(r, st, seed, read, arm, end):
             )
         }
         fields.update(stems=data["stems"][year - 1], ba=data["ba"][year - 1])
+        fields["ba5"] = data["due"][year - 1]
+        assert np.all(fields["ba5"] <= fields["ba"] + 1e-7)
         rows = {
             k: {a: round(float(v[i]), 5) for a, v in fields.items()}
             for i, k in enumerate(r.lib.names)
