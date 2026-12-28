@@ -90,11 +90,13 @@ class Ground(Protocol):
 
     # optional: classes: tuple[SiteClass, ...] (DEFAULT_CLASSES when absent)
     # optional: yearly: bool, True when forcing(y) depends on what accept(y - 1) handed back; the runner then needs chunk=1
+    # optional: block: int, the years between meetings of a ground that reads what accept hands back; like yearly, it needs observe="stand"
 
     def static(self) -> Fields: ...
 
     def forcing(self, years: range) -> Fields: ...
 
+    # crown_cover (ny, nx, C), of the last year of each chunk; no fields when the config observes rows or the domain
     def accept(self, year: int, fields: Fields) -> None: ...
 
 
