@@ -18,3 +18,17 @@ def test_seed_pools(monkeypatch):
     np.testing.assert_array_equal(pooled[0, :, 0], [[3, 3, 0], [0, 0, 3], [3, 3, 0]])
     np.testing.assert_array_equal(pooled[1], full[1])
     np.testing.assert_array_equal(pooled.sum((1, 2, 3)), [15, 7])
+
+
+def test_full_ring_matches_wrapped_dispersal(monkeypatch):
+    monkeypatch.syspath_prepend("experiments")
+    from seed_pools import land, pool, ring
+
+    from weald.core.spatial import disperse
+
+    rng = np.random.default_rng(29)
+    k = rng.random((2, 7, 7))
+    k /= k.sum((1, 2), keepdims=True)
+    crop = rng.random((2, 3, 1, 2))
+    expected = disperse(crop.swapaxes(1, 2), k, "wrapped").swapaxes(1, 2)
+    np.testing.assert_allclose(land(crop, pool(np.arange(2), ring(k, 3))), expected)

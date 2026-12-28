@@ -22,3 +22,53 @@ pilot: >
   Keep the short comparison separately. Use dense grid layout because
   compact stepping flattens the three climates onto one axis.
 batch: CPU up to 32 cores, 32 GB requested, about two minutes.
+run: 40946a0
+repeat: |
+  uv run python experiments/seed_pools.py grow
+  uv run python experiments/seed_pools.py tell experiments/pools.npz
+archive: >
+  For a new run use tell pools.npz. Labels are the archived growth
+  rates from response_groups, used only for membership. Axes as there
+  with a final quiet year 300 census appended. For scoring only, this
+  replaces the common start in slot zero. Other indices and errors as
+  in growth_shocks. Tell lists passing counts for stems/ha, trunk area
+  in m²/ha, trunk shares and all three together. Stems at least 7 cm.
+  Each score uses the worst climate and reading after averaging absolute
+  paired errors over seeds. Limits are 10% of full mean totals (quiet
+  for effects) and 0.10 half summed absolute share error.
+Cost: 229770 patch-years, 69 s CPU box, 877 MB peak, three paired seeds
+smallest_passing: |
+  All larger counts pass. Area and shares pass even at one pool.
+  Stems set the minimum across mesic, dry and cold.
+  Reading                         Trait   Response
+  Quiet through +30                   1          1
+  Browse through +30                  1          1
+  Remove beech through +30            4          2
+  Quiet +200                          8         12
+  All                                 8         12
+result: >
+  One pool passes quiet and browse through +30 (worst 1.59%) but
+  overstates the mesic stem gain from removing beech at +30. Full
+  gains are 26, 37, 11 stems/ha. Paired errors are +22, +44, +52
+  (25.40% against quiet stocks of 170, 159, 137). Four trait pools
+  cut worst removal error to 7.94%, two response pools to 7.53%.
+  Across readings one pool misses area by at most 3.46% and has
+  worst mean share distance 0.067.
+late: >
+  At year 300 full mesic stems/ha are 196, 174, 200. Eight trait
+  pools give +26, -4, +19 (8.44%), seven miss at 12.99%. Twelve
+  response pools give +19, +15, +22 (9.74%), eleven narrowly miss
+  at 10.39%. Percentages use unrounded stocks. Both longer horizon
+  choices also pass the short shocks.
+speed: >
+  Nine patches times 290 continuation years including the separate
+  quiet repeat, divided by mean seconds for seeds 11 and 12. Full
+  4329 patch-years/s, eight trait 4340, twelve response 4356.
+  No clear saving. All use the same dense operations on 15 kinds.
+limits: >
+  Counts selected and scored on these seeds. Equal division can create
+  beech offspring from other parents after removal. Adult identity
+  permits the cut but the pool cannot enforce loss of beech seed alone.
+  Each parent still sets its own crop before pooling. No drought,
+  gross production, combined growth changes or reduced adult state
+  tested here. The short strip cannot test long-distance spread.
