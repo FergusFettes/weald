@@ -1082,6 +1082,7 @@ def light_response(L, lc):
 DROUGHT_LINE_SETS = {
     "thornthwaite": ({"oak": (0.41, 1.28), "beech": (0.82, 2.35), "pine": (0.66, 1.50)}, (0.41, 2.35)),  # wold 2cbd255 drought_line_ends.yaml
     "runs": ({"oak": (0.36, 1.01), "beech": (0.72, 1.87), "pine": (0.59, 1.21)}, (0.36, 1.87)),  # wold 3b83258 drought_line_ends_runs.yaml: wold's own pet
+    "sun": ({"oak": (0.33, 1.23), "beech": (1.04, 2.68), "pine": (0.79, 1.48)}, (0.33, 2.68)),  # experiments/drought_line_sun.yaml: FAO-56 Penman-Monteith, carried, no fresh proof
 }
 YOUNG_DRY_S = (0.08, 0.27)  # shortage of an ordinary year (Bavaria 2006-17) and of a dry one (2018-20), the reviewer's sums at 170 mm; the young's dry-year death runs between; assumed
 

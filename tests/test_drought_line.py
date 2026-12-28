@@ -78,6 +78,8 @@ def test_a_line_run_names_its_index_and_never_crosses_it():
         _r(drought_slopes=None)
     assert rates.drought_line_b(["beech", "elm"], "hard", "runs").tolist() == [1.87, 1.87]
     assert rates.drought_line_b(["beech", "elm"], "hard", "thornthwaite").tolist() == [2.35, 2.35]
+    assert rates.drought_line_b(["oak", "beech", "pine", "elm"], "hard", "sun").tolist() == [1.23, 2.68, 1.48, 2.68]
+    assert rates.drought_line_b(["oak", "beech", "pine", "elm"], "kind", "sun").tolist() == [0.33, 1.04, 0.79, 0.33]
     from weald.ground.tiles import TileGround
     from weald.ground.landsim import LandsimGround
     assert TileGround.pet_form == "runs" and LandsimGround.pet_form == "landsim"
@@ -86,12 +88,22 @@ def test_a_line_run_names_its_index_and_never_crosses_it():
 def test_a_ground_on_another_evaporation_is_refused():
     from weald.ground.parts import PartedGround
     kw = dict(lib=load("british15").subset(KINDS), drought_form="line", drought_end="hard", drought_slopes="runs")
-    for g in (SyntheticGround.sites([{}], patches=1), PartedGround(SyntheticGround.sites([{}], patches=1), 2)):  # its own Thornthwaite
+    for g in (SyntheticGround.sites([{}], patches=1), PartedGround(SyntheticGround.sites([{}], patches=1), 2),
+              SyntheticGround.sites([{}], patches=1, pet_form="sun")):  # its own Thornthwaite or sun
         with pytest.raises(ValueError, match="never crossed"):
             runner("bins", g, **kw)
+    kw_sun = kw | {"drought_slopes": "sun"}
+    for g in (SyntheticGround.sites([{}], patches=1), SyntheticGround.sites([{}], patches=1, pet_form="runs")):
+        with pytest.raises(ValueError, match="never crossed"):
+            runner("bins", g, **kw_sun)
     nameless = type("G", (), {k: getattr(SyntheticGround.sites([{}], patches=1), k) for k in ("grid", "classes", "static", "forcing", "accept")})()
     with pytest.raises(ValueError, match="never crossed"):
         runner("bins", nameless, **kw)
+    with pytest.raises(ValueError, match="never crossed"):
+        runner("bins", nameless, **kw_sun)
     split = PartedGround(SyntheticGround.sites([{}], patches=1, pet_form="runs"), 2)
     assert split.pet_form == "runs"
     runner("bins", split, **kw)
+    split_sun = PartedGround(SyntheticGround.sites([{}], patches=1, pet_form="sun"), 2)
+    assert split_sun.pet_form == "sun"
+    runner("bins", split_sun, **kw_sun)
