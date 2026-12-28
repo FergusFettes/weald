@@ -180,3 +180,8 @@ reading: >
   Gales do not explain why pine then dies out: with none it still ends at 0 to 1 % on the whole. Its young stems
   thin out under birch: 18 to 60 a hectare of 5 to 10 cm at 400 years (low) beside 634 to 812 birches, and none at 1,000.
   So winter-bare crowns are a part of pine's lead on bog, and a small one on dry ground. Nothing here is a changed default.
+followup_2026_12_28: >
+  The high whole+bog preset filled 1536 slots by year 1000 and its leafless
+  arm by 200. Treat those pairs as diagnostic. See highland_winter.yaml for
+  annual checks at 3072 slots and a new test scaling drag before the stand
+  calculation. Keep leafless as the original moment comparison.
