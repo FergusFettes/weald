@@ -12,3 +12,64 @@ pilot: >
   -2.91 and -3.34 m²/ha on mesic, dry and cold ground. With one
   group the mesic loss was only 0.45. Both changes reach the trees.
 batch: Up to 32 CPU cores, 32 GB requested, about two minutes.
+run: 10ce291
+repeat: |
+  uv run python experiments/joint_drought.py grow
+  uv run python experiments/joint_drought.py tell experiments/joint_drought.npz
+design: >
+  For new runs tell reads joint_drought.npz in the working directory.
+  As joint_groups, share kg_g1 and pool seed after crop production.
+  Use the same response.npz labels, learned without drought. Start each
+  fork from identical full crowns at 100, cut outside seed then and keep
+  15 populations and 40 diameter bins. Use the seed_pools three patches
+  per climate. Set rain by calendar year so the previous year entering
+  the water balance is normal at 100 and dry at 102. Archive axes as
+  joint.npz with two drought censuses appended after quiet +200.
+score: >
+  As joint_groups, mean absolute paired error divided by mean full
+  stock for stems at least 7 cm and trunk area, half summed absolute
+  error for area shares including empty stands. Also compare event
+  minus quiet, scaling total errors by quiet stock. Take the maximum
+  over measures, readings and climates. Detail rows in tell give the
+  worst reading (late, quiet, browse, removal, browse effect, removal
+  effect, drought, drought effect, all but late in pairs), climate
+  and measure from zero, then full totals, paired differences and
+  share distance by seed.
+Cost: 506520 patch-years, 136 s on the CPU box, 918 MB peak, six paired seeds
+smallest_passing: |
+  Group counts and worst scores selected on these six seeds.
+  All larger counts also pass in each row.
+  Reading             Trait          Response
+  Quiet through +30    4  0.07504    10  0.03409
+  Browse               4  0.07615    10  0.03042
+  Remove beech         4  0.09848    10  0.09848
+  Drought              4  0.07301    10  0.01767
+  Quiet +200          11  0.07216    13  0.06186
+  All                 11  0.07216    13  0.06186
+decision_taken: >
+  Drop nine as a general choice. Its worst short score was 0.02652
+  after removal. Cold stems at +200 missed at 0.13187 against 0.10.
+  Full averaged 168.52 stems/ha. Nine minus full in seed order gave
+  +74.1, 0, +7.4, +29.6, -3.7, -18.5 stems/ha and -10.77, +1.12,
+  -0.19, -5.59, -1.51, +1.10 m²/ha. Share distances were 0.048,
+  0.039, 0.001, 0.029, 0.001, 0.003. Leaving seed 16 out reduces
+  this stem score to 0.070. Leaving any other one out gives 0.124
+  to 0.155. Ten groups also missed late (0.11355).
+shock: >
+  Here both short quiet minima survive every shock. Both barely pass
+  the mesic removal effect at +30. Four trait groups err by -3.7,
+  +29.6, +14.8, +29.6, +14.8, -3.7 stems/ha. One more stem of
+  absolute error across the six strips would push 26/264 to 27/264.
+speed: >
+  Nine patches times 320 continuation years divided by mean seconds
+  on seeds 17 to 21 after compilation. Full 4104 patch-years/s,
+  four trait 4195, nine trait 4157, eleven trait 4170, ten response
+  4220 and thirteen response 4184. Fixed order and differences below
+  3% give little reason to simplify for speed.
+limits: >
+  Building only. The short quiet minimum changed from one in joint_groups
+  to four by trait here. These minima depend on seed draws. The shocks
+  test recovery of stocks, not gross productivity or succession from
+  bare ground. Removing beech needs adult identities. Shared seed can
+  return beech even without beech parents, so this cannot represent
+  permanent loss. No reduction of adult state or change to defaults.
