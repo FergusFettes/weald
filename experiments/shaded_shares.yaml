@@ -1,0 +1,89 @@
+status: building
+question: With caught light shared by the leaf each tree still holds under forclim2009 (not by its 1994 leaf), where do the shaded arms land, and what does the growth cut add beside the leaf?
+code: ed45290 (light_budget takes the canopy's leaf; Model._budget passes the 2009 leaf at its ga1)
+run: uv run python bench_box/closed_deaths.py out.jsonl 12 base,shaded,shaded_leaf   # needs GUSTS, as closed_deaths says; compute job 20261228T001932Z-303f-shaded-shares
+arms:
+  base: the boxes preset (canopy forclim1994, untouched by the fix)
+  shaded: canopy forclim2009, with the growth cut. Leaf runs from a high to a low line by the leaf above, and growth is cut by the leaf lost
+  shaded_leaf: the same with the growth cut switched off (A_CLGF 1e9), our split
+interpretation: >
+  Both shaded arms now use 2009 leaf for shade and to share the stand's caught
+  light, so an overtopped tree pays for its own lost leaf in the budget.
+  Their difference tests the growth cut, and shaded at last tests Didion's
+  rule whole within this model. shaded_leaf's switch also removes the
+  crown-length factor beside the leaf ratio in the cut, so in the twelve-kind
+  mix "cut off" removes more than leaf lost. This supersedes
+  experiments/shaded_leaf.yaml, whose arms shared light by 1994 leaf; every
+  base row here equals that record's, seed for seed, as the fix requires.
+marks: pine at 100 yr at most 46 (about 52 at weald's height); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47
+columns: [kind, young_end, start, year, arm, m2_ha seeds 1 2 3, less base on the same seed]
+rows:
+  - [pine, low, bare, 100, base, [62.0, 60.1, 60.5], [0.0, 0.0, 0.0]]
+  - [pine, low, bare, 100, shaded, [35.8, 30.9, 34.4], [-26.2, -29.2, -26.1]]
+  - [pine, low, bare, 100, shaded_leaf, [36.5, 31.9, 35.2], [-25.5, -28.2, -25.3]]
+  - [pine, high, bare, 100, base, [62.6, 61.4, 61.2], [0.0, 0.0, 0.0]]
+  - [pine, high, bare, 100, shaded, [35.3, 32.0, 36.0], [-27.3, -29.4, -25.2]]
+  - [pine, high, bare, 100, shaded_leaf, [35.8, 33.2, 36.7], [-26.8, -28.2, -24.5]]
+  - [birch, low, bare, 80, base, [42.6, 42.4, 41.5], [0.0, 0.0, 0.0]]
+  - [birch, low, bare, 80, shaded, [16.6, 15.4, 16.4], [-26.0, -27.0, -25.1]]
+  - [birch, low, bare, 80, shaded_leaf, [18.9, 18.8, 18.5], [-23.7, -23.6, -23.0]]
+  - [birch, high, bare, 80, base, [49.2, 48.7, 49.2], [0.0, 0.0, 0.0]]
+  - [birch, high, bare, 80, shaded, [17.6, 16.5, 18.7], [-31.6, -32.2, -30.5]]
+  - [birch, high, bare, 80, shaded_leaf, [24.0, 23.0, 24.0], [-25.2, -25.7, -25.2]]
+  - [oak, low, thick, 200, base, [35.1, 37.0, 39.2], [0.0, 0.0, 0.0]]
+  - [oak, low, thick, 200, shaded, [22.7, 21.9, 23.8], [-12.4, -15.1, -15.4]]
+  - [oak, low, thick, 200, shaded_leaf, [23.1, 22.9, 24.4], [-12.0, -14.1, -14.8]]
+  - [oak, low, closed, 200, base, [34.1, 33.9, 35.0], [0.0, 0.0, 0.0]]
+  - [oak, low, closed, 200, shaded, [21.5, 23.6, 20.7], [-12.6, -10.3, -14.3]]
+  - [oak, low, closed, 200, shaded_leaf, [60.1, 70.0, 62.2], [26.0, 36.1, 27.2]]
+  - [beech, low, thick, 100, base, [46.4, 44.2, 45.2], [0.0, 0.0, 0.0]]
+  - [beech, low, thick, 100, shaded, [28.5, 26.8, 28.1], [-17.9, -17.4, -17.1]]
+  - [beech, low, thick, 100, shaded_leaf, [28.8, 26.9, 28.4], [-17.6, -17.3, -16.8]]
+finn_measured: 27.6 to 37.1 m2/ha in 13 years, a gain of 9.5; 1249 stems/ha left; the simulated stand starts at 27.1
+finn_columns: [arm, seed, end_stems, end_area, gain, end_height]
+finn:
+  - [base, 1, 1324, 36.5, 9.4, 16.1]
+  - [base, 2, 1320, 36.3, 9.2, 16.1]
+  - [base, 3, 1320, 36.4, 9.3, 16.1]
+  - [shaded, 1, 1060, 30.4, 3.3, 16.2]
+  - [shaded, 2, 1073, 30.5, 3.4, 16.2]
+  - [shaded, 3, 1068, 30.4, 3.3, 16.2]
+  - [shaded_leaf, 1, 1066, 30.5, 3.4, 16.2]
+  - [shaded_leaf, 2, 1076, 30.6, 3.5, 16.2]
+  - [shaded_leaf, 3, 1069, 30.5, 3.4, 16.2]
+mixing_columns: [arm, young_end, seed, kinds with 5 % of crowns at 300 yr, leader, its share]
+mixing:
+  - [base, low, 1, 5, birch, 0.302]
+  - [base, low, 2, 5, birch, 0.349]
+  - [base, low, 3, 5, birch, 0.36]
+  - [base, high, 1, 4, ash, 0.506]
+  - [base, high, 2, 5, ash, 0.501]
+  - [base, high, 3, 3, ash, 0.498]
+  - [shaded, low, 1, 1, birch, 0.942]
+  - [shaded, low, 2, 1, birch, 0.941]
+  - [shaded, low, 3, 1, birch, 0.948]
+  - [shaded, high, 1, 2, birch, 0.686]
+  - [shaded, high, 2, 2, birch, 0.705]
+  - [shaded, high, 3, 2, birch, 0.733]
+  - [shaded_leaf, low, 1, 3, birch, 0.353]
+  - [shaded_leaf, low, 2, 3, birch, 0.377]
+  - [shaded_leaf, low, 3, 4, birch, 0.386]
+  - [shaded_leaf, high, 1, 3, alder, 0.816]
+  - [shaded_leaf, high, 2, 3, alder, 0.82]
+  - [shaded_leaf, high, 3, 3, alder, 0.802]
+cheap_check: >
+  Before this run, on the agent box: the Finnish controls on three seeds
+  (shaded_leaf gain 7.3-7.4 in the old record fell to 3.4-3.5, beside shaded
+  3.3-3.4) and one-seed Rannoch pine at the low end (48.5 fell to 36.5,
+  beside shaded 35.8). The old reading that leaf alone nears pine's mark
+  while sparing Finnish growth was already dead there; this run measures
+  the corrected arms paired, oak, beech and mixing included.
+Cost: 90 runs of 9 to 25 stands, 12 at a time on the compute box, 298 s wall, 7.9 GB peak, 3 paired seeds
+result: >
+  Neither arm is adopted. Both pass pine, birch and beech by overshooting
+  below their marks and fail oak from thick young trees and the Finnish
+  pines. With shares by the shaded leaf the cut adds little beside the leaf
+  (pine 0.5-1.2 m2/ha, Finnish gain 0.1, beech 0.1-0.3; birch 2.1-6.5),
+  except oak planted at one height, which still explodes without it.
+  Birch barely moved from the old hybrid rows (0.1 or less); pine, oak,
+  beech, the Finnish pines and mixing moved far. See paper/gaps.md, gap 17.
