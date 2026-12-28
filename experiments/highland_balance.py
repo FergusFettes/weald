@@ -5,8 +5,8 @@ import sys
 
 import jax
 import numpy as np
-
 from highland_pine import one
+
 from weald.core.model import RAW
 from weald.processes import rates
 
@@ -67,7 +67,8 @@ def audit(r, st, seed, read, arm, end):
     data["entry_area"] = (
         np.diff(data["ba"], axis=0, prepend=ba[None]) - data["gain"] + data["loss"]
     )
-    assert data["entry_area"].min() > -1e-7
+    assert m.cfg.growth_state == "diameter" and m.cfg.sapling_dbh_sd == 0
+    np.testing.assert_allclose(data["entry_area"], data["recruits"] * np.pi * (rates.D_REC / 200)**2, atol=1e-7)
     start = 0
     for year in read:
         fields = {
@@ -107,4 +108,7 @@ def audit(r, st, seed, read, arm, end):
 
 if __name__ == "__main__":
     print(jax.devices(), file=sys.stderr)
-    one(sys.argv[1], sys.argv[2], int(sys.argv[3]), audit=audit)
+    for arm in sys.argv[1].split(","):
+        for end in sys.argv[2].split(","):
+            for seed in sys.argv[3].split(","):
+                one(arm, end, int(seed), audit=audit)

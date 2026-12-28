@@ -44,7 +44,7 @@ NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, "sapcurve", "treecurve"}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -54,7 +54,29 @@ def parts(arm):
             on -= {"hill"}
     if "quickbirch" in on and ("hill" not in on or "lowland" in on):
         raise ValueError("quickbirch needs hill seedlings")
+    if on & {"sapcurve", "treecurve"} and "bog" not in on:
+        raise ValueError("depth curves need bog")
     return on
+
+
+def split_wet_growth(m, sapcurve):
+    """Use the other depth response only while growing to 1.3 m."""
+    from copy import copy
+    from dataclasses import replace
+
+    from weald.run.boxes import BOG
+
+    young = copy(m)
+    young.cfg = replace(m.cfg, wet_slope_guess=None if sapcurve else BOG["thin"]["wet_slope_guess"])
+    slope, seedlings = m._wet_slope, m._seedlings
+
+    def both(*args):
+        return slope(*args) | {"seedling_wet": young._wet_slope(*args)["f_wet"]}
+
+    def grow(state, exp_n, floor, drv, f, p):
+        return seedlings(state, exp_n, floor, drv | {"f_wet": drv["seedling_wet"]}, f, p)
+
+    m._wet_slope, m._seedlings = both, grow
 
 
 def one(arm, end, seed, *, audit=None):
@@ -101,6 +123,8 @@ def one(arm, end, seed, *, audit=None):
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
     if "SLOTS" in os.environ:
         changes["slots"] = int(os.environ["SLOTS"])
+    if "treecurve" in on:
+        changes["wet_slope_guess"] = None
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
@@ -109,6 +133,8 @@ def one(arm, end, seed, *, audit=None):
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
     r = make(recipe(REP), ground, lib=lib, **cfg)
     m, st = r.model, r.init_state(0)
+    if ("sapcurve" in on) != ("treecurve" in on):
+        split_wet_growth(m, "sapcurve" in on)
     if "quickbirch" in on:  # only birch takes its lowland years to 1.3 m
         j = r.lib.names.index("birch")
         years = r.params["sd_years"]
