@@ -35,6 +35,7 @@ def job(a):
 
 def build():
     import card2
+
     from weald.cards import Data
     return card2.plots(Data(ROOT / "checks/data", "build"), "build")
 
