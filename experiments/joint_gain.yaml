@@ -20,3 +20,20 @@ pilot: >
   to 0.36 m²/ha under drought, and to 0.17 with one group under drought.
   Dry ground gave zero under drought. As for stocks, a zero full mean
   passes only at zero absolute error.
+run: 487ccbe
+repeat: |
+  uv run python experiments/joint_gain.py grow
+  uv run python experiments/joint_gain.py tell experiments/joint_gain.npz
+archive: >
+  For a new run use joint_gain.npz in the working directory. Stock axes
+  and detail rows as joint_drought. Gain axes are arm, seed, interval,
+  climate, kind. Intervals are years 1–3 then 4–30 each for quiet,
+  browse and removal, quiet 1–200, then drought 1–3 and 4–30.
+  Gain detail gives the worst short reading and climate (from zero),
+  full values then paired differences. Late gain is exploratory.
+  Counts descend from 15 to 1. Each row lists passes then all scores.
+  Scores take the worst climate, reading and measure. Stock includes
+  stems and basal area from 7 cm and the shares of that area.
+check: >
+  Local replay with the counter on, seed 16 full, matched every
+  joint_drought stock by kind at all ten readings (max difference 0).

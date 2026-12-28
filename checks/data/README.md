@@ -45,6 +45,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic seed pools:** `experiments/pools.npz` holds quiet, browsing and removal runs from `experiments/seed_pools.py` (commit `40946a0`, seeds 10–12).
 - **Synthetic joint groups:** `experiments/joint.npz` holds paired growth and seed runs from `experiments/joint_groups.py` (commit `09bcc6f`, seeds 13–15).
 - **Synthetic joint drought:** `experiments/joint_drought.npz` holds paired stock runs from `experiments/joint_drought.py` (commit `10ce291`, seeds 16–21).
+- **Synthetic gross growth:** `experiments/joint_gain.npz` holds paired stocks and basal area increments from `experiments/joint_gain.py` (commit `487ccbe`, seeds 23–28).
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
