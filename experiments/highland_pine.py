@@ -124,7 +124,7 @@ def one(arm, end, seed):
         n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
         d = np.asarray(st["d"]) if "d" in st else np.asarray(rates.stem_dbh(jnp.asarray(h), q))
         tx = np.asarray(st["tx"])
-        ba = [float((n * np.pi * (d / 200) ** 2 * (tx == j)).sum()) / M**2 for j in range(len(r.lib.names))]
+        ba = [float((n * np.pi * (d / 200) ** 2 * (tx == j)).sum()) / (M * cell / 100) ** 2 for j in range(len(r.lib.names))]
         full = int((np.asarray(st["n"]) > 0).sum(-1).max())
         assert np.isfinite(ba).all()
         at[t] = {"ba": dict(zip(r.lib.names, np.round(ba, 3).tolist())), "slots": full}
