@@ -10,3 +10,70 @@ rule: >
   shares, separately at each site and date. Report the smallest passing
   count and any reversals. Merge by Ward distance on kg_g1 alone,
   replacing the diameter increment scale by its group mean.
+run: dc48864
+repeat: |
+  uv run python experiments/shared_growth.py grow
+  uv run python experiments/shared_growth.py tell growth.npz
+design: >
+  Full mix as in kinds.yaml. Same 40 bins, three patches per climate,
+  same patch draws across arms and climates, seeds 1 to 3. Keep the
+  15 populations, allometry, local seed and outside supply unchanged.
+  Group by the model's diameter increment scale, a derived trait.
+  Each step merges the two groups that least increase squared error
+  across kinds, giving equal weight to each kind. One rate is the
+  constant baseline. Total variation is half the sum of absolute
+  differences in the 15 shares, calculated within each pair.
+pilot: >
+  One seed for 100 years. On dry ground one scale gave 19.10 against
+  24.07 m²/ha with 15. All sites grew trees, and the model read the
+  intended scale in both arms.
+Cost: 405 patch runs of 500 years, CPU only, 100 s, peak 666 MB, 3 seeds
+control: >
+  All five full censuses match the full mix of kinds.py exactly by seed,
+  climate, kind and measure. The archive holds both measures by kind.
+  Tell prints the full totals, signed changes and trunk share distance
+  in seed order, then the scale assigned to each kind.
+worst_across_sites: |
+  Rates, patch-years/s, stems, area and trunk share errors at years 100 and 500
+  15 2204 [0. 0. 0. 0. 0. 0.]
+  14 2210 [0.0047 0.0013 0.0024 0.1268 0.0142 0.0132]
+  13 2230 [0.0166 0.0017 0.0023 0.0718 0.0581 0.0683]
+  12 2243 [0.0055 0.0092 0.0105 0.0732 0.0843 0.0365]
+  11 2247 [0.0276 0.0056 0.0053 0.1105 0.0691 0.1494]
+  10 2249 [0.0497 0.0343 0.0573 0.1215 0.1217 0.1954]
+  9 2240 [0.0552 0.0346 0.0574 0.1215 0.1217 0.1954]
+  8 2271 [0.0608 0.0267 0.0623 0.1326 0.1283 0.263 ]
+  7 2260 [0.0718 0.0234 0.062  0.2155 0.1136 0.2625]
+  6 2258 [0.0829 0.0582 0.0753 0.2431 0.1452 0.1503]
+  5 2258 [0.116  0.0469 0.0699 0.3702 0.186  0.3198]
+  4 2251 [0.1105 0.0469 0.0684 0.2486 0.1787 0.1841]
+  3 2270 [0.0953 0.1231 0.1171 0.1805 0.1776 0.2576]
+  2 2264 [0.0814 0.1231 0.1234 0.1768 0.2682 0.2937]
+  1 2270 [0.2431 0.1661 0.1878 0.4033 0.2231 0.3172]
+speed: >
+  Omit the first 100 years of the first seed per arm. Includes forcing
+  and census. Fixed order, 15 down to one. All carry 15 populations
+  and do the same work. No convincing saving in the 2204 to 2271 range.
+decision_taken: >
+  At year 100 the smallest passing counts for stems, area and shares
+  separately are 2, 4 and 4. Six is the first to pass all three.
+  At 500 and across both dates the minima are 12, 11 and 12.
+  Carry 12 forward as a candidate only. Oak shares with ash, birch
+  with aspen and holly with rowan. The other nine keep their own scales.
+paired_year_500: >
+  With six rates the mesic wood has 67, 74 and 22 extra stems/ha
+  but loses 5.75, 4.54 and 7.86 m²/ha. With twelve, mesic changes
+  are 0, 0 and +33 stems and 0, 0 and +0.55 m²/ha. Dry totals and
+  shares match exactly. Cold changes are -11, -33 and +11 stems,
+  +5.40, +0.53 and +2.12 m²/ha, with share distances 0.035, 0.016
+  and 0.050. The mark applies to means. Individual seeds can miss.
+reversal: >
+  Thirteen passes too. Sharing only oak and ash (14 rates) misses on
+  cold stems (+63, -33, 0 per hectare, 12.7% mean absolute error).
+  Full cold stands themselves differ by 35.1% on the same measure
+  across the three distinct seed pairs. With three seeds and selection
+  on these runs, there is little reason to trust the ordering nearby.
+limits: >
+  Stocks under continuous seed supply, no shocks. These runs cannot
+  decide productivity, pooling, grouping by disturbance response or
+  recovery. Keep the full reference for those tests.

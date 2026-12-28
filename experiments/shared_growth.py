@@ -7,7 +7,7 @@ from time import perf_counter
 
 import jax.numpy as jnp
 import numpy as np
-from kinds import SEEDS, census, stands
+from kinds import SEEDS, SITES, census, stands
 
 from weald.taxa.library import load
 
@@ -23,7 +23,7 @@ def scales(x):
         if len(groups) == 1:
             break
 
-        def cost(pair):
+        def cost(pair, y=y):
             a, b = pair
             return (y[a[0]] - y[b[0]])**2 / (1/len(a) + 1/len(b))
 
@@ -61,8 +61,39 @@ def grow(pilot):
                             names=lib.names, scales=arms, values=rows, times=times)
 
 
+def tell(path):
+    """Axes are group count (descending), seed, century, climate, kind, measure."""
+    with np.load(path) as z:
+        v = z["values"][:, :, [0, -1]]
+        times = z["times"].reshape(len(v), -1)
+        names, arms = z["names"], z["scales"]
+    totals = v.sum(-2)
+    delta = totals - totals[:1]
+    assert (totals > 0).all()
+    shares = v / totals[..., None, :]
+    tv = abs(shares - shares[:1]).sum(-2) / 2
+    error = abs(delta).mean(1) / totals[0].mean(0)
+    scores = np.concatenate([error, tv.mean(1)[..., 1:]], axis=-1)
+    print("groups, warm patch-years/s, worst stems, area, trunk TV at 100 then 500")
+    for i, score in enumerate(scores):
+        # Omit first block of each arm for equal timing windows.
+        print(len(v)-i, round(900/times[i, 1:].mean()), score.max(1).round(4).flatten())
+    for i in range(len(v)):
+        print(len(v)-i, "paired changes by year and site, seeds in rows")
+        for j, year in enumerate((100, 500)):
+            for k, site in enumerate(SITES):
+                print(year, site, np.column_stack((totals[0, :, j, k], delta[i, :, j, k],
+                                                   tv[i, :, j, k, 1])).round(4))
+        print(dict(zip(names.tolist(), arms[i].round(2).tolist())))
+    print("Full vs next seed, mean absolute relative errors and trunk TV")
+    print((abs(totals[0]-np.roll(totals[0], 1, axis=0)).mean(0)/totals[0].mean(0)).round(4))
+    print((abs(shares[0]-np.roll(shares[0], 1, axis=0)).sum(-2).mean(0)/2)[..., 1].round(4))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] in (["pilot"], ["grow"]):
         grow(sys.argv[1] == "pilot")
+    elif len(sys.argv) == 3 and sys.argv[1] == "tell":
+        tell(sys.argv[2])
     else:
-        sys.exit("pilot | grow")
+        sys.exit("pilot | grow | tell growth.npz")
