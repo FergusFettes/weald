@@ -89,6 +89,44 @@ def test_light_budget_binds_in_a_crowd_and_not_in_the_open():
     assert float(open_[0, 0]) == 1.0 and 0 < float(crowd[0, 0]) < 1
 
 
+def test_light_budget_shares_by_shaded_leaf_under_forclim2009():
+    """Under forclim2009 the budget shares caught light by the leaf each tree still holds (Didion 2009's
+    ga1), not by its 1994 leaf: an overtopped tree that has shed leaf claims less, its tall neighbours more.
+    Under forclim1994 the model's budget is the direct 1994-leaf one, unchanged."""
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes.registry import get
+    from weald.taxa.library import load
+
+    def scales(canopy):
+        r = runner("individuals", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["beech"]),
+                   canopy=canopy, growth_budget="light", light_even=True, disturbance_interval=None)
+        st = r.init_state(0)
+        frac = np.asarray(st["frac"]).reshape(-1)
+        stems = np.zeros(frac.size); stems[int(frac.argmax())] = 20.0
+        st, _ = r.plant(st, "beech", stems.reshape((1, 1, -1)), 30.0)
+        st, _ = r.plant(st, "beech", stems.reshape((1, 1, -1)), 10.0)
+        m = r.model
+        p = m.live(r.params)
+        h, n, pe, _ = m._elements(st, p)
+        area = m.stand_area(st["frac"])
+        light_mid, floor = get("light", "layered_beer_lambert").fn(m._tau(st, h, st["n"], pe, area))
+        L = m._light_at(light_mid, h)
+        g = jnp.full_like(h, 0.3)
+        model = np.asarray(m._budget(st, {}, h, st["n"], g, L, pe, floor, area))
+        direct = np.asarray(rates.light_budget(h, st["n"], g, L, pe, st["frac"].ndim, floor, area, rates.RSDS))
+        h, n = np.asarray(h), np.asarray(n)
+        return model, direct, (n > 0) & (h > 20), (n > 0) & (h < 15)
+
+    model, direct, tall, short = scales("forclim1994")
+    np.testing.assert_allclose(model[tall | short], direct[tall | short])
+    model, direct, tall, short = scales("forclim2009")
+    assert 0 < model[tall].max() < 1 and 0 < model[short].max() < 1  # the budget binds, so shares show
+    ratio = lambda s: float(s[short].mean() / s[tall].mean())
+    assert float(model[short].mean()) < float(direct[short].mean())
+    assert ratio(model) < 0.6 * ratio(direct)
+
+
 def test_growth_table_death_falls_with_growth_and_is_nil_for_fast_trees():
     rows = rates.growth_death_rows(["oak"])
     p = {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(6)} | {"mort_bg": jnp.asarray([0.01]), "gd_scale": jnp.asarray([1.0]), "gd_size": jnp.asarray([0.0])}
