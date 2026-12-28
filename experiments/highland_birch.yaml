@@ -43,3 +43,27 @@ reading: >
   Speeding pine and rowan too gives pine back 3.6 to 5.8 points on bog at low counts. At high counts the sign varies.
   These are alternative assumptions about growth. Neither pace has been judged on a Highland bog.
   The start, soil and weather are made up. This does not apportion the mapped result or test a new wood.
+correction_2026_12_28: |
+  Withdraw the inference above that pine owes its lead on bog to slow birch seedlings.
+  The design lists sd_years inputs. Model._seedlings also applies the boxes preset's
+  hold multipliers to pine in every arm. At full growth in the open, hill birch
+  already reaches 1.3 m sooner on average than pine. quickbirch widens that lead.
+  The paired differences still measure sensitivity to birch's input for this start
+  (four cells of pine, two of birch). They cannot tell us which input fits bog.
+
+  Mean annual steps from the bottom class to exit, at constant pace factor 1
+  before sd_pace, no losses (derived at a6e6355, deterministic, no seed)
+                  pine   birch   rowan
+  hill           18.28   15.40   15.40
+  quickbirch     18.28    3.30   15.40
+  lowland        16.25    3.30    3.30
+
+  To reproduce with weald.processes.rates as r, numpy as np and jax.numpy as jnp,
+  use years from the design for each kind and arm. Set p to
+  jnp.asarray(r.SEEDLING_PACE_PINE["hold"]) for pine and jnp.ones(13) otherwise.
+  Q, _ = r.seedling_step(jnp.eye(13), r.H0 / years * p, 0.0)
+  mean = np.linalg.solve(np.eye(13) - Q, np.ones(13))[0]
+  Each row starts one unit in one height class. One step costs a year plus the
+  remaining time weighted by the fractions still in each class. Exit is annual,
+  so even the 3-year input can take four steps for part of a cohort.
+  These are reference times. Site growth and shade can differ between kinds.
