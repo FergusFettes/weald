@@ -36,7 +36,7 @@ def mixes(n):
     return np.vstack([*rows, np.ones(n, bool)])
 
 
-def stands(lib, masks, patches):
+def stands(lib, masks, patches, *, compact=True):
     n = len(lib.names)
     m = len(masks)
     moist = next(c for c in DEFAULT_CLASSES if c.name == "moist")
@@ -53,7 +53,7 @@ def stands(lib, masks, patches):
 
     g.forcing = forcing
     r = runner("bins", g, lib=lib, dispersal="none", seed_rain=0., disturbance="none",
-               establishment="forclim1994_seeded", number="whole", n_bins=40)
+               establishment="forclim1994_seeded", number="whole", n_bins=40, compact=compact)
     # Same patch draws in every row, including the dry and cold repeats.
     assert r.gcell.shape == g.grid.shape
     r.gcell = jnp.broadcast_to(r.gcell[:1], r.gcell.shape)
