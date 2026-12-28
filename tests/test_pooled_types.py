@@ -90,3 +90,38 @@ def test_coarsen_shares_and_expressibility(monkeypatch):
     sh = coarsen_shares(area, gids, 3)
     np.testing.assert_allclose(sh[0], [0.4, 0.6, 0.0, 0.0])
     np.testing.assert_allclose(sh[1], [0.0, 0.0, 0.0, 1.0])
+
+
+def test_paired_rng_slot_ids_preserve_unmerged_streams(monkeypatch):
+    """Unmerged taxa keep bit-identical RNG hashes when earlier taxa merge."""
+    monkeypatch.syspath_prepend("experiments")
+    from kinds import stands
+    from pooled_types import build_strip_runner, partitions
+    from seed_pools import ring
+
+    from weald.core import rng as weald_rng
+    from weald.core.spatial import kernels
+    from weald.taxa.library import load
+
+    lib = load("british15")
+    r_ref = stands(lib, np.ones((1, 15), bool), 3, compact=False)
+    k, _ = kernels("two_dt", r_ref.params["disp_m"], 30., 150.)
+    paths = ring(k, 3)
+    parts = partitions(r_ref, lib)
+
+    r15, _ = build_strip_runner(r_ref, parts[0], paths)
+    r14, _ = build_strip_runner(r_ref, parts[1], paths)  # merges elm(4) + ash(7)
+    ch = weald_rng.cell_hash(r15.gcell, 37, 100, 1)
+
+    # K=15 matches raw element_hash bit-for-bit.
+    h_raw = weald_rng.element_hash(ch, (1, 15, 40))
+    h15 = r15.model._eh(ch, (15, 40), None)
+    np.testing.assert_array_equal(np.asarray(h15), np.asarray(h_raw))
+
+    # Beech (full idx 8 -> arm-1 idx 7) keeps exact bit-identical draws for bins and recruits.
+    h14 = r14.model._eh(ch, (14, 40), None)
+    np.testing.assert_array_equal(np.asarray(h14[:, :, 0, 7]), np.asarray(h15[:, :, 0, 8]))
+    hr15 = r15.model._eh(ch, (15,), None)
+    hr14 = r14.model._eh(ch, (14,), None)
+    np.testing.assert_array_equal(np.asarray(hr14[:, :, 0, 7]), np.asarray(hr15[:, :, 0, 8]))
+

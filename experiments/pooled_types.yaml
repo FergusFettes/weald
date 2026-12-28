@@ -6,7 +6,10 @@ decision: >
   types (T = K, K = 15 down to 1) while keeping 40 diameter bins fixed.
   Compare multi-trait Ward groups against three-shock disturbance-response
   Ward groups learned on archived joint_drought full runs (seeds 16-21).
-  Score on six fresh paired seeds (30-35; pilot seed 36 outside score)
+  Score on six fresh paired seeds (37-42; pilot seed 36 outside score;
+  an earlier batch on seeds 30-35 exposed an unpaired RNG taxon-index shift
+  whenever merges popped an index before beech, fixed by keying Model._eh
+  to each group's canonical full-model taxon index)
   using the same 0.10 screening mark (10% mean absolute paired relative
   error for stems >= 7 cm, trunk area m²/ha and gross basal area gain;
   0.10 mean half-L1 distance for coarsened group trunk shares; event minus

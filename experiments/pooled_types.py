@@ -29,13 +29,14 @@ from kinds import PROBES, SITES, census, stands
 from seed_pools import ring
 
 from weald.bench.common import runner
+from weald.core import rng as weald_rng
 from weald.core.spatial import kernels
 from weald.ground.contract import DEFAULT_CLASSES, Grid
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import browse, rates
 from weald.taxa.library import Library, load
 
-SCORING_SEEDS = (30, 31, 32, 33, 34, 35)
+SCORING_SEEDS = (37, 38, 39, 40, 41, 42)
 PILOT_SEED = 36
 TILE_KS = (15, 11, 8, 6, 4, 2, 1)
 TILE_SIDE = 32
@@ -180,6 +181,26 @@ def build_strip_runner(r_full, groups, paths_full, *, number="whole"):
                compact=False, yew_measured=False)
     r.gcell = jnp.broadcast_to(r.gcell[:1], r.gcell.shape)
     r.params = pooled_params(r_full, r, groups)
+
+    # Keep each group's RNG draws keyed to its canonical full-model taxon index
+    # (first member in library order) so unmerged taxa keep exact paired streams
+    # even when earlier taxa merge and shorten the taxon axis.
+    slot_ids = jnp.asarray([grp[0] for grp in groups], dtype=jnp.uint32)
+    orig_eh = r.model._eh
+
+    def paired_eh(ch, inner, cls):
+        assert cls is None and r.model.C == 1
+        if inner == (K, r.cfg.n_bins):
+            e = (slot_ids[:, None] * jnp.uint32(r.cfg.n_bins)
+                 + jnp.arange(r.cfg.n_bins, dtype=jnp.uint32))[None, :, :]
+        elif inner == (K,):
+            e = slot_ids[None, :]
+        else:
+            return orig_eh(ch, inner, cls)
+        c = ch.reshape(ch.shape + (1,) * (1 + len(inner)))
+        return weald_rng._fmix(c ^ weald_rng._fmix(e * jnp.uint32(weald_rng.GOLD) + jnp.uint32(0x165667B1)))
+
+    r.model._eh = paired_eh
 
     # Periodic 3-cell ring dispersal of annual crops, scaled by 1/m_g for per-species saturation.
     orig_pa = r.model.phase_a
@@ -505,7 +526,8 @@ def score_archive(z):
 
     # Check exact initial collapse match at reading 2 (grown start age 100).
     totals = v.sum(-2)  # (29, 6, 12, 3, 2)
-    np.testing.assert_allclose(totals[:, :, 2], totals[:1, :, 2], rtol=1e-12, atol=1e-12)
+    np.testing.assert_allclose(totals[:, :, 2], np.broadcast_to(totals[:1, :, 2], totals[:, :, 2].shape),
+                               rtol=1e-12, atol=1e-12)
 
     # Construct 18 stock readings (raw + paired shock effects):
     # 0: bare 100, 1: bare 300, 2: grown start 100,
@@ -584,13 +606,14 @@ def tell(path):
         cons = z["cons_err"]
         tile_ks, tile_times = z["tile_ks"], z["tile_times"]
         tile_side, tile_years = int(z["tile_side"]), int(z["tile_years"])
+        values_raw, gains_raw = z["values"], z["gains"]
         stock_err, gain_err, stock_all, delta_s, gain_all, delta_g = score_archive(z)
 
     # Check conservation diagnostics and 1-group equivalence across methods.
     print("Conservation max rel err (total crown, total seed, per-site crown):",
           cons[:, :, 0].max(), cons[:, :, 1].max(), cons[:, :, 2].max())
-    np.testing.assert_allclose(z["values"][14], z["values"][-1], atol=1e-10, rtol=1e-10)
-    np.testing.assert_allclose(z["gains"][14], z["gains"][-1], atol=1e-10, rtol=1e-10)
+    np.testing.assert_allclose(values_raw[14], values_raw[-1], atol=1e-10, rtol=1e-10)
+    np.testing.assert_allclose(gains_raw[14], gains_raw[-1], atol=1e-10, rtol=1e-10)
 
     # Report first merge K for key species (expressibility of targeted removal).
     print("\n=== Single-species expressibility (smallest K keeping species solo) ===")
