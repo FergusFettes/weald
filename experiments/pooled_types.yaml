@@ -34,7 +34,7 @@ design: >
   years of 0.25 rain (schedule), and beech removal (exact when beech is
   solo; whole-group cut proxy flagged inexpressible when beech is merged).
   Shuffle arm order per seed and repeat order on the 32x32 tile.
-batch: CPU up to 32 cores, 32 GB requested, about 4 to 6 minutes.
+batch: CPU up to 32 cores, 32 GB requested, about 8 minutes.
 pilot: >
   Seed 36 outside the score (full K=15, trait K=8, trait K=4, response K=4).
   Exact conservation passed (< 1e-12 total crown area and seed). Full bare
@@ -44,6 +44,96 @@ pilot: >
   (keeping pine solo) held dry at 44.7 and 28.6 but cut mesic bare-300 to
   29.1. Pilot also caught first-repeat tile recompilation on state weak_type,
   fixed by warming on both initial and post-step states before timing.
+run: 745f095
 repeat: |
   uv run python experiments/pooled_types.py grow
   uv run python experiments/pooled_types.py tell experiments/pooled_types.npz
+archive: >
+  experiments/pooled_types.npz holds 29 arms (full K=15, 14 multi-trait
+  K=14..1, 14 three-shock response K=14..1) x 6 paired seeds (37-42),
+  12 stock readings (bare 100/300, grown start 100, quiet +3/+30, browse
+  +3/+30, remove +3/+30, quiet +200, drought +3/+30), 11 gross gain
+  intervals, conservation diagnostics, strip times and 32x32 two_dt tile
+  timings. At age-100 collapse all 29 arms match full stems and trunk area
+  within 1e-12. Total initial crown area is conserved to 3.01e-16 and total
+  initial mature seed crop to 0.076%; per-climate initial crown area differs
+  by up to 11.7% because one ca_coef vector serves all three climates.
+  The two K=1 arms agree within 1e-10 across all stocks and gains.
+Cost: 970920 strip patch-years + 716800 tile cell-years, 478 s CPU box, 4446 MB peak, six paired seeds
+smallest_passing: |
+  Smallest group count K passing <= 0.10 (worst error in parentheses).
+  Removal_expr requires beech as a solo group (expressible removal).
+                        Multi-trait                  3-shock response
+  Question              Stocks     Gain       Both   Stocks     Gain       Both
+  Bare year 100         15(.0000)   6(.0473)   15    11(.1000)  10(.0162)   11
+  Bare year 300         15(.0000)   7(.0981)   15    15(.0000)  10(.0552)   15
+  Quiet +3/+30          10(.0865)  15(.0000)   15    10(.0406)  11(.0711)   11
+  Browse +3/+30         10(.0968)  15(.0000)   15    10(.0407)  11(.0722)   11
+  Drought +3/+30        14(.0646)  15(.0000)   15    10(.0462)   9(.0986)   10
+  Remove (expressible)  13(.0769)  15(.0000)   15    10(.0481)  13(.0293)   13
+  Quiet +200            15(.0000)   8(.0850)   15    13(.0939)   4(.0769)   13
+  All short (expr)      14(.0840)  15(.0000)   15    10(.0481)  13(.0423)   13
+  All grown (expr)      15(.0000)  15(.0000)   15    13(.0939)  13(.0423)   13
+  Everything            15(.0000)  15(.0000)   15    15(.0000)  13(.0423)   15
+decision_taken: >
+  Keep all 15 taxa as weald's default. True population pooling reverses the
+  partial-sharing ranking from joint_gain: three-shock response groups now
+  outperform multi-trait groups on every grown-wood and shock question
+  because they merge scarce minor taxa first ({alder, holly}, {hazel, yew})
+  while keeping dominant responders (beech, pine, elm, ash, birch) solo.
+  Multi-trait clustering immediately merges elm and ash at K=14, pushing
+  mesic +3 drought gross growth error to 29.26% and bare-300 stems to 18.18%.
+  Response K=13 clears all grown-wood readings (short shocks worst 4.49%,
+  leave-one-seed-out 4.68-5.13%; +200 cold stems 9.39%, LOO 5.88-10.69%).
+  Neither method survives bare-ground succession to year 300 below K=15
+  (K=14 misses mesic bare-300 at 16.08% response, 18.18% trait), though
+  cumulative 300-year gross productivity passes down to K=7 trait (9.81%)
+  and K=10 response (5.52%).
+quiet_to_shock: >
+  A grouping chosen in quiet years does NOT reliably survive shocks. Under
+  response grouping (stocks + gain), K=11 passes quiet +3/+30 (7.11%, LOO
+  5.12-8.69%), browsing (7.22%) and drought (7.35%), then misses beech
+  removal at 10.80% (r+3 mesic gain); even K=12 misses cold removal growth
+  effect at 10.39% across all six seeds (-0.103 to -0.339 m²/ha) after
+  merging birch with rowan. Under multi-trait grouping (stocks alone),
+  K=10 passes quiet (8.65%) and browsing (9.68%) but misses drought (10.46%)
+  and beech removal (10.84%).
+cliffs: >
+  Collapsing key functional dominants triggers sharp regime shifts:
+  (1) merging juniper with hazel and yew (response K=9) cuts dry-site stems
+  by 37 to 70 stems/ha across all six seeds (18.16%);
+  (2) merging beech into {oak, elm, lime, ash, beech} (trait K=7) inflates
+  cold stems by +248 to +315 stems/ha (+115.0%) and raises the whole-group
+  removal proxy error to 91.61% on mesic shares;
+  (3) merging pine into a less drought-tolerant group (response K=3,
+  trait K=5) collapses dry-site stocks, reaching 100% dry extinction in
+  response K=3 across all six seeds.
+inexpressible_shocks: >
+  A pooled model cannot express targeted removal or host-specific pathogens
+  once the target species shares a group (m_g > 1). Smallest K keeping each
+  key species solo: multi-trait beech 8, pine 6, oak 10, elm 15, ash 15,
+  birch 13; response beech 2, pine 4, oak 12, elm 8, ash 8, birch 13.
+  Within-group species composition is lost for all K < 15 (coarsened shares
+  only; K=1 is trivially 0 unless empty). Species-selective browsing
+  (palatability tables in browse.SCOTTISH/HAINICH) is also inexpressible
+  when palatable and unpalatable kinds merge; this synthetic test used a
+  uniform 0.75 bite across kinds.
+speed: >
+  Post-compilation throughput on the 9-patch strip (5580 patch-yr, seeds
+  38-42) rises only 1.11x from K=15 (4574 patch-yr/s) to K=1 (5087) because
+  forcing and Python overhead dominate tiny grids. On a 32x32 (1024-cell)
+  spatial tile with two_dt FFT dispersal (20480 cell-yr, 5 shuffled warm
+  repeats after double warmup): K=15 26426 cell-yr/s (1.00x, range
+  26229-26730), K=11 33569 (1.27x), K=8 42965 (1.63x), K=6 57773 (2.19x),
+  K=4 78424 (2.97x), K=2 109688 (4.15x), K=1 141894 (5.37x). Speedups
+  above 2x require K <= 6, where every tested grouping fails stocks, shocks
+  and succession by 22% to 129% and loses key species identities. At the
+  smallest passing counts (K=13 grown, K=15 bare-300), tile speedup is
+  under 1.2x.
+limits: >
+  Building on synthetic ground with 40 fixed diameter bins, repeated
+  synthetic climates, uniform browsing and one removal target (beech).
+  Equal-weighted trait averages penalise mixed groups containing scarce
+  species; abundance-weighted traits would depend on site and starting wood.
+  Gross productivity counts bin-crossing basal area, not carbon or growth
+  above the top bin. No default changes.

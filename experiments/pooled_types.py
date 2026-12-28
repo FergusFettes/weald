@@ -600,6 +600,7 @@ def score_archive(z):
 def tell(path):
     with np.load(path) as z:
         names = z["names"]
+        seeds = z["seeds"]
         gids = z["group_ids"]
         beech_solo = z["beech_solo"]
         times = z["times"]
@@ -610,6 +611,7 @@ def tell(path):
         stock_err, gain_err, stock_all, delta_s, gain_all, delta_g = score_archive(z)
 
     # Check conservation diagnostics and 1-group equivalence across methods.
+    print("Seeds:", seeds.tolist())
     print("Conservation max rel err (total crown, total seed, per-site crown):",
           cons[:, :, 0].max(), cons[:, :, 1].max(), cons[:, :, 2].max())
     np.testing.assert_allclose(values_raw[14], values_raw[-1], atol=1e-10, rtol=1e-10)
@@ -672,8 +674,56 @@ def tell(path):
                 vals.append(f"{e:.4f}")
             print(f"    K={k:2d} (solo={int(beech_solo[arm])}): " + "  ".join(vals))
 
-    # Strip warm speed (omit first seed 0 for compilation): 9 patches * 620 yr = 5580 patch-yr
-    print("\n=== Post-compilation speed: 9-patch strip (5580 patch-yr, seeds 31-35) ===")
+    # Leave-one-seed-out check on the smallest passing response counts (derived from scores, not hand-coded).
+    resp_ids = [0, *range(15, 29)]
+    print("\n=== Leave-one-seed-out (response smallest passing counts) ===")
+    for qname, scols, gcols, need_solo in (
+        ("all_short_expr", [3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17],
+         [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16], True),
+        ("all_grown_expr", [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+         [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], True),
+        ("quiet_short", [3, 4], [2, 3], False),
+    ):
+        both = np.maximum(stock_err[resp_ids][:, scols].max((1, 2, 3)),
+                          gain_err[resp_ids][:, gcols].max((1, 2)))
+        ok = (both <= .10) & (beech_solo[resp_ids] if need_solo else True)
+        pos = np.flatnonzero(ok)[-1]
+        arm = resp_ids[pos]
+        k = 15 - pos
+        k_arm = int(gids[arm].max()) + 1
+        full_sh = coarsen_shares(values_raw[0, :, :, :, :, 1], gids[arm], k_arm)
+        arm_area = values_raw[arm, :, :, :, :k_arm, 1]
+        tot_a = arm_area.sum(-1, keepdims=True)
+        arm_sh = np.concatenate([
+            np.divide(arm_area, tot_a, out=np.zeros_like(arm_area), where=tot_a > 0),
+            (tot_a == 0).astype(float),
+        ], axis=-1)
+
+        def with_eff(sh):
+            q = sh[:, 3:5]
+            return np.concatenate([sh, sh[:, 5:7] - q, sh[:, 7:9] - q, sh[:, 10:12] - q], axis=1)
+
+        sh_dist = np.abs(with_eff(arm_sh) - with_eff(full_sh)).sum(-1) / 2.0
+        loo = []
+        for drop in range(len(seeds)):
+            keep = [s for s in range(len(seeds)) if s != drop]
+            bs = stock_all[0, keep].mean(0)
+            bs[12:14] = bs[3:5]
+            bs[14:16] = bs[3:5]
+            bs[16:18] = bs[3:5]
+            es = np.abs(delta_s[arm, keep]).mean(0)
+            rs = np.divide(es, bs, out=np.where(es > 0, np.inf, 0.0), where=bs > 0)
+            bg = gain_all[0, keep].mean(0)
+            bg[11:13] = bg[2:4]
+            bg[13:15] = bg[2:4]
+            bg[15:17] = bg[2:4]
+            eg = np.abs(delta_g[arm, keep]).mean(0)
+            rg = np.divide(eg, bg, out=np.where(eg > 0, np.inf, 0.0), where=bg > 0)
+            loo.append(float(max(rs[scols].max(), sh_dist[keep][:, scols].mean(0).max(), rg[gcols].max())))
+        print(f"  {qname:15s} K={k:2d}: all6={both[pos]:.4f}, LOO=[{min(loo):.4f}, {max(loo):.4f}]")
+
+    # Strip warm speed (omit first seed for compilation): 9 patches * 620 yr = 5580 patch-yr
+    print(f"\n=== Post-compilation speed: 9-patch strip (5580 patch-yr, seeds {seeds[1]}-{seeds[-1]}) ===")
     for method, start in (("trait", 1), ("response", 15)):
         ids = [0, *range(start, start + 14)]
         rates_py = 9 * 620 / times[ids, 1:].mean(1)
