@@ -1,0 +1,79 @@
+status: building
+question: Against measured, unmanaged stands, is the boxes preset too full (#1), and how does it stand beside the default on checks 2.1, 2.2 and 2.6 (#14)?
+code: bc1a80f (preset arms) and d05f095 (swing arms); boxes@25ba8cbe
+run: >
+  uv run python experiments/reserve_boxes.py grow OUT.jsonl 32, then tell OUT.jsonl.
+  The two runs' files were joined before tell. They are not kept here (0.7 MB).
+inputs: >
+  Contains information from Hülsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0
+  (checks/data/odbl/README.md). The 20 build plots, in 12 reserves, with 80 % or more
+  of their trunk area in weald's kinds: 15 led by beech (8 reserves), 4 by pine
+  (3 reserves), 1 by ash. Test and sealed reserves are neither scored nor printed.
+  These reserves already gave weald death rates, so they build and prove nothing.
+method: >
+  As card 2: each plot's own kinds on its mean temperature and rain, from bare ground,
+  means of years 300 to 500. Default: bins, ten stands of 900 m2 a plot. Boxes: single
+  trees, twelve stands of 900 m2 a plot, each plot a grid of its own, edges wrapped.
+stand_ins: >
+  Not in the reserve data. Both rules: a yearly swing of 6 C and 1 m of soil. Boxes only:
+  gusts (Gumbel, 50-year gust 36 m/s), DAMS 11, full height allowed, each of the plot's
+  kinds seeded from outside at its counted crop (alder's is birch's), even light, no bog.
+  All guesses. Moved below: gales off; 40 m/s, DAMS 14 and 0.9 of height; swing 9 C; the
+  same with 0.3 m of soil.
+cheap_check: >
+  One beech plot, 200 years: 19 s and 0.8 GB, trunk area 45 to 49 m2/ha against 33.5
+  measured. The refactored card gives the old card's numbers bit for bit on the default.
+Cost: 20 plots, 660 runs of 500 years in 13 min on 32 cores, 28 GB, 3 paired seeds
+observed_medians: {stems_ha: 912, dq_cm: 23.9, sdi: 706, area_m2_ha: 38.2}
+# Median absolute log error over the 20 plots, a value a seed (1, 2, 3). A mark is met under the baseline.
+baseline_error: {"2.1": 0.545, "2.2": 0.324, "2.6": 0.169}
+errors:
+  default:            {"2.1": [1.739, 1.690, 1.660], "2.2": [0.823, 0.787, 0.783], "2.6": [0.314, 0.360, 0.337]}
+  boxes low hill:     {"2.1": [0.453, 0.482, 0.483], "2.2": [0.282, 0.249, 0.268], "2.6": [0.173, 0.198, 0.183]}
+  boxes low lowland:  {"2.1": [0.485, 0.456, 0.541], "2.2": [0.263, 0.243, 0.223], "2.6": [0.214, 0.191, 0.219]}
+  boxes high hill:    {"2.1": [0.508, 0.513, 0.487], "2.2": [0.300, 0.302, 0.295], "2.6": [0.200, 0.206, 0.201]}
+  boxes high lowland: {"2.1": [0.507, 0.436, 0.523], "2.2": [0.267, 0.294, 0.280], "2.6": [0.202, 0.190, 0.202]}
+# Median plot: stems a ha, dq in cm, density index, trunk area in m2/ha, and index over measured. Seeds 1, 2, 3.
+medians:
+  default:            {stems: [157, 151, 160], dq: [54.6, 53.3, 52.6], sdi: [536, 504, 518], area: [35.9, 33.9, 33.7], sdi_ratio: [0.73, 0.70, 0.71]}
+  boxes low hill:     {stems: [714, 756, 676], dq: [27.9, 27.5, 28.3], sdi: [840, 869, 849], area: [42.1, 43.3, 42.7], sdi_ratio: [1.17, 1.20, 1.16]}
+  boxes low lowland:  {stems: [689, 701, 684], dq: [28.4, 28.2, 28.5], sdi: [847, 847, 847], area: [42.4, 42.4, 42.7], sdi_ratio: [1.19, 1.16, 1.17]}
+  boxes high hill:    {stems: [649, 683, 667], dq: [29.0, 28.6, 28.7], sdi: [848, 867, 840], area: [42.2, 43.0, 42.2], sdi_ratio: [1.12, 1.18, 1.13]}
+  boxes high lowland: {stems: [677, 635, 638], dq: [29.0, 29.0, 28.8], sdi: [851, 834, 868], area: [42.4, 41.8, 42.1], sdi_ratio: [1.14, 1.11, 1.14]}
+# Trunk area over measured by the measured leading kind: the median reserve of each reserve's median plot. Seeds 1, 2, 3.
+area_ratio_beech_8_reserves:
+  default:                    {years_300_500: [0.95, 0.91, 0.93], years_75_100: [1.07, 0.99, 1.02]}
+  boxes low hill:             {years_300_500: [1.06, 1.08, 1.07], years_75_100: [1.03, 1.03, 1.04]}
+  boxes low lowland:          {years_300_500: [1.07, 1.06, 1.10], years_75_100: [1.20, 1.18, 1.19]}
+  boxes high hill:            {years_300_500: [1.07, 1.07, 1.06], years_75_100: [1.05, 1.06, 1.06]}
+  boxes high lowland:         {years_300_500: [1.08, 1.08, 1.07], years_75_100: [1.18, 1.20, 1.21]}
+  low lowland, no gales:      {years_300_500: [1.06, 1.06, 1.10], years_75_100: [1.20, 1.18, 1.19]}
+  low lowland, windier:       {years_300_500: [1.08, 1.07, 1.07], years_75_100: [1.18, 1.21, 1.19]}
+  low lowland, swing:         {years_300_500: [1.09, 1.06, 1.09], years_75_100: [1.18, 1.17, 1.19]}
+  low lowland, swing, 0.3 m:  {years_300_500: [1.01, 1.00, 1.01], years_75_100: [0.99, 1.00, 1.00]}
+# The pine and ash plots one by one, trunk area in m2/ha, years 300-500, mean of seeds; pine_share: the least and most
+# of boxes' trunk area that is the measured leading kind, over the four pairs of ends.
+columns: [plot, lead, measured, default, low hill, low lowland, high hill, high lowland, "low lowland, swing, 0.3 m", pine_share]
+rows:
+  - [Pfynwald 1, pine, 17.9, 33.0, 51.8, 52.4, 52.7, 50.8, 47.7, 0.54-0.85]
+  - [Pfynwald 2, pine, 29.1, 30.1, 50.7, 51.0, 51.7, 51.6, 47.8, 1.00]
+  - [Vorm Stein 3, pine, 58.7, 36.7, 50.0, 43.3, 55.3, 44.8, 42.5, 0.09-0.64]
+  - [Weidel 1, pine, 26.7, 37.1, 47.4, 41.0, 51.3, 38.9, 40.9, 0.02-0.74]
+  - [Thurspitz 2, ash, 29.8, 31.2, 36.4, 37.0, 34.9, 37.8, 24.2, 0.19-0.78]
+pfynwald_2_at_100_years: {measured: 29.1, default: [26.4, 24.3, 24.4], boxes low hill: [59.4, 59.0, 58.8], boxes low lowland: [59.0, 58.9, 58.3]}
+result: >
+  Boxes meets the marks of 2.1 and 2.2 at all four pairs of ends and all three seeds, where
+  the default fails by far. It misses 2.6 in all twelve, narrowly (0.173 to 0.219 against
+  0.169), and has about half to two thirds of the default's error there. It errs the other
+  way: the default's density index is 0.71 of measured, boxes' 1.11 to 1.20.
+  Beech, 8 reserves: 6 to 10 % too much trunk at 300 to 500 years, 3 to 21 % at 75 to 100.
+  0.3 m of soil, with the wider swing that alone does nothing, takes that away, so the
+  excess is within what the stand-ins leave open.
+  Pine: Pfynwald 2, the one plot of pine alone, holds 51 against 29.1 at 300 to 500 years and
+  59 at 100. Neither thin soil nor an inland year removes it. At Weidel and Vorm Stein beech or
+  other kinds take much of boxes' stand, so those two say little about pine.
+limits: >
+  The reserves' ages are not in the table; the years read are the card's. Pine is one reserve,
+  a dry one, and its past use was not looked up, so its measured area may be under what the
+  ground could hold. Gaps between seeds are the model's own noise, not that between reserves.
+  Thin soil kills the default outright on some plots (its drought gate); its arm is not a score.

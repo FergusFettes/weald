@@ -106,7 +106,7 @@ def tell(out):
     for k in (k for k in keys if k in LEAD):
         j = seen[k]["taxa"].split(";").index(LEAD[k])
         ba = {a: sum(runs[a, s][k][np.isin(runs[a, s][k][:, 0], READ), 4:].sum(0) for s in SEEDS) for a in arms}
-        print(" ", *k, LEAD[k], " | ".join(f"{a} {ba[a][j] / ba[a].sum():.2f}" for a in arms))
+        print(" ", *k, LEAD[k], " | ".join(f"{a} {ba[a][j] / max(ba[a].sum(), 1e-9):.2f}" for a in arms))
     print("\nplot, lead, observed area and sdi; then each arm's area and sdi, mean of seeds")
     for i, k in enumerate(keys):
         print(" ".join(k), lead[i], o[i, 3].round(1), o[i, 2].round(), " | ".join(f"{np.mean([read(runs[a, s], READ)[i, 3] for s in SEEDS]):.1f} {np.mean([read(runs[a, s], READ)[i, 2] for s in SEEDS]):.0f}" for a in arms))
