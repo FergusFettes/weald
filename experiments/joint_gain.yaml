@@ -8,3 +8,15 @@ decision: >
   and for gross trunk gain at +3 and +30 (same relative error rule).
   Test eleven trait and thirteen response for late stocks at +200.
   Show all counts as exploratory. Stop after this batch.
+design: >
+  As joint_drought, same priors and ten censuses. Sum gross basal area
+  change across diameter transfers each year, all 40 bins, after deaths
+  and before entry. Compare cumulative additions through years 3 and 30,
+  and event minus quiet additions divided by mean quiet additions.
+  Shuffle arm order by seed. Omit the first seed for timings.
+batch: 32 CPU cores available, 32 GB requested, about 2 to 3 minutes.
+pilot: >
+  Seed 29 outside the score. Mesic three-year gain fell from 1.17
+  to 0.36 m²/ha under drought, and to 0.17 with one group under drought.
+  Dry ground gave zero under drought. As for stocks, a zero full mean
+  passes only at zero absolute error.
