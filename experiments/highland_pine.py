@@ -1,0 +1,170 @@
+"""Building. Which part of the set-up hands Highland ground to pine (issue 2)? The 16 ha test wood of bench_box/mix_cell.py, where kinds stay
+mixed, is turned one part at a time into the Highland set-up under the 'boxes' preset, and back. See highland_pine.yaml.
+
+uv run python experiments/highland_pine.py one ARM young_end seed          one run, a JSON line; env READ=100,200,300,400
+uv run python experiments/highland_pine.py all OUT.jsonl workers [arms]    every arm, both ends, seeds 1-3, two cores a run
+uv run python experiments/highland_pine.py tell OUT.jsonl                  the tables
+env GUSTS=<npz, keys g50_9, gust_9_<seed>>: wold's Rannoch gusts
+
+A plus sign adds a part to the wood ("wood+hill"), a minus sign takes one from the whole ("whole-hill")."""
+import json
+import os
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from queue import Queue
+
+import numpy as np
+
+KINDS = ["pine", "birch", "rowan", "aspen", "willow", "alder", "oak", "hazel", "juniper", "holly", "ash", "elm"]  # as mix_cell
+M = 4
+# hill, lowland: the seedling stage with that end; limits: ESC warmth and wind and the exposure height;
+# seeds: only pine, birch and a little rowan stand near; grown: what stands near starts as closed wood, not as clumps of a tenth cover
+WHOLE = ("hill", "limits", "seeds", "grown")
+# parts tried on either side but not in the whole: cold (5.2 C, 2,200 mm), bog (wet class, thin), and pine with one trait of birch's
+OTHER = ("lowland", "cold", "bog", "life", "height", "shade")
+ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER)]
+TRAITS = {"life": ("max_age",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
+NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
+
+
+def parts(arm):
+    base, sign, p = next((arm.split(s)[0], s, arm.split(s)[1]) for s in "+-" if s in arm) if set(arm) & set("+-") else (arm, "", "")
+    on = set(WHOLE if base == "whole" else ())
+    if sign == "-":
+        on.remove(p)
+    elif p:
+        on |= {p}
+        if p == "lowland":
+            on -= {"hill"}
+    return on
+
+
+def one(arm, end, seed):
+    import jax.numpy as jnp
+
+    from weald.bench.common import make, recipe
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    from weald.run.boxes import REP, boxes
+    from weald.taxa.library import load
+
+    on, t0 = parts(arm), time.time()
+    read = [int(x) for x in os.environ.get("READ", "100,200,300,400").split(",")]
+    site = {"t_mean": 5.2, "t_amp": 5.8, "precip": 2200.0} if "cold" in on else {"t_mean": 7.0, "t_amp": 5.8, "precip": 1800.0}
+    if "bog" in on:
+        site |= {"wetness": 1.0, "soil_depth": 0.5}
+    g = SyntheticGround.sites([site] * M, patches=M, cell_m=100.0)
+    cls = 2 if "bog" in on else 1
+    z = np.load(os.environ["GUSTS"])
+    g50, gusts = float(z["g50_9"]), z[f"gust_9_{seed}"]
+
+    def forcing(years):
+        f = dict(g.forcing(years))
+        f = {k: np.ascontiguousarray(np.asarray(v)[:, :, :, [cls]]) if np.ndim(v) >= 4 and np.shape(v)[3] == len(g.classes) else v for k, v in f.items()}
+        sh = np.shape(f["t_cold"])
+        gust = gusts[np.asarray(list(years)) % len(gusts)][:, None, None, None]
+        # DAMS and share of height: rannoch_ba.py's guess for an open hill. Unread unless "limits" is on
+        return f | {"site_fraction": np.ones(sh + (1,)), "gust": np.broadcast_to(gust, sh + (1,)).copy(), "gust_50": np.full(sh + (1,), g50),
+                    "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+
+    ground = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[cls],), "static": g.static,
+                            "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+    lib = load("british15").subset(KINDS)
+    lib.taxa = {k: dict(v) for k, v in lib.taxa.items()}
+    for p in on & set(TRAITS):
+        for t in TRAITS[p]:
+            lib.taxa["pine"][t] = dict(lib.taxa["pine"][t], value=lib.taxa["birch"][t]["value"])
+    limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
+    changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
+    if not stage:
+        changes["seedling_pace"] = None
+    cfg, name = boxes(young_end=end, seedling_end="lowland" if "lowland" in on else "hill", bog="thin" if "bog" in on else "none", drought_slopes=g.pet_form,
+                      changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
+    r = make(recipe(REP), ground, lib=lib, **cfg)
+    m, st = r.model, r.init_state(0)
+    live = m.live(r.params)
+    order = np.random.default_rng(7).permutation(M * M)  # mix_cell's
+    cells = [KINDS[i % len(KINDS)] for i in order]
+    if "seeds" in on:
+        near = [k for k, n in NEAR.items() for _ in range(n)]
+        cells = [near[i] if i < len(near) else None for i in order]
+    for k in dict.fromkeys(c for c in cells if c):
+        q = {a: jnp.asarray(np.asarray(b)[r.lib.names.index(k)]) for a, b in live.items()}
+        h = float(min(18.0, 0.8 * float(q["h_max"])))
+        cover = 1.0 if "grown" in on and not ("seeds" in on and k == "rowan") else 0.1  # rowan is near as a scattering, never as a wood
+        want = np.zeros(st["frac"].shape)
+        for i, c in enumerate(cells):
+            if c == k:
+                want[i // M, i % M] = cover * 900.0 / float(rates.crown_area(jnp.asarray(h), q))
+        st, _ = r.plant(st, k, want * (np.asarray(st["frac"]) > 0), h, seed=seed, year=0)
+    yr, at = 0, {}
+    for t in read:
+        st, _, _ = r.run(range(yr, t), state=st, seed=seed)
+        yr = t
+        h, n, q, _ = m._elements(st, live)
+        h = np.asarray(h)
+        n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
+        d = np.asarray(st["d"]) if "d" in st else np.asarray(rates.stem_dbh(jnp.asarray(h), q))
+        tx = np.asarray(st["tx"])
+        ba = [float((n * np.pi * (d / 200) ** 2 * (tx == j)).sum()) / M**2 for j in range(len(r.lib.names))]
+        full = int((np.asarray(st["n"]) > 0).sum(-1).max())
+        assert np.isfinite(ba).all()
+        at[t] = {"ba": dict(zip(r.lib.names, np.round(ba, 3).tolist())), "slots": full}
+    print(json.dumps({"arm": arm, "end": end, "seed": seed, "name": name, "at": at, "seconds": round(time.time() - t0)}), flush=True)
+
+
+def every(out, side, arms):
+    cores, jobs = Queue(), [(a, e, s) for s in ("1", "2", "3") for a in arms for e in ("low", "high")]
+    for i in range(side):  # two cores a run, before jax starts a thread for every core of the host
+        cores.put(f"{2 * i},{2 * i + 1}")
+
+    def go(job):
+        c = cores.get()
+        try:
+            return job, subprocess.run(["taskset", "-c", c, sys.executable, __file__, "one", *job], capture_output=True, text=True)
+        finally:
+            cores.put(c)
+
+    with ThreadPoolExecutor(side) as ex, open(out, "w") as f:
+        for job, o in ex.map(go, jobs):
+            rows = [x for x in o.stdout.splitlines() if x.startswith("{")]
+            if o.returncode or not rows:
+                print("FAILED", job, o.stderr[-600:], flush=True)
+            for x in rows:
+                f.write(x + "\n")
+                f.flush()
+
+
+def tell(out):
+    runs = defaultdict(dict)
+    for ln in open(out):
+        x = json.loads(ln)
+        runs[x["arm"], x["end"]][x["seed"]] = x["at"]
+    pct = lambda ba, k: 100 * ba[k] / max(sum(ba.values()), 1e-9)  # noqa: E731
+    for end in ("low", "high"):
+        for t in next(iter(runs.values()))[1]:
+            print(f"\n{end} end, year {t}: pine % of trunk area by seed [less its base]; birch %, rowan %, rest %, m2/ha: means of seeds; most slots")
+            for (a, e), by in runs.items():
+                if e != end:
+                    continue
+                base = runs.get((a.split("+")[0].split("-")[0], end), {})
+                b = {s: by[s][t]["ba"] for s in sorted(by)}
+                p = {s: pct(b[s], "pine") for s in b}
+                less = [round(p[s] - pct(base[s][t]["ba"], "pine")) for s in p if s in base]
+                mean = {k: np.mean([pct(x, k) for x in b.values()]) for k in KINDS}
+                rest = 100 - mean["pine"] - mean["birch"] - mean["rowan"]
+                top = max((k for k in KINDS if k not in ("pine", "birch", "rowan")), key=mean.get)
+                print(f"  {a:14s} {[round(v) for v in p.values()]} {less}  birch {mean['birch']:.0f} rowan {mean['rowan']:.0f} rest {rest:.0f} ({top} {mean[top]:.0f})"
+                      f"  {np.mean([sum(x.values()) for x in b.values()]):.0f} m2/ha  {max(by[s][t]['slots'] for s in by)}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "one":
+        one(sys.argv[2], sys.argv[3], int(sys.argv[4]))
+    elif sys.argv[1] == "all":
+        every(sys.argv[2], int(sys.argv[3]), sys.argv[4].split(",") if len(sys.argv) > 4 else ARMS)
+    else:
+        tell(sys.argv[2])
