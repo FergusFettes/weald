@@ -1,0 +1,95 @@
+"""Card 2's build reserves grown under the 'boxes' preset beside the default, and read as checks 2.1, 2.2 and 2.6 read them, with trunk area by leading kind.
+
+uv run python experiments/reserve_boxes.py grow OUT.jsonl [workers]   a line a plot, arm and seed: (year, stems, dq, share under 20 cm, trunk area by kind) each 25 years
+uv run python experiments/reserve_boxes.py tell OUT.jsonl             the tables
+
+Build reserves only. Contains information from Hülsmann et al.'s calibration data, EnviDat doi:10.16904/envidat.27, ODbL 1.0 (checks/data/odbl/README.md)."""
+
+import json
+import multiprocessing
+import os
+import sys
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "checks"))
+SEEDS, AT = (1, 2, 3), tuple(range(25, 501, 25))
+ENDS = [(y, s) for y in ("low", "high") for s in ("hill", "lowland")]
+ARMS = {"default": {}} | {f"boxes {y} {s}": dict(rules="boxes", young_end=y, seedling_end=s) for y, s in ENDS}
+MID = dict(rules="boxes", young_end="low", seedling_end="lowland")  # the arm the stand-ins are moved on
+ARMS |= {"no gales": MID | {"changes": {"disturbance": "none"}}, "windier": MID | {"wind": {"dams": 14.0, "share": 0.9, "gust": 40.0}}}
+LEAD = {("Pfynwald", "1"): "pine", ("Pfynwald", "2"): "pine", ("Vorm Stein", "3"): "pine", ("Weidel", "1"): "pine", ("Thurspitz", "2"): "ash"}  # the rest beech: tools/hulsmann_plots.py --lead
+
+
+def job(a):
+    arm, seed, r = a
+    import card2
+    taxa = r["taxa"].split(";")
+    t = card2.looks(taxa, [{"t_mean": float(r["t_mean"]), "precip": float(r["precip"])}], AT, seed, **ARMS[arm])[0]
+    return {"arm": arm, "seed": seed, "reserve": r["reserve"], "plot": r["plot"], "taxa": taxa, "looks": t.round(3).tolist()}
+
+
+def build():
+    import card2
+    from weald.cards import Data
+    return card2.plots(Data(ROOT / "checks/data", "build"), "build")
+
+
+def grow(out, workers):
+    jobs = [(arm, s, r) for arm in ARMS for s in SEEDS for r in build()]
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex, open(out, "w") as f:
+        for x in ex.map(job, jobs):
+            f.write(json.dumps(x) + "\n")
+            f.flush()
+
+
+def tell(out):
+    from c2_6_sdi import sdi
+    from card2 import READ
+    seen = {(r["reserve"], r["plot"]): r for r in build()}
+    keys = sorted(seen)
+    lead = np.array([LEAD.get(k, "beech") for k in keys])
+    o = np.array([[float(seen[k][c]) for c in ("stems_ha", "dq_cm", "ba_m2_ha")] for k in keys])
+    o = np.column_stack([o[:, :2], sdi(o[:, 0], o[:, 1]), o[:, 2]])  # stems, dq, sdi, trunk area
+    runs = defaultdict(dict)
+    for ln in open(out):
+        x = json.loads(ln)
+        runs[x["arm"], x["seed"]][x["reserve"], x["plot"]] = np.array(x["looks"])
+
+    def read(run, years):
+        """A row a plot: stems, dq, sdi, trunk area; means over the years, sdi from the mean stems and dq, as check 2.6."""
+        w = np.array([run[k][np.isin(run[k][:, 0], years)].mean(0) for k in keys if k in run])
+        return np.column_stack([w[:, 1:3], sdi(w[:, 1], w[:, 2]), [run[k][np.isin(run[k][:, 0], years)][:, 4:].sum(1).mean() for k in keys]])
+
+    names = ("stems", "dq", "sdi", "area")
+    err = lambda w: np.median(np.abs(np.log(np.maximum(w, 1e-9) / o)), 0)  # noqa: E731
+    print("observed medians", dict(zip(names, np.median(o, 0).round(1))), "baseline error", dict(zip(names, err(np.median(o, 0)).round(3))))
+    arms = [a for a in ARMS if (a, SEEDS[0]) in runs]
+    ref = {s: err(read(runs["default", s], READ)) for s in SEEDS}
+    for a in arms:
+        w = {s: read(runs[a, s], READ) for s in SEEDS}
+        print(f"\n{a}: years 300-500, a value a seed")
+        for j, n in enumerate(names):
+            print(f"  {n:5s} median {[round(float(np.median(w[s][:, j])), 1) for s in SEEDS]} ratio {[round(float(np.median(w[s][:, j] / o[:, j])), 2) for s in SEEDS]}"
+                  f" error {[round(float(err(w[s])[j]), 3) for s in SEEDS]} less default's {[round(float(err(w[s])[j] - ref[s][j]), 3) for s in SEEDS]}")
+        for k in ("beech", "pine", "ash"):
+            i = lead == k
+            print(f"  {k:5s} n={i.sum()} observed", dict(zip(names, np.median(o[i], 0).round(1))), "weald", {n: [round(float(np.median(w[s][i, j])), 1) for s in SEEDS] for j, n in enumerate(names)},
+                  "over measured area on", [int((w[s][i, 3] > o[i, 3]).sum()) for s in SEEDS])
+        print("  by year, all plots, mean of seeds of the median: " + "; ".join(
+            f"{y}: " + " ".join(f"{v:.0f}" for v in np.mean([np.median(read(runs[a, s], [y]), 0) for s in SEEDS], 0)) for y in (50, 75, 100, 150, 200, 300, 400, 500)))
+    print("\nplot, lead, observed area and sdi; then each arm's area and sdi, mean of seeds")
+    for i, k in enumerate(keys):
+        print(" ".join(k), lead[i], o[i, 3].round(1), o[i, 2].round(), " | ".join(f"{np.mean([read(runs[a, s], READ)[i, 3] for s in SEEDS]):.1f} {np.mean([read(runs[a, s], READ)[i, 2] for s in SEEDS]):.0f}" for a in arms))
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
+    if sys.argv[1] == "grow":
+        grow(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1)
+    else:
+        tell(sys.argv[2])
