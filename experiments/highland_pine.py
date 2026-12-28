@@ -6,6 +6,7 @@ uv run python experiments/highland_pine.py all OUT.jsonl workers [arms]    every
 uv run python experiments/highland_pine.py tell OUT.jsonl                  the tables
 env GUSTS=<npz, keys g50_9, gust_9_<seed>>: wold's Rannoch gusts
 
+"wide" is the whole on 16 km2 (16 x 16 cells of 250 m), pine and birch each a closed wood of 1 km2, rowan one cell, the rest bare.
 A plus sign adds a part to the wood ("wood+hill"), a minus sign takes one from the whole ("whole-hill")."""
 import json
 import os
@@ -19,20 +20,23 @@ from queue import Queue
 import numpy as np
 
 KINDS = ["pine", "birch", "rowan", "aspen", "willow", "alder", "oak", "hazel", "juniper", "holly", "ash", "elm"]  # as mix_cell
-M = 4
 # hill, lowland: the seedling stage with that end; limits: ESC warmth and wind and the exposure height;
 # seeds: only pine, birch and a little rowan stand near; grown: what stands near starts as closed wood, not as clumps of a tenth cover
 WHOLE = ("hill", "limits", "seeds", "grown")
 # parts tried on either side but not in the whole: cold (5.2 C, 2,200 mm), bog (wet class, thin), and pine with one trait of birch's
-OTHER = ("lowland", "cold", "bog", "life", "height", "shade")
-ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER)]
-TRAITS = {"life": ("max_age",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
+OTHER = ("lowland", "cold", "bog", "life", "stout", "height", "shade")
+START = ("fair", "pure")  # on the whole only
+WIDE = ("mixed", "pure", "reach", "lowland", "height", "stout")
+ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE)]
+# mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
+# reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record
+TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
 def parts(arm):
     base, sign, p = next((arm.split(s)[0], s, arm.split(s)[1]) for s in "+-" if s in arm) if set(arm) & set("+-") else (arm, "", "")
-    on = set(WHOLE if base == "whole" else ())
+    on = set(WHOLE if base in ("whole", "wide") else ()) | ({"wide"} if base == "wide" else set())
     if sign == "-":
         on.remove(p)
     elif p:
@@ -52,11 +56,12 @@ def one(arm, end, seed):
     from weald.taxa.library import load
 
     on, t0 = parts(arm), time.time()
+    M, cell = (16, 250.0) if "wide" in on else (4, 100.0)
     read = [int(x) for x in os.environ.get("READ", "100,200,300,400").split(",")]
     site = {"t_mean": 5.2, "t_amp": 5.8, "precip": 2200.0} if "cold" in on else {"t_mean": 7.0, "t_amp": 5.8, "precip": 1800.0}
     if "bog" in on:
         site |= {"wetness": 1.0, "soil_depth": 0.5}
-    g = SyntheticGround.sites([site] * M, patches=M, cell_m=100.0)
+    g = SyntheticGround.sites([site] * M, patches=M, cell_m=cell)
     cls = 2 if "bog" in on else 1
     z = np.load(os.environ["GUSTS"])
     g50, gusts = float(z["g50_9"]), z[f"gust_9_{seed}"]
@@ -68,7 +73,7 @@ def one(arm, end, seed):
         gust = gusts[np.asarray(list(years)) % len(gusts)][:, None, None, None]
         # DAMS and share of height: rannoch_ba.py's guess for an open hill. Unread unless "limits" is on
         return f | {"site_fraction": np.ones(sh + (1,)), "gust": np.broadcast_to(gust, sh + (1,)).copy(), "gust_50": np.full(sh + (1,), g50),
-                    "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+                    "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.full(sh + (1, 12), 0.05)} if "bog" in on else {})  # 5 cm, a guess
 
     ground = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[cls],), "static": g.static,
                             "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
@@ -89,8 +94,18 @@ def one(arm, end, seed):
     order = np.random.default_rng(7).permutation(M * M)  # mix_cell's
     cells = [KINDS[i % len(KINDS)] for i in order]
     if "seeds" in on:
-        near = [k for k, n in NEAR.items() for _ in range(n)]
+        count = NEAR | ({"birch": 4} if "fair" in on else {"pine": 5, "birch": 1} if "pure" in on else {})
+        if "wide" in on:
+            count = {"pine": 16, "birch": 16 if "pure" not in on else 1, "rowan": 1}
+        near = [k for k, n in count.items() for _ in range(n)]
         cells = [near[i] if i < len(near) else None for i in order]
+        if "wide" in on and "mixed" not in on:  # blocks: pine's 4 x 4 cells and birch's, 1 km apart each way across the wrapped edge; rowan between
+            cells = [None] * M * M
+            for i in range(16):
+                cells[(2 + i // 4) * M + 2 + i % 4] = "pine"
+                if "pure" not in on or i == 0:
+                    cells[(10 + i // 4) * M + 10 + i % 4] = "birch"
+            cells[8 * M + 8] = "rowan"
     for k in dict.fromkeys(c for c in cells if c):
         q = {a: jnp.asarray(np.asarray(b)[r.lib.names.index(k)]) for a, b in live.items()}
         h = float(min(18.0, 0.8 * float(q["h_max"])))
