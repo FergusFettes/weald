@@ -65,3 +65,11 @@ def test_wet_slope_needs_the_limits_rule():
     g = SyntheticGround.sites([{}], patches=1)
     with pytest.raises(ValueError, match="needs wet_rule limits"):
         runner("bins", g, lib=load("british15").subset(KINDS), seeds_per_tree=tuple((k, 1.0) for k in KINDS), wet_slope="kind", wet_rule="graded")
+
+
+def test_shared_hard_entry_changes_only_birch_entry():
+    hard, shared = _drv(0.05, "hard"), _drv(0.05, "hard_shared")
+    assert hard["birch"]["est_ok"] == pytest.approx(0.03 + 0.55 * 5 / 7)
+    assert shared["birch"]["est_ok"] == pytest.approx(0.58)
+    hard["birch"]["est_ok"] = hard["pine"]["est_ok"]
+    assert shared == hard

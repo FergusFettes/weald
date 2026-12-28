@@ -1,0 +1,105 @@
+status: building
+question: Does the wet growth rule give pine its lead on synthetic bog before or after 1.3 m (issue 2)?
+code: f21d31a
+design: >
+  Repeat the whole start of highland_pine.yaml with four cells of pine, two of birch,
+  one with scattered rowan. Same gusts, guesses, 16 ha and boxes settings, no deer.
+  Dry is whole. Bog has water at 5 cm all year. Change only the wet growth input
+  on bog before 1.3 m (sapcurve), after entry (treecurve), or both. Keep hill
+  years, hold pace, and entry factors (pine 0.58, birch 0.423) fixed on bog.
+  Seed supply, shade, survival and actual entries can all respond.
+growth: >
+  The prior in boxes thin gives both kinds f_wet = 0.1. The alternative uses
+  WET_SLOPE_GROWTH (adapted from Huikari 1967, see records.yaml). Interpolate
+  halfway between 0 and 10 cm. Synthetic base_status 0.5 selects fed pine
+  (0.2 to 0.6), giving 0.4. Hard birch (0.2 to 0.65, surface point borrowed
+  from pine) gives 0.425. The square root in optimum_times_reduction therefore
+  doubles pine's R and multiplies birch's by 2.06 at equal light and other
+  inputs. These are sensitivity tests. The curves cannot establish the right
+  growth for a Scottish bog or whether seedlings respond like older trees.
+pilot: >
+  Low count, seed 1, 3072 slots, years 301 to 400 on bog. Surviving pines
+  gained 27.2 m2/ha against birches' 3.9. Try faster growth after entry to
+  see whether birch catches up. A 100-year treecurve smoke test with constant
+  synthetic gusts balanced stems and trunk area and peaked at 306 slots.
+gusts_sha256: 2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36
+run: |
+  export GUSTS=data/gusts.npz READ=100,200,300,400
+  SLOTS=3072 uv run --no-sync --with 'jax[cuda12]==0.12.2' python experiments/highland_balance.py whole,whole+bog,whole+bog+treecurve,whole+bog+sapcurve,whole+bog+treecurve+sapcurve low,high 1,2,3
+  SLOTS=1536 uv run --no-sync --with 'jax[cuda12]==0.12.2' python experiments/highland_balance.py whole,whole+bog high 1,2,3
+accounting: >
+  For each kind every year, entries less deaths must equal the change in stems.
+  Measure trunk gain on survivors before slots refill and charge deaths at
+  opening size. The balance must equal entries at 1.27 cm diameter. Peak is
+  the most occupied slots in any patch in any year. Stocks at 400 include
+  all diameters. Divide before rounding. Paired differences follow seeds 1 to 3.
+columns: [count, arm, pine percent, points from bog, mean stems/ha, mean m2/ha, mean birch percent, mean rowan percent, peak]
+slots_3072:
+  - [low, whole, [36.3, 33.2, 38.2], [-53.1, -49.0, -42.2], 4174.8, 47.3, 61.2, 2.9, 899]
+  - [high, whole, [52.6, 52.2, 54.2], [-34.5, -28.8, -28.6], 5922.2, 52.2, 46.8, 0.1, 2066]
+  - [low, whole+bog, [89.4, 82.2, 80.4], [0.0, 0.0, 0.0], 3669.4, 33.5, 16.0, 0.0, 576]
+  - [high, whole+bog, [87.1, 81.0, 82.9], [0.0, 0.0, 0.0], 7775.0, 36.0, 16.4, 0.0, 1507]
+  - [low, whole+bog+treecurve, [73.4, 67.3, 69.0], [-16.0, -14.9, -11.4], 3147.0, 45.8, 30.1, 0.0, 538]
+  - [high, whole+bog+treecurve, [68.3, 71.3, 71.5], [-18.8, -9.7, -11.3], 5774.8, 49.8, 29.6, 0.0, 1134]
+  - [low, whole+bog+sapcurve, [89.4, 83.6, 82.6], [0.0, 1.3, 2.1], 3502.5, 32.9, 14.8, 0.0, 658]
+  - [high, whole+bog+sapcurve, [82.5, 75.0, 77.6], [-4.6, -6.0, -5.2], 7502.8, 34.8, 21.6, 0.0, 2162]
+  - [low, whole+bog+treecurve+sapcurve, [60.4, 56.5, 59.1], [-29.0, -25.7, -21.3], 3562.0, 41.7, 41.3, 0.0, 703]
+  - [high, whole+bog+treecurve+sapcurve, [55.0, 68.9, 51.5], [-32.0, -12.1, -31.4], 5768.1, 45.3, 41.5, 0.0, 1617]
+slots_1536_diagnostic:
+  - [high, whole, [52.9, 52.3, 53.8], [-34.2, -28.7, -29.0], 5951.9, 52.2, 46.8, 0.2, 1536]
+  - [high, whole+bog, [87.1, 81.0, 82.9], [0.0, 0.0, 0.0], 7775.0, 36.0, 16.4, 0.0, 1507]
+capacity: >
+  All three dry high controls hit 1536 in the first century. At 3072 their
+  first-century peaks were 1876, 1647 and 2066. This explains why century
+  readings missed the problem in highland_birch.yaml. Use only 3072 here.
+  Bog high peaked at 1507 under both capacities without the change.
+balance_columns: [count, arm, kind, entries, deaths, survivor gain, dead area, entry area, final stems, final area]
+units: Three-seed means per hectare. Flows summed over 400 years. Area in m2. Rowan died out without entries in every bog arm.
+balance_3072:
+  - [low, whole, pine, 9822.5, 9838.0, 139.9, 138.3, 1.2, 378.9, 17.0]
+  - [low, whole, birch, 23800.2, 20255.3, 74.4, 52.9, 3.0, 3636.6, 28.9]
+  - [low, whole, rowan, 541.2, 394.4, 2.5, 1.5, 0.1, 159.3, 1.4]
+  - [high, whole, pine, 32177.5, 31757.6, 174.0, 164.5, 4.1, 814.4, 27.7]
+  - [high, whole, birch, 59718.3, 54710.6, 85.5, 72.9, 7.6, 5099.3, 24.5]
+  - [high, whole, rowan, 135.4, 139.4, 0.5, 0.8, 0.0, 8.6, 0.1]
+  - [low, whole+bog, pine, 12780.8, 11245.6, 92.7, 80.2, 1.6, 1929.6, 28.2]
+  - [low, whole+bog, birch, 10208.8, 8560.6, 18.8, 19.2, 1.3, 1739.8, 5.3]
+  - [high, whole+bog, pine, 41592.1, 38888.2, 119.2, 108.5, 5.3, 3098.4, 30.1]
+  - [high, whole+bog, birch, 41077.1, 36492.1, 33.1, 36.8, 5.2, 4676.6, 5.8]
+  - [low, whole+bog+treecurve, pine, 9641.0, 8607.9, 124.9, 108.1, 1.2, 1427.5, 32.1]
+  - [low, whole+bog+treecurve, birch, 9344.9, 7717.1, 39.0, 30.8, 1.2, 1719.4, 13.7]
+  - [high, whole+bog+treecurve, pine, 32790.3, 30564.4, 146.1, 129.4, 4.2, 2620.4, 35.0]
+  - [high, whole+bog+treecurve, birch, 34129.6, 31066.9, 58.1, 52.0, 4.3, 3154.4, 14.8]
+  - [low, whole+bog+sapcurve, pine, 15793.8, 14345.1, 106.2, 94.3, 2.0, 1843.1, 28.0]
+  - [low, whole+bog+sapcurve, birch, 11381.3, 9813.4, 18.7, 19.6, 1.4, 1659.5, 4.8]
+  - [high, whole+bog+sapcurve, pine, 39693.3, 37826.4, 125.5, 117.2, 5.0, 2261.3, 27.4]
+  - [high, whole+bog+sapcurve, birch, 46886.3, 41736.6, 36.6, 39.4, 5.9, 5241.4, 7.5]
+  - [low, whole+bog+treecurve+sapcurve, pine, 9401.2, 8929.2, 132.9, 123.7, 1.2, 866.4, 24.5]
+  - [low, whole+bog+treecurve+sapcurve, birch, 13461.3, 10857.4, 45.1, 34.0, 1.7, 2695.6, 17.2]
+  - [high, whole+bog+treecurve+sapcurve, pine, 26883.1, 26423.4, 150.9, 141.9, 3.4, 854.2, 26.5]
+  - [high, whole+bog+treecurve+sapcurve, birch, 41719.4, 36897.2, 64.9, 55.8, 5.3, 4913.9, 18.8]
+paired_columns: [count, kind, entries, deaths, survivor gain, dead area]
+treecurve_minus_bog:
+  - [low, pine, [-3259.0, -3474.3, -2686.1], [-2630.6, -2980.6, -2302.1], [34.1, 29.9, 32.5], [29.5, 28.8, 25.2]]
+  - [low, birch, [278.5, -586.8, -2283.3], [41.0, -625.7, -1945.8], [20.0, 19.8, 20.8], [10.6, 12.0, 12.3]]
+  - [high, pine, [-9074.3, -9476.4, -7854.9], [-8540.3, -8936.1, -7495.1], [25.6, 26.6, 28.6], [23.2, 19.4, 20.1]]
+  - [high, birch, [-7745.1, -4790.3, -8306.9], [-6913.9, -3386.1, -5975.7], [25.4, 23.5, 25.9], [13.4, 15.7, 16.3]]
+reading: >
+  On bog at high counts nearly as many birches enter as pines and more are
+  alive at 400. Yet birches hold only 16% of trunk area. In the preset birch
+  loses more area to deaths than survivors put on in both count means.
+  Changing growth after 1.3 m alone cuts pine by 9.7 to 18.8 points.
+  Birch gains outstrip extra losses in all six pairs, with fewer entries in
+  five. Pine also adds trunk but much of the extra gain dies. Both kinds
+  respond to the same change in competition, so this does not isolate an
+  individual tree's growth rate. Seedlings alone move pine by -6 to +2.1
+  points. Changing both stages costs pine 12.1 to 32 points. The effects
+  depend on each other.
+limits: >
+  Even treecurve leaves pine ahead, and lifts total trunk by 12 to 14 m2/ha
+  on average. The 17 open pinewoods in pinewood_shares.yaml average 71% pine
+  from 5 cm. They were selected for pine, browsed, and already used in building.
+  Peat depth there cannot stand for water at 5 cm. Do not choose a rule on
+  closeness to 71%. This tests a mechanism on one start, without the actual
+  ground or seed map of either Highland box. No independent test or change
+  of default.

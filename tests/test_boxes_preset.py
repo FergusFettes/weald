@@ -50,3 +50,27 @@ def test_thin_bog_needs_water_depth():
     r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin", drought_slopes=g.pet_form, light_even=True)
     with pytest.raises(ValueError):
         r.run(range(1), seed=1)
+
+
+def test_winter_gale_spares_birch_with_same_anchorage_and_pine_losses():
+    import numpy as np
+
+    from weald.bench.common import boxes_runner, taxa
+
+    g = _ground()
+    losses = {}
+    for rule in ("gales", "gales_winter"):
+        r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin",
+                         drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
+        st = r.init_state(0)
+        for k in ("pine", "birch"):
+            st, _ = r.plant(st, k, 20 * (np.asarray(st["frac"]) > 0), 15.0, seed=1, year=0)
+        losses[rule] = np.stack([np.asarray(r.blow(st, gust, seed=1)[1]).sum(axis=(0, 1, 2))
+                                 for gust in range(30, 61, 5)])
+        if rule == "gales":
+            anchor = r.params["creg"]
+        else:
+            np.testing.assert_array_equal(r.params["creg"], anchor)
+    pine, birch = (r.lib.names.index(k) for k in ("pine", "birch"))
+    np.testing.assert_array_equal(losses["gales"][:, pine], losses["gales_winter"][:, pine])
+    assert losses["gales"][:, birch].sum() > losses["gales_winter"][:, birch].sum()

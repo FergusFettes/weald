@@ -7,6 +7,7 @@ uv run python experiments/highland_pine.py tell OUT.jsonl                  the t
 env GUSTS=<npz, keys g50_9, gust_9_<seed>>: wold's Rannoch gusts
 
 "wide" is the whole on 16 km2 (16 x 16 cells of 250 m), pine and birch each a closed wood of 1 km2, rowan one cell, the rest bare.
+On bog, sapcurve uses the depth curves for growth up to 1.3 m, treecurve for growth thereafter.
 A plus sign adds a part to the wood ("wood+hill"), a minus sign takes one from the whole ("whole-hill")."""
 import json
 import os
@@ -37,14 +38,14 @@ TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "heig
 ROWAN = {"plain": TRAITS["shade"], "priors": ("shade_tol", "lc"), "sourced": ("kly94", "kla94", "shade_score", "kligha"),
          "tol": ("shade_tol",), "lc": ("lc",), "score": ("shade_score",), "kla": ("kla94",), "kly": ("kly94",)}
 ARMS.extend(f"whole+cold+berry+{p}" for p in ROWAN if p != "plain")
-GALES = ("calm", "leafless")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
+GALES = ("calm", "leafless", "winter")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
 EVERGREEN = ("pine", "juniper", "holly")
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, "shared", "sapcurve", "treecurve"}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -54,10 +55,36 @@ def parts(arm):
             on -= {"hill"}
     if "quickbirch" in on and ("hill" not in on or "lowland" in on):
         raise ValueError("quickbirch needs hill seedlings")
+    if len(on.intersection(GALES)) > 1:
+        raise ValueError("choose one gale rule")
+    if on & {"sapcurve", "treecurve", "shared"} and "bog" not in on:
+        raise ValueError("depth curves need bog")
+    if "sapcurve" in on and not on & {"hill", "lowland"}:
+        raise ValueError("sapcurve needs the seedling stage")
     return on
 
 
-def one(arm, end, seed):
+def split_wet_growth(m, sapcurve):
+    """Use the other depth response only while growing to 1.3 m."""
+    from copy import copy
+    from dataclasses import replace
+
+    from weald.run.boxes import BOG
+
+    young = copy(m)
+    young.cfg = replace(m.cfg, wet_slope_guess=None if sapcurve else BOG["thin"]["wet_slope_guess"])
+    slope, seedlings = m._wet_slope, m._seedlings
+
+    def both(*args):
+        return slope(*args) | {"seedling_wet": young._wet_slope(*args)["f_wet"]}
+
+    def grow(state, exp_n, floor, drv, f, p):
+        return seedlings(state, exp_n, floor, drv | {"f_wet": drv["seedling_wet"]}, f, p)
+
+    m._wet_slope, m._seedlings = both, grow
+
+
+def one(arm, end, seed, *, audit=None):
     import jax.numpy as jnp
 
     from weald.bench.common import make, recipe
@@ -101,6 +128,12 @@ def one(arm, end, seed):
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
     if "SLOTS" in os.environ:
         changes["slots"] = int(os.environ["SLOTS"])
+    if "treecurve" in on:
+        changes["wet_slope_guess"] = None
+    if "winter" in on:
+        changes["storm_rule"] = "gales_winter"
+    if "shared" in on:
+        changes["wet_slope"] = "hard_shared"
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
@@ -109,6 +142,8 @@ def one(arm, end, seed):
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
     r = make(recipe(REP), ground, lib=lib, **cfg)
     m, st = r.model, r.init_state(0)
+    if ("sapcurve" in on) != ("treecurve" in on):
+        split_wet_growth(m, "sapcurve" in on)
     if "quickbirch" in on:  # only birch takes its lowland years to 1.3 m
         j = r.lib.names.index("birch")
         years = r.params["sd_years"]
@@ -141,6 +176,8 @@ def one(arm, end, seed):
             if c == k:
                 want[i // M, i % M] = cover * 900.0 / float(rates.crown_area(jnp.asarray(h), q))
         st, _ = r.plant(st, k, want * (np.asarray(st["frac"]) > 0), h, seed=seed, year=0)
+    if audit:
+        return audit(r, st, seed, read, arm, end)
     yr, at = 0, {}
     for t in read:
         st, raw, _ = r.run(range(yr, t), state=st, seed=seed)

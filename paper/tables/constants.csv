@@ -66,6 +66,7 @@ rates.ESC_SHARE,"(1.0, 0.7142857142857143, 0.2857142857142857)",adapted,source,"
 rates.ESC_HALF,"(100.0, 1.0)",assumed,none,assumed: half a column of each figure: how far either side of an edge the slope runs
 rates.EST_MAX_INTOLERANT,0.2,published,source,"lpjguess2026europeins, group shade_intolerant est_max"
 rates.PHI_POLY,"(0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0.0004025411035399884, -2.719239637372084e-05)",adapted,none,"-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source"
+rates.WINTER_DRAG,"{'pine': 1.0, 'spruce': 1.0, 'juniper': 1.0, 'holly': 1.0, 'yew': 1.0, 'birch': 0.5, 'rowan': 0.5, 'aspen': 0.5, 'willow': 0.5, 'alder': 0.5, 'oak': 0.5, 'hazel': 0.5, 'ash': 0.5, 'elm': 0.5, 'lime': 0.5, 'beech': 0.5}",assumed,secondhand,"assumed: Lai 1955, Aerodynamic crown drag of several broadleaf tree species (CAT10680458), via highland_gales.yaml. Assume all peak gusts in winter and halve pine C on bare crowns from the smallest leaf effect on two trees."
 rates.DRAG_CN,"{'pine': (3.07, 0.75), 'spruce': (2.35, 0.51)}",adapted,source,"ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine's"
 rates.F_CW,1.1,assumed,none,"assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given"
 rates.STEM_FORM,0.45,assumed,none,assumed: between a cone (0.33) and a paraboloid (0.5)

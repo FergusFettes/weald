@@ -67,3 +67,7 @@ correction_2026_12_28: |
   remaining time weighted by the fractions still in each class. Exit is annual,
   so even the 3-year input can take four steps for part of a cohort.
   These are reference times. Site growth and shade can differ between kinds.
+capacity_followup: >
+  Annual checks in highland_balance.yaml found that all three high-count dry
+  hill controls filled 1536 slots in the first century. Use the repeat at
+  3072 for these comparisons. The bog hill controls stayed below 1536.

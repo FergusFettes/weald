@@ -1,0 +1,83 @@
+status: building
+question: How much of pine's lead on bog comes from wind drag and how much from entry on wet ground (issue 2)?
+design: >
+  The 16 ha whole+bog start in highland_balance.yaml, including its gust file,
+  four pine cells, two birch cells and scattered rowan. Water at 5 cm all year.
+  Leave wet growth at the boxes guess throughout. Cross two changes to boxes
+  25ba8cbe in both young counts, seeds 1, 2, 3. Use 3072 slots throughout.
+winter: >
+  storm_rule=gales_winter. Treat every annual peak as a winter gale. Halve C
+  for deciduous crowns in open drag and before the stand roughness calculation.
+  Keep the wind exponent, evergreen drag, shelter and anchorage rules fixed.
+  A prior from two trees in Lai 1955 (see highland_gales.yaml). At the canopy
+  density cap, halving C may leave the stand moment unchanged. The old leafless
+  arm halved the final moment even there by doubling anchorage.
+shared: >
+  wet_slope=hard_shared. Give birch pine's hard WET_SLOPE_ENTRY curve and
+  May to October mean in place of the wetter of July and August. The months
+  make no difference here. At 5 cm the factor rises from 0.423 to 0.58.
+  This tests the penalty for birch, without evidence that the kinds are alike.
+pilot: >
+  With gusts of 36.5, 39, 25, 25 and 25 m/s repeated over 20 years, low count,
+  seed 1, 1536 slots, the preset lost 43.75 birches/ha to wind and winter+shared
+  lost none. No recruits yet. The wet driver test separately checked the entry
+  change. Counting stems from 5 cm kept all 14.67 m2/ha of the planted pine.
+code: 17c7367 for all sizes, 32b93d7 to repeat year 400 with the survey diameter cutoff
+run: |
+  export NUMBA_NUM_THREADS=16 GUSTS=data/gusts.npz SLOTS=3072
+  arms=whole+bog,whole+bog+winter,whole+bog+shared,whole+bog+winter+shared
+  READ=400,1000 uv run --no-sync --with 'jax[cuda12]==0.12.2' python experiments/highland_balance.py "$arms" low,high 1,2,3
+  READ=400 uv run --no-sync --with 'jax[cuda12]==0.12.2' python experiments/highland_balance.py "$arms" low,high 1,2,3
+cost: 24 runs of 16 stands for 1000 years, 3 paired seeds, 789 s on one GPU, 4816 MB peak host memory
+columns: [year, count, arm, pine percent by seed, points from preset by seed, mean stems/ha, mean m2/ha, mean birch percent, mean rowan percent, peak slots in interval]
+all_diameters:
+  - [400, low, preset, [89.4, 82.2, 80.4], [0.0, 0.0, 0.0], 3669, 33.5, 16.0, 0.0, 576]
+  - [400, low, winter, [76.9, 73.2, 77.2], [-12.5, -9.0, -3.3], 3823, 34.4, 24.2, 0.0, 657]
+  - [400, low, shared, [84.0, 76.3, 77.3], [-5.4, -5.9, -3.1], 4284, 33.8, 20.8, 0.0, 790]
+  - [400, low, winter+shared, [70.2, 67.3, 73.5], [-19.2, -14.9, -6.9], 4474, 34.6, 29.7, 0.0, 776]
+  - [400, high, preset, [87.1, 81.0, 82.9], [0.0, 0.0, 0.0], 7775, 36.0, 16.4, 0.0, 1507]
+  - [400, high, winter, [76.0, 71.2, 79.6], [-11.1, -9.8, -3.3], 8179, 36.3, 24.4, 0.0, 1491]
+  - [400, high, shared, [82.5, 73.9, 78.7], [-4.6, -7.1, -4.2], 9165, 36.9, 21.7, 0.0, 1693]
+  - [400, high, winter+shared, [70.0, 63.6, 74.3], [-17.1, -17.4, -8.6], 9464, 36.9, 30.7, 0.0, 1664]
+  - [1000, low, preset, [72.1, 69.9, 64.6], [0.0, 0.0, 0.0], 4444, 27.7, 31.1, 0.0, 736]
+  - [1000, low, winter, [29.4, 32.3, 28.6], [-42.6, -37.6, -36.0], 5341, 31.1, 69.9, 0.0, 660]
+  - [1000, low, shared, [46.6, 59.5, 48.5], [-25.5, -10.4, -16.1], 5938, 28.9, 48.5, 0.0, 942]
+  - [1000, low, winter+shared, [17.7, 23.4, 24.5], [-54.3, -46.6, -40.1], 6255, 32.1, 78.1, 0.0, 788]
+  - [1000, high, preset, [44.7, 44.9, 36.6], [0.0, 0.0, 0.0], 10602, 30.7, 57.9, 0.0, 1623]
+  - [1000, high, winter, [22.3, 17.8, 16.0], [-22.5, -27.1, -20.6], 10592, 34.9, 81.3, 0.0, 1434]
+  - [1000, high, shared, [25.1, 27.3, 25.5], [-19.6, -17.7, -11.1], 12563, 31.1, 74.0, 0.0, 2011]
+  - [1000, high, winter+shared, [8.7, 9.6, 10.4], [-36.0, -35.3, -26.2], 12136, 35.5, 90.4, 0.0, 1571]
+reading: >
+  At 400 years winter takes more points off pine than shared entry in five
+  of six pairs. By then, compared with the preset, 94 to 109 fewer birches/ha
+  have fallen to wind and 1008 to 27042 more have reached 1.3 m. Birch holds
+  1.5 to 4.6 more m2/ha. Pine area rises slightly in seed 3 at both counts.
+  At 1000 years winter takes more points off than shared entry in all six pairs.
+  Low count winter averages 30.1% pine against 68.9% for the preset. Only one
+  seed is in the requested 30 to 35% band and two fall below. High already
+  starts from a lower year-1000 share. Birch takes up the difference. No rowan
+  survives to either reading. The band comes from a model comparison.
+capacity: >
+  Both annual balances passed. The high preset's peak was 1507 by year 400
+  and 1623 later. Use these controls in place of the full 1536-slot run in
+  highland_gales.yaml. The maximum across all arms was 2011, below 3072.
+cutoff_cost: 24 repeats through year 400, 3 paired seeds, 591 s on one GPU, 4769 MB peak host memory
+cutoff_columns: [count, arm, pine percent from 5 cm by seed at 400, points from preset by seed]
+from_5_cm:
+  - [low, preset, [90.5, 84.0, 82.8], [0.0, 0.0, 0.0]]
+  - [high, preset, [91.5, 86.1, 88.8], [0.0, 0.0, 0.0]]
+  - [low, winter, [78.7, 75.2, 78.9], [-11.8, -8.8, -4.0]]
+  - [high, winter, [81.2, 76.1, 84.5], [-10.3, -10.0, -4.3]]
+  - [low, shared, [85.9, 78.8, 80.5], [-4.6, -5.1, -2.4]]
+  - [high, shared, [87.8, 80.5, 85.7], [-3.7, -5.7, -3.1]]
+  - [low, winter+shared, [72.6, 69.9, 75.8], [-17.9, -14.1, -7.0]]
+  - [high, winter+shared, [75.7, 69.5, 79.9], [-15.8, -16.6, -8.9]]
+comparison: >
+  The repeat matched all 24 year-400 records at printed precision for every
+  original field. From 5 cm winter alone leaves 75.2 to 84.5% pine and both
+  changes leave 69.5 to 79.9%. The 17 open woods averaged 70.8% in 1971 and
+  71.5% in 2018-22 (pinewood_shares.yaml). Excluding Glen Orchy and Ardgour
+  for later commercial spruce gives 77.7% and 77.6% as exploratory sensitivity.
+  Selection for pine, browsing, felling and different soils remain. Neither
+  agreement nor the later shift to birch validates the drag or entry values.
+  The mapped Rannoch start and an unused native mixture remain separate tests.

@@ -512,7 +512,7 @@ class Runner:
         missing = []
         if c.wet_rule in ("limits", "graded") and c.wet_slope is None and "water_depth" not in f:
             missing.append("water_depth=99m")
-        if "storm" in c.disturbance and c.storm_rule in ("gales", "lift"):
+        if "storm" in c.disturbance and (c.gales or c.storm_rule == "lift"):
             if "gleyed" not in f:
                 missing.append("gleyed=0")
             if "creg_soil" not in f:

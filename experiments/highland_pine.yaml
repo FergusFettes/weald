@@ -305,3 +305,10 @@ correction_2026_12_28: >
   and rowan, then 16.25 against 3.30 at the lowland end (calculation in
   highland_birch.yaml). The lowland arm changes all three together. Its shares
   do not show that hill birch trails pine as a seedling on either soil.
+wet_growth_correction: >
+  The tenth in priors is the wet input. The forclim-like recipe takes the square
+  root of the product including that input. At 5 cm, all else equal, pine and
+  birch therefore get 31.6% of the growth reduction factor R they would have at
+  f_wet = 1. See highland_balance.yaml for a change on either side of 1.3 m.
+  To repeat the original arms, use the commits above. A bare all now includes
+  seven more rowan comparisons than the original batch.
