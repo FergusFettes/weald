@@ -53,7 +53,7 @@ def connect(r):
     r.ground.forcing = outside
 
 
-def grow(pilot, *, joint=False, drought=None):
+def grow(pilot, *, joint=False, drought=None, meter=None):
     lib = load("british15")
     r = stands(lib, np.ones((1, 15), bool), 3, compact=False)
     connect(r)
@@ -76,15 +76,26 @@ def grow(pilot, *, joint=False, drought=None):
         assert joint
         seeds = [22] if pilot else list(range(16, 22))
         filename = "joint_drought.npz"
-    rows, times = [], []
+    if meter:
+        assert drought
+        meter(r)
+        seeds = [29] if pilot else list(range(23, 29))
+        filename = "joint_gain.npz"
+    rows, times, gains = [], [], []
     for seed in (seeds[:1] if pilot else seeds):
         r.take_hist({})
         state, _, _ = r.run(range(100), seed=seed, state=r.init_state(), params=params[0])
         history = r.hist()
-        runs, seconds = [], []
-        for i, p in enumerate(params):
+        runs, seconds, increments = [], [], []
+        order = np.arange(len(params))
+        if meter:
+            np.random.default_rng(seed).shuffle(order)
+        for i in order:
+            p = params[i]
             if pilot and i not in (0, 4, 14):
                 continue
+            if meter:
+                r.gains.clear()
             start = perf_counter()
             runs.append(fork(r, state, 100, seed, p))
             later, _, _ = r.run(range(100, 300), seed=seed, state=state, params=p)
@@ -95,15 +106,24 @@ def grow(pilot, *, joint=False, drought=None):
                 if pilot:
                     print("dry minus quiet", (np.array(dry) - runs[-1][1:3]).sum(-2))
                 runs[-1].extend(dry)
+            if meter:
+                increments.append(np.stack(r.gains))
+                if pilot:
+                    print("gain", i, increments[-1].sum(-1))
             seconds.append(perf_counter()-start)
             print(seed, i, seconds[-1], runs[-1][7].sum(1).round(2), flush=True)
+        if meter and not pilot:
+            undo = np.argsort(order)
+            runs, seconds = np.array(runs)[undo], np.array(seconds)[undo]
+            gains.append(np.array(increments)[undo])
         rows.append(runs)
         times.append(seconds)
     assert np.isfinite(rows).all()
     if not pilot:
         np.savez_compressed(Path(os.getenv("SWARM_JOB_SUMMARY", ".")) / filename,
                             names=lib.names, labels=labels, values=np.swapaxes(rows, 0, 1),
-                            times=np.array(times).T)
+                            times=np.array(times).T,
+                            **({"gain": np.swapaxes(gains, 0, 1)} if meter else {}))
 
 
 def tell(path, *, joint=False):

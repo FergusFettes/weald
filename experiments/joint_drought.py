@@ -54,6 +54,7 @@ def tell(path):
             idx = (i, slice(None), 0, reading, site)
             print(method, count, t, site, measure,
                   np.column_stack([stock[0, :, 0, reading, site], delta[idx], distance[idx]]).round(4))
+    return err
 
 
 if __name__ == "__main__":
