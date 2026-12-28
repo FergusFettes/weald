@@ -42,6 +42,9 @@ checks: >
   Starts and quiet +30 agree with growth_drought for every kind and
   measure within 1e-10 relative and absolute tolerance. One empty reading
   at cold age 503 after removal with one rate on seed 4.
+table_note: >
+  Passes need not be consecutive. At nine rates the mesic removal
+  effect on trunk shares only just passes (0.0992 against 0.10).
 smallest_passing: |
   Age  readings             stems area shares together
   100  start and quiet          4    4      9        9
