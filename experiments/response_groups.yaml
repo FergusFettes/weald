@@ -1,0 +1,21 @@
+status: building
+agenda: Winnow lists forest memory closed. Functional types takes one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  At age 100 can groups chosen by response to shocks use fewer growth
+  rates than groups chosen by the rate itself? Compare all counts on
+  seeds 7 to 9. Keep fifteen populations, 40 bins and growth_shocks
+  settings. Stop after this young wood comparison.
+design: >
+  Derived from growth_shocks full runs on seeds 4 to 6. For each kind
+  take event minus quiet stems and trunk area at +3 and +30 in each
+  climate for browsing and removal. Average paired changes then divide
+  by the corresponding mean whole quiet stock. Give these 24 coordinates
+  equal weight (prior). Ward merges, first tie in library order. Assign
+  each group its mean kg_g1. Compare with shared_growth and one common
+  rate. Use growth_shocks scoring and limits unchanged. Report all passes.
+pilot: >
+  Seed 7 mesic stems/ha at 130 after removal were 237 full and 311
+  with eleven response rates. Both grouping methods reached the slope
+  calculation and the three arms gave finite stocks.
+batch: CPU up to 32 cores, 32 GB requested, about two minutes.
