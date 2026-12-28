@@ -43,6 +43,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic shocks:** `experiments/growth_shocks.npz` holds browsing, beech removal and quiet runs from `experiments/growth_shocks.py` (commit `313c5bd`, seeds 4–6).
 - **Synthetic grouping comparison:** `experiments/response.npz` holds paired runs comparing growth rates grouped by trait or by shock response from `experiments/response_groups.py` (commit `b33e475`, seeds 7–9).
 - **Synthetic seed pools:** `experiments/pools.npz` holds quiet, browsing and removal runs from `experiments/seed_pools.py` (commit `40946a0`, seeds 10–12).
+- **Synthetic joint groups:** `experiments/joint.npz` holds paired growth and seed runs from `experiments/joint_groups.py` (commit `09bcc6f`, seeds 13–15).
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
