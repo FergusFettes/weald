@@ -147,14 +147,17 @@ def test_gleyed_ground_is_heard_in_the_yearly_storm_as_by_hand_and_absent_change
     class Wet(_Gusty):
         def forcing(self, years):
             f = super().forcing(years)
+            if self.share == "B":
+                return f | {"creg_soil": np.full_like(f["site_fraction"], rates.CREG_SOIL["B"], dtype=float)}
             return f | {"gleyed": np.full((len(years), *self.grid.shape), self.share)}
 
     out = {}
-    for share in (None, 0.0, 1.0):
+    for share in (None, 0.0, 1.0, "B"):
         g = inner if share is None else Wet(inner.inner, inner.gust)
         g.share = share
         out[share] = np.asarray(runner("bins", g, seed_rain=1.0, disturbance="storm", storm_rule="gales").run(range(80), seed=1)[1])
     i = RAW.index("felled")
+    np.testing.assert_array_equal(out["B"], out[1.0])
     assert np.array_equal(out[None], out[0.0]) and out[1.0][-1, ..., i].sum() > out[0.0][-1, ..., i].sum()
 
 
@@ -206,3 +209,22 @@ def test_gales_on_the_live_trees_alone_change_nothing(share):
     for k in sa:
         np.testing.assert_array_equal(np.asarray(sa[k]), np.asarray(sb[k]), err_msg=k)
     assert np.asarray(ra)[..., RAW.index("felled")].sum() > 0
+
+
+@pytest.mark.parametrize("rule", ["lift", "gales"])
+def test_anchorage_fields_and_stand_ins(rule, capsys):
+    from weald.ground.contract import FIELDS
+
+    class Soil(_Gusty):
+        def forcing(self, years):
+            f = super().forcing(years)
+            return f | {"creg_soil": np.full_like(f["gust"], rates.CREG_SOIL["C"])}
+
+    g = Soil(SyntheticGround.sites([{}], patches=2), lambda y: 35.0)
+    r = runner("bins", g, disturbance="storm", storm_rule=rule)
+    f = r.forcing(range(2))
+    assert "gleyed=0" in r.settings and "creg_soil=" not in r.settings
+    assert r.settings in capsys.readouterr().err
+    assert FIELDS["creg_soil"][-1] == "class"
+    assert f["creg_soil"].shape == f["site_fraction"].shape
+    np.testing.assert_allclose(f["creg_soil"], rates.CREG_SOIL["C"])

@@ -131,3 +131,15 @@ def test_sourced_growth_slows_with_saturated_days_and_leaves_the_rest_to_the_tab
     assert g["wet"][i["rowan"]] == 0.0 and g["wet"][i["lime"]] == pytest.approx(0.71) and g["wet"][i["oak"]] == 1.0
     assert g["half"][i["lime"]] == pytest.approx(1 - 0.29 * 61 / 120)
     assert g["wet"][i["alder"]] == pytest.approx(0.65)
+
+
+@pytest.mark.parametrize("rule", ["limits", "graded"])
+def test_depth_stand_in_follows_the_forcing(rule, capsys):
+    g = SyntheticGround.sites(SITES, patches=2)
+    r = runner("bins", g, wet_rule=rule, water="tracked")
+    r.forcing(range(1))
+    assert "water_depth=99m" in r.settings_line() == r.settings
+    assert r.settings in capsys.readouterr().err
+    r.ground = _Water(g, 0.1)
+    assert np.allclose(r.forcing(range(1, 2))["water_depth"], 0.1)
+    assert "water_depth=99m" not in r.settings
