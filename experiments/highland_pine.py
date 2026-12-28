@@ -32,8 +32,10 @@ ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" f
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
 # reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
 # windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one;
-# plain: rowan with birch's shade traits
+# plain: rowan with birch's shade traits, all six; priors, sourced and the single ones: only those of ROWAN's line
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
+ROWAN = {"plain": TRAITS["shade"], "priors": ("shade_tol", "lc"), "sourced": ("kly94", "kla94", "shade_score", "kligha"),
+         "tol": ("shade_tol",), "lc": ("lc",), "score": ("shade_score",), "kla": ("kla94",), "kly": ("kly94",)}
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
@@ -83,8 +85,8 @@ def one(arm, end, seed):
     for p in on & set(TRAITS):
         for t in TRAITS[p]:
             lib.taxa["pine"][t] = dict(lib.taxa["pine"][t], value=lib.taxa["birch"][t]["value"])
-    if "plain" in on:
-        for t in TRAITS["shade"]:
+    for p in on & set(ROWAN):
+        for t in ROWAN[p]:
             lib.taxa["rowan"][t] = dict(lib.taxa["rowan"][t], value=lib.taxa["birch"][t]["value"])
     limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
