@@ -373,7 +373,7 @@ rules:
     read: source
     how: 'the step''s shape fitted to Carron''s crop area windthrown by height (STORM_LIFT_H50, STORM_LIFT_SIGMA); anchorage relative to Carron''s Sitka spruce divides the moment'
   storm, gales:
-    code: [processes.rates._drag, processes.rates._drag_pow, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._on_live, core.model.Model._canopy, core.model.Model.neighbour_canopy]
+    code: [core.model.Config.gales, processes.rates._drag, processes.rates._drag_pow, processes.rates.stand_moment, processes.rates.open_moment, processes.rates.anchorage, processes.rates._canopy_cap, processes.rates.shelter, processes.rates.gales_fall, core.model.Model._gales, core.model.Model._on_live, core.model.Model._canopy, core.model.Model.neighbour_canopy]
     equation: 'P(fall) = Phi(ln(M / A) / GALES_SIGMA); M = min(stand moment at the hourly mean g / GUST_MEAN, open drag on a rhomboid crown in g), g the gust left by shelter; A = Creg x green stem weight'
     status: adapted
     cite: ForestGALES 2.5 manual technical appendix eqs. 5-12 (Gardiner et al. 2000 and Raupach 1994, secondhand); nicoll2006anchorage Table 5
@@ -442,7 +442,7 @@ rules:
     numbers: {5.0: ring mm per cm of diameter growth (half the thickness gain)}
   wet ground, slope:
     code: [processes.rates.wet_capped, processes.rates.wet_slope_growth, processes.rates.wet_slope_entry, processes.rates.wet_slope_hazard, core.model.Model._wet_slope]
-    equation: 'pine and birch: f_wet = WET_SLOPE_GROWTH at the April-September mean of months cut to 0..WET_CAP; entering young x WET_SLOPE_ENTRY (kind: wetter of July and August; hard: May-October mean; birch hard: wetter of July and August); grown trees WET_HAZARD x (WET_SURFACE_D - d) / WET_SURFACE_D at the hard end only; flood days as the limits rule; kinds without a count: hard keeps the limits rule, kind takes pine''s fed curve; alder keeps the limits rule'
+    equation: 'pine and birch: f_wet = WET_SLOPE_GROWTH at the April-September mean of months cut to 0..WET_CAP; entering young x WET_SLOPE_ENTRY (kind: wetter of July and August; hard: May-October mean; birch hard: wetter of July and August; hard_shared: pine entry for both); grown trees WET_HAZARD x (WET_SURFACE_D - d) / WET_SURFACE_D at the hard end only; flood days as the limits rule; kinds without a count: hard keeps the limits rule, kind takes pine''s fed curve; alder keeps the limits rule'
     status: adapted
     cite: 'huikari1967 (growth, Vilppula and Kivalo rows, via trees-by-water-depth-1.md); pearson2011, saarinen2013 (young pine); mcvean1956 (just-sprouted birch); shared-reviewer 25 Dec (three summers at entry, capped months, the ends)'
     read: secondhand
@@ -1058,6 +1058,7 @@ constants:
   rates.ESC_HALF: {value: '100 day-degrees, 1 DAMS', status: assumed, how: 'half a column of each figure: how far either side of an edge the slope runs', cite: '', read: none}
   rates.EST_MAX_INTOLERANT: {value: 0.2, cite: 'lpjguess2026europeins, group shade_intolerant est_max', status: published, read: source}
   rates.PHI_POLY: {value: '0.4999963, -0.0416426, -5.4013e-05, 4.0254e-04, -2.7192e-05', status: adapted, how: '-log((1 - exp(-q)) / q) on q in [0, sqrt(cd1 lambda max)] by least squares on 200,000 points, largest error 2.8e-7 (3.7e-7 in float32); a fit of the exact form, not a source', cite: '', read: none}
+  rates.WINTER_DRAG: {value: 'deciduous 0.5, evergreen 1', cite: 'Lai 1955, Aerodynamic crown drag of several broadleaf tree species (CAT10680458), via highland_gales.yaml. Assume all peak gusts in winter and halve pine C on bare crowns from the smallest leaf effect on two trees.', status: assumed, read: secondhand}
   rates.DRAG_CN: {value: 'pine 3.07/0.75, spruce 2.35/0.51', cite: 'ForestGALES 2.5 manual p. 54 (Mayhead 1973 et al., secondhand); broadleaves take pine''s', status: adapted, read: source}
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
   rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}

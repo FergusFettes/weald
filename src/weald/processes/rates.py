@@ -678,6 +678,12 @@ def storm_fall_lift(h, gust, h_nb=0.0, creg=1.0):
 VON_KARMAN, AIR = 0.4, 1.226
 RAUPACH = dict(cd1=7.5, cs=0.003, cr=0.3, cw=2.0, lam_max=0.6)
 DRAG_CN = {"pine": (3.07, 0.75), "spruce": (2.35, 0.51)}  # CD = C u^-n, u held to 10-25 m/s; broadleaves take pine's (assumed)
+# Prior from the lower end of Lai (1955). Scale C before calculating stand roughness.
+WINTER_DRAG = {
+    "pine": 1.0, "spruce": 1.0, "juniper": 1.0, "holly": 1.0, "yew": 1.0,
+    "birch": 0.5, "rowan": 0.5, "aspen": 0.5, "willow": 0.5, "alder": 0.5,
+    "oak": 0.5, "hazel": 0.5, "ash": 0.5, "elm": 0.5, "lime": 0.5, "beech": 0.5,
+}
 F_CW = 1.1  # extra moment of the leaning crown's weight; assumed
 STEM_FORM = 0.45  # stem volume / (dbh basal area x height); assumed, 0.35-0.55
 GREEN_DENSITY = 900.0  # kg/m3; ForestGALES 2.5 p. 52: typically 850-1000
@@ -702,14 +708,14 @@ def _drag_pow(u, n):
     return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
 
 
-def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
     the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop."""
     r = RAUPACH
     c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
-    a = crown_breadth * crown_depth * c / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
+    a = crown_breadth * crown_depth * (c * drag_scale) / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
     c0 = math.log(r["cw"]) - 1 + 1 / r["cw"]
     top = math.log(10.0) - jnp.log(h)
     u = u10
@@ -726,11 +732,11 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine"):
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
 
 
-def open_moment(h, crown_breadth, crown_depth, gust, taxon="pine"):
+def open_moment(h, crown_breadth, crown_depth, gust, taxon="pine", *, drag_scale=1.0):
     """Turning moment, N m, of a gust (m/s, 10 m, open ground) on a lone tree's rhomboid crown at its centre."""
     zc = h - crown_depth / 2
     u = gust * jnp.log(zc / OPEN_Z0) / math.log(10.0 / OPEN_Z0)
-    return F_CW * 0.5 * AIR * _drag(u, taxon) * (crown_breadth * crown_depth / 2) * u**2 * zc
+    return F_CW * 0.5 * AIR * (_drag(u, taxon) * drag_scale) * (crown_breadth * crown_depth / 2) * u**2 * zc
 
 
 def anchorage(h, dbh_cm, creg_nm_kg):

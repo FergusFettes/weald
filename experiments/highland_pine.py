@@ -38,14 +38,14 @@ TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "heig
 ROWAN = {"plain": TRAITS["shade"], "priors": ("shade_tol", "lc"), "sourced": ("kly94", "kla94", "shade_score", "kligha"),
          "tol": ("shade_tol",), "lc": ("lc",), "score": ("shade_score",), "kla": ("kla94",), "kly": ("kly94",)}
 ARMS.extend(f"whole+cold+berry+{p}" for p in ROWAN if p != "plain")
-GALES = ("calm", "leafless")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
+GALES = ("calm", "leafless", "winter")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
 EVERGREEN = ("pine", "juniper", "holly")
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, "sapcurve", "treecurve"}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, "shared", "sapcurve", "treecurve"}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -55,7 +55,9 @@ def parts(arm):
             on -= {"hill"}
     if "quickbirch" in on and ("hill" not in on or "lowland" in on):
         raise ValueError("quickbirch needs hill seedlings")
-    if on & {"sapcurve", "treecurve"} and "bog" not in on:
+    if len(on.intersection(GALES)) > 1:
+        raise ValueError("choose one gale rule")
+    if on & {"sapcurve", "treecurve", "shared"} and "bog" not in on:
         raise ValueError("depth curves need bog")
     if "sapcurve" in on and not on & {"hill", "lowland"}:
         raise ValueError("sapcurve needs the seedling stage")
@@ -128,6 +130,10 @@ def one(arm, end, seed, *, audit=None):
         changes["slots"] = int(os.environ["SLOTS"])
     if "treecurve" in on:
         changes["wet_slope_guess"] = None
+    if "winter" in on:
+        changes["storm_rule"] = "gales_winter"
+    if "shared" in on:
+        changes["wet_slope"] = "hard_shared"
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:

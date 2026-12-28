@@ -196,8 +196,8 @@ class Config:
     wet_seedlings: bool = True  # over the limit bars establishment
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
-    wet_slope: str | None = None
-    wet_slope_guess: float | None = None  # GUESS: under wet_slope, pine's and birch's growth share with water at 0.1-0.3 m (0 m at most this); orch's ends 0.1 and 0.3
+    wet_slope: str | None = None  # hard_shared gives birch pine’s hard entry curve alone
+    wet_slope_guess: float | None = None  # GUESS: under wet_slope, pine's and birch's f_wet input (inside the square root in forclim-like) with water at 0.1-0.3 m (0 m at most this); orch's ends 0.1 and 0.3
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
@@ -243,6 +243,7 @@ class Config:
     # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
     # boxes (single trees, one stand a cell): 0.25, all to the stand; split between stand and tree unsourced, picked of three (0, 0.18, 0.25) by the trunk-area marks
     storm_spread: float = 0.0
+    # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
     storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
@@ -385,6 +386,9 @@ class Config:
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
     ground_step: str = "year"
 
+    @property
+    def gales(self):
+        return self.storm_rule in ("gales", "gales_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -523,7 +527,7 @@ class Model:
             raise ValueError("drought_young and mortality 'drought_young' go together")
         if cfg.browse_shelter not in browse.SHELTER:
             raise ValueError(f"browse_shelter: none | half | full, not {cfg.browse_shelter!r}")
-        if cfg.storm_adapt > 0 and cfg.storm_rule == "gales":
+        if cfg.storm_adapt > 0 and cfg.gales:
             raise ValueError("storm_adapt moves the start gust of quine and lift; gales has no start gust, so it would do nothing")
         if cfg.young_slow not in (None, "kind", "hard"):
             raise ValueError(f"young_slow: None, kind or hard, not {cfg.young_slow!r}")
@@ -535,8 +539,8 @@ class Model:
             raise ValueError("slow_mean is each single tree's five-year mean: single trees, no cohort_sizes")
         if cfg.young_slow and (cfg.representation == "bins" or cfg.cohort_sizes):
             raise ValueError("young_slow is each single tree's five-year mean: single trees, no cohort_sizes")
-        if cfg.wet_slope not in (None, "kind", "hard"):
-            raise ValueError(f"wet_slope: None, kind or hard, not {cfg.wet_slope!r}")
+        if cfg.wet_slope not in (None, "kind", "hard", "hard_shared"):
+            raise ValueError(f"wet_slope: None, kind, hard or hard_shared, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
@@ -683,6 +687,11 @@ class Model:
             raise ValueError("shade_young needs young_light counted")
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
+        if cfg.storm_rule == "gales_winter":
+            unknown = set(self.taxa) - rates.WINTER_DRAG.keys()
+            if unknown:
+                raise ValueError(f"missing winter drag for {sorted(unknown)}")
+            self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.seedling_stage:
             if cfg.seedling_end not in ("hill", "lowland"):
@@ -1136,7 +1145,7 @@ class Model:
         shape = state["frac"].shape
         stand = lambda x: jnp.broadcast_to(x[..., None] if x.ndim == len(shape) - 1 else x, shape)[(Ellipsis,) + tail]  # noqa: E731
         g50 = None if gust_50 is None else stand(jnp.asarray(gust_50))
-        if self.cfg.storm_rule == "gales":
+        if self.cfg.gales:
             z = None
             if self.cfg.storm_spread > 0:
                 hz = self._eh(rng.cell_hash(gcell, seed, year, P_SPREAD), (), cls)
@@ -1193,7 +1202,11 @@ class Model:
             b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
             depth = rates.CROWN_FRAC * hs
             g = gust * rates.shelter(hs, nb)
-            m = jnp.minimum(rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN), rates.open_moment(hs, b, depth, g))
+            drag = pe["drag_scale"] if self.cfg.storm_rule == "gales_winter" else 1.0
+            m = jnp.minimum(
+                rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, drag_scale=drag),
+                rates.open_moment(hs, b, depth, g, drag_scale=drag),
+            )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
             if z is None:
                 return rates.gales_fall(m, anchor)
@@ -1245,7 +1258,7 @@ class Model:
     def blow(self, state, gust, gust_50, p, gcell, seed, year, gleyed=None):
         """A storm between years (dense state): the rule and draws of disturbance="storm", with neighbour shelter."""
         p = self.live(p)
-        f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.storm_rule == "gales" else {}
+        f = {"h_nb": self.neighbour_canopy(state, p)} if self.cfg.gales else {}
         return self._blow(state, gust, gust_50, p, gcell, seed, year, f=f if gleyed is None else f | {"gleyed": gleyed})
 
     def burn(self, state, burned, kw, p, gcell, seed, year):
@@ -1481,6 +1494,9 @@ class Model:
         """Pine and birch by depth of water (and, at the kind end, every kind but alder by pine's fed curve): growth by the
         season's mean, young thinned at entry by late-summer water, grown trees dying only at the surface; flood days as today."""
         end, names = self.cfg.wet_slope, list(self.taxa)
+        shared = end == "hard_shared"
+        if shared:
+            end = "hard"
         a, b = rates.WET_SEASON
         d_season = rates.wet_capped(wd, range(a, b)).mean(-1)[..., None]  # (..., 1)
         d_late = rates.wet_capped(wd, (6, 7)).min(-1)[..., None]  # the wetter of July and August
@@ -1496,7 +1512,7 @@ class Model:
         fed_g = rates.wet_slope_growth(d_season, curve(("pine", "fed")))
         birch_g = rates.wet_slope_growth(d_season, curve(("birch", end)))
         pine_e = rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["kind"]) if end == "kind" else rates.wet_slope_entry(d_mayoct, rates.WET_SLOPE_ENTRY["hard"])
-        birch_e = pine_e if end == "kind" else rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["birch_hard"])
+        birch_e = pine_e if shared or end == "kind" else rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["birch_hard"])
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
         s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)  # floods alone
         flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
@@ -2291,7 +2307,7 @@ class Model:
         return reduce_obs(raw, area, self.cfg.observe, tiled=self.cfg.tiles)
 
     def _sheltered(self, f):
-        return self.cfg.storm_rule == "gales" and "storm" in self.cfg.disturbance and "gust" in f
+        return self.cfg.gales and "storm" in self.cfg.disturbance and "gust" in f
 
     def step(self, state, f, year, p, seed, gcell):
         p = self.live(p)

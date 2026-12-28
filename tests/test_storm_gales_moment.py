@@ -39,3 +39,14 @@ def test_the_stand_moment_has_no_pole_in_tall_stands_and_is_unchanged_where_the_
     assert np.isfinite(m).all() and (m > 0).all() and m.max() < 1e6
     was, top = (np.asarray(x) for x in old(h, 3.0, 3.0, rates.CROWN_FRAC * h, 20.0))
     np.testing.assert_allclose(m[top <= 10.0], was[top <= 10.0], rtol=2e-6)  # PHI_POLY: log(phi) by a polynomial, error 2.8e-7
+
+
+def test_winter_drag_halves_open_load_but_stand_roughness_can_saturate():
+    scale = jnp.array([rates.WINTER_DRAG[k] for k in ("pine", "holly", "birch")])
+    args = (20.0, 4.0, 6.0, 35.0)
+    np.testing.assert_allclose(rates.open_moment(*args, drag_scale=scale),
+                               rates.open_moment(*args) * np.array([1, 1, 0.5]))
+    sparse = rates.stand_moment(20.0, 10.0, 4.0, 6.0, 20.0, drag_scale=scale)
+    assert sparse[0] == sparse[1] > sparse[2] > 0
+    dense = rates.stand_moment(20.0, 1.0, 1.0, 6.0, 20.0, drag_scale=scale)
+    assert dense[0] == dense[2]
