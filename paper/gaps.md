@@ -203,6 +203,12 @@ Both arms pass pine, birch and beech by overshooting below their marks, and both
 
 Pine's mark may itself be low. It is class 4's, 17.3 m tall at 100 years; weald's pine is 21.3 m, between classes 6 and 8, where the same sum gives about 52. This does not change the verdict: the preset is over that too.
 
+## GAP 18. Pine's long lead in the Highlands
+- **Unclear:** whether pine's 88–96 % of trunk area at Rannoch and Breadalbane after 400 years (palimpsest, `boxes`, no deer) is a fault. On made-up Highland ground it follows from the set-up ([paired runs](../experiments/highland_pine.yaml), `building`, 3 seeds): only pine, birch and a little rowan stand near, pine starts as closed wood, and birch seedlings are slow on hills. At 400 years pine then holds 33–54 % on dry ground and 80–89 % on bog; 88–96 % on bog with little birch near.
+- **Matters:** which kinds hold Highland ground, and for how long. On dry ground pine's lead passes: 1–8 % is left at 1,000 years, which may be the larger fault. Rowan follows only where young trees do badly in shade (`low`), and hangs on two priors for its own shade tolerance.
+- **Settle:** a measured native mixture (asked for); which of birch's two paces on a hill is right, 15.4 or 3.0 years to 1.3 m, for the quicker one takes 18–43 points off pine; a sourced growth of pine and birch on bog, now a guess of a tenth; and pine's young trees under birch.
+- **Move:** pine down with more birch nearby, quicker birch seedlings or a lower pine; up with bog and cold.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |

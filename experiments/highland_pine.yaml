@@ -1,0 +1,253 @@
+status: building
+question: Which part of the set-up hands Highland ground to pine within 400 years, when the 16 ha test wood of e33996b stays mixed (issue 2)?
+code: 443b9a3 to d763761, the driver growing arms between batches; the boxes preset (25ba8cbe) is unchanged throughout
+run: |
+  export GUSTS=<npz, keys g50_9, gust_9_<seed>>   # wold's Rannoch gusts, as closed_deaths says
+  uv run python experiments/highland_pine.py all out.jsonl 15 [arms]     # READ=100,200,300,400,600,800,1000 for the long arms
+  uv run python experiments/highland_pine.py tell out.jsonl
+design: >
+  "wood" is mix_cell's test wood: 16 cells of a hectare, twelve kinds each sown nearby as clumps of a tenth
+  cover, no seedling stage, no cold, wind or height limit, 7.0 C, 1,800 mm. "whole" adds the four parts of the
+  Highland set-up: hill (the seedling stage at its hill end), limits (ESC warmth and wind and the exposure
+  height, DAMS 16, share 0.8), seeds (only pine on four cells, birch on two, rowan on one, nine cells bare),
+  grown (pine and birch start as closed wood; under seeds rowan stays a clump). A plus adds one part, a minus
+  takes one out. "wide" is the whole on 16 x 16 cells of 250 m, a square kilometre each of pine and birch.
+priors: >
+  Weather, DAMS, share of height and which woods stand near are guesses for the place, not maps. palimpsest's
+  own start is not on this machine, so its Rannoch run was not rebuilt or rerun. Bog is one uniform class with
+  water at 5 cm (a guess) under the preset's thin rule, itself a guess: pine and birch at a tenth of their growth.
+pilot: 40 years of one seed read each part (wood and whole differ by 6 to 1 in pine to birch at 20 years); 16 stands take under half a minute for 400 years.
+cost: six batches, 15 runs at a time on the compute box, 46 min wall in all, 24 GB peak, 3 paired seeds
+columns: [arm, young_end, year, pine % of trunk area by seed 1 2 3, birch %, rowan %, all other kinds %, m2_ha, most slots filled of 1536]
+note: the last five columns are means over seeds, but slots is the most of the three. Arms that reach 1536 slots had no room for some young trees.
+rows:
+  - [wood, low, 100, [48, 55, 37], 24, 6, 24, 51, 283]
+  - [wood, high, 100, [43, 53, 36], 10, 1, 45, 52, 641]
+  - [wood+hill, low, 100, [31, 43, 21], 34, 9, 25, 42, 442]
+  - [wood+hill, high, 100, [41, 50, 28], 36, 4, 20, 54, 685]
+  - [wood+limits, low, 100, [64, 71, 50], 19, 5, 15, 51, 404]
+  - [wood+limits, high, 100, [69, 77, 62], 7, 0, 23, 55, 547]
+  - [wood+seeds, low, 100, [87, 82, 81], 14, 2, 0, 59, 174]
+  - [wood+seeds, high, 100, [93, 91, 89], 8, 1, 0, 61, 332]
+  - [wood+grown, low, 100, [40, 38, 34], 14, 13, 35, 50, 549]
+  - [wood+grown, high, 100, [36, 34, 34], 13, 13, 39, 51, 1220]
+  - [wood+lowland, low, 100, [16, 24, 9], 50, 9, 24, 48, 334]
+  - [wood+lowland, high, 100, [14, 16, 7], 53, 4, 31, 52, 567]
+  - [wood+cold, low, 100, [75, 78, 62], 19, 6, 3, 54, 371]
+  - [wood+cold, high, 100, [89, 90, 83], 8, 2, 3, 58, 412]
+  - [wood+life, low, 100, [48, 55, 37], 24, 6, 24, 51, 283]
+  - [wood+life, high, 100, [43, 53, 36], 10, 1, 45, 52, 641]
+  - [wood+height, low, 100, [25, 31, 24], 37, 7, 29, 48, 360]
+  - [wood+height, high, 100, [14, 18, 14], 24, 2, 59, 50, 585]
+  - [wood+shade, low, 100, [49, 56, 38], 23, 5, 24, 51, 270]
+  - [wood+shade, high, 100, [42, 52, 35], 10, 1, 45, 52, 635]
+  - [whole, low, 100, [84, 83, 81], 17, 1, 0, 60, 622]
+  - [whole, high, 100, [87, 86, 85], 14, 0, 0, 63, 1083]
+  - [whole-hill, low, 100, [98, 94, 90], 6, 0, 0, 62, 304]
+  - [whole-hill, high, 100, [98, 95, 91], 5, 0, 0, 62, 398]
+  - [whole-limits, low, 100, [84, 78, 82], 17, 1, 0, 66, 509]
+  - [whole-limits, high, 100, [89, 83, 86], 13, 1, 0, 68, 1262]
+  - [whole-seeds, low, 100, [30, 33, 26], 18, 14, 39, 34, 917]
+  - [whole-seeds, high, 100, [30, 33, 27], 22, 12, 36, 38, 1501]
+  - [whole-grown, low, 100, [76, 65, 66], 26, 5, 0, 42, 467]
+  - [whole-grown, high, 100, [77, 71, 70], 26, 2, 0, 57, 693]
+  - [whole+lowland, low, 100, [57, 57, 55], 42, 2, 0, 59, 379]
+  - [whole+lowland, high, 100, [40, 39, 38], 60, 1, 0, 59, 736]
+  - [whole+cold, low, 100, [83, 82, 80], 17, 1, 0, 51, 942]
+  - [whole+cold, high, 100, [84, 84, 82], 16, 1, 0, 55, 1536]
+  - [whole+life, low, 100, [84, 83, 81], 17, 1, 0, 60, 622]
+  - [whole+life, high, 100, [87, 86, 85], 14, 0, 0, 63, 1083]
+  - [whole+height, low, 100, [55, 54, 52], 44, 2, 0, 51, 630]
+  - [whole+height, high, 100, [44, 44, 43], 55, 1, 0, 55, 1086]
+  - [whole+shade, low, 100, [84, 83, 81], 17, 1, 0, 61, 621]
+  - [whole+shade, high, 100, [87, 85, 85], 14, 0, 0, 64, 1082]
+  - [whole+fair, low, 100, [74, 73, 68], 28, 1, 0, 59, 827]
+  - [whole+fair, high, 100, [76, 74, 71], 26, 1, 0, 61, 1324]
+  - [whole+pure, low, 100, [92, 90, 88], 9, 1, 0, 60, 617]
+  - [whole+pure, high, 100, [94, 92, 91], 7, 0, 0, 63, 1082]
+  - [whole+bog, low, 100, [92, 87, 87], 11, 0, 0, 16, 414]
+  - [whole+bog, high, 100, [81, 75, 76], 23, 0, 0, 25, 1504]
+  - [whole+stout, low, 100, [81, 78, 78], 20, 1, 0, 55, 622]
+  - [whole+stout, high, 100, [84, 81, 82], 17, 0, 0, 57, 1083]
+  - [wood+stout, low, 100, [41, 49, 31], 27, 6, 27, 48, 286]
+  - [wood+stout, high, 100, [39, 47, 31], 12, 2, 48, 50, 652]
+  - [wood+bog, low, 100, [60, 58, 46], 9, 0, 37, 40, 455]
+  - [wood+bog, high, 100, [53, 50, 39], 1, 0, 51, 48, 732]
+  - [wide, low, 100, [59, 60, 59], 40, 1, 0, 20, 1022]
+  - [wide, high, 100, [55, 55, 54], 45, 0, 0, 39, 1536]
+  - [wide+mixed, low, 100, [58, 58, 58], 42, 0, 0, 38, 1001]
+  - [wide+mixed, high, 100, [57, 57, 57], 43, 0, 0, 54, 1536]
+  - [wide+pure, low, 100, [88, 86, 86], 12, 1, 0, 14, 952]
+  - [wide+pure, high, 100, [81, 79, 79], 20, 0, 0, 28, 1536]
+  - [wide+reach, low, 100, [52, 53, 52], 47, 1, 0, 17, 1022]
+  - [wide+reach, high, 100, [45, 45, 45], 54, 0, 0, 34, 1536]
+  - [wide+lowland, low, 100, [40, 41, 41], 59, 1, 0, 32, 1007]
+  - [wide+lowland, high, 100, [33, 33, 33], 66, 0, 0, 53, 1536]
+  - [wide+height, low, 100, [48, 50, 48], 50, 1, 0, 16, 1022]
+  - [wide+height, high, 100, [41, 41, 41], 59, 0, 0, 31, 1536]
+  - [wide+stout, low, 100, [56, 54, 55], 44, 1, 0, 19, 1022]
+  - [wide+stout, high, 100, [53, 51, 52], 48, 0, 0, 37, 1536]
+  - [whole+cold+bog, low, 100, [92, 60, 88], 20, 0, 0, 2, 152]
+  - [whole+cold+bog, high, 100, [73, 47, 67], 38, 0, 0, 5, 955]
+  - [whole+cold+pure, low, 100, [91, 90, 88], 9, 1, 0, 50, 941]
+  - [whole+cold+pure, high, 100, [93, 92, 90], 8, 1, 0, 55, 1536]
+  - [whole+cold+windy, low, 100, [69, 66, 64], 32, 2, 0, 41, 934]
+  - [whole+cold+windy, high, 100, [64, 61, 62], 36, 1, 0, 47, 1536]
+  - [whole+cold-limits, low, 100, [87, 85, 84], 13, 1, 0, 66, 603]
+  - [whole+cold-limits, high, 100, [91, 88, 87], 10, 1, 0, 69, 1077]
+  - [whole+pure+bog, low, 100, [97, 92, 92], 6, 0, 0, 17, 401]
+  - [whole+pure+bog, high, 100, [91, 83, 84], 14, 0, 0, 25, 1493]
+  - [whole+berry, low, 100, [82, 80, 79], 17, 3, 0, 58, 622]
+  - [whole+berry, high, 100, [85, 84, 83], 14, 2, 0, 61, 1084]
+  - [whole+cold+berry, low, 100, [78, 78, 75], 17, 6, 0, 47, 943]
+  - [whole+cold+berry, high, 100, [81, 81, 79], 17, 3, 0, 52, 1536]
+  - [whole+cold+berry+plain, low, 100, [79, 78, 76], 17, 5, 0, 47, 943]
+  - [whole+cold+berry+plain, high, 100, [81, 81, 79], 17, 3, 0, 52, 1536]
+  - [wood, low, 400, [3, 3, 2], 13, 2, 82, 39, 297]
+  - [wood, high, 400, [2, 3, 0], 2, 0, 97, 43, 896]
+  - [wood+hill, low, 400, [8, 11, 8], 37, 14, 40, 41, 512]
+  - [wood+hill, high, 400, [7, 9, 3], 37, 1, 56, 45, 1221]
+  - [wood+limits, low, 400, [8, 10, 4], 23, 4, 65, 41, 632]
+  - [wood+limits, high, 400, [2, 4, 6], 1, 0, 94, 40, 840]
+  - [wood+seeds, low, 400, [21, 16, 23], 71, 9, 0, 51, 619]
+  - [wood+seeds, high, 400, [14, 13, 13], 86, 1, 0, 52, 1063]
+  - [wood+grown, low, 400, [20, 9, 14], 9, 5, 73, 41, 280]
+  - [wood+grown, high, 400, [16, 10, 7], 1, 0, 87, 45, 740]
+  - [wood+lowland, low, 400, [1, 5, 0], 22, 6, 70, 38, 473]
+  - [wood+lowland, high, 400, [0, 2, 0], 3, 0, 96, 42, 894]
+  - [wood+cold, low, 400, [15, 20, 14], 60, 22, 1, 46, 472]
+  - [wood+cold, high, 400, [23, 23, 18], 45, 2, 32, 52, 1018]
+  - [wood+life, low, 400, [3, 3, 2], 13, 2, 82, 39, 297]
+  - [wood+life, high, 400, [2, 3, 0], 2, 0, 97, 43, 896]
+  - [wood+height, low, 400, [4, 9, 9], 10, 2, 81, 40, 299]
+  - [wood+height, high, 400, [4, 4, 5], 2, 0, 94, 44, 808]
+  - [wood+shade, low, 400, [4, 5, 4], 11, 3, 82, 39, 318]
+  - [wood+shade, high, 400, [1, 4, 1], 2, 0, 96, 43, 878]
+  - [whole, low, 400, [36, 33, 38], 61, 3, 0, 47, 595]
+  - [whole, high, 400, [53, 52, 54], 47, 0, 0, 52, 1171]
+  - [whole-hill, low, 400, [75, 46, 42], 44, 2, 0, 50, 528]
+  - [whole-hill, high, 400, [39, 26, 39], 65, 0, 0, 51, 985]
+  - [whole-limits, low, 400, [43, 25, 48], 58, 4, 0, 53, 727]
+  - [whole-limits, high, 400, [44, 31, 49], 58, 0, 0, 56, 1335]
+  - [whole-seeds, low, 400, [19, 26, 20], 57, 6, 16, 45, 827]
+  - [whole-seeds, high, 400, [25, 24, 18], 52, 0, 25, 47, 1186]
+  - [whole-grown, low, 400, [43, 29, 21], 61, 8, 0, 46, 682]
+  - [whole-grown, high, 400, [43, 37, 36], 61, 1, 0, 52, 1140]
+  - [whole+lowland, low, 400, [4, 15, 14], 86, 3, 0, 47, 950]
+  - [whole+lowland, high, 400, [10, 19, 32], 80, 0, 0, 50, 1536]
+  - [whole+cold, low, 400, [45, 54, 56], 46, 3, 0, 42, 654]
+  - [whole+cold, high, 400, [59, 64, 55], 41, 0, 0, 48, 1162]
+  - [whole+life, low, 400, [36, 33, 38], 61, 3, 0, 47, 595]
+  - [whole+life, high, 400, [53, 52, 54], 47, 0, 0, 52, 1171]
+  - [whole+height, low, 400, [28, 26, 28], 70, 2, 0, 48, 787]
+  - [whole+height, high, 400, [33, 24, 23], 73, 0, 0, 50, 1205]
+  - [whole+shade, low, 400, [42, 36, 48], 56, 2, 0, 49, 646]
+  - [whole+shade, high, 400, [51, 52, 56], 47, 0, 0, 53, 1164]
+  - [whole+fair, low, 400, [23, 24, 20], 77, 1, 0, 47, 675]
+  - [whole+fair, high, 400, [34, 45, 37], 61, 0, 0, 50, 1083]
+  - [whole+pure, low, 400, [62, 57, 51], 41, 2, 0, 49, 616]
+  - [whole+pure, high, 400, [59, 61, 60], 40, 0, 0, 52, 972]
+  - [whole+bog, low, 400, [89, 82, 80], 16, 0, 0, 33, 576]
+  - [whole+bog, high, 400, [87, 81, 83], 16, 0, 0, 36, 1216]
+  - [whole+stout, low, 400, [18, 21, 22], 76, 3, 0, 46, 641]
+  - [whole+stout, high, 400, [24, 33, 26], 72, 0, 0, 48, 1338]
+  - [wood+stout, low, 400, [0, 1, 0], 11, 1, 87, 39, 248]
+  - [wood+stout, high, 400, [0, 0, 0], 2, 0, 98, 43, 877]
+  - [wood+bog, low, 400, [11, 15, 8], 0, 0, 88, 35, 446]
+  - [wood+bog, high, 400, [7, 12, 3], 0, 0, 93, 38, 1536]
+  - [wide, low, 400, [51, 50, 50], 49, 1, 0, 46, 803]
+  - [wide, high, 400, [52, 48, 47], 51, 0, 0, 49, 1502]
+  - [wide+mixed, low, 400, [38, 36, 34], 64, 0, 0, 48, 811]
+  - [wide+mixed, high, 400, [44, 39, 39], 59, 0, 0, 50, 1324]
+  - [wide+pure, low, 400, [78, 72, 72], 25, 1, 0, 45, 722]
+  - [wide+pure, high, 400, [76, 73, 71], 27, 0, 0, 50, 1168]
+  - [wide+reach, low, 400, [40, 38, 40], 60, 1, 0, 46, 834]
+  - [wide+reach, high, 400, [42, 37, 38], 61, 0, 0, 49, 1495]
+  - [wide+lowland, low, 400, [26, 25, 26], 73, 1, 0, 47, 865]
+  - [wide+lowland, high, 400, [21, 20, 20], 80, 0, 0, 50, 1536]
+  - [wide+height, low, 400, [44, 42, 42], 57, 1, 0, 47, 830]
+  - [wide+height, high, 400, [37, 37, 36], 63, 0, 0, 49, 1501]
+  - [wide+stout, low, 400, [44, 40, 41], 57, 1, 0, 44, 816]
+  - [wide+stout, high, 400, [45, 41, 42], 57, 0, 0, 47, 1486]
+  - [whole+cold+bog, low, 400, [90, 82, 85], 15, 0, 0, 27, 577]
+  - [whole+cold+bog, high, 400, [82, 77, 79], 20, 0, 0, 31, 1406]
+  - [whole+cold+pure, low, 400, [72, 70, 68], 27, 3, 0, 43, 633]
+  - [whole+cold+pure, high, 400, [73, 74, 71], 27, 0, 0, 48, 973]
+  - [whole+cold+windy, low, 400, [42, 38, 33], 59, 3, 0, 43, 652]
+  - [whole+cold+windy, high, 400, [47, 46, 42], 55, 0, 0, 45, 1277]
+  - [whole+cold-limits, low, 400, [50, 53, 44], 47, 4, 0, 49, 668]
+  - [whole+cold-limits, high, 400, [56, 46, 47], 50, 0, 0, 51, 1218]
+  - [whole+pure+bog, low, 400, [96, 88, 93], 7, 0, 0, 35, 489]
+  - [whole+pure+bog, high, 400, [93, 88, 91], 9, 0, 0, 36, 1002]
+  - [whole+berry, low, 400, [37, 28, 32], 58, 9, 0, 45, 599]
+  - [whole+berry, high, 400, [55, 51, 49], 48, 0, 0, 52, 1098]
+  - [whole+cold+berry, low, 400, [45, 54, 51], 40, 10, 0, 42, 656]
+  - [whole+cold+berry, high, 400, [52, 65, 57], 41, 1, 0, 48, 1178]
+  - [whole+cold+berry+plain, low, 400, [48, 53, 51], 47, 2, 0, 42, 683]
+  - [whole+cold+berry+plain, high, 400, [53, 65, 57], 42, 0, 0, 48, 1206]
+  - [wood, low, 1000, [0, 0, 0], 0, 0, 100, 37, 227]
+  - [wood, high, 1000, [0, 0, 0], 0, 0, 100, 42, 794]
+  - [whole, low, 1000, [1, 1, 2], 90, 9, 0, 42, 727]
+  - [whole, high, 1000, [8, 7, 7], 92, 0, 0, 49, 1481]
+  - [whole-seeds, low, 1000, [0, 0, 0], 22, 10, 68, 36, 513]
+  - [whole-seeds, high, 1000, [0, 0, 0], 6, 0, 94, 37, 1005]
+  - [whole+lowland, low, 1000, [0, 0, 0], 92, 8, 0, 42, 978]
+  - [whole+lowland, high, 1000, [1, 1, 2], 99, 0, 0, 47, 1536]
+  - [whole+cold, low, 1000, [4, 5, 3], 87, 9, 0, 39, 806]
+  - [whole+cold, high, 1000, [10, 8, 11], 91, 0, 0, 43, 1527]
+  - [whole+fair, low, 1000, [0, 0, 3], 97, 1, 0, 45, 753]
+  - [whole+fair, high, 1000, [5, 2, 7], 95, 0, 0, 48, 1524]
+  - [whole+pure, low, 1000, [1, 4, 2], 88, 9, 0, 43, 664]
+  - [whole+pure, high, 1000, [9, 4, 6], 94, 0, 0, 49, 1362]
+  - [whole+bog, low, 1000, [72, 70, 65], 31, 0, 0, 28, 696]
+  - [whole+bog, high, 1000, [45, 45, 37], 58, 0, 0, 31, 1536]
+  - [whole+stout, low, 1000, [0, 0, 0], 94, 6, 0, 44, 745]
+  - [whole+stout, high, 1000, [1, 1, 1], 99, 0, 0, 49, 1303]
+  - [wood+stout, low, 1000, [0, 0, 0], 0, 0, 100, 37, 200]
+  - [wood+stout, high, 1000, [0, 0, 0], 0, 0, 100, 43, 769]
+  - [wood+bog, low, 1000, [0, 0, 0], 0, 0, 100, 32, 514]
+  - [wood+bog, high, 1000, [0, 0, 0], 0, 0, 100, 36, 1515]
+  - [whole+cold+bog, low, 1000, [82, 77, 82], 20, 0, 0, 22, 631]
+  - [whole+cold+bog, high, 1000, [60, 57, 68], 38, 0, 0, 26, 1536]
+  - [whole+cold+pure, low, 1000, [10, 8, 12], 77, 14, 0, 39, 645]
+  - [whole+cold+pure, high, 1000, [6, 17, 13], 88, 0, 0, 46, 1536]
+  - [whole+cold+windy, low, 1000, [1, 6, 6], 83, 12, 0, 37, 918]
+  - [whole+cold+windy, high, 1000, [4, 6, 8], 94, 0, 0, 42, 1536]
+  - [whole+cold-limits, low, 1000, [1, 0, 1], 82, 17, 0, 42, 639]
+  - [whole+cold-limits, high, 1000, [5, 2, 9], 95, 0, 0, 49, 1516]
+  - [whole+pure+bog, low, 1000, [87, 88, 87], 13, 0, 0, 29, 502]
+  - [whole+pure+bog, high, 1000, [62, 53, 63], 41, 0, 0, 32, 1279]
+  - [whole+berry, low, 1000, [2, 1, 1], 71, 27, 0, 38, 720]
+  - [whole+berry, high, 1000, [8, 5, 5], 94, 0, 0, 49, 1304]
+  - [whole+cold+berry, low, 1000, [3, 4, 10], 51, 43, 0, 34, 705]
+  - [whole+cold+berry, high, 1000, [10, 12, 8], 90, 0, 0, 44, 1536]
+  - [whole+cold+berry+plain, low, 1000, [2, 5, 9], 95, 0, 0, 40, 849]
+  - [whole+cold+berry+plain, high, 1000, [11, 14, 8], 89, 0, 0, 45, 1468]
+reading: >
+  Seeds and start. Pine's share at 100 years is 37 to 55 in the wood and 81 to 84 in the whole (low end).
+  Taking out seeds alone gives 26 to 33; no other single part moves it as far. Once oak, ash, alder and elm
+  are not sown they cannot come. The more pine and the less birch stands near, the longer the lead: at 400
+  years, low end, 20 to 24 % with four cells of each, 33 to 38 with four to two, 51 to 62 with five to one.
+  On 16 km2, where birch must travel, one cell of birch leaves pine 72 to 78.
+  Hill seedlings. Birch needs 15.4 years to 1.3 m at the hill end and 3.0 at the lowland end, which nothing
+  judges. The lowland end takes 18 to 32 points off pine at 400 years (low end), 22 to 43 (high).
+  But without any stage pine leads more (whole-hill at 100 years), since its own seedlings are then not held back.
+  Cold and wind limits. Taking them out moves pine by -8 to +9 points at 400 years (low end), -21 to -4 (high),
+  the sign changing with the seed at the low end. Colder ground (5.2 C) adds 9 to 21 and 1 to 11.
+  Height and life. Pine cut to birch's 25 m loses 7 to 10 points (low) and 20 to 31 (high) at 400 years; with
+  birch's d_max, which sets background deaths by thickness, 12 to 18 and 20 to 29. Pine with birch's shade
+  traits moves -1 to +10. max_age is not read by the preset: the life arm equals its base to the last digit.
+  Bog. It is the one part that keeps pine. At 400 years pine holds 80 to 89 % (low) and 81 to 87 (high), at
+  1,000 years 65 to 72 and 37 to 45. With five cells of pine to one of birch it holds 88 to 96 at 400 years
+  at both ends. Alder, where sown, takes the bog instead.
+  Afterwards. On dry ground pine's lead passes in every arm carried on: 1 to 2 % at 1,000 years in the whole
+  (low end), 7 to 8 (high), never above 17. That looks like the first pines living out their lives with few to
+  follow them; ages were not read. The wide arms stop at 400 years.
+  Rowan. It is the kind of the low end only. On cold ground with rowan in four cells, not one, it goes from 9
+  to 11 % at 400 years to 39 to 50 at 1,000, and with birch's shade traits to 0. So its late rise
+  hangs on how much stands near and on its bearing shade, and its shade score (0.5) and light limit (0.15)
+  are both priors. At the high end it stays at 0 or 1 from 400 years on.
+unknown: >
+  No wood here is measured, so none of this says pine's share is right or wrong. palimpsest's Rannoch also
+  mixes dry ground with bog; its 46 to 53 % pine beside 39 to 45 % rowan at 1,000 years would follow from
+  pine on bog and rowan off it, which its maps could show and this cannot.
