@@ -14,6 +14,15 @@ run: dc48864
 repeat: |
   uv run python experiments/shared_growth.py grow
   uv run python experiments/shared_growth.py tell growth.npz
+check_control: |
+  # Use kinds.npz from the full batch in kinds.yaml.
+  uv run python - <<'PY'
+  import numpy as np
+  with np.load("kinds.npz") as mixes, np.load("growth.npz") as growth:
+      np.testing.assert_array_equal(mixes["names"], growth["names"])
+      assert mixes["masks"][-1].all()
+      np.testing.assert_array_equal(mixes["values"][:, :, :, -1], growth["values"][0])
+  PY
 design: >
   Full mix as in kinds.yaml. Same 40 bins, three patches per climate,
   same patch draws across arms and climates, seeds 1 to 3. Keep the
