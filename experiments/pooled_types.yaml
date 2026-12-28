@@ -1,0 +1,46 @@
+status: building
+agenda: Winnow lists forest memory closed. Functional types uses one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  Collapse all 15 british15 populations into true reduced-taxon functional
+  types (T = K, K = 15 down to 1) while keeping 40 diameter bins fixed.
+  Compare multi-trait Ward groups against three-shock disturbance-response
+  Ward groups learned on archived joint_drought full runs (seeds 16-21).
+  Score on six fresh paired seeds (30-35; pilot seed 36 outside score)
+  using the same 0.10 screening mark (10% mean absolute paired relative
+  error for stems >= 7 cm, trunk area m²/ha and gross basal area gain;
+  0.10 mean half-L1 distance for coarsened group trunk shares; event minus
+  quiet scaled by quiet mean; zero full mean requires zero error).
+  Measure bare-ground succession (years 100 and 300), grown-start quiet
+  (+3, +30, +200), drought, browsing and beech removal (+3, +30), flag
+  inexpressible single-species removals whenever beech shares a group,
+  and benchmark post-compilation speed on both the 9-patch strip and a
+  32x32 two_dt spatial tile. Stop after this batch.
+design: >
+  Synthetic priors on mesic (9 C, 850 mm), dry (11 C, 500 mm) and cold
+  (5.5 C, 900 mm) climates with 3 patches per climate in a periodic 30 m
+  strip, two_dt dispersal truncated at 150 m, outside seed stopped at 100,
+  forclim1994_seeded establishment, whole stems and 40 diameter bins.
+  Conserve total outside seed supply (15 * SEED_HALF split by group size
+  m_g), per-species establishment multiplicity (dens / m_g before seed
+  saturation and est_scale = m_g, verified exact on identical species),
+  and at age-100 collapse conserve exact stems and basal area per bin,
+  total initial crown area (via d^1.5-weighted ca_coef) and total initial
+  mature seed supply (via mature-crown-weighted seed_m2). Shocks at age
+  100: three years of 0.75 browsing (multiplying est_scale), two calendar
+  years of 0.25 rain (schedule), and beech removal (exact when beech is
+  solo; whole-group cut proxy flagged inexpressible when beech is merged).
+  Shuffle arm order per seed and repeat order on the 32x32 tile.
+batch: CPU up to 32 cores, 32 GB requested, about 4 to 6 minutes.
+pilot: >
+  Seed 36 outside the score (full K=15, trait K=8, trait K=4, response K=4).
+  Exact conservation passed (< 1e-12 total crown area and seed). Full bare
+  year-300 trunk area was [50.5, 42.3, 35.7] m²/ha (mesic, dry, cold) and
+  grown drought +30 was [34.3, 29.1, 48.2]. Trait K=4 (merging pine with
+  juniper) cut dry bare-300 to 18.9 and dry drought +30 to 9.7. Response K=4
+  (keeping pine solo) held dry at 44.7 and 28.6 but cut mesic bare-300 to
+  29.1. Pilot also caught first-repeat tile recompilation on state weak_type,
+  fixed by warming on both initial and post-step states before timing.
+repeat: |
+  uv run python experiments/pooled_types.py grow
+  uv run python experiments/pooled_types.py tell experiments/pooled_types.npz
