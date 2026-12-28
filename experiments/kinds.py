@@ -1,4 +1,5 @@
 """Building, #29. uv run python experiments/kinds.py pilot | grow | tell kinds.npz"""
+import csv
 import os
 import sys
 from itertools import combinations
@@ -83,6 +84,41 @@ def grow(pilot):
                             values=np.array(rows).reshape(len(SEEDS), 5, len(SITES), m, n, 2))
 
 
+def tell(path):
+    """CSV by seed. Best single selected separately per measure over all three seeds."""
+    with np.load(path) as z:
+        names, masks, values = z["names"], z["masks"], z["values"]
+        print("warm stand-years/s", 100 * 3 * len(SITES) * len(masks) / z["times"][1:].mean(),
+              file=sys.stderr)
+    n = len(names)
+    np.testing.assert_array_equal(masks, mixes(n))
+    out = csv.writer(sys.stdout, lineterminator="\n")
+    out.writerow(["site", "year", "measure", "k", "mixes", "seed", "mean", "minus_single_mean",
+                  "best_single", "minus_best", "above_best", *names])
+    for i, site in enumerate(SITES):
+        for j, year in enumerate(range(100, 501, 100)):
+            for a, measure in enumerate(("stems", "area")):
+                by_kind = values[:, j, i, :, :, a]
+                totals = by_kind.sum(-1)
+                singles = totals[:, :n]
+                best = singles.mean(0).argmax()
+                for k in range(1, n + 1):
+                    keep = masks.sum(1) == k
+                    assert np.ptp(masks[keep].sum(0)) == 0
+                    for b, seed in enumerate(SEEDS):
+                        mean = totals[b, keep].mean()
+                        single = singles[b, best]
+                        shares = by_kind[b, keep].mean(0) / mean if mean else [None] * n
+                        out.writerow([site, year, measure, k, keep.sum(), seed, round(mean, 3),
+                                      round(mean - singles[b].mean(), 3), names[best],
+                                      round(mean - single, 3), (totals[b, keep] > single).sum(),
+                                      *[round(x, 5) if x is not None else "" for x in shares]])
+
+
 if __name__ == "__main__":
     if sys.argv[1:] in (["pilot"], ["grow"]):
         grow(sys.argv[1] == "pilot")
+    elif len(sys.argv) == 3 and sys.argv[1] == "tell":
+        tell(sys.argv[2])
+    else:
+        sys.exit(__doc__)

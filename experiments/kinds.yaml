@@ -9,3 +9,68 @@ pilot: >
   (500 mm and 5.5 C respectively). Full mixes then held 48, 23 and 45
   square metres of trunk per hectare on mesic, dry and cold ground.
   No excluded kind reached 7 cm. Mesic birch alone held 19.
+run: e152425
+repeat: |
+  uv run python experiments/kinds.py grow
+  uv run python experiments/kinds.py tell kinds.npz > kinds.csv
+design: >
+  Synthetic priors. All british15, bare ground, whole stems, fixed 40 bins,
+  forclim-like with seeded entry, no reset or seed exchange between patches.
+  Each year 15 seeds per square metre from outside split equally (one
+  SEED_HALF per kind in the full mix). Local seed from the stand stays.
+  Entry saturates by kind, so equal seed totals can give unequal recruitment.
+  SyntheticGround moist class, metre of soil, temperature amplitude 6 C,
+  repeated climate. Mesic 9 C and 850 mm, dry 11 C and 500 mm, cold
+  5.5 C and 900 mm. Site differences include both heat and water.
+sampling: >
+  15 singles, 105 pairs, 15 mixes each at 3 through 14, one full.
+  At each intermediate size rotate a random subset (design seed 29)
+  to include each kind equally often. Neighbouring rotations are related.
+  Each row gets the same three 30 m patch random streams within each
+  seed (1, 2, 3). Count from 7 cm diameter as in checks/card2.py.
+  Keep failures to establish in the mean. Each CSV row reports a mean
+  per hectare, its paired differences and how many mixes beat the best
+  single, chosen across seeds separately by site, year and measure.
+  Last 15 columns give each kind's fraction of the pooled stems or trunk
+  area across those mixes, blank for empty woods.
+Cost: 8127 stands for 500 years, 194 s, CPU only, peak 4051 MB, 3 seeds
+speed: >
+  22445 stand-years per second counting forcing and reads, excluding
+  the first 100-year block for compilation. All runs carry all 15 kinds.
+year_500:
+  # Means in order of kinds offered, 1 through 15. All readings per hectare.
+  mesic:
+    stems: [216.9, 251.9, 248.3, 217.5, 234.9, 214.5, 200.0, 215.6, 197.1, 219.0, 230.3, 223.5, 256.0, 265.0, 223.5]
+    trunk_m2: [26.6, 33.8, 36.3, 37.5, 39.4, 39.7, 41.0, 41.4, 40.9, 41.3, 41.5, 40.5, 40.8, 42.5, 47.5]
+    full_minus_average_stems: [-30.4, 1.7, 48.4]
+    full_minus_average_m2: [24.27, 18.52, 20.04]
+    full_minus_birch_stems: [-196.3, -144.4, -66.7]
+    full_minus_pine_m2: [11.71, 0.06, 6.05]
+  dry:
+    stems: [29.8, 58.3, 89.4, 119.2, 139.8, 160.3, 161.6, 208.6, 210.9, 230.3, 242.0, 271.1, 282.8, 294.5, 306.2]
+    trunk_m2: [2.9, 5.8, 8.7, 11.5, 14.0, 16.6, 18.4, 21.8, 24.1, 26.9, 29.4, 32.2, 34.7, 37.1, 39.6]
+    full_minus_average_stems: [295.6, 246.4, 287.2]
+    full_minus_average_m2: [34.61, 40.26, 35.13]
+    full_minus_pine_stems: [40.7, -55.6, 3.7]
+    full_minus_pine_m2: [1.08, -4.42, -0.76]
+  cold:
+    stems: [212.0, 317.7, 382.2, 355.1, 391.2, 375.5, 381.6, 327.7, 338.5, 331.4, 320.4, 283.1, 290.7, 258.1, 253.1]
+    trunk_m2: [15.7, 23.4, 28.7, 28.6, 30.3, 31.7, 32.3, 33.3, 34.7, 34.5, 34.3, 34.0, 35.8, 35.0, 31.8]
+    full_minus_average_stems: [31.9, 107.4, -16.0]
+    full_minus_average_m2: [18.21, 23.20, 6.95]
+    full_minus_birch_stems: [-214.8, -114.8, -192.6]
+    full_minus_pine_m2: [-4.48, -0.22, -18.84]
+reading: >
+  More kinds can change both totals. On mesic ground the full mix beats
+  the average single for trunk area in every seed while the stem difference
+  changes sign. Beech holds 59% of its trunk area and elm 27%. It barely
+  beats pine in seed 2. On dry ground 13 singles have no stems at the cutoff
+  in any seed. Offering more kinds raises the chance of including pine,
+  which holds 98.7% of full trunk area, the rest juniper. On cold ground
+  the five-kind mean exceeds the full count by 155, 69 and 190 stems.
+  Beech holds 93% of full trunk area there, yet pine alone holds more
+  trunk than the whole mix in each seed.
+limits: >
+  These are stocks under continuous sowing. Keep the identity of the
+  kinds in the next comparison. Richness alone cannot tell us which
+  growth rules to share, or how pooled seed and shocks change recovery.
