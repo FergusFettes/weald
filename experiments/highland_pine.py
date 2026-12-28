@@ -10,6 +10,7 @@ env GUSTS=<npz, keys g50_9, gust_9_<seed>>: wold's Rannoch gusts
 A plus sign adds a part to the wood ("wood+hill"), a minus sign takes one from the whole ("whole-hill")."""
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -27,21 +28,20 @@ WHOLE = ("hill", "limits", "seeds", "grown")
 OTHER = ("lowland", "cold", "bog", "life", "stout", "height", "shade")
 START = ("fair", "pure")  # on the whole only
 WIDE = ("mixed", "pure", "reach", "lowland", "height", "stout")
-ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE)]
+ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" for p in WHOLE), *(f"whole+{p}" for p in OTHER), *(f"whole+{p}" for p in START), "wide", *(f"wide+{p}" for p in WIDE), "whole+cold+bog", "whole+cold+pure", "whole+cold+windy", "whole+cold-limits"]  # signs may be strung together
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
-# reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record
+# reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
+# windy: DAMS 18, not 16
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
 def parts(arm):
-    base, sign, p = next((arm.split(s)[0], s, arm.split(s)[1]) for s in "+-" if s in arm) if set(arm) & set("+-") else (arm, "", "")
-    on = set(WHOLE if base in ("whole", "wide") else ()) | ({"wide"} if base == "wide" else set())
-    if sign == "-":
-        on.remove(p)
-    elif p:
-        on |= {p}
-        if p == "lowland":
+    base, *signed = re.split(r"(?=[+-])", arm)
+    on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
+    for p in signed:
+        on = on - {p[1:]} if p[0] == "-" else on | {p[1:]}
+        if p == "+lowland":
             on -= {"hill"}
     return on
 
@@ -73,7 +73,7 @@ def one(arm, end, seed):
         gust = gusts[np.asarray(list(years)) % len(gusts)][:, None, None, None]
         # DAMS and share of height: rannoch_ba.py's guess for an open hill. Unread unless "limits" is on
         return f | {"site_fraction": np.ones(sh + (1,)), "gust": np.broadcast_to(gust, sh + (1,)).copy(), "gust_50": np.full(sh + (1,), g50),
-                    "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.full(sh + (1, 12), 0.05)} if "bog" in on else {})  # 5 cm, a guess
+                    "dams": np.full(sh, 18.0 if "windy" in on else 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.full(sh + (1, 12), 0.05)} if "bog" in on else {})  # 5 cm, a guess
 
     ground = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[cls],), "static": g.static,
                             "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
@@ -165,7 +165,7 @@ def tell(out):
             for (a, e), by in runs.items():
                 if e != end:
                     continue
-                base = runs.get((a.split("+")[0].split("-")[0], end), {})
+                base = runs.get((re.split("[+-]", a)[0], end), {})
                 b = {s: by[s][t]["ba"] for s in sorted(by)}
                 p = {s: pct(b[s], "pine") for s in b}
                 less = [round(p[s] - pct(base[s][t]["ba"], "pine")) for s in p if s in base]
