@@ -53,7 +53,7 @@ def connect(r):
     r.ground.forcing = outside
 
 
-def grow(pilot, *, joint=False):
+def grow(pilot, *, joint=False, drought=None):
     lib = load("british15")
     r = stands(lib, np.ones((1, 15), bool), 3, compact=False)
     connect(r)
@@ -72,6 +72,10 @@ def grow(pilot, *, joint=False):
             np.testing.assert_array_equal(r.model._slope(r.model.live(p), 1.)[1], rates)
     seeds = [13, 14, 15] if joint else [10, 11, 12]
     filename = "joint.npz" if joint else "pools.npz"
+    if drought:
+        assert joint
+        seeds = [22] if pilot else list(range(16, 22))
+        filename = "joint_drought.npz"
     rows, times = [], []
     for seed in (seeds[:1] if pilot else seeds):
         r.take_hist({})
@@ -86,8 +90,13 @@ def grow(pilot, *, joint=False):
             later, _, _ = r.run(range(100, 300), seed=seed, state=state, params=p)
             runs[-1].append(census(r, later))
             r.take_hist(history)
+            if drought:
+                dry = drought(r, state, seed, p)
+                if pilot:
+                    print("dry minus quiet", (np.array(dry) - runs[-1][1:3]).sum(-2))
+                runs[-1].extend(dry)
             seconds.append(perf_counter()-start)
-            print(seed, i, seconds[-1], runs[-1][-1].sum(1).round(2), flush=True)
+            print(seed, i, seconds[-1], runs[-1][7].sum(1).round(2), flush=True)
         rows.append(runs)
         times.append(seconds)
     assert np.isfinite(rows).all()

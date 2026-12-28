@@ -1,0 +1,14 @@
+status: building
+agenda: Winnow lists forest memory closed. Functional types takes one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  Keep nine trait groups from joint_groups only if they pass its 0.10
+  screen again on seeds 16 to 21, including two years of quarter rain
+  at age 100 (synthetic prior from growth_drought), read at +3 and +30.
+  Compare all counts for both methods as exploratory alternatives.
+  Stop after this batch. Pilot seed 22 stays outside the score.
+pilot: >
+  Seed 22 full drought minus quiet trunk area at +3 was -2.64,
+  -2.91 and -3.34 m²/ha on mesic, dry and cold ground. With one
+  group the mesic loss was only 0.45. Both changes reach the trees.
+batch: Up to 32 CPU cores, 32 GB requested, about two minutes.
