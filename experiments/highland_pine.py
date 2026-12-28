@@ -32,15 +32,20 @@ ARMS = ["wood", *(f"wood+{p}" for p in WHOLE + OTHER), "whole", *(f"whole-{p}" f
 # mixed: the wide start's woods scattered cell by cell, not in blocks; fair: birch as many cells as pine; pure: birch one cell, pine the rest (5 of 16, or 16 of 256);
 # reach: pine's seed goes as far as birch's; stout: birch's d_max, which sets background deaths by thickness; life: max_age, for the record;
 # windy: DAMS 18, not 16; berry: rowan scattered through four cells, not one;
-# plain: rowan with birch's shade traits, all six; priors, sourced and the single ones: only those of ROWAN's line
+# plain: rowan with birch's shade traits, all six; not in ARMS, so named by hand: priors, sourced and the single ones: only those of ROWAN's line
 TRAITS = {"life": ("max_age",), "stout": ("d_max",), "reach": ("disp_m",), "height": ("h_max",), "shade": ("shade_tol", "kly94", "kla94", "lc", "shade_score", "kligha")}
 ROWAN = {"plain": TRAITS["shade"], "priors": ("shade_tol", "lc"), "sourced": ("kly94", "kla94", "shade_score", "kligha"),
          "tol": ("shade_tol",), "lc": ("lc",), "score": ("shade_score",), "kla": ("kla94",), "kly": ("kly94",)}
+GALES = ("calm", "leafless")  # calm: no gales; leafless: kinds bare in winter meet half the wind's moment, Lai 1955's least (leaves raise crown drag two- to tenfold)
+EVERGREEN = ("pine", "juniper", "holly")
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", *GALES}
+    if bad := [p for p in signed if p[1:] not in known]:
+        raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
     for p in signed:
         on = on - {p[1:]} if p[0] == "-" else on | {p[1:]}
@@ -53,6 +58,7 @@ def one(arm, end, seed):
     import jax.numpy as jnp
 
     from weald.bench.common import make, recipe
+    from weald.core.model import RAW
     from weald.ground.synthetic import SyntheticGround
     from weald.processes import rates
     from weald.run.boxes import REP, boxes
@@ -90,12 +96,16 @@ def one(arm, end, seed):
             lib.taxa["rowan"][t] = dict(lib.taxa["rowan"][t], value=lib.taxa["birch"][t]["value"])
     limits, stage = "limits" in on, bool(on & {"hill", "lowland"})
     changes = {"exposure_height": limits, "esc_climate": limits, "seedling_stage": stage}
+    if "calm" in on:
+        changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
         changes["seedling_pace"] = None
     cfg, name = boxes(young_end=end, seedling_end="lowland" if "lowland" in on else "hill", bog="thin" if "bog" in on else "none", drought_slopes=g.pet_form,
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
     r = make(recipe(REP), ground, lib=lib, **cfg)
     m, st = r.model, r.init_state(0)
+    if "leafless" in on:  # half the moment is twice the anchorage: the rule reads only their ratio
+        r.params = r.params | {"creg": r.params["creg"] * jnp.asarray([1.0 if k in EVERGREEN else 2.0 for k in r.lib.names])}
     live = m.live(r.params)
     order = np.random.default_rng(7).permutation(M * M)  # mix_cell's
     cells = [KINDS[i % len(KINDS)] for i in order]
@@ -123,17 +133,20 @@ def one(arm, end, seed):
         st, _ = r.plant(st, k, want * (np.asarray(st["frac"]) > 0), h, seed=seed, year=0)
     yr, at = 0, {}
     for t in read:
-        st, _, _ = r.run(range(yr, t), state=st, seed=seed)
+        st, raw, _ = r.run(range(yr, t), state=st, seed=seed)
         yr = t
+        fell = raw[..., RAW.index("felled")].reshape(-1, raw.shape[-2]).sum(0) / M**2  # stems a hectare since the last reading
         h, n, q, _ = m._elements(st, live)
         h = np.asarray(h)
         n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
         d = np.asarray(st["d"]) if "d" in st else np.asarray(rates.stem_dbh(jnp.asarray(h), q))
         tx = np.asarray(st["tx"])
         ba = [float((n * np.pi * (d / 200) ** 2 * (tx == j)).sum()) / (M * cell / 100) ** 2 for j in range(len(r.lib.names))]
+        young, big = ([round(float((n * on_ * (tx == j)).sum()) / (M * cell / 100) ** 2, 1) for j in range(len(r.lib.names))]
+                      for on_ in ((d >= 5) & (d < 10), d >= 10))  # stems a hectare, as pinewood_shares.py counts them
         full = int((np.asarray(st["n"]) > 0).sum(-1).max())
         assert np.isfinite(ba).all()
-        at[t] = {"ba": dict(zip(r.lib.names, np.round(ba, 3).tolist())), "slots": full}
+        at[t] = {"ba": dict(zip(r.lib.names, np.round(ba, 3).tolist())), "slots": full, "young": dict(zip(r.lib.names, young)), "big": dict(zip(r.lib.names, big)), "felled": dict(zip(r.lib.names, np.round(fell, 2).tolist()))}
     print(json.dumps({"arm": arm, "end": end, "seed": seed, "name": name, "at": at, "seconds": round(time.time() - t0)}), flush=True)
 
 
