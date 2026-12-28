@@ -37,3 +37,49 @@ archive: >
 check: >
   Local replay with the counter on, seed 16 full, matched every
   joint_drought stock by kind at all ten readings (max difference 0).
+Cost: 506520 patch-years, 124 s CPU box, 884 MB peak, six paired seeds
+smallest_passing: |
+  Each entry gives count and worst error at that count. These minima
+  use the scoring seeds. Only the choices under decision were set ahead.
+                 Trait groups                 Response groups
+                 Stocks      Gain     Both    Stocks      Gain     Both
+  Quiet          2 .04056   4 .05153   4      3 .09335  10 .07032   10
+  Browse         2 .04062   4 .05153   4      3 .09252  10 .07177   10
+  Remove beech   4 .05110   4 .04992   4      8 .09651  10 .09047   10
+  Drought        2 .06121   4 .09263   4     10 .05119  10 .04768   10
+  All short      4 .05110   4 .09263   4     10 .07143  10 .09047   10
+  Quiet +200    11 .04839   2 .06014  11     13 .04301  10 .06580   13
+decision_taken: >
+  Keep four by trait and ten by response as short candidates. Both
+  survive the shocks when chosen for quiet stocks AND gain. Choosing
+  for quiet stocks alone loses the beech removal response at two and
+  three groups. One group misses short stocks at .23626 and gain at
+  .41421. Keep eleven by trait and thirteen by response for late stocks.
+  Four then misses mesic stems at .19521 and ten misses mesic shares
+  at .16476 even though both still pass on cumulative growth.
+short: >
+  Worst short errors both come from gross growth on mesic ground at +3.
+  Full after drought averaged 0.649 m²/ha. Four minus full in seed
+  order gave 0, 0, 0, +0.055, -0.306, 0. After removal full averaged
+  1.452 and ten minus full gave -0.309, 0, 0, 0, -0.479, 0.
+  Omitting one seed at a time puts these errors at .019 to .123 and
+  .047 to .108. Both ranges cross the .10 limit.
+late: >
+  Cold stems set both late stock scores. Against 229.63 stems/ha,
+  eleven gave -11.1, -25.9, -3.7, +22.2, 0, -3.7 and thirteen gave
+  0, -25.9, +11.1, -11.1, +3.7, +7.4. Full trunk area averaged
+  42.83 m²/ha. Eleven differed by -1.18 to +0.82 and thirteen by
+  -0.94 to +0.74. Mean share distances were .00874 and .00986.
+speed: >
+  2880 patch-years divided by mean seconds on seeds 24 through 28.
+  Full 4527 patch-years/s, four 4632, ten 4655, eleven 4590 and
+  thirteen 4597. The full timings alone span 4348 to 4818. No clear
+  speed case for changing the model.
+limits: >
+  Building on synthetic ground. Growth counts area gained at bin
+  crossings, excludes recruits at entry and misses growth beyond the
+  last bin. It cannot give carbon production. Groups share one growth
+  parameter and pool crops after each kind sets seed. All fifteen
+  adult populations remain. Removing beech requires that identity.
+  Pooling can recreate beech from other parents, so permanent loss
+  is outside this test. No default changes.

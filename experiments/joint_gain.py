@@ -73,6 +73,9 @@ def tell(path):
     np.testing.assert_allclose(gain[14], gain[-1], atol=1e-12, rtol=0)
     ratio, readings, delta = productivity(gain)
     combined = np.maximum(stock, ratio)
+    for i, t in ((11, 11), (19, 5)):  # four trait drought, ten response removal
+        full, miss = readings[0, :, t, 0], abs(delta[i, :, t, 0])
+        print("mesic +3 omit each seed", i, (miss.sum()-miss)/(full.sum()-full))
     for method, first in (("trait", 1), ("response", 15)):
         ids = [0, *range(first, first+14)]
         for name, cols in (("quiet", [1, 2]), ("browse", [3, 4, 7, 8]),
