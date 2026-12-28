@@ -64,6 +64,55 @@ def grow(pilot):
                             names=lib.names, counts=counts, values=rows, times=times)
 
 
+def contrasts(x):
+    """Append the drought effect at +2 and +30 to the five stock readings."""
+    return np.concatenate([x, x[:, :, :, 3:5] - x[:, :, :, 1:3]], axis=3)
+
+
+def scores(v):
+    # Rate count, seed, start age, census, site, kind, stems or area.
+    totals = v.sum(-2)
+    assert (totals > 0).all()
+    shares = v[..., 1] / totals[..., 1, None]
+    stocks = contrasts(totals)
+    change = stocks - stocks[:1]
+    base = totals[0].mean(0)[:, [0, 1, 2, 3, 4, 1, 2]]
+    composition = contrasts(shares)
+    distance = abs(composition - composition[:1]).sum(-1) / 2
+    errors = np.concatenate([abs(change).mean(1) / base, distance.mean(1)[..., None]], -1)
+    return errors, stocks, change, distance
+
+
+def tell(path):
+    with np.load(path) as z:
+        counts = z["counts"]
+        seconds = z["times"].reshape(len(counts), -1)
+        errors, stocks, change, distance = scores(z["values"])
+    # Each run grows nine patches for 500 years plus four 30-year branches.
+    speed = 9 * 620 / seconds[:, 1:].mean(1)
+    worst = errors.max(axis=(-1, -2))
+    for i, count in enumerate(counts):
+        print(count, round(speed[i]), worst[i].round(4).flatten())
+    for j, age in enumerate((100, 500)):
+        for label, cols in (("start", [0]), ("quiet", [0, 1, 2]), ("dry", [3, 4]),
+                            ("effect", [5, 6]), ("all", list(range(7)))):
+            passed = errors[:, j][:, cols].max(axis=(1, 2)) <= .1
+            print(age, label, "minima", [counts[a].min().item() for a in passed.T],
+                  "joint", counts[passed.all(1)])
+        for i, count in enumerate(counts):
+            for t, label in enumerate(("start", "quiet2", "quiet30", "dry2", "dry30",
+                                       "effect2", "effect30")):
+                for k, site in enumerate(SITES):
+                    idx = (i, slice(None), j, t, k)
+                    print(age, count, label, site, errors[i, j, t, k].round(4),
+                          np.column_stack([stocks[0, :, j, t, k], change[idx],
+                                           distance[idx]]).round(4))
+
+
 if __name__ == "__main__":
     if sys.argv[1:] in (["pilot"], ["grow"]):
         grow(sys.argv[1] == "pilot")
+    elif len(sys.argv) == 3 and sys.argv[1] == "tell":
+        tell(sys.argv[2])
+    else:
+        sys.exit("pilot | grow | tell drought.npz")
