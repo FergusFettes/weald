@@ -13,3 +13,51 @@ pilot: >
   groups and 352 at one. The runner's edit trace needed the new
   seed matrices registered. After that fix all rates checked out.
 batch: CPU up to 32 cores, 32 GB requested, about two minutes.
+run: 09bcc6f
+repeat: |
+  uv run python experiments/joint_groups.py grow
+  uv run python experiments/joint_groups.py tell experiments/joint.npz
+design: >
+  For a rerun score joint.npz in the working directory. Layout and
+  scoring as in seed_pools. Use response.npz rates both as labels
+  for equal seed splitting with averaged dispersal kernels and as
+  kg_g1 values. Both changes start when outside seed stops. Each
+  parent still sets its crop. Preserve all fifteen populations and
+  forty bins. Score stems at least 7 cm, trunk area and each kind's
+  area share. Use mean absolute paired errors over seeds, divided
+  by mean full totals (quiet for shock effects), or half summed
+  absolute differences for shares. Take the worst climate, reading
+  and measure. Pass at 0.10 or below, including effects for shocks.
+Cost: 229770 patch-years, 57 s CPU box, 857 MB peak, three paired seeds
+smallest_passing: |
+  Count and worst score at that count. Passes need not be consecutive.
+  Reading                  Trait          Response
+  Quiet through +30        1  0.0897       1  0.0897
+  Browse through +30       2  0.0802       2  0.0872
+  Remove through +30       4  0.0653      10  0.0942
+  Quiet +200               6  0.0828      13  0.0355
+  All                      6  0.0828      13  0.0355
+shock: >
+  One group narrowly misses browsing (0.1029) and overstates the
+  mesic gain from beech removal at +30 by 44, 56, 41 stems/ha
+  against full gains of 67, 93, 63. Mean absolute error is 27.54%
+  of quiet stems. A pool can regenerate beech from other parents.
+  Removing adults is possible only because we keep their identities.
+decision_taken: >
+  Carry nine trait groups as a candidate if one count must serve all
+  readings. Six passes but seven and eight miss late stems at 17.16%.
+  Nine and all larger counts pass, with nine at 7.69%. At +200 full
+  mesic stems/ha are 252, 267, 107. Six gives paired errors 0, -52, 0,
+  trunk area errors -2.64, -0.25, +3.52 m²/ha and share distances
+  0.105, 0.070, 0.026. Thirteen response groups give stem errors
+  -15, -4, +4. Twelve give 0, -30, +85. Counts selected on these seeds.
+speed: >
+  Nine patches times 290 continuation years divided by mean seconds
+  on seeds 14 and 15 after compilation. Full 5099 patch-years/s,
+  six trait 5148, nine trait 5092, thirteen response 5083. Two warm
+  timings in fixed order show no clear saving.
+limits: >
+  Building only. No reduced adult state, gross productivity or drought
+  here. Switching at 100 cannot test succession from bare ground.
+  Different seeds from seed_pools preclude attributing changes between
+  the two screens solely to growth.
