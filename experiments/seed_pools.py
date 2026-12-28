@@ -1,0 +1,121 @@
+"""Building #29. Lose parent identity after the annual crop is counted."""
+import os
+import sys
+from pathlib import Path
+from time import perf_counter
+
+import jax.numpy as jnp
+import numpy as np
+from growth_shocks import fork, score
+from kinds import census, stands
+
+from weald.core.spatial import kernels
+from weald.taxa.library import load
+
+
+def ring(k, n):
+    # Fold both axes of a periodic 1 x n strip. Kind, source, destination.
+    offset = np.arange(k.shape[-1]) - k.shape[-1] // 2
+    dest = (np.arange(n)[:, None] + offset) % n
+    return np.einsum("tx,ixj->tij", k.sum(1), np.eye(n)[dest])
+
+
+def pool(labels, paths):
+    same = labels[:, None] == labels
+    split = same / same.sum(1, keepdims=True)
+    return dict(split=jnp.asarray(split), paths=jnp.asarray(
+        np.einsum("ab,bij->aij", split, paths)))
+
+
+def land(crop, p):
+    # Equal split before travel is equivalent to splitting the group at landing.
+    return jnp.einsum("...ict,tij->...jct", crop @ p["split"], p["paths"])
+
+
+def connect(r):
+    # Local seed_density still divides by cell area. Move counts first.
+    assert r.cfg.dispersal == "none" and r.cfg.patch_m2 is None
+    assert len(r.model.classes) == 1 and r.cfg.seed_rain == 0
+    original = r.model.phase_a
+
+    def travel(state, f, p, *args, **kw):
+        st, crop, *rest = original(state, f, p, *args, **kw)
+        return st, land(crop, p), *rest
+
+    r.model.phase_a = travel
+    forcing = r.ground.forcing
+
+    def outside(years):
+        f = forcing(years)
+        f["seed_in"] = f["seed_in"] * (np.asarray(years) < 100)[:, None, None, None]
+        return f
+
+    r.ground.forcing = outside
+
+
+def grow(pilot):
+    lib = load("british15")
+    r = stands(lib, np.ones((1, 15), bool), 3, compact=False)
+    connect(r)
+    k, _ = kernels("two_dt", r.params["disp_m"], 30., 150.)
+    paths = ring(k, 3)
+    with np.load(Path(__file__).with_name("response.npz")) as z:
+        np.testing.assert_array_equal(z["names"], lib.names)
+        labels = z["rates"]
+    np.testing.assert_array_equal(labels[0], r.params["kg_g1"])
+    params = [r.params | pool(a, paths) for a in labels]
+    rows, times = [], []
+    for seed in ([10] if pilot else [10, 11, 12]):
+        r.take_hist({})
+        state, _, _ = r.run(range(100), seed=seed, state=r.init_state(), params=params[0])
+        history = r.hist()
+        runs, seconds = [], []
+        for i, p in enumerate(params):
+            if pilot and i not in (0, 4, 14):
+                continue
+            start = perf_counter()
+            runs.append(fork(r, state, 100, seed, p))
+            later, _, _ = r.run(range(100, 300), seed=seed, state=state, params=p)
+            runs[-1].append(census(r, later))
+            r.take_hist(history)
+            seconds.append(perf_counter()-start)
+            print(seed, i, seconds[-1], runs[-1][-1].sum(1).round(2), flush=True)
+        rows.append(runs)
+        times.append(seconds)
+    assert np.isfinite(rows).all()
+    if not pilot:
+        np.savez_compressed(Path(os.getenv("SWARM_JOB_SUMMARY", ".")) / "pools.npz",
+                            names=lib.names, labels=labels, values=np.swapaxes(rows, 0, 1),
+                            times=np.array(times).T)
+
+
+def tell(path):
+    with np.load(path) as z:
+        v, times, labels = z["values"], z["times"], z["labels"]
+    np.testing.assert_array_equal(v[14], v[-1])
+    assert (v[:, :, 0] == v[:1, :, 0]).all()
+    err, stock, delta, distance = score(v[:, :, None, [7, 1, 2, 3, 4, 5, 6]])
+    for method, first in (("trait", 1), ("response", 15)):
+        ids = [0, *range(first, first+14)]
+        counts = np.array([len(np.unique(labels[i])) for i in ids])
+        np.testing.assert_array_equal(counts, np.arange(15, 0, -1))
+        print(method, "patch-years/s", np.rint(9*290/times[ids, 1:].mean(1)))
+        for name, cols in (("late", [0]), ("quiet", [1, 2]), ("browse", [3, 4, 7, 8]),
+                           ("remove", [5, 6, 9, 10]), ("short", list(range(1, 11))), ("all", list(range(11)))):
+            worst = err[ids, 0][:, cols].max((1, 2))
+            print(name, [counts[w <= .10].tolist() for w in (*worst.T, worst.max(1))])
+        for count, i in zip(counts, ids):
+            e = err[i, 0]
+            t, s, m = np.unravel_index(e.argmax(), e.shape)
+            idx = (i, slice(None), 0, t, s)
+            print(method, count, t, s, m, e.max().round(5),
+                  np.column_stack([stock[0, :, 0, t, s], delta[idx], distance[idx]]).round(4))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] in (["pilot"], ["grow"]):
+        grow(sys.argv[1] == "pilot")
+    elif len(sys.argv) == 3 and sys.argv[1] == "tell":
+        tell(sys.argv[2])
+    else:
+        sys.exit("pilot | grow | tell pools.npz")
