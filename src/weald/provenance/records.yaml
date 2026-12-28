@@ -838,6 +838,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - ground.parts._class_axis
   - ground.patched.Patched.__getattr__
   - ground.patched.Patched.__init__
+  - ground.patched.Patched.accept
   - ground.patched.Patched.forcing
   - ground.synthetic.SyntheticGround.__post_init__
   - ground.synthetic.SyntheticGround.accept

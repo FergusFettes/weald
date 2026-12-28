@@ -14,10 +14,14 @@ from jax._src.interpreters import partial_eval as pe
 from .model import Model
 
 
-def _programs(run):
-    """(param keys, [fn(*param values)]) for the step and, by config, the between-year events."""
+def _programs(run, f=None):
+    """(param keys, [fn(*param values)]) for the step and, by config, the between-year events. f: one year of what
+    `run.forcing` gave. A run hands its own first year, for a ground whose years follow each other cannot be asked for
+    another; without f the ground is asked for year 0."""
     m, keys = run.model, sorted(run.params)
-    st, f = run.init_state(0), run.forcing(range(1))
+    f = run.forcing(range(1)) if f is None else f
+    frac = f["site_fraction"][0]
+    st = m.init_state(frac.shape[:-1], frac)
     years, seed = jnp.arange(0, 1), jnp.asarray(0, jnp.uint32)
     out = [lambda *v: run._scan_impl(st, f, years, dict(zip(keys, v)), seed, run.gcell)]
     shape = run.grid.shape
@@ -40,14 +44,14 @@ def _pruned(fn, vals):
     return used[nc:], str(j), consts
 
 
-def _trace(run):
-    keys, fns = _programs(run)
+def _trace(run, f=None):
+    keys, fns = _programs(run, f)
     vals = [run.params[k] for k in keys]
     return keys, [_pruned(fn, vals) for fn in fns]
 
 
-def live_params(run) -> set[str]:
-    keys, traced = _trace(run)
+def live_params(run, f=None) -> set[str]:
+    keys, traced = _trace(run, f)
     return {k for used, _, _ in traced for k, u in zip(keys, used) if u}
 
 
@@ -62,11 +66,13 @@ def _nudge(v):
     return np.where(np.isfinite(v), v * 1.07 + 0.013, v)
 
 
-def trait_reads(run, traits: dict, only=None) -> dict[str, str]:
+def trait_reads(run, traits: dict, only=None, f=None) -> dict[str, str]:
     """trait -> 'read' (through a live parameter) | 'built' (through a constant the step uses) | 'unread'.
-    traits: the library's values as the model takes them, before the config's own edits; only: these traits."""
+    traits: the library's values as the model takes them, before the config's own edits; only: these traits;
+    f: as in _programs."""
     m0, p0 = run.model, run.model.params0
-    keys, base = _trace(run)
+    f = run.forcing(range(1)) if f is None else f
+    keys, base = _trace(run, f)
     live = {k for used, _, _ in base for k, u in zip(keys, used) if u}
     out = {}
     for t, v in traits.items():
@@ -80,22 +86,22 @@ def trait_reads(run, traits: dict, only=None) -> dict[str, str]:
             continue
         run.model = m
         try:
-            _, other = _trace(run)
+            _, other = _trace(run, f)
         finally:
             run.model = m0
         out[t] = "unread" if _same(base, other) else "built"
     return out
 
 
-def check_edits(run, params: dict) -> None:
-    """Refuse a run whose params differ from the model's own in a parameter nothing reads."""
+def check_edits(run, params: dict, f=None) -> None:
+    """Refuse a run whose params differ from the model's own in a parameter nothing reads. f: as in _programs."""
     p0 = run.model.params0
     edited = {k for k in params if k in p0 and not np.array_equal(
         np.asarray(params[k]), np.broadcast_to(np.asarray(p0[k]), np.shape(params[k])), equal_nan=True)}
     if not edited:
         return
     if getattr(run, "_live", None) is None:
-        run._live = live_params(run)
+        run._live = live_params(run, f)
     dead = edited - run._live
     if dead:
         raise ValueError(f"{sorted(dead)} edited, but nothing in this config reads them")

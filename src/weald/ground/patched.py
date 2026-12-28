@@ -26,3 +26,13 @@ class Patched:
                 v = np.repeat(v, self.k, axis=self.ax) / (self.k if key == "site_fraction" else 1)
             out[key] = v
         return out
+
+    def accept(self, year, fields):
+        """Per-stand fields go back as the mean of each stand's patches (they are of equal area)."""
+        g, back = self.ax - 1, {}
+        for key, v in fields.items():
+            v = np.asarray(v)
+            if self.k > 1 and v.ndim > g and v.shape[g] == self.C0 * self.k:
+                v = v.reshape(v.shape[:g] + (self.C0, self.k) + v.shape[g + 1:]).mean(g + 1)
+            back[key] = v
+        self.g.accept(year, back)

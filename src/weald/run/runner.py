@@ -52,6 +52,8 @@ class Runner:
             raise ValueError(f"drought line: slopes fitted on {cfg.drought_slopes}'s evaporation, ground's index on {pf}'s; never crossed")
         if getattr(ground, "yearly", False) and chunk != 1:
             raise ValueError(f"{type(ground).__name__} exchanges fields every year: use chunk=1, not {chunk}")
+        if cfg.observe != "stand" and (getattr(ground, "yearly", False) or getattr(ground, "block", None)):  # block: years between its meetings with the trees
+            raise ValueError(f'{type(ground).__name__} takes back crown cover by stand: use observe="stand", not {cfg.observe!r}')
         self.cfg = cfg
         self.lib = lib
         self.ground = ground
@@ -288,12 +290,13 @@ class Runner:
         return st, self._out(added)
 
     @_prec
-    def _check_edits(self, p):
+    def _check_edits(self, p, f=None):
         """Refuse an edit to a parameter nothing in this config reads, and a config whose own trait changes (against
-        the default config's) are all unread; warn on those that are partly unread."""
+        the default config's) are all unread; warn on those that are partly unread. f: one year of forcing to trace
+        with; without it the ground is asked for year 0."""
         from ..core.reads import check_edits, live_params, trait_reads
 
-        check_edits(self, p)
+        check_edits(self, p, f)
         if getattr(self, "_edits_checked", False):
             return
         self._edits_checked = True
@@ -303,10 +306,10 @@ class Runner:
             np.asarray(base[k], float), np.asarray(m.traits[k], float), equal_nan=True)}
         if not moved:
             return
-        got = trait_reads(self, m.traits_in, only=moved)
+        got = trait_reads(self, m.traits_in, only=moved, f=f)
         # a trait the config itself replaces cannot be nudged through its input: ask whether its parameter is live
         p_base = Model(Config(), m.traits_in, m.cell_m, m.taxa, m.classes).params0
-        live = live_params(self)
+        live = live_params(self, f)
         dead = sorted(t for t in moved if got[t] == "unread" and not (t in m.params0 and t in live and not np.array_equal(
             np.asarray(p_base[t]), np.asarray(m.params0[t]), equal_nan=True)))
         if dead and len(dead) == len(moved):
@@ -457,15 +460,16 @@ class Runner:
         state = self.init_state(years.start) if state is None else state
         p = self.params if params is None else params
         self.model.check_params(p)
-        self._check_edits(p)
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
             f = self.forcing(yrs) if fields is None else fields
+            if start == years.start:  # on the run's own first year: asking for another would rewind the ground and the running means
+                self._check_edits(p, {k: v[:1] for k, v in f.items()})
             state, (raw, area) = self._chunk(state, f, yrs, p, _u32(seed))
             raws.append(raw)
             areas.append(area)
-            self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]))
+            self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]) if self.cfg.observe == "stand" else {})
             if checkpoint is not None:
                 save(state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
         raw = jnp.concatenate(raws)
@@ -511,9 +515,11 @@ class Runner:
                 f" disturbance={c.disturbance}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else ""))
 
     def export(self, raw, area) -> dict:
-        """What the trees hand the ground: crown cover per stand (or aggregate) this year."""
+        """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step
+        gives them (observe="stand"; cut into tiles where the config has them)."""
         ca = raw[..., RAW.index("ca")].sum(-1)
-        return {"crown_cover": jnp.minimum(1.0, ca / jnp.maximum(area, 1e-9))}
+        cover = jnp.minimum(1.0, ca / jnp.maximum(area, 1e-9))
+        return {"crown_cover": untile(cover, *self.cfg.tiles) if self.cfg.tiles else cover}
 
     # ---- output ----------------------------------------------------------------------------------
 
@@ -589,7 +595,8 @@ def load_state(path: Path, h_bins=None):
     return {k: jnp.asarray(d[k]) for k in d.files if k != GEOMETRY and not k.startswith(HIST)}
 
 
-def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, hold: bool = False, **overrides) -> Runner:
+def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 10, hold: bool = False, year0: int = 0, **overrides) -> Runner:
+    """year0: the first year to be run, the one the ground is checked on; a ground taken up later cannot be asked for year 0."""
     from ..taxa.library import load as load_taxa
     from .recipe import check, to_config
 
@@ -599,7 +606,7 @@ def make(recipe: dict, ground: Ground, lib: Library | None = None, chunk: int = 
     if errors:
         raise ValueError("recipe does not resolve: " + "; ".join(errors))
     index = cfg.drought_index if cfg.drivers == "degree_day_soil_water" and cfg.est_gate == "index" else None
-    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(1))
+    check_ground(ground, Ownership(soil=cfg.soil, water=cfg.water, index=index), range(year0, year0 + 1))
     return Runner(cfg, lib, ground, chunk, hold)
 
 
