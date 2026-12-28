@@ -1,0 +1,12 @@
+status: building
+agenda: Winnow lists forest memory closed. Continue functional types in one of two places.
+stop_by_utc: '2026-12-28'
+decision: >
+  How many growth rates suffice to keep stems, trunk area and composition
+  near the full run at 100 and 500 years across the three kinds.py climates?
+rule: >
+  Prior for screening. Require mean absolute paired error within 10% of
+  mean full for each total and mean total variation within 0.10 for trunk
+  shares, separately at each site and date. Report the smallest passing
+  count and any reversals. Merge by Ward distance on kg_g1 alone,
+  replacing the diameter increment scale by its group mean.

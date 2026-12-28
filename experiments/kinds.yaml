@@ -74,3 +74,8 @@ limits: >
   These are stocks under continuous sowing. Keep the identity of the
   kinds in the next comparison. Richness alone cannot tell us which
   growth rules to share, or how pooled seed and shocks change recovery.
+review_notes: >
+  Five was picked after looking, second highest mean stem count on cold
+  ground. Choosing the strongest single on the scoring seeds favours it.
+  SEED_HALF is a prior. Changing that scale or the supply could change
+  the benefit of splitting seed among kinds.
