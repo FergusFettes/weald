@@ -12,6 +12,8 @@ from weald.processes import rates
 
 
 def audit(r, st, seed, read, arm, end):
+    if arm.split("+")[0] != "whole" or "wide" in arm:
+        raise ValueError("balance assumes the 16 ha whole start")
     m = r.model
     advance, observe = m.phase_a, m.observe
 
@@ -55,7 +57,7 @@ def audit(r, st, seed, read, arm, end):
     n, ba = initial(st["n"]), initial(st["n"] * size(st, p))
     _, raw, _ = r.run(range(max(read)), state=st, seed=seed)
     stands = np.asarray(raw).reshape(max(read), -1, m.T, len(RAW))
-    assert stands.shape[1] == 16
+    assert stands.shape[1] == 16 and m.cfg.representation == "individuals"
     slots = stands[..., RAW.index("stems")].sum(-1) * m.cfg.patch_m2 / 10000
     data = dict(zip(RAW, (stands.sum(1) / 16).transpose(2, 0, 1)))
     np.testing.assert_allclose(
@@ -68,7 +70,11 @@ def audit(r, st, seed, read, arm, end):
         np.diff(data["ba"], axis=0, prepend=ba[None]) - data["gain"] + data["loss"]
     )
     assert m.cfg.growth_state == "diameter" and m.cfg.sapling_dbh_sd == 0
-    np.testing.assert_allclose(data["entry_area"], data["recruits"] * np.pi * (rates.D_REC / 200)**2, atol=1e-7)
+    np.testing.assert_allclose(
+        data["entry_area"],
+        data["recruits"] * np.pi * (rates.D_REC / 200) ** 2,
+        atol=1e-7,
+    )
     start = 0
     for year in read:
         fields = {

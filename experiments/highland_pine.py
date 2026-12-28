@@ -7,6 +7,7 @@ uv run python experiments/highland_pine.py tell OUT.jsonl                  the t
 env GUSTS=<npz, keys g50_9, gust_9_<seed>>: wold's Rannoch gusts
 
 "wide" is the whole on 16 km2 (16 x 16 cells of 250 m), pine and birch each a closed wood of 1 km2, rowan one cell, the rest bare.
+On bog, sapcurve uses the depth curves for growth up to 1.3 m, treecurve for growth thereafter.
 A plus sign adds a part to the wood ("wood+hill"), a minus sign takes one from the whole ("whole-hill")."""
 import json
 import os
@@ -56,6 +57,8 @@ def parts(arm):
         raise ValueError("quickbirch needs hill seedlings")
     if on & {"sapcurve", "treecurve"} and "bog" not in on:
         raise ValueError("depth curves need bog")
+    if "sapcurve" in on and not on & {"hill", "lowland"}:
+        raise ValueError("sapcurve needs the seedling stage")
     return on
 
 
