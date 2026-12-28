@@ -40,6 +40,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Settings and lists:** `bench_box/arms/candidate.json`, `bench_box/mixing/arran-100m.json`, `tools/humber_fine_box.csv`, `tools/pinewoods/ids.txt`, `tools/pinewoods/setaside.txt`.
 - **Results and records:** `checks/results/`, `paper/tables/`, `docs/old-commits.txt`.
 - **Synthetic stands:** `experiments/growth_drought.npz` holds paired quiet and drought results from `experiments/growth_drought.py` (commit `467b8e7`, seeds 4–6).
+- **Synthetic shocks:** `experiments/growth_shocks.npz` holds browsing, beech removal and quiet runs from `experiments/growth_shocks.py` (commit `313c5bd`, seeds 4–6).
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
