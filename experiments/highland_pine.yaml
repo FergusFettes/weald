@@ -298,3 +298,10 @@ unknown: >
   mixes dry ground with bog; its 46 to 53 % pine beside 39 to 45 % rowan at 1,000 years
   (five runs, low end, told in issue 2; the runs themselves were not seen here) would follow from
   pine on bog and rowan off it, which its maps could show and this cannot.
+correction_2026_12_28: >
+  In the hill seedlings paragraph above, read the years as sd_years inputs.
+  The boxes preset keeps pine's hold pace at both ends. At full growth in the
+  open the mean steps to 1.3 m are 18.28 for hill pine against 15.40 for birch
+  and rowan, then 16.25 against 3.30 at the lowland end (calculation in
+  highland_birch.yaml). The lowland arm changes all three together. Its shares
+  do not show that hill birch trails pine as a seedling on either soil.
