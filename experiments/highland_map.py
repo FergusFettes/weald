@@ -114,6 +114,8 @@ def batch(r, states, cases, stop, writer, labels, trial):
 
 
 def run(mode):
+    if mode not in ("map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu"):
+        raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
         raise RuntimeError("expected CUDA")
@@ -125,7 +127,7 @@ def run(mode):
             ("dry", "dry")
         ]
         if mode in ("birch", "birch_trial", "birch_cpu"):
-            rules = [("hard", "birch")]
+            rules = [("hard", "birch"), ("hard", "preset")]
         if mode == "pine":
             rules = [("hard", "pine")]
         for end in ("low", "high"):
@@ -150,6 +152,8 @@ def run(mode):
                     if entry == "shared"
                     else [5, 2, 4, 10, 35]
                 )
+                if mode == "birch" and growth == "preset":
+                    depths = [5]  # check the archived controls after #74
                 cases = list(product(depths, (2, 4), (1, 4), SEEDS))
                 batch(
                     r,

@@ -1,0 +1,15 @@
+status: building
+issue: 2
+question: Does the fitted birch response still remove pine's lead when pine keeps its preset growth?
+expect: >
+  At 5 cm expect birch alone to cost pine more than changing both kinds
+  at year 400. At greater depths pine gains faster under the measured
+  curve so the gap may widen. Drop this explanation if changing birch
+  first does little while changing it second costs pine its lead.
+design: >
+  Complete the two by two growth comparison under hard entry in
+  highland_map.yaml. Same four starts, two seedling counts and seeds
+  1–3. Change only birch below 1.3 m using the paired fit from
+  planting_positions.yaml. Repeat preset at 5 cm to check the old draws
+  at 3072 slots after #74. Compare pine shares at 4, 5, 10 and 35 cm
+  across the same woods per seed. Keep 2 cm apart as before.
