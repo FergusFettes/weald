@@ -1,0 +1,12 @@
+issue: 4
+status: building
+forecast: >
+  Kaunisto 75(2), experiment C. Before reading the results, try a shorter
+  wet penalty for young pine if growth recovers well before 43 cm, or
+  extend birch's penalty if 10 cm costs it appreciable height. No change
+  to defaults. Treat the controlled depths as constant through the season.
+  At 10, 29, 47 and 60 cm, relative to 60, paired predicts pine
+  0.464, 0.803, 1, 1 and birch 0.904, 1, 1, 1. Flat predicts all ones.
+  Compare root mean square error on relative shoot increments within
+  treatment where printed. Do not substitute mass for length, or use a
+  missing species as evidence. This is source work, no confirmation claim.
