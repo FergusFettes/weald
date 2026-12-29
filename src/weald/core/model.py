@@ -157,7 +157,7 @@ class Config:
     # drought_form "line": growth x (1 - b x shortage) by kind (rates.DROUGHT_LINE_SETS[drought_slopes]), needs combine square_root
     drought_end: str | None = None  # kind | hard: which slopes, every kind at the same end
     beech_cold: str | None = None  # None | gentle | steep: beech's seed falls below rates.BEECH_COLD_W0 by its end's share a 100 m of cooling (rates.BEECH_COLD)
-    drought_slopes: str | None = None  # runs | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
+    drought_slopes: str | None = None  # runs | sun | thornthwaite: the set fitted on the evaporation the run's drought index is worked on (rates.DROUGHT_LINE_SETS)
     drought_b: tuple = ()  # ((taxon, b), ...) in place of the slopes, for bench arms (birch at 0)
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
     drought_entry: str = "line"  # line: entry x (1 - b x shortage), no door | door: today's alpha_min door
