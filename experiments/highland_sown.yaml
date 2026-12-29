@@ -1,0 +1,11 @@
+status: building
+issue: 2
+expect: >
+  Replacing planted leaders with the slower sown pine curve from #85
+  should cost pine most at 10 cm and break its majority even with birch
+  unchanged at 400. Check whether changing birch still matters more.
+design: >
+  Extend highland_map.yaml with sown pine alone and with paired birch,
+  both entry rules where they differ, same depths, counts, starts and
+  seeds. Repeat hard preset at 5 cm to check archived controls. Keep
+  2 cm apart for sparse trees. No mapped or held-back data.
