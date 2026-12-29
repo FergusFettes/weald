@@ -158,5 +158,8 @@ def test_pine_four_matches_one_year_of_seed_rain_after_four_losses():
                    seedling_stage=True, seedling_end="hill", seedling_pace="hold", disturbance="none")
         st, _, _ = r.run(range(5), seed=1)
         totals.append(float(np.asarray(st["sdl"]).sum()))
+        if count == "pine_four":
+            later, _, _ = r.run(range(5, 6), state=st, seed=1)
+            assert float(np.asarray(later["sdl"]).sum()) == pytest.approx(.9 * totals[-1], rel=1e-5)
     assert totals[0] > 0
     assert totals[1] == pytest.approx(totals[0], rel=1e-5)

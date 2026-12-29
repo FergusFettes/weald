@@ -1,0 +1,138 @@
+issue: 3
+status: building
+question: >
+  Can a minority of seeds flying farther bring distant occupancy up to
+  8-10% while keeping most of the short flight gain near parents?
+  Compare with roughly 600-2000 young per ha and 42-48% occupancy near
+  (Welch and Scott 2019 as read in issue 3).
+expectation: >
+  At high entry and fourfold mean, putting a tenth of seed back on the
+  64 m kernel should add at least two points of distant occupancy against
+  12 m alone, costing under a tenth of near density. At ordinary entry
+  I expect fewer than 300 per ha near even with all seed flying short.
+setup: >
+  As mar_four, synthetic Lui 1985 to spring 2015, 24 by 24 wrapped cells of
+  25 m, 160 slots, calm, no bites, hill pace. Replay three years without
+  entry for living pines older than three. Original parents define distance
+  by cell centre and are subtracted even if dead. Poisson within each cell
+  for 60 m2 plots. All stems and basal area are pine.
+priors: >
+  Lepart et al. 2001 as read in mar_standing suggests most seed within
+  30 m and a minority carried farther by wind. Use 12 m from that run
+  (86% within 30 m before gridding) and the library 64 m (18%). Shares
+  are guesses, not wind measurements. Both kernels truncated at 1500 m,
+  normalised separately. The wrapped grid can return long flights.
+  As in mar_seedbed, short heather and dry soil coincide on about a quarter
+  of cells. Poor cells keep a quarter of ordinary entry. Area means one
+  and four test ordinary supply and the original shortfall. Four is a
+  sensitivity chosen with sight of the counts. Pine_four assumes Debain
+  counted survivors of four yearly losses, 10% mortality continues each
+  year. The conversion is unresolved (FergusFettes/swarm#22).
+commit: c7ecc93
+job: 20261229T223558Z-5c2e-mar-flight
+run: NUMBA_NUM_THREADS=16 WORKERS=16 uv run python experiments/mar_flight.py  # set SWARM_JOB_SUMMARY
+Cost: 48 runs on 16 CPU workers, 267 s, peak 16805 MB, three paired seeds
+cheap_check: >
+  Before submission, 12 by 12 cells at high entry, mean four, seed 1.
+  From all short to 90% short, near density fell from 343.4 to 329.7
+  and distant occupancy rose from 4.7 to 9.1%. The expectation above
+  was written after seeing the all-short arm. Building only.
+capacity: maximum final cell count 16 of 160 slots
+seeds: [1, 2, 3]
+columns: [older_near_ha, older_far_ha, near_occupancy, far_occupancy, older_share_over_60cm, all_stems_ha, tree_basal_m2_ha]
+by_end_mean_percent_short:
+  low_1_0:
+    - [14.1, 3.8, 0.073, 0.022, 0.21, 8.7944, 0.066]
+    - [15.1, 2.7, 0.079, 0.016, 0.219, 7.2939, 0.0658]
+    - [20.2, 4.3, 0.104, 0.025, 0.184, 11.4466, 0.0942]
+  low_1_80:
+    - [23.8, 1.1, 0.096, 0.006, 0.194, 9.0373, 0.0661]
+    - [20.3, 0.8, 0.098, 0.005, 0.22, 6.4265, 0.0657]
+    - [32.2, 1.2, 0.135, 0.007, 0.177, 11.6694, 0.0939]
+  low_1_90:
+    - [25.0, 0.7, 0.097, 0.004, 0.193, 9.0702, 0.0661]
+    - [21.0, 0.5, 0.1, 0.003, 0.217, 6.2973, 0.0657]
+    - [33.7, 0.8, 0.137, 0.005, 0.176, 11.7038, 0.0939]
+  low_1_100:
+    - [26.0, 0.4, 0.098, 0.002, 0.188, 9.0753, 0.0661]
+    - [21.6, 0.2, 0.101, 0.001, 0.208, 6.1367, 0.0655]
+    - [35.2, 0.4, 0.139, 0.003, 0.173, 11.7105, 0.0939]
+  low_4_0:
+    - [57.9, 15.3, 0.187, 0.074, 0.215, 34.7465, 0.0669]
+    - [60.9, 10.1, 0.197, 0.049, 0.215, 27.8069, 0.0664]
+    - [83.9, 17.2, 0.255, 0.08, 0.182, 45.8737, 0.0948]
+  low_4_80:
+    - [96.6, 4.3, 0.181, 0.024, 0.193, 36.0617, 0.0669]
+    - [78.7, 2.9, 0.197, 0.016, 0.231, 23.9075, 0.0666]
+    - [133.4, 4.8, 0.26, 0.026, 0.177, 47.3074, 0.0946]
+  low_4_90:
+    - [101.6, 2.9, 0.178, 0.016, 0.193, 36.0209, 0.0666]
+    - [81.0, 1.9, 0.195, 0.011, 0.234, 23.4167, 0.0666]
+    - [139.6, 3.3, 0.259, 0.018, 0.177, 47.4944, 0.0946]
+  low_4_100:
+    - [106.3, 1.5, 0.174, 0.008, 0.189, 36.1374, 0.0666]
+    - [83.3, 1.0, 0.191, 0.006, 0.236, 22.912, 0.0665]
+    - [145.9, 1.7, 0.256, 0.01, 0.177, 47.7091, 0.0946]
+  high_1_0:
+    - [74.4, 19.9, 0.255, 0.097, 0.216, 44.7368, 0.0674]
+    - [80.3, 13.4, 0.278, 0.066, 0.216, 36.7095, 0.0665]
+    - [104.2, 22.5, 0.329, 0.106, 0.181, 58.4215, 0.0957]
+  high_1_80:
+    - [124.6, 5.6, 0.269, 0.031, 0.2, 46.1848, 0.0674]
+    - [107.5, 3.8, 0.294, 0.021, 0.224, 32.5634, 0.0667]
+    - [167.6, 6.3, 0.356, 0.035, 0.177, 59.68, 0.0951]
+  high_1_90:
+    - [130.8, 3.7, 0.267, 0.021, 0.198, 46.0423, 0.067]
+    - [111.1, 2.6, 0.292, 0.015, 0.226, 32.0799, 0.0667]
+    - [175.5, 4.3, 0.355, 0.024, 0.177, 59.8957, 0.0951]
+  high_1_100:
+    - [137.0, 1.9, 0.264, 0.011, 0.196, 46.1868, 0.067]
+    - [114.9, 1.4, 0.288, 0.008, 0.231, 31.7701, 0.067]
+    - [183.3, 2.3, 0.353, 0.013, 0.176, 60.1383, 0.0951]
+  high_4_0:
+    - [300.5, 79.5, 0.315, 0.205, 0.215, 182.926, 0.0724]
+    - [319.8, 52.6, 0.338, 0.152, 0.219, 147.0829, 0.0711]
+    - [441.8, 90.1, 0.388, 0.213, 0.18, 246.7984, 0.1026]
+  high_4_80:
+    - [506.3, 22.4, 0.331, 0.095, 0.199, 193.4866, 0.0721]
+    - [415.0, 14.6, 0.358, 0.063, 0.232, 129.2801, 0.0708]
+    - [702.5, 25.6, 0.417, 0.102, 0.175, 257.0278, 0.1006]
+  high_4_90:
+    - [531.4, 15.4, 0.327, 0.07, 0.197, 194.6994, 0.0719]
+    - [423.4, 9.6, 0.355, 0.044, 0.233, 124.6112, 0.0698]
+    - [734.7, 17.2, 0.417, 0.075, 0.174, 257.4056, 0.1003]
+  high_4_100:
+    - [557.7, 8.3, 0.321, 0.04, 0.194, 196.777, 0.0722]
+    - [435.1, 5.0, 0.349, 0.024, 0.236, 122.3588, 0.0699]
+    - [770.5, 9.1, 0.415, 0.043, 0.173, 260.2256, 0.1005]
+paired_90_minus_100:
+  low_1:
+    near_ha: [-1.0, -0.6, -1.5]
+    near_points: [-0.1, -0.1, -0.2]
+    far_points: [0.2, 0.2, 0.2]
+  low_4:
+    near_ha: [-4.7, -2.3, -6.3]
+    near_points: [0.4, 0.4, 0.3]
+    far_points: [0.8, 0.5, 0.8]
+  high_1:
+    near_ha: [-6.2, -3.8, -7.8]
+    near_points: [0.3, 0.4, 0.2]
+    far_points: [1.0, 0.7, 1.1]
+  high_4:
+    near_ha: [-26.3, -11.7, -35.8]
+    near_points: [0.6, 0.6, 0.2]
+    far_points: [3.0, 2.0, 3.2]
+reading: >
+  At the high end and mean four the tenth flying farther costs 2.7-4.7%
+  of nearby density and adds 2.0-3.2 points beyond 50 m. Distant
+  occupancy still falls short in all three seeds. With a fifth flying
+  farther it reaches 9.5, 6.3 and 10.2%, but near occupancy stays below
+  42% in every seed. Even all short gives only 115-183 near per ha at
+  ordinary high entry. Flight alone cannot account for the shortfall.
+  The fourfold mean has no independent support. Even there 17-23% of
+  older pines exceed 60 cm at 90% short, whereas the tallest reported
+  in Lui was 57 cm (mar_standing).
+next: >
+  Trace 0.083 and 0.43 to the age and recruitment window of the original
+  count (FergusFettes/swarm#22). Commit 9842ff5 labels the unit but gives
+  no conversion. Keep both flight and entry assumptions off by default.

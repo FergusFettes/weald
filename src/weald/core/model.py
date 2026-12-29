@@ -225,6 +225,7 @@ class Config:
     disturbance_interval: float | None = 300.0  # ForClim shifting mosaic (huber2019projections ch. 3 p. 145)
     reset_besides_wind: float | None = None  # storm+reset: years between whole-stand clearings by all but wind; must be named
     reset_spares_below: float = 0.0  # m: a reset leaves stems shorter than this standing (as windthrow does); 0 kills all
+    pine_local: tuple[float, float] | None = None  # prior (short 2Dt scale in m, share), rest at disp_m
     dispersal: str = "none"  # none | two_dt | exponential | gaussian
     edges: str = "closed"  # closed | wrapped
     support_m: float = 150.0
@@ -893,8 +894,17 @@ class Model:
             self.gl_names, gp, _ = ground_layer.load(cfg.ground_kinds)
             self.gl_warm = bool(np.any(np.asarray(gp["warm_hi"]) > 0))
             self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
+        if cfg.pine_local is not None and (cfg.dispersal != "two_dt" or "pine" not in self.taxa):
+            raise ValueError("pine_local requires pine and two_dt dispersal")
         if cfg.dispersal != "none":
             K, self.radius = kernels(cfg.dispersal, np.asarray(self.params0["disp_m"]), cell_m, cfg.support_m)
+            if cfg.pine_local is not None:
+                scale, share = cfg.pine_local
+                pine = self.taxa.index("pine")
+                if not (0 < scale < float(self.params0["disp_m"][pine]) and 0 < share <= 1):
+                    raise ValueError("pine_local needs a positive scale below disp_m and a share in (0, 1]")
+                local, _ = kernels(cfg.dispersal, [scale], cell_m, cfg.support_m)
+                K[pine] = share * local[0] + (1 - share) * K[pine]
             self.K, self.K_rook = K, None
             if cfg.bird_carry != "off":
                 share = BIRD_SHARE[cfg.bird_carry]
