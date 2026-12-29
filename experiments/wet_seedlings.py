@@ -2,7 +2,7 @@
 does it do to a wood on bog? See wet_seedlings.yaml.
 
 uv run python experiments/wet_seedlings.py pace                       yearly height growth by depth, beside Saarinen 2013
-uv run python experiments/wet_seedlings.py map OUT.jsonl workers      highland_pine's bog wood at seven depths (env GUSTS)
+uv run python experiments/wet_seedlings.py map OUT.jsonl workers      highland_pine's bog wood at seven depths (env GUSTS; CM, YOUNG for others)
 uv run python experiments/wet_seedlings.py tell OUT.jsonl             its table"""
 import json
 import os
@@ -22,8 +22,8 @@ SAARINEN = {
     "trial 2, fig. 8B, third year, bare peat": [(17, 1.9), (24, 6.2), (27, 7.6), (30, 9.5), (43, 11.3)],
 }
 RULES = {"guess": {}, "trees": {"wet_slope_guess": None}, "hard": {"seedling_wet": "hard"}, "kind": {"seedling_wet": "kind"}}
-MAP_CM = (3, 7, 12, 18, 25, 35, 45)
-ARMS = ("whole+bog", "whole+bog+leaders", "whole+bog+birchtrial")
+MAP_CM = [int(x) for x in os.environ.get("CM", "3,7,12,18,25,35,45").split(",")]
+ARMS = ["whole+bog" + x for x in os.environ.get("YOUNG", ",+leaders,+birchtrial").split(",")]
 
 
 def growth(rule, depths_m, i):
@@ -63,8 +63,8 @@ def pace():
         seen = y / y.max()
         print(trial, "depths", d.tolist(), "measured share of best", seen.round(2).tolist())
         for rule in ("guess", "trees", "hard"):
-            v = growth(rule, [*(d / 100), 0.5], 3)["pine"]
-            share = v[:-1] / v.max()
+            v = growth(rule, d / 100, 3)["pine"]
+            share = v / v.max()  # best within the trial, as the measured
             print(f"  {rule:6s} {share.round(2).tolist()} rms error {np.sqrt(((share - seen) ** 2).mean()):.2f}")
 
 

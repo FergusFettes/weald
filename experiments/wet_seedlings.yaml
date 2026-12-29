@@ -40,6 +40,9 @@ pace:
     measured: [0.17, 0.55, 0.67, 0.84, 1.0]
     guess: [0.32, 0.32, 0.32, 0.32, 0.83]
     hard: [0.59, 0.71, 0.77, 0.82, 1.0]
+  # Mended 29 December 2026 after review: the rows above set the model against 50 cm but the trials against their own deepest. Each
+  # against its own deepest, as the script now does:
+  rms_error_same_scale: {trial_1: {guess: 0.45, trees: 0.36, hard: 0.22}, trial_2: {guess: 0.27, trees: 0.37, hard: 0.21}}
   glen_derry: >
     Pine of 10 to 20 cm at 7 cm of water, no bites, grows 0.84 cm a year under hard, 0.65 under the guess. The six browsed pines
     of Derry made 0.48 (issue 4). Neither the depth there nor the bites are known, so this does not choose between them.
@@ -73,10 +76,11 @@ forecast_result: >
   count, and lost up to 22 points at 35 cm. The forecast for kind was far too small: 3 to 15 points foretold, 20 to 54 found at
   7 to 18 cm. At 45 cm the change passed 3 points in three of six pairs.
 reading: >
-  Pine's seedlings now have a source, and it halves the error in one trial it was not set from and takes a third off the
-  other. It is still too kind below 17 cm. Which kind wins on bog hangs on whether young birch is slowed by water as pine is,
+  Pine's seedlings now have a source, and it halves the error in one trial it was not set from and takes a fifth off the
+  other (a third, before the scale was mended). It is still too kind below 17 cm. Which kind wins on bog hangs on whether young birch is slowed by water as pine is,
   and the one paper found says yes in pots and no in the field. A trial with both kinds side by side would settle it
-  (FergusFettes/swarm#17). Until then name both ends in any bog run.
+  (FergusFettes/swarm#17). Until then name both ends in any bog run. A first such trial, with silver birch, is in
+  planting_positions.yaml.
 not_shown: >
   Nothing here is a measured wood. Trees above 1.3 m keep the guess. Slow seedlings run no extra risk of dying (issue 6).
   No held-back place was opened, so the issue's second condition, wet and dry apart as measured there, is untouched.

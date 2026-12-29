@@ -30,12 +30,14 @@ def _grown(rule, water=True, **extra):
 
 
 def test_seedlings_grow_by_the_measured_leaders_and_wet_ground_counts_once():
-    guess, hard, kind = _grown(None), _grown("hard"), _grown("kind")
+    guess, hard, kind, paired = (_grown(rule) for rule in (None, "hard", "kind", "paired"))
     share = hard["pine"] / hard["pine"][-1]
     np.testing.assert_allclose(share[1:4], [5.5 / 13.5, 12.3 / 13.5, 1.0], atol=0.01)  # pearson2011
     np.testing.assert_allclose(hard["birch"] / hard["birch"][-1], share, rtol=1e-5)
     np.testing.assert_allclose(kind["pine"], hard["pine"])
     assert kind["birch"][1] > hard["birch"][1] and kind["birch"][2] == pytest.approx(kind["birch"][-1])
+    assert (hard["birch"][:2] < paired["birch"][:2]).all() and (paired["birch"][:2] < kind["birch"][:2]).all()
+    np.testing.assert_allclose(paired["birch"][2:], kind["birch"][2:])  # they part only above 11.7 cm
     np.testing.assert_allclose(hard["pine"][-1], guess["pine"][-1])  # no water in reach: nothing changes
     np.testing.assert_allclose(hard["rowan"], guess["rowan"])
 
@@ -47,3 +49,19 @@ def test_seedling_wet_refuses_ground_without_water_and_bad_names():
         _grown("wet")
     with pytest.raises(ValueError, match="needs seedling_stage"):
         _grown("hard", seedling_stage=False, seedling_pace=None)
+
+
+def test_the_runner_hands_water_to_seedlings_under_any_wet_rule():
+    g = SyntheticGround.sites([dict(t_mean=7.0, precip=1200.0, wetness=1.0)], cell_m=30.0)
+    plain = g.forcing
+
+    def forcing(years):
+        f = plain(years)
+        return f | {"water_depth": np.full(np.shape(f["site_fraction"]) + (12,), 0.2),
+                    "dams": np.full(g.grid.shape, 12.0), "gyc_share": np.ones(g.grid.shape)}
+
+    g.forcing = forcing
+    cfg, _ = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes=g.pet_form,
+                   changes=dict(slots=240, leaf_crown=(), drought_keep=(), seedling_wet="hard"), light_even=True, seed_rain=0.0)
+    r = make(recipe(REP), g, lib=taxa(["pine", "birch"]), **(cfg | {"wet_rule": "weald"}))
+    assert "water_depth" in r.forcing(range(1))
