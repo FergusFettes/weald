@@ -8,6 +8,8 @@ and wind, no floor). Bracken's mend is the ground layer's own and needs no setti
 import hashlib
 import json
 
+from ..processes.rates import DISEASES
+
 BOXES = dict(
     crowns="crowded", leaf_crown=(("hazel", 16.6),), crown_elm="lime", crown_hazel_cm2=19.0,
     young_light="counted", young_p0=0.05, young_m=10.0, young_k="today", young_hazel_l0=0.026, young_hazel_seed=0.05,
@@ -28,8 +30,9 @@ OPEN = ("edges", "climate", "light_even", "number", "seed_rain", "observe", "obs
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
 
 
-def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, changes=None, **open_):
-    """Settings for a box run and its one-line name. changes: settings the preset holds, changed on purpose and named."""
+def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, changes=None, disease=None, **open_):
+    """Settings for a box run and its one-line name. changes: settings the preset holds, changed on purpose and named. disease: low |
+    high for a run from today on, elm disease and ash dieback both; None for a run of the past."""
     ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
     for k, v in ends.items():
         if v not in ENDS[k]:
@@ -44,5 +47,7 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     if bad := sorted(set(changes) & set(ENDS)):
         raise ValueError(f"boxes: {bad} are ends: name them as arguments")
     cfg = BOXES | BOG[bog] | {"young_end": young_end, "seedling_end": seedling_end, "drought_slopes": drought_slopes} | changes | open_
-    name = f"weald preset: boxes@{HASH} young_end={young_end} seedling_end={seedling_end} bog={bog}" + (f" changes={changes}" if changes else "")
+    if disease is not None:
+        cfg |= {"disease": disease, "mortality": (*cfg["mortality"], *DISEASES)}
+    name = f"weald preset: boxes@{HASH} young_end={young_end} seedling_end={seedling_end} bog={bog}" + (f" disease={disease}" if disease else "") + (f" changes={changes}" if changes else "")
     return cfg, name

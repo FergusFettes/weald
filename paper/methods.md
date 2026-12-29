@@ -586,9 +586,17 @@ increment is always zero.
 **Leaves out:**
 - mortality rising with size or age beyond the background rate;
 - drought kill other than through slow growth;
-- pests and disease.
+- pests, and disease but for the two below.
 Storms and browsing are in section 7.17.
-Ash dieback, Dutch elm disease and storms are known in British woods.
+
+**Elm disease and ash dieback** (`disease`, off by default; `low` or `high` for runs from today on). Both are present
+everywhere from the first year, at steady rates; there is no spread and there are no waves.
+- Elms of 10 cm or more die at 0.7 % (low) or 29 % (high) a year, as marked trees did in Scotland and in one plot in
+  north-west England between 1977 and 1980 (Greig and Gibbs 1983). Smaller elms are spared. The 10 cm is assumed.
+- Ash dies at a yearly rate by trunk, under 5 cm, 5 to 25, and over 25: 35, 10.5 and 3.2 % (high, Marçais et al. 2017),
+  or 5.3, 1.6 and 0.6 % (low, from Klesse et al. 2021; the first a guess). 5 % (high) or 40 % (low) of ash are never
+  killed. Each tree draws this once and keeps it, but does not pass it on to its seedlings.
+- The rules for ash need single trees, since they follow each tree's draw.
 
 ### 7.8 Stand-replacing disturbance
 

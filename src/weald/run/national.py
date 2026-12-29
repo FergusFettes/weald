@@ -18,7 +18,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from weald.core import rng as hashes
-from weald.core.model import CAUSES, GAP_LIGHT, P_VIGOUR, RAW, _normal
+from weald.core.model import CAUSES, GAP_LIGHT, P_TOLERANT, P_VIGOUR, RAW, _normal
 from weald.processes import browse, rates
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
@@ -298,7 +298,7 @@ def _crowded(n, frac, treeless):
     return jnp.stack([(on & (n > 0).all(-1)).sum(), on.sum()])
 
 
-TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "dd_bar", "dd_bar5", "dd_n")  # what a single tree carries, all set by _sow
+TREE_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "tol", "dd_bar", "dd_bar5", "dd_n")  # what a single tree carries, all set by _sow
 SOW_STANDS = 2048  # stands planted in one compiled step
 
 
@@ -307,6 +307,7 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year, d0=0.0):
     holds the kind takes `there` whole trees, another `new` and one slot counting `rest` of a tree. Model.plant's answer; w past
     the block's edge is padding. d0: the planted stems' width over the allometric one (Model.plant's at their height)."""
     ch0 = hashes.cell_hash(g, seed, year, P_VIGOUR)
+    ch_tol = hashes.cell_hash(g, seed, year, P_TOLERANT)
 
     def kind(s, x):
         t, there, new, rest = x
@@ -322,6 +323,9 @@ def _sow(st, w, cls, g, there, new, rest, height, seed, year, d0=0.0):
             if "vig" in s:
                 u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch0, t, 0, P_VIGOUR), cls[:, None], s["n"].shape[-1:]))[:, 0]
                 out["vig"] = jnp.where(on, _normal(u), s["vig"])
+            if "tol" in s:
+                u = hashes.uniform(hashes.element_hash_cls(hashes.cell_hash(ch_tol, t, 0, P_TOLERANT), cls[:, None], s["n"].shape[-1:]))[:, 0]
+                out["tol"] = jnp.where(on, u, s["tol"])
             return {k: v.astype(s[k].dtype) for k, v in out.items()}
 
         s = put(s, jnp.where(here, there, new), jnp.ones_like(rest))
