@@ -200,7 +200,7 @@ def summarise_state(run, state, raw, area, bog_mask: np.ndarray, year: int) -> d
     return out
 
 
-def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray], years: int, seed: int):
+def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray], years: int, seed: int, grown=None):
     import wold
 
     store = str(wold_data / "natural")
@@ -211,21 +211,26 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     evap_name, field, _ = PROFILES[profile]
     base = {"tas": clim["k_tas"], "pr": clim["k_pr"], "pet": clim[field]}
     weather = ProfileWeather(base, swings, years + BLOCK, seed, evaporation=evap_name)
-    mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed)
+    mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed, grown=grown)
     tile = wold.store.fetch(BOUNDS, "open", store)
     elev = np.nan_to_num(tile.fields["elevation"].astype(float))
     aspect = tile.fields["aspect"].astype(float)
     bog_mask = np.zeros(mg.grid.shape + (len(mg.classes),), bool)
-    bog_mask[mg.at] = mg.mapped_bog
+    if grown is None:
+        bog_mask[mg.at] = mg.mapped_bog
+    else:
+        if not mg.parted or mg.classes[-1].name != "bog":
+            raise ValueError("expected a separate bog class")
+        bog_mask[..., -1] = True
     return mg, elev, aspect, bog_mask
 
 
-def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536) -> dict:
+def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536, grown=None) -> dict:
     t0 = time.time()
     lib = taxa()  # all 15 native kinds in british15
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
-    mg, elev, aspect, bog_mask = build_map_ground(wold_data, profile, swings, years, seed)
+    mg, elev, aspect, bog_mask = build_map_ground(wold_data, profile, swings, years, seed, grown)
     pet_form = PROFILES[profile][2]
     raw_wold_pet_form = mg.pet_form
 
@@ -332,6 +337,7 @@ def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wold-data", type=Path, required=True)
+    ap.add_argument("--grow-peat", action="store_true", help="grow bog in fifths on undug ground before the trees")
     ap.add_argument("--cache", type=Path, default=Path("/tmp/lake_district_tc.csv"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--years", type=int, default=200)
@@ -352,13 +358,24 @@ def main():
     youngs = args.young.split(",")
     profiles = args.profiles.split(",")
 
+    peat = {}
+    if args.grow_peat:
+        from lake_peat import grow
+        import wold
+
+        store = str(args.wold_data / "natural")
+        probe = wold.MapGround(store, BOUNDS)
+        fields = wold.store.fetch(BOUNDS, "open", store).fields
+        for profile in profiles:
+            peat[profile] = grow(args.wold_data, probe, fields, profile)
+
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as fh:
         for bog in bogs:
             for yend in youngs:
                 for seed in seeds:
                     for prof in profiles:
-                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at, slots=args.slots)
+                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at, slots=args.slots, grown=peat.get(prof))
                         line = json.dumps(res)
                         fh.write(line + "\n")
                         fh.flush()
