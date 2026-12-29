@@ -14,7 +14,7 @@ prior: >
   Pilot on 24 patches over 50 years peaked at 671 of 1536 slots. Mesic with
   seed gave 929 recruits ordered vs 1099 mean. All four arms moved growth.
 run:
-  simulation_commit: d25aa29
+  simulation_commit: d1ce5e5
   reproduce: |
     uv run python experiments/weather_order.py grow
     uv run python experiments/weather_order.py tell weather.csv
@@ -52,3 +52,40 @@ capacity: >
   d25aa29 stopped at 1536 slots in seed 6, years 251 to 300 (205 s CPU,
   peak 1792 MB). Discard all scores from that attempt. Double capacity
   for every arm and seed and check again. No change to the decision.
+cost: 576000 patch-years, 92 s on one CUDA GPU, JAX 0.12.2, peak host 2062 MB, 1770 of 3072 slots used.
+scores: >
+  weather_order.csv is stands.csv from tell. That command also writes species.csv
+  with each kind's recruitment, growth, occupancy and final share (fraction).
+  Below are mean paired differences [min, max] across seeds, mean year minus
+  ordered. Growth is percent of the ordered value within each pair. Late is
+  percentage points. Incoming 1 means outside seed.
+paired: |
+  climate in   growth %            effective           Shannon             late points
+  mesic    0   12.39 [10.89,14.01] -0.01 [-0.38,0.19] -0.01 [-0.19,0.09]   0.47 [-0.38,3.61]
+  mesic    1   11.48 [9.65,12.93]  -0.41 [-0.60,-0.28] -0.16 [-0.21,-0.11] -6.37 [-11.07,-0.73]
+  dry      0  -16.53 [-22.37,-2.15] 2.08 [1.53,2.52]   0.75 [0.53,0.95]    2.31 [-0.01,4.23]
+  dry      1   -2.29 [-8.81,9.63]   1.19 [0.75,1.59]   0.43 [0.31,0.58]    0.06 [-3.21,1.63]
+  cold     0    4.76 [-2.64,11.34]  0.00 [-1.45,1.26]  0.01 [-0.46,0.39]  49.23 [18.85,62.14]
+  cold     1    4.58 [-2.65,11.61] -2.09 [-2.67,-1.65] -0.80 [-0.99,-0.65] 40.91 [28.39,60.20]
+verdict: >
+  Keep blocks for succession. With outside seed the cold mean year comes
+  within 5% on average growth, though individual pairs miss. Beech takes
+  87.6% of trunk area against 46.6%. Mean species per patch barely change
+  (7.83 to 7.88) but initially rare kinds fall by 0.75 [0.62,1.00] at
+  500 and by 0.44 [0.12,0.75] for uninterrupted presence. Without outside
+  seed the effective loss disappears despite the large shift to beech.
+  Ordered cold hazel occupies 48 of 48 patches with immigration and zero
+  without (+100 points in every pair). Presence alone can mask dependence.
+timing: >
+  Cold with outside seed, shuffling years raises late share 16.58 points
+  [1.31,41.35] but changes effective species by -0.40 [-1.30,0.49].
+  Shuffling months versus years costs 1.36 [0.80,2.00] effective species,
+  then averaging versus shuffled months costs 0.32 [0.07,0.85]. Keeping
+  months together matters most there. Dry with seed, averaging versus
+  shuffled months adds 0.97 [0.31,1.48]. Variation can reduce diversity.
+  Ordering changes runs and their timing together. These synthetic contrasts
+  cannot isolate bad runs alone, prove stable coexistence or estimate carbon.
+recruitment: >
+  Cold with seed, mean minus ordered recruits per ha per year over 500 years
+  were +11.98 [7.83,16.76] for beech, -31.47 [-73.28,-10.42] for birch
+  and -26.52 [-33.34,-20.27] for willow.
