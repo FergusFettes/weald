@@ -56,3 +56,28 @@ map:
     points under paired at 5 to 10 cm against the guess, and paired keeps at least two thirds of kind's loss. At 3 cm no rule
     moves pine by 5 points, since the wood there is thin whatever the seedlings do. If so, the open question on bog is no longer which
     birch curve but whether silver birch speaks for downy.
+  job: 20261229T041018Z-ed77-wet-paired2
+  run: CM=3,5,7,10 YOUNG=,+leaders,+birchtrial,+birchpaired GUSTS=data/gusts.npz READ=100,200,300,400 SLOTS=3072 uv run python experiments/wet_seedlings.py map map.jsonl 16
+  Cost: 96 runs of 16 ha for 400 years, about 12 min on a shared 32-core box, 13362 MB peak. Most slots used 1871 of 3072. Run twice, since the first job kept no file.
+  # Pine's share of trunk area at 400 years, points less the guess, seeds 1 to 3, at 3, 5, 7 and 10 cm
+  hard_low: [[2.1, 0.7, 0.1], [2.2, 1.0, 3.6], [0.6, 0.6, 3.0], [2.4, 4.4, 1.7]]
+  hard_high: [[0.1, -0.7, -1.5], [1.4, 1.0, -0.1], [-0.6, 2.6, -1.2], [-1.4, 0.1, -4.5]]
+  kind_low: [[2.9, 2.3, -0.5], [-32.7, -36.4, -38.0], [-28.8, -30.7, -37.0], [-29.2, -28.3, -35.2]]
+  kind_high: [[-2.2, -2.5, -3.5], [-51.2, -37.5, -50.9], [-53.8, -34.5, -51.0], [-48.6, -34.6, -50.8]]
+  paired_low: [[2.9, 2.3, 0.1], [-20.3, -28.4, -24.6], [-24.3, -23.7, -30.4], [-31.2, -27.3, -32.5]]
+  paired_high: [[-1.5, 0.0, -2.5], [-38.9, -34.2, -43.2], [-42.2, -27.7, -50.1], [-47.9, -33.5, -45.7]]
+  # Means of three seeds in the same order: stems a ha from 5 cm at 100 years, and [pine, birch] m2/ha at 400
+  stems_100: {guess_low: [113, 879, 954, 994], paired_low: [84, 1391, 1771, 1999], guess_high: [437, 2072, 2212, 2264], paired_high: [350, 2882, 3011, 3000]}
+  trunk_400_low: {guess: [[0.8, 0.0], [28.2, 5.3], [26.9, 7.0], [27.4, 6.9]], paired: [[0.8, 0.0], [19.9, 13.4], [18.0, 15.8], [16.6, 17.1]]}
+  trunk_400_high: {guess: [[7.8, 0.3], [30.1, 5.8], [29.0, 7.9], [28.7, 7.8]], paired: [[7.3, 0.4], [15.7, 19.3], [13.2, 21.0], [12.8, 22.7]]}
+  result: >
+    Pine lost 20 to 50 points at 5 to 10 cm, 15 to 45 foretold; three of the 18 passed 45. paired kept 62 to 112 % of kind's loss, under two
+    thirds in two pairs of 18. At 3 cm nothing moved by 5 points, as foretold. From 12 cm down paired is kind, so wet_seedlings.yaml's kind rows stand for it.
+  reading: >
+    With birch's surface share fitted to this trial, pine still loses its hold on bog wetter than about 10 cm. Only hard, where birch
+    slows as pine does, keeps it, and this trial speaks against hard, though after the fact.
+next: >
+  Deaths. In the wet depression 16 % of pines and 39 % of birches lived three summers, against 79 and 85 % on dry ground, so water let
+  through 0.20 of pine and 0.45 of birch. weald's entry on bog (WET_SLOPE_ENTRY, hard) gives 0.65 and 0.37 on the same spread of
+  water: the wrong way round, though birch's 0.03 at the surface is for seedlings just sprouted and these were planted.
+  hard_shared in highland_winter.yaml, one curve for both, already took 3 to 7 points from pine at 5 cm.
