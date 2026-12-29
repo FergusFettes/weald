@@ -37,6 +37,8 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 
 ## weald's own, under Apache-2.0
 
+- **Lake District peat.** `experiments/lake_peat.jsonl` holds simulated ground and tree summaries from `experiments/lake_district_sun.py --grow-peat` (weald `fae4fa9`, wold `db83385`). Each of three profiles ran for 200 years with seeds 1–3. See `experiments/lake_peat.yaml` for the ground inputs and command.
+
 - **Settings and lists:** `bench_box/arms/candidate.json`, `bench_box/mixing/arran-100m.json`, `tools/humber_fine_box.csv`, `tools/pinewoods/ids.txt`, `tools/pinewoods/setaside.txt`.
 - **Results and records:** `checks/results/`, `paper/tables/`, `docs/old-commits.txt`.
 - **Synthetic stands:** `experiments/growth_drought.npz` holds paired quiet and drought results from `experiments/growth_drought.py` (commit `467b8e7`, seeds 4–6).
