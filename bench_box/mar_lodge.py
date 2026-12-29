@@ -11,6 +11,7 @@ For building, add a fourth argument for Derry only, either a constant depth in m
 or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses boxes thin. Omit to replay
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
 BED=uniform|quarter|rare, MEAN=1|4 for synthetic pine seedbeds (building only).
+SHADOW_M optionally replaces the pine 2Dt scale in metres (building prior).
 args: glen end seed [depth]   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
@@ -84,7 +85,13 @@ if "SLOTS" in os.environ:
 cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g.pet_form,
                   changes=changes, chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
 print(name, "glen", glen, flush=True)
-r = make(recipe(REP), g2, lib=taxa(["pine"]), **cfg)
+lib = taxa(["pine"])
+if "SHADOW_M" in os.environ:
+    shadow = float(os.environ["SHADOW_M"])
+    if not np.isfinite(shadow) or shadow <= 0:
+        raise ValueError("SHADOW_M must be positive and finite")
+    lib.taxa["pine"]["disp_m"].update(value=shadow, method="prior", src="prior")
+r = make(recipe(REP), g2, lib=lib, **cfg)
 m = r.model
 rng = np.random.default_rng(1000 + seed)
 cone = rng.random((N, N)) < 1 - np.exp(-0.28 * CELL ** 2 / 1e4)
@@ -117,7 +124,7 @@ area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
 per_ha = 1e4 / (CELL * N) ** 2
 extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
                                       good_share=float(good.mean()))
-print(json.dumps({**extra, "water_depth_m": None if depth is None else depth.tolist(), "side": N,
+print(json.dumps({**extra, "shadow_m": float(lib.value("disp_m")[0]), "water_depth_m": None if depth is None else depth.tolist(), "side": N,
                   "slots": cfg["slots"], "max_trees_final": int(live.sum(-1).max()),
                   "all_stems_ha": float((live.sum() + np.asarray(st["sdl"]).sum()) * per_ha),
                   "basal_m2_ha": float((live * area).sum() * per_ha),

@@ -111,3 +111,32 @@ def test_mar_seedbed_good_share_uses_mask(monkeypatch, tmp_path, capsys):
     assert out["good_share"] > 0
     assert out["mean_scale"] == 0.25
     assert out["peak_scale"] == 0.25
+
+
+@pytest.mark.parametrize("shadow", ["0", "-1", "nan", "inf"])
+def test_invalid_shadow(monkeypatch, tmp_path, shadow):
+    _setup_bench(monkeypatch, tmp_path)
+    monkeypatch.setenv("SHADOW_M", shadow)
+    with pytest.raises(ValueError, match="SHADOW_M"):
+        runpy.run_path(str(BENCH))
+
+
+def test_short_shadow_rebuilds_pine_only(monkeypatch, tmp_path):
+    _setup_bench(monkeypatch, tmp_path)
+    monkeypatch.setenv("SHADOW_M", "16")
+    original = common.taxa(["pine"]).taxa["pine"]
+
+    class Ready(Exception):
+        pass
+
+    def inspect(recipe, ground, lib, **cfg):
+        assert cfg["dispersal"] == "two_dt"
+        assert lib.taxa["pine"] == {
+            **original, "disp_m": dict(original["disp_m"], value=16., method="prior", src="prior")
+        }
+        raise Ready
+
+    monkeypatch.setattr(common, "make", inspect)
+    with pytest.raises(Ready):
+        runpy.run_path(str(BENCH))
+    assert common.taxa(["pine"]).value("disp_m")[0] == 64
