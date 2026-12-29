@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Building, #2. Run from the project root on 24 CPUs.
 set -eu
-export NUMBA_NUM_THREADS=2 READ=400 SLOTS=3072 GUSTS=data/gusts.npz
+export NUMBA_NUM_THREADS=2 READ=400,1000 SLOTS=3072 GUSTS=data/gusts.npz
 echo "2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36  $GUSTS" | sha256sum -c -
 uv sync --frozen --no-dev
 mkdir growth
 for seed in 1 2 3; do
-    for arm in whole whole+quickbirch whole+bog whole+bog+quickbirch whole+bog+birchpaired{,+winter,+shared,+winter+shared}; do
+    for arm in whole+bog+birchpaired{,+winter,+shared,+winter+shared}; do
         for count in low high; do
             echo "$arm" "$count" "$seed"
         done
