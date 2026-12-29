@@ -58,6 +58,7 @@ def test_lake_pairs_refuse_capped_duplicate_or_crossed_runs(monkeypatch):
 
     rows = [
         dict(profile=profile, seed=seed, hit_slot_cap=False, grown_bog=True,
+             wold_mapground_pet_form="runs" if profile == "release" else None,
              double_slope=profile == "integration", pet_form="runs" if profile == "release" else "sun")
         for seed in (1, 2, 3) for profile in ("release", "sun_only", "integration")
     ]
@@ -69,3 +70,25 @@ def test_lake_pairs_refuse_capped_duplicate_or_crossed_runs(monkeypatch):
         paired([rows[0] | {"hit_slot_cap": True}, *rows[1:]])
     with pytest.raises(ValueError, match="crossed"):
         paired([rows[0] | {"pet_form": "sun"}, *rows[1:]])
+
+    with pytest.raises(ValueError, match="crossed"):
+        paired([rows[0], rows[1] | {"wold_mapground_pet_form": "runs"}, *rows[2:]])
+    with pytest.raises(ValueError, match="river lines"):
+        paired([rows[0] | {"river_file": "britain-recorded-3f8ee24f.npz"}, *rows[1:]])
+
+
+def test_lake_peat_requires_recorded_river_lines(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_district_sun import river_lines
+
+    assert river_lines(tmp_path, False) is None
+    with pytest.raises(FileNotFoundError, match="river lines"):
+        river_lines(tmp_path, True)
+    folder = tmp_path / "rivers"
+    folder.mkdir()
+    (folder / "another.npz").touch()
+    with pytest.raises(FileNotFoundError, match="river lines"):
+        river_lines(tmp_path, True)
+    recorded = folder / "britain-recorded-3f8ee24f.npz"
+    recorded.touch()
+    assert river_lines(tmp_path, True) == recorded

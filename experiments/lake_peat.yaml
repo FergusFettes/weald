@@ -24,6 +24,7 @@ arms: >
   doubling of the driving slope for drainage (#63), both during growth of peat and in the mire
   under the trees. The same 5-year exchange interval and 4 water steps per month in all arms.
 limits: >
+  All arms leave peat washing at zero. Peat carried away by streams could change bog area.
   No people, no deer, no observed outcomes. These three seed pairs vary the trees, weather and
   storms conditional on one peat history per arm. Bog area changes, so comparisons within zones
   include a change of ground. Neither the accuracy of the bog map nor the carried slopes are tested.
@@ -35,7 +36,7 @@ checks: >
   on both kinds of ground. The full run adds sun only and passes double_slope through to the
   separate mire engine. Of 500 fifths, 188 were tight under warmth and 198 under sun.
   Bog covered 258 fifths under warmth, 320 under sun alone and 299 under integration.
-  Repeated peat growth at 804f6bd after requiring complete terrain. All 500 fifths had
+  The tree runs remain those at fae4fa9. Repeated peat growth at 804f6bd after requiring complete terrain. All 500 fifths had
   drainage and slope values and all 100 squares had geological codes and distinct evaporation
   series. Maximum water residual under 0.00000004 mm.
 cost: "Cost: 10 km tile, 357 s, one RTX 3070 reserved for 6 min, peak host memory 5049 MB, 3 paired seeds. Peak occupied slots at block ends 1400 of 3072."
