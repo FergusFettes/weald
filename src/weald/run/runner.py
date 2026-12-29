@@ -23,6 +23,7 @@ from ..taxa.library import Library
 
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
+CLOSED_COVER = 0.5  # crown cover over which a starting stand counts as a closed wood for the bins warning
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "creg_soil", "n_avail", "soil_food", "browse_h")
 
 
@@ -80,6 +81,7 @@ class Runner:
         self._layouts = {}
         self._hist = {}
         self._gm = {}
+        self._last_stop = None
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -174,6 +176,7 @@ class Runner:
             self.take_hist({k: {int(y): d[f"{HIST}|{k}|{y}"] for y in json.loads(str(d[f"{HIST}|{k}"]))} for k in json.loads(str(d[HIST]))})
         elif self.cfg.climate == "yearly":
             raise ValueError(f"{path} was saved without the weather's running means; save with save(state, path, hist=runner.hist())")
+        self._last_stop = None
         return load_state(Path(path), self._geometry())
 
     def save(self, state, path):
@@ -291,6 +294,7 @@ class Runner:
         the stems stand on the patch."""
         st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height,
                                      dbh, self.gcell, _u32(seed), _u32(year))
+        self._last_stop = None
         return st, self._out(added)
 
     @_prec
@@ -456,14 +460,34 @@ class Runner:
             self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0, None)))
         return self._scan_batch[key]
 
+    def _warn_closed(self, state, p):
+        """Warn when grouped trees (bins) start from a closed wood: each class moves as one, so few die and closed stands overfill."""
+        if self.cfg.representation != "bins" or not bool(jnp.any(state["n"] > 0)):
+            return
+        h, n, pe, _ = self.model._elements(state, self.model.live(p))
+        area = self.model.stand_area(state["frac"])
+        active = (state["frac"] > 0) & (self.model.treeless == 0)
+        cover = self.model._per_taxon(state, n * rates.crown_area(h, pe)).sum(-1) / jnp.maximum(area, 1e-9)
+        peak = float(jnp.where(active, cover, 0.0).max())
+        if peak >= CLOSED_COVER:
+            warnings.warn(
+                f"grouped trees (representation='bins') starting from a closed wood (crown cover up to {peak:.2f}): "
+                "classes move as one and overfill closed stands; use representation='individuals' for boxes and closed woods, "
+                "and bins only for national runs or bare-ground starts",
+                UserWarning,
+                stacklevel=4,
+            )
+
     @_prec
     def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None):
         """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...)). fields: what `forcing(years)` gave, cut before; only for years that are one chunk."""
         if fields is not None and len(years) > self.chunk:
             raise ValueError(f"fields cut before are for one chunk of {self.chunk} years, not {len(years)}")
-        state = self.init_state(years.start) if state is None else state
         p = self.params if params is None else params
         self.model.check_params(p)
+        if state is not None and years.start != self._last_stop:
+            self._warn_closed(state, p)
+        state = self.init_state(years.start) if state is None else state
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
@@ -478,6 +502,7 @@ class Runner:
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]) if self.cfg.observe == "stand" else {})
             if checkpoint is not None:
                 save(state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
+        self._last_stop = years.stop
         raw = jnp.concatenate(raws)
         area = jnp.concatenate(areas)
         if self.cfg.tiles and self.cfg.observe == "stand":

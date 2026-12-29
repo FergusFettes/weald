@@ -61,6 +61,14 @@ Some scripts read files too large, or not ours, to keep here. Each is named by a
 | `BENCH_WEATHER`, `GUSTS`, `RANNOCH_GROUND`, `JFIT_CLASSES` | saved weather, gusts, ground and stand classes | `bench_box/` |
 | `LANDSIM`, `RUN50`, `BENCH_OUT` | landsim's folder, its water run, where runs are written | `bench_box/` |
 
+## Representations
+
+Use single trees (`individuals`) for boxes and any run starting from a closed wood; use grouped
+trees (`bins`) only for national runs or from bare ground. From a closed start, each diameter class
+moves as one, so no stem falls behind and few die (closed pine reaches 103 m²/ha at 200 years
+against 63–83 for single trees; from bare ground the two agree). Single trees cost about 1.6x as
+much; `Runner.run` warns when `bins` starts from a closed wood (crown cover >= 0.5).
+
 ## Stem draws
 
 Stem counts move by keyed stochastic rounding (`draws: round`, the default). `draws: binomial` draws

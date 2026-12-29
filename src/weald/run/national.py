@@ -613,6 +613,7 @@ class National:
             b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
             if self.state_copy == "device":
                 b.state = jax.device_put(b.state)
+            b.runner._last_stop = d["year"]
         return d["year"]
 
     def run(self, years, period, on_frame=None, checkpoint=None, every=1000):

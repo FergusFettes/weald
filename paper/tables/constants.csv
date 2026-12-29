@@ -180,6 +180,7 @@ national.FAR_GROUP_12KM,"{'wind': 1.13, 'vertebrate': 1160.0}",assumed,none,"ass
 national.FAR_SEEDS_YOUNG,"{'pine': 600.0, 'birch': 900.0, 'alder': 900.0, 'oak': 200.0, 'hazel': 1000.0, 'beech': 300.0, 'elm': 1100.0, 'lime': 1100.0, 'ash': 1100.0}",assumed,secondhand,"assumed: librarian seeds-to-young-tree-1.md and seeds-beech-hazel-1.md (pine, birch, oak, hazel, beech); alder as birch; elm, lime and ash a hole (ash 55 withdrawn, tapper1992), 1,100 assumed"
 national.FOUNDER_H,1.3,assumed,none,assumed: the young tree of 1.3 m that rates.SEEDS_PER_TREE counts; height (m) of the one stem a far founder plants
 runner.COLD_MEAN_YEARS,20,published,source,lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
+runner.CLOSED_COVER,0.5,assumed,none,"assumed: crown cover over which a starting stand counts as a closed wood and warns under bins; a guard, not a rule"
 synthetic_ground.t_mean,9.0,assumed,none,"assumed: C, a designed site's mean temperature"
 synthetic_ground.t_amp,6.0,assumed,none,"assumed: C, a designed site's seasonal amplitude"
 synthetic_ground.precip,800.0,assumed,none,"assumed: mm/yr, a designed site's rain"
