@@ -48,7 +48,7 @@ NOT_RULES = {
     "ground.contract": {"CLASS_FIELDS", "OPTIONAL_CLASS_FIELDS", "SITE_CLASSES", "SUPPLIED_FIELDS", "TRACKED_FIELDS"},
     "ground.parts": {"AREAS"},
     "ground.landsim": {"NY", "NX", "SEA"},
-    "run.runner": {"CELL_FIELDS", "CLASS_FIELDS", "GEOMETRY"},
+    "run.runner": {"CELL_FIELDS", "CLASS_FIELDS", "GEOMETRY", "SLOT_FIELDS"},
     "run.national": {"PAD", "BY_SPECIES"},
     "run.events": {"LETTERS"},
     "run.recipe": {"BUILT"},

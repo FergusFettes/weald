@@ -25,7 +25,33 @@ from ..taxa.library import Library
 CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "fire_intensity")
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
 CLOSED_COVER = 0.5  # crown cover over which a starting stand counts as a closed wood for the bins warning
+SLOT_FLOOR = 128  # smallest slot count a fitted single-tree run starts from, halving from cfg.slots
+SLOT_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "tol", "dd_bar", "dd_bar5", "dd_n")
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "creg_soil", "n_avail", "soil_food", "browse_h")
+
+
+def _start_slots(cap: int) -> int:
+    """Smallest slot count >= SLOT_FLOOR obtained by halving cap (or SLOT_FLOOR if cap cannot halve)."""
+    if cap <= SLOT_FLOOR:
+        return cap
+    m = cap
+    while m % 2 == 0 and m // 2 >= SLOT_FLOOR:
+        m //= 2
+    return m if m < cap else SLOT_FLOOR
+
+
+def _resize_slots(state: dict, m: int) -> dict:
+    """Slice or zero-pad per-slot state arrays to m slots, keeping every tree's slot index."""
+    cur = state["n"].shape[-1]
+    if cur == m:
+        return state
+    out = dict(state)
+    for k in SLOT_FIELDS:
+        if k not in state:
+            continue
+        v = state[k]
+        out[k] = v[..., :m] if m < cur else jnp.pad(v, [(0, 0)] * (v.ndim - 1) + [(0, m - cur)])
+    return out
 
 
 def _u32(x):
@@ -194,13 +220,13 @@ class Runner:
         self._hist = {k: {int(y): np.array(v) for y, v in hh.items()} for k, hh in h.items()}
 
     @_prec
-    def init_state(self, year0: int = 0):
+    def init_state(self, year0: int = 0, slots: int | None = None):
         f = self.ground.forcing(range(year0, year0 + 1))
         frac = f["site_fraction"][0]
         if self.cfg.tiles:
             frac = tile(frac, *self.cfg.tiles)
         lead = frac.shape[:-1]
-        return self.model.init_state(lead, frac)
+        return self.model.init_state(lead, frac, slots=slots)
 
     # ---- edits ----------------------------------------------------------------------------------
 
@@ -339,20 +365,27 @@ class Runner:
         """Scan step(state, f_year, year) over the chunk, by year or with the held ground; with frames, two rows are
         kept (leading axis 2): the chunk's mean year, then its last year."""
         held = (lambda i: jax.tree.map(lambda v: v[0], f)) if self.hold else (lambda i: jax.tree.map(lambda v: v[i], f))
+        if "_full" in state:
+            def body(st, fy, y):
+                full = st["_full"]
+                st, o = step({k: v for k, v in st.items() if k != "_full"}, fy, y)
+                return st | {"_full": full | jnp.any(jnp.all(st["n"] > 0, axis=-1))}, o
+        else:
+            body = step
         if not self.frames:
             if self.hold:
-                return jax.lax.scan(lambda st, y: step(st, held(0), y), state, years)
-            return jax.lax.scan(lambda st, xs: step(st, xs[0], xs[1]), state, (f, years))
+                return jax.lax.scan(lambda st, y: body(st, held(0), y), state, years)
+            return jax.lax.scan(lambda st, xs: body(st, xs[0], xs[1]), state, (f, years))
         n = years.shape[0]
 
         def one(i, c):
             st, acc = c
-            st, o = step(st, held(i), years[i])
+            st, o = body(st, held(i), years[i])
             return st, jax.tree.map(lambda a, v: a + v, acc, o)
 
-        zero = jax.tree.map(jnp.zeros_like, jax.eval_shape(lambda st: step(st, held(0), years[0])[1], state))
+        zero = jax.tree.map(jnp.zeros_like, jax.eval_shape(lambda st: body(st, held(0), years[0])[1], state))
         state, acc = jax.lax.fori_loop(0, n - 1, one, (state, zero))
-        state, obs = step(state, held(n - 1), years[n - 1])
+        state, obs = body(state, held(n - 1), years[n - 1])
         return state, jax.tree.map(lambda a, v: jnp.stack([(a + v) / n, v]), acc, obs)
 
     def _scan_impl(self, state, f, years, p, seed, gcell):
@@ -361,7 +394,7 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx", "d0", "vig", "tol", "dd_bar", "dd_bar5", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
+    STAND = SLOT_FIELDS + ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last", "sdl")
 
     def _layout(self, frac, f):
@@ -392,7 +425,8 @@ class Runner:
 
     def _compact_state(self, st, lay):
         out = {k: lay.gather(st[k]) for k in self.STAND if k in st}
-        return out | {"frac": lay.gather(st["frac"]), "soil": lay.gather(st["soil"])}
+        out |= {"frac": lay.gather(st["frac"]), "soil": lay.gather(st["soil"])}
+        return out | ({"_full": st["_full"]} if "_full" in st else {})
 
     def _expand_state(self, dense, st, lay, f, n_years):
         out = dict(dense)
@@ -413,6 +447,8 @@ class Runner:
             else:
                 soil = jnp.where(idle, jnp.broadcast_to(f["soil_maturity"][min(y, len(f["soil_maturity"]) - 1)][..., None], soil.shape), soil)
         out["soil"] = jnp.where(idle, soil, out["soil"])
+        if "_full" in st:
+            out["_full"] = st["_full"]
         return out
 
     def _scan_compact_impl(self, state, f, years, p, seed, lay):
@@ -502,6 +538,36 @@ class Runner:
                 stacklevel=4,
             )
 
+    @property
+    def _fit_slots_on(self) -> bool:
+        return self.cfg.fit_slots and self.cfg.representation == "individuals" and not self.cfg.cohort_sizes
+
+    @staticmethod
+    def _fit_start(state, cap: int) -> int:
+        occ = jnp.any(state["n"] > 0, axis=tuple(range(state["n"].ndim - 1)))
+        used = np.flatnonzero(np.asarray(occ))
+        need = int(used[-1]) + 1 if used.size else 0
+        m = _start_slots(cap)
+        while m <= need and m < cap:
+            m = min(2 * m, cap)
+        return m
+
+    def _run_chunk(self, state, f, yrs, p, seed, batch=False):
+        """Only commit a chunk once it fits. Reuse its forcing and the original year's keys."""
+        if not self._fit_slots_on:
+            return self._chunk(state, f, yrs, p, seed, batch)
+        cap = self.cfg.slots
+        while True:
+            width = state["n"].shape[-1]
+            self._slots_run.append(width)
+            if width >= cap:
+                return self._chunk(state, f, yrs, p, seed, batch)
+            flags = jnp.zeros(seed.shape if batch else (), bool)
+            trial, obs = self._chunk(state | {"_full": flags}, f, yrs, p, seed, batch)
+            if not bool(jnp.any(trial.pop("_full"))):
+                return trial, obs
+            state = _resize_slots(state, min(2 * width, cap))
+
     @_prec
     def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None, *, continuing: bool = False):
         """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...)). fields: what `forcing(years)` gave, cut before; only for years that are one chunk.
@@ -512,7 +578,15 @@ class Runner:
         self.model.check_params(p)
         if state is not None and not continuing and not (years.start == self._last_stop and self._same_state(state)):
             self._warn_closed(state, p)
-        state = self.init_state(years.start) if state is None else state
+        fit = self._fit_slots_on
+        cap = self.cfg.slots
+        if state is None:
+            state = self.init_state(years.start, slots=_start_slots(cap) if fit else None)
+        elif fit:
+            if state["n"].shape[-1] > cap:
+                raise ValueError("starting state exceeds configured slots")
+            state = _resize_slots(state, self._fit_start(state, cap))
+        self._slots_run = []
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
@@ -521,12 +595,14 @@ class Runner:
                 self._report_ground(f)
             if start == years.start:  # on the run's own first year: asking for another would rewind the ground and the running means
                 self._check_edits(p, {k: v[:1] for k, v in f.items()})
-            state, (raw, area) = self._chunk(state, f, yrs, p, _u32(seed))
+            state, (raw, area) = self._run_chunk(state, f, yrs, p, _u32(seed))
             raws.append(raw)
             areas.append(area)
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]) if self.cfg.observe == "stand" else {})
             if checkpoint is not None:
-                save(state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
+                save(_resize_slots(state, cap) if fit else state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
+        if fit:
+            state = _resize_slots(state, cap)
         self._last_stop = years.stop
         self._last_state = self._track_state(state)
         raw = jnp.concatenate(raws)
@@ -543,14 +619,20 @@ class Runner:
         seeds = jnp.asarray(np.asarray([int(x) % 2**32 for x in (seeds if seeds is not None else [0] * B)], np.uint32))
         p = self.params if params is None else params
         self.model.check_params(p)
-        st0 = self.init_state(years.start)
+        fit = self._fit_slots_on
+        cap = self.cfg.slots
+        st0 = self.init_state(years.start, slots=_start_slots(cap) if fit else None)
         state = jax.tree.map(lambda x: jnp.broadcast_to(x, (B,) + x.shape), st0)
+        self._slots_run = []
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
-            state, (raw, area) = self._chunk(state, self.forcing(yrs), yrs, p, seeds, batch=True)
+            f = self.forcing(yrs)
+            state, (raw, area) = self._run_chunk(state, f, yrs, p, seeds, batch=True)
             raws.append(raw)
             areas.append(area)
+        if fit:
+            state = _resize_slots(state, cap)
         raw, area = jnp.concatenate(raws, 1), jnp.concatenate(areas, 1)
         if self.cfg.tiles and self.cfg.observe == "stand":
             raw = untile(raw, *self.cfg.tiles, axis=2)

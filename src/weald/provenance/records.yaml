@@ -1193,6 +1193,7 @@ constants:
   national.FOUNDER_H: {status: assumed, cite: 'the young tree of 1.3 m that rates.SEEDS_PER_TREE counts', read: none, how: 'height (m) of the one stem a far founder plants'}
   runner.COLD_MEAN_YEARS: {status: published, cite: 'lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20', read: source}
   runner.CLOSED_COVER: {status: assumed, cite: '', read: none, how: 'crown cover over which a starting stand counts as a closed wood and warns under bins; a guard, not a rule'}
+  runner.SLOT_FLOOR: {status: assumed, cite: '', read: none, how: 'numerical: smallest slot count a fitted single-tree run starts from when halving cfg.slots; exactness guard redoes any chunk that hits the cap'}
   rates.ASH_BY_LIGHT: {value: 144.0, cite: 'librarian ash-waits-1.md: 45 fruits a waiting seedling (20 to 95; tapper1992, gardner1977) times 16/5, the share that rose in a gap (tapper1993, fig. 3)', status: adapted, read: secondhand, how: 'ash fruits for one tree of 1.3 m; run 64 and 304, never the middle alone; deaths while waiting and the five or six years of rising left out; counted only with est_light score, whose bar 0.137 is a guess from the tolerance score, no light was measured'}
   rates.VERY_POOR_BASE: {value: 0.12, cite: 'wold sources/ground.py: peat 0.1, lowest bedrock 0.15', status: adapted, read: source}
   rates.SOIL_FOOD_CARBONATE: {value: 5.0, cite: '', status: assumed, read: none, how: 'code of carbonate ground on the soil food scale'}
