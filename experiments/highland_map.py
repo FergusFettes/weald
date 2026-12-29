@@ -64,7 +64,7 @@ def batch(r, states, cases, stop, writer, labels, trial):
         }
         for i, (cm, b, row, s) in enumerate(cases):
             f["gust"][i] = gust[s][np.arange(start, start + STEP) % len(gust[s])][
-                :, None, None, None, None
+                :, None, None, None
             ]
             if cm != "dry":
                 f["water_depth"][i] = cm / 100
@@ -141,7 +141,7 @@ def run(mode):
                 batch(
                     r,
                     starts,
-                    cases[:12] if trial else cases,
+                    cases[:24] if trial else cases,
                     50 if trial else 1000,
                     writer,
                     (end, entry, growth),
