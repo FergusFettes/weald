@@ -581,11 +581,11 @@ class Runner:
                 return trial, obs
             state = _resize_slots(state, min(2 * width, cap))
 
-    def _finish_slot_cap(self):
+    def _finish_slot_cap(self, state):
         self.slot_cap_hit = bool(self._single_trees and jnp.any(self._full_hit))
         if self.slot_cap_hit:
             warnings.warn(
-                f"single-tree stand reached all {self.cfg.slots} slots (further recruits are dropped); raise slots",
+                f"single-tree stand reached all {state['n'].shape[-1]} slots. Use a wider state to avoid losing recruits.",
                 UserWarning,
                 stacklevel=4,
             )
@@ -627,7 +627,7 @@ class Runner:
                 save(_resize_slots(state, cap) if fit else state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
         if fit:
             state = _resize_slots(state, cap)
-        self._finish_slot_cap()
+        self._finish_slot_cap(state)
         self._last_stop = years.stop
         self._last_state = self._track_state(state)
         raw = jnp.concatenate(raws)
@@ -660,7 +660,7 @@ class Runner:
             areas.append(area)
         if fit:
             state = _resize_slots(state, cap)
-        self._finish_slot_cap()
+        self._finish_slot_cap(state)
         raw, area = jnp.concatenate(raws, 1), jnp.concatenate(areas, 1)
         if self.cfg.tiles and self.cfg.observe == "stand":
             raw = untile(raw, *self.cfg.tiles, axis=2)
