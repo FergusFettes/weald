@@ -153,3 +153,24 @@ def test_seedbed_checks_restored_seedlings(monkeypatch, tmp_path):
     monkeypatch.setenv("DEATH", "0.19")
     with pytest.raises(ValueError, match="after restoring deaths"):
         runpy.run_path(str(BENCH))
+
+
+def test_local_flight_splits_only_pine_and_conserves_seed():
+    from weald.ground.synthetic import SyntheticGround
+
+    g = SyntheticGround.sites([{}], patches=1, cell_m=25.)
+
+    def kernel(local):
+        return common.runner("bins", g, lib=common.taxa(["birch", "pine"]), dispersal="two_dt",
+                             pine_local=local, support_m=500.).model.K
+
+    ordinary, short, mixed = kernel(None), kernel((12., 1.)), kernel((12., .9))
+    np.testing.assert_array_equal(mixed[0], ordinary[0])
+    assert short[1].max() > mixed[1].max() > ordinary[1].max()
+    np.testing.assert_allclose(mixed[1], .9 * short[1] + .1 * ordinary[1])
+    np.testing.assert_allclose(mixed.sum((1, 2)), 1.)
+    for invalid in ((0., .9), (64., .9), (12., np.nan), (12., 1.1)):
+        with pytest.raises(ValueError, match="pine_local"):
+            kernel(invalid)
+    with pytest.raises(ValueError, match="pine_local"):
+        common.runner("bins", g, lib=common.taxa(["pine"]), dispersal="none", pine_local=(12., .9))

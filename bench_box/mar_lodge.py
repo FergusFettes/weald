@@ -12,6 +12,7 @@ or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses box
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
 BED=uniform|quarter|rare, MEAN=1|4 for synthetic pine seedbeds (building only).
 SHADOW_M optionally replaces the pine 2Dt scale in metres (building prior).
+PINE_LOCAL=scale_m,share sends this share by a shorter 2Dt (building prior).
 COUNT=extra|standing|pine_four and DEATH=<share a year> set count_once and seedling_death (building only).
 ENTRY_FROM=<year>: no entry before it (building only; Lui's plots stayed all but empty until 2008).
 older_*: pines that stood in spring 2012 and live in 2015, from a second run of the last three years without entry. The first
@@ -92,6 +93,8 @@ g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.c
 changes = dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2)
 if "SLOTS" in os.environ:
     changes["slots"] = int(os.environ["SLOTS"])
+if "PINE_LOCAL" in os.environ:
+    changes["pine_local"] = tuple(map(float, os.environ["PINE_LOCAL"].split(",")))
 if "COUNT" in os.environ:
     changes["count_once"] = os.environ["COUNT"]
 if "DEATH" in os.environ:
@@ -145,7 +148,7 @@ area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
 per_ha = 1e4 / (CELL * N) ** 2
 extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
                                       good_share=float(good.mean()))
-print(json.dumps({**extra, "count_once": cfg["count_once"], "seedling_death": cfg.get("seedling_death"),
+print(json.dumps({**extra, "pine_local": cfg.get("pine_local"), "count_once": cfg["count_once"], "seedling_death": cfg.get("seedling_death"),
                   "seedlings_a_seed": per_seed,
                   "older_near": round(float(older[near].mean()), 1), "older_beyond": round(float(older[~near].mean()), 1),
                   "older_plots_near": round(plot(older[near]), 3), "older_plots_beyond": round(plot(older[~near]), 3),

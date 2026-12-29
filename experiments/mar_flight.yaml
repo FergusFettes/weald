@@ -1,0 +1,30 @@
+issue: 3
+status: building
+question: >
+  Can a minority of seeds flying farther bring distant occupancy up to
+  8-10% while keeping most of the short flight gain near parents?
+  Compare with roughly 600-2000 young per ha and 42-48% occupancy near
+  (Welch and Scott 2019 as read in issue 3).
+expectation: >
+  At high entry and fourfold mean, putting a tenth of seed back on the
+  64 m kernel should add at least two points of distant occupancy against
+  12 m alone, costing under a tenth of near density. At ordinary entry
+  I expect fewer than 300 per ha near even with all seed flying short.
+setup: >
+  As mar_four, synthetic Lui 1985 to spring 2015, 24 by 24 wrapped cells of
+  25 m, 160 slots, calm, no bites, hill pace. Replay three years without
+  entry for living pines older than three. Original parents define distance
+  by cell centre and are subtracted even if dead. Poisson within each cell
+  for 60 m2 plots. All stems and basal area are pine.
+priors: >
+  Lepart et al. 2001 as read in mar_standing suggests most seed within
+  30 m and a minority carried farther by wind. Use 12 m from that run
+  (86% within 30 m before gridding) and the library 64 m (18%). Shares
+  are guesses, not wind measurements. Both kernels truncated at 1500 m,
+  normalised separately. The wrapped grid can return long flights.
+  As in mar_seedbed, short heather and dry soil coincide on about a quarter
+  of cells. Poor cells keep a quarter of ordinary entry. Area means one
+  and four test ordinary supply and the original shortfall. Four is a
+  sensitivity chosen with sight of the counts. Pine_four assumes Debain
+  counted survivors of four yearly losses, 10% mortality continues each
+  year. The conversion is unresolved (FergusFettes/swarm#22).
