@@ -83,7 +83,8 @@ def fetch_centre_swings(cache: Path) -> dict[str, np.ndarray]:
 
 def load_box_climate(wold_data: Path, squares: tuple[np.ndarray, np.ndarray]) -> dict[str, np.ndarray]:
     """Read wold's precomputed k_tas, k_pr, k_pet (warmth) and k_sun (HadUK-Grid FAO-56 PM) for these national squares."""
-    with np.load(wold_data / "out" / "in.npz") as z:
+    in_npz = next(p for p in (wold_data / "out" / "in.npz", wold_data / "in.npz") if p.exists())
+    with np.load(in_npz) as z:
         at = z["at"]
         lut = {(int(r), int(c)): i for i, (r, c) in enumerate(at)}
         idx = np.array([lut[(int(r), int(c))] for r, c in zip(squares[0], squares[1], strict=True)])
@@ -193,7 +194,8 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     import wold
 
     store = str(wold_data / "natural")
-    rivers = sorted((wold_data / "rivers").glob("*.npz"))[0]
+    river_files = sorted((wold_data / "rivers").glob("*.npz")) if (wold_data / "rivers").exists() else []
+    rivers = river_files[0] if river_files else None  # no river lines at hand: MapGround's dry-shore mode, as coupled picture runs
     probe = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK)
     clim = load_box_climate(wold_data, probe.squares)
     evap_name = "warmth" if profile == "release" else "sun"

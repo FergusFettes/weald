@@ -70,3 +70,9 @@ limits: >
   No fresh proof; GenTree fresh stands and EU-Forest range grid were not re-fetched; kept third of ITRDB stays shut.
   Beech has only 9 dry fitting places and 6 dry judging places under sun PET; hard-end growth reaches nil at a
   shortage of 0.37 (vs 0.53 under runs and 0.43 under thornthwaite), which should be watched on dry lowland sites.
+  Rings were reconstructed from open ITRDB raw widths (mean width, not detrended, same >= 10 cores all through,
+  longest span from 1956, as drought_judges.yaml describes RINGS.csv) because the librarian's RINGS.csv is not on
+  this machine; a RINGS-based refit is wold's half of this work (FergusFettes/wold#79). Span-choice probe
+  (2026-12-29, span with most trees all through instead of longest) moved sun hard ends by +0.11 oak, +0.19 beech,
+  +0.07 pine and kind ends by <= 0.01, and left warmth oak kind at 0.25; so the oak kind-end gap to the recorded
+  0.41 is site-set, not span choice. Boxes runs at the hard end, which reproduces the recorded sets within 0.06.
