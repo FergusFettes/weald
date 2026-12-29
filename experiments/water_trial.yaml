@@ -1,0 +1,55 @@
+issue: 4
+status: building
+forecast: >
+  Kaunisto 75(2), experiment C. Before reading the results, try a shorter
+  wet penalty for young pine if growth recovers well before 43 cm, or
+  extend birch's penalty if 10 cm costs it appreciable height. No change
+  to defaults. Treat the controlled depths as constant through the season.
+  At 10, 29, 47 and 60 cm, relative to 60, paired predicts pine
+  0.464, 0.803, 1, 1 and birch 0.904, 1, 1, 1. Flat predicts all ones.
+  Compare root mean square error on relative shoot increments within
+  treatment where printed. Do not substitute mass for length, or use a
+  missing species as evidence. This is source work, no confirmation claim.
+exposure: >
+  Kaunisto 1971, Communicationes Instituti Forestalis Fenniae 75(2),
+  https://jukuri.luke.fi/handle/11111/93616, experiment C, pp. 12, 40–41,
+  English summary. Greenhouse, opened for building after 6e93f9e on
+  29 December 2026. Pine and spruce only. Pine sets a rule and cannot judge it.
+run: uv run python experiments/water_trial.py
+comparison: >
+  The forecast missed the direction. The tables give final height from
+  sowing, a proxy for cumulative growth, not annual leader increments.
+  At 10, 29, 47 and 60 cm of constant drainage depth unfertilised pine
+  reached 9.8, 10, 6.3 and 5 cm on intact peat and 8.3, 9.5, 6.3 and
+  5.5 cm on peat worked to 20 cm. Thus the 10 to 60 ratios are 1.96
+  and 1.51 against 0.464 forecast. No emergence height adjustment.
+change: >
+  seedling_wet steady, sensitivity only. Anchor pine at 10 cm to the
+  mean unfertilised 10 to 29 ratio (0.93, range 0.87–0.98), keeping
+  the 0.2 surface prior. Assume no wet penalty from 29 cm down.
+  Avoid adding a second dry penalty on top of drought. Birch as paired.
+  The setting assumes stable levels, it does not detect them.
+score: >
+  Root mean square error of height ratios to the deepest level in each
+  row, including that reference. Equal weight per treatment. Tables 16
+  and 17 share the unfertilised column, counted once. Also compare the
+  six fertilised rows per preparation at 10 vs 29 alone, after the fact.
+  Saarinen as in wet_seedlings.py, growth relative to each trial's
+  deepest point. Deterministic curves only, no simulated weather,
+  drought stress, mortality, starting mixtures or random draws.
+order: [flat, paired, steady]
+intact: [2.737, 2.952, 2.758]
+prepared: [0.474, 0.705, 0.492]
+intact_fertilised_wet_pair: [0.419, 0.594, 0.439]
+prepared_fertilised_wet_pair: [0.170, 0.271, 0.154]
+saarinen_1: [0.454, 0.216, 0.414]
+saarinen_2: [0.453, 0.207, 0.433]
+decision: >
+  Reject steady for general use. Flat beats both over all four greenhouse
+  levels in each preparation. Steady beats paired on both wet pairs but
+  overpredicts relative field growth by 0.33 and 0.34 on average.
+  Water fluctuations, age and preparation differ together. These trials
+  cannot say which explains the difference. No change to release rules.
+next: >
+  Obtain downy birch shoot increments at measured depths (FergusFettes/swarm#17)
+  before freezing a comparison on the independent trial sought in FergusFettes/swarm#33.
