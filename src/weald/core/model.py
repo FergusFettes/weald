@@ -191,6 +191,7 @@ class Config:
     # where the ground gives no water_depth, limits and graded read it as 99 m, no stem waterlogged (synthetic grounds give none)
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
+    flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
     wet_adults: bool = True
     wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
@@ -554,6 +555,8 @@ class Model:
             raise ValueError(f"wet_slope: None, kind, hard, hard_mean or hard_shared, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
+        if not 0 <= cfg.flood_floor <= 365 or (cfg.flood_floor and cfg.wet_rule != "limits"):
+            raise ValueError("flood_floor needs wet_rule limits and 0 to 365 days")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
             raise ValueError("wet_slope replaces the limits rule's door for pine and birch; it needs wet_rule limits")
         if cfg.crops:
@@ -1501,7 +1504,7 @@ class Model:
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
-        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)
+        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor)
         out = {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
                "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
         if self.cfg.wet_growth == "sourced":
@@ -1537,7 +1540,7 @@ class Model:
             d_mayoct if mean_entry else d_late, rates.WET_SLOPE_ENTRY["birch_hard"]
         )
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
-        s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)  # floods alone
+        s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor)  # floods alone
         flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
         flood_h = rates.WET_HAZARD * beyond_f * self.cfg.wet_adults
         is_ = lambda k: jnp.asarray([n == k for n in names])  # noqa: E731
@@ -1659,6 +1662,8 @@ class Model:
     def _need(self, f):
         """Settings that are on and read a ground field the forcing lacks raise, rather than run as if it were nought."""
         cfg, miss = self.cfg, []
+        if cfg.flood_floor and "flood_days" not in f:
+            miss.append("flood_floor reads the ground's flood_days")
         if "storm" in cfg.disturbance and "gust" not in f:
             miss.append("disturbance with storm reads the ground's gust")
         if "fire" in cfg.disturbance and "burned" not in f:

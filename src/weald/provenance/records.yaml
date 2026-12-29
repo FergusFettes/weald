@@ -458,11 +458,11 @@ rules:
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
-    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / limit, flood days / flood_lim); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
+    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / limit, flood days / max(flood_lim, flood_floor)); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
     status: adapted
     cite: niinemets2006tolerance waterlogging scale (WL_SCORE_DAYS); boczon2009 pp. 323, 326 (WET_HAZARD)
     read: unread
-    how: 'the saturation limit from the waterlogging score 1 + 4 wl_tol through WL_SCORE_DAYS, in log days; wet_days direct: a taxon''s own sat_lim seen over repeated seasons; wet_growth sourced: sat_growth at sat_lim days replaces f_wet'
+    how: 'flood_floor is an assumed minimum (zero leaves the traits alone). The saturation limit from the waterlogging score 1 + 4 wl_tol through WL_SCORE_DAYS, in log days; wet_days direct: a taxon''s own sat_lim seen over repeated seasons; wet_growth sourced: sat_growth at sat_lim days replaces f_wet'
     numbers: {365.0: 'days a year, for flood days', 99.0: 'm, water depth where the ground gives none: never saturated'}
   wet ground, graded:
     code: [processes.rates.wet_room]
@@ -607,7 +607,7 @@ rules:
     cite: 'components; measured traits: tables YEW_MEASURED, OAK_MEASURED, CROWNS_MEASURED, HUBER_S1'
     read: none
     how: 'diameter classes centred from D_REC, geometric for bin_move mean from 4 sapling_dbh_sd below D_REC; sprouting up to the diameter reached at the oldest sprouting age'
-    numbers: {0.05: 'cm, the least sapling_dbh_sd the lowest mean-class edge allows for'}
+    numbers: {365: 'days in a model year', 0.05: 'cm, the least sapling_dbh_sd the lowest mean-class edge allows for'}
   diameter and height classes:
     code: [core.model.Model._outflow, core.model.Model._advect, core.model._limiter, core.model.Model._enter_sizes]
     equation: 'stems cross a class''s upper face by upwind transfer, the face traced back through the growth rate between class centres (two-stage Runge-Kutta), substeps keeping Courant <= 1; minmod or superbee slope limiting; mean classes carry their quadratic-mean dbh; entries split into ENTRY_SIZES parts at ENTRY_Z sapling_dbh_sd about D_REC'

@@ -29,15 +29,27 @@ Numbered as in `methods.md`.
 - **Settle:** pass the previous year into the tracked path.
 - **Move:** unknown. No reported run uses this path.
 
-## GAP 4. Flood harm is a straight line with no source
-- **Unclear:** the hazard is 0.3 × min(1, flood days / 60) × (1 − wl_tol), and the establishment cut is the same. No
-  flood-duration mortality rule was found for these taxa.
+## GAP 4. Where does flood harm begin?
+- **Current rule:** section 7.17 uses separate flood and saturation limits. The old 60-day line
+  survives under `wet_rule="weald"`. The historical results below concern that earlier rule.
+- **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives
+  the lowest occupied sites for white willow (190), pedunculate oak (97), ash (35–40) and
+  hazel (3.5). Occupancy cannot tell us when trees start dying. Alder (180), elm (120),
+  birch (23) and aspen (37) still use secondhand expert classes. Goat willow (37) borrows
+  a class. Keep it distinct from white willow. Glenz (2006) Fig. 2 concerns individual
+  floods as shares of a growing season. The extraction and elm species check are requested
+  in FergusFettes/swarm#24. Those shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_floor.yaml`). On synthetic banks without saturated months,
+  12 flood days cost 22–29 m²/ha under the old rule against zero days. The current difference
+  was −0.86 to +2.25. A 20-day minimum restored beech (+18–23 points of trunk area) with
+  little change in total area. At 98 flood days lowering elm's limit from 120 to 90 cost
+  14–16 m²/ha. The real wet sites still depend on GAP 15.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**
   - a lethal-duration table by taxon. The Environment Agency 2009 flood-storage report, Table 4.1, gives 20–150 days by
     wood type; its own source is secondhand.
-  - the agreed threshold sensitivity: no harm below 20 days.
+  - check annual limits and the slope past them against repeated floods.
 - **Move:** on the Humber bank, 0.04–1.6 m²/ha with flood hazard against more without it, on a store with 40
   flood days (`out/humber-2026-12-22-fixed/`).
 
