@@ -25,8 +25,8 @@ glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
 depth = None
 if len(sys.argv) == 5:
     depth = np.broadcast_to([float(v) for v in sys.argv[4].split(",")], (12,))
-    if glen != "derry" or not np.isfinite(depth).all():
-        raise ValueError("depth requires Derry and finite monthly values")
+    if glen != "derry" or not (np.isfinite(depth) & (depth >= 0)).all():
+        raise ValueError("depth requires Derry and finite monthly values, none above ground")
 SEND = os.environ.get("SEND", "hill")
 N, CELL, Y0, Y1 = int(os.environ.get("SIDE", 80)), 25.0, 1985, 2015
 site = {"t_mean": 6.0, "t_amp": 6.5, "precip": 1000.0} if glen == "lui" else {"t_mean": 5.5, "t_amp": 6.5, "precip": 1100.0, "wetness": 1.0}

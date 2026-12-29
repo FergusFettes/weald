@@ -1457,6 +1457,14 @@ WET_SLOPE_ENTRY = {  # (depth m, share of young alive after three summers, taken
     "hard": ((0.07, 0.58), (0.35, 1.0)),  # pearson2011 planted: 33 over 57 % at 7 cm, May-October mean
     "birch_hard": ((0.0, 0.03), (0.07, 0.58), (0.35, 1.0)),  # mcvean1956: 4 of 125 just-sprouted on waterlogged soil
 }
+# Height growth of seedlings by water depth (Config.seedling_wet), a share of the best, (depth m, share), May-October mean of
+# months cut to 0..WET_CAP. Pine: Pearson 2011 section 3.2.3, leaders of 5.5, 12.3 and 13.5 cm at 7, 35 and 43 cm, planted, on
+# peat. At 0 m a GUESS, WET_SLOPE_GROWTH's 0.2. Birch: hard as pine (a GUESS); kind is Lanta & Hazukova 2005, planted downy birch
+# that put on no less weight at 11.7 cm than at 34.3 (2.44 g against 1.18, cut to the same), its 0 m WET_SLOPE_GROWTH's 0.65.
+SEEDLING_WET = {
+    "pine": ((0.0, 0.2), (0.07, 0.41), (0.35, 0.91), (0.43, 1.0)),
+    "birch_kind": ((0.0, 0.65), (0.117, 1.0)),
+}
 WET_SURFACE_D = 0.04  # m: grown trees die of water only with the season's mean above this (Kivalo's birch at 4 cm lived)
 
 
@@ -1472,6 +1480,12 @@ def wet_slope_growth(d, points):
 
 def wet_slope_entry(d, points):
     """Share of entering young alive after three summers at depth d (m, capped): straight between points, held at the ends."""
+    x, y = zip(*points)
+    return jnp.interp(d, jnp.asarray(x, float), jnp.asarray(y, float))
+
+
+def seedling_wet(d, points):
+    """Share of best height growth of seedlings at depth d (m, capped): straight between points, held at the ends."""
     x, y = zip(*points)
     return jnp.interp(d, jnp.asarray(x, float), jnp.asarray(y, float))
 

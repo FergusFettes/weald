@@ -1,0 +1,82 @@
+issue: 4
+status: building
+question: >
+  Do seedlings on wet ground grow as measured, once a measured curve stands in place of the guess in boxes thin, and
+  what does that do to pine and birch on bog?
+change: >
+  Setting seedling_wet (off by default). Pine below 1.3 m takes its share of best height growth from Pearson 2011's
+  leaders by water depth. Birch takes pine's curve (hard, a guess) or its own field trial (kind). Trees keep the guess.
+forecast_map: >
+  Written before any map run. highland_pine's whole+bog, seven constant depths, 400 years. Under the guess seedlings
+  creep at a third of their best anywhere from 0 to 30 cm. At 18 to 35 cm the hard curve makes both kinds about twice
+  as fast, so more trees at 100 years. Pine's share at 400 moves by under 6 points either way, as
+  highland_balance's sapcurve did at 5 cm. With kind, birch's lead below 20 cm takes 3 to 15 points from pine. At 45 cm
+  under 3 points. If the shares move by less than the spread of seeds at every depth, seedling growth on wet ground
+  does not matter to the mix on bog and only the counts near seed trees are left to it.
+sources:
+  pine_rule: >
+    Pearson et al. 2011, Silva Fennica 45, sections 3.1.1 and 3.2.3, https://silvafennica.fi/pdf/98. Leaders of 5.5, 12.3 and
+    13.5 cm at mean depths 7, 35 and 43 cm. Planted on peat, on scalps, bare spots and mounds, so the soil was worked too.
+  pine_check: >
+    Saarinen et al. 2013, Suo 64: 51-75, figs 7B and 8B, https://suo.fi/pdf/9887. Sown pine, two trials. Read by eye. It set no
+    point of the rule, but both were read in the same sitting, so it is a check and not a blind test. The entry rule's
+    kind end already uses its seedling counts.
+  birch: >
+    Lanta and Hazukova 2005, Ann. Bot. Fennici 42: 247-256, downy birch on cut-over peat at 650 m in the Sumava. The two halves
+    disagree. Field, one season: 2.44 g gained at 11.7 cm against 1.18 at 34.3 (p. 252). The dry black peat may have parched
+    the drier plants, as the authors say, so kind reads this only as no slowing. Pots, 61 days: height rose about 4.9 cm with
+    the pots standing in 7 cm of water and 8.6 in 2 cm (fig. 2, by eye; pot height not told, so no depth). No point is set from the pots.
+pace:
+  run: uv run python experiments/wet_seedlings.py pace
+  # root mean square error of pine's share of best growth. guess: boxes thin. trees: Huikari's curves for grown trees, no guess.
+  rms_error: {trial_1: {guess: 0.42, trees: 0.32, hard: 0.17}, trial_2: {guess: 0.32, trees: 0.36, hard: 0.21}}
+  trial_1:
+    depth_cm: [10.5, 16.4, 16.4, 22, 25.3, 29]
+    measured: [0.21, 0.39, 0.6, 0.76, 0.88, 1.0]
+    guess: [0.32, 0.32, 0.32, 0.32, 0.32, 0.32]
+    hard: [0.47, 0.58, 0.58, 0.68, 0.74, 0.8]
+  trial_2:
+    depth_cm: [17, 24, 27, 30, 43]
+    measured: [0.17, 0.55, 0.67, 0.84, 1.0]
+    guess: [0.32, 0.32, 0.32, 0.32, 0.83]
+    hard: [0.59, 0.71, 0.77, 0.82, 1.0]
+  glen_derry: >
+    Pine of 10 to 20 cm at 7 cm of water, no bites, grows 0.84 cm a year under hard, 0.65 under the guess. The six browsed pines
+    of Derry made 0.48 (issue 4). Neither the depth there nor the bites are known, so this does not choose between them.
+map:
+  job: 20261229T022753Z-89fd-wet-seedlings
+  commit: ac78573
+  run: GUSTS=data/gusts.npz READ=100,200,300,400 SLOTS=3072 uv run python experiments/wet_seedlings.py map map.jsonl 16
+  Cost: 126 runs of 16 ha for 400 years, 362 s, 32 CPU cores, 13726 MB peak, 3 paired seeds. Most slots used 1980 of 3072.
+  setup: highland_pine's whole+bog. Synthetic ground and weather, constant depth all year, no deer.
+  depth_cm: [3, 7, 12, 18, 25, 35, 45]
+  # Pine's share of trunk area at 400 years, points less the guess, seeds 1 to 3, in order of depth
+  hard_low: [[2.1, 0.7, 0.1], [0.6, 0.6, 3.0], [2.4, 6.3, 1.5], [2.7, 2.3, 4.1], [-1.8, 5.0, -3.7], [-9.9, -1.9, -9.2], [1.7, -4.2, 1.8]]
+  hard_high: [[0.1, -0.7, -1.5], [-0.6, 2.6, -1.2], [-3.9, 2.9, -8.9], [-3.6, -3.1, -8.2], [-8.1, -9.6, -13.3], [-19.4, -16.0, -22.4], [-3.0, -12.2, -5.5]]
+  kind_low: [[2.9, 2.3, -0.5], [-28.8, -30.7, -37.0], [-27.2, -29.3, -38.6], [-20.3, -20.2, -26.9], [-11.3, -9.6, -14.7], [-17.4, -7.3, -12.0], [1.7, -4.2, 1.8]]
+  kind_high: [[-2.2, -2.5, -3.5], [-53.8, -34.5, -51.0], [-50.6, -33.7, -49.8], [-42.8, -35.0, -44.6], [-32.9, -25.9, -38.3], [-32.2, -21.5, -23.9], [-3.0, -12.2, -5.5]]
+  # Means of three seeds: stems a ha from 5 cm, all kinds, at 100 years
+  stems_100_low: {guess: [113, 954, 1018, 1090, 1172, 2139, 1540], hard: [88, 1472, 1931, 2236, 2287, 1867, 1473], kind: [72, 1799, 2095, 2297, 2295, 1849, 1473]}
+  stems_100_high: {guess: [437, 2212, 2298, 2392, 2482, 2178, 1456], hard: [368, 2789, 2790, 2621, 2433, 1805, 1392], kind: [290, 2979, 2999, 2889, 2689, 1869, 1392]}
+  # Means of three seeds: trunk area at 400 years, m2/ha, [pine, birch]
+  trunk_400_low:
+    guess: [[0.8, 0.0], [26.9, 7.0], [27.2, 7.1], [27.2, 7.0], [27.8, 6.8], [23.2, 15.7], [18.3, 28.5]]
+    hard: [[0.8, 0.0], [27.2, 6.5], [27.6, 5.8], [27.8, 5.9], [27.1, 6.7], [21.6, 19.7], [18.7, 29.1]]
+    kind: [[0.8, 0.0], [15.7, 17.6], [15.9, 17.5], [18.6, 14.0], [22.9, 10.6], [18.9, 21.5], [18.7, 29.1]]
+  trunk_400_high:
+    guess: [[7.8, 0.3], [29.0, 7.9], [28.2, 8.0], [28.8, 8.0], [30.8, 7.1], [31.3, 15.4], [27.7, 23.5]]
+    hard: [[7.4, 0.3], [27.9, 7.5], [26.4, 9.0], [26.3, 9.5], [25.2, 10.2], [20.8, 22.8], [24.0, 26.7]]
+    kind: [[7.1, 0.5], [11.0, 23.4], [11.5, 23.5], [13.6, 22.6], [18.1, 18.8], [18.2, 26.0], [24.0, 26.7]]
+forecast_result: >
+  Half right. At the low count from 12 to 25 cm the hard curve nearly doubles the stems at 100 years, but at 35 cm and at most
+  depths of the high count it does not. Under hard, pine's share kept within 6 points (one seed 6.3) up to 25 cm at the low
+  count, and lost up to 22 points at 35 cm. The forecast for kind was far too small: 3 to 15 points foretold, 20 to 54 found at
+  7 to 18 cm. At 45 cm the change passed 3 points in three of six pairs.
+reading: >
+  Pine's seedlings now have a source, and it halves the error in one trial it was not set from and takes a third off the
+  other. It is still too kind below 17 cm. Which kind wins on bog hangs on whether young birch is slowed by water as pine is,
+  and the one paper found says yes in pots and no in the field. A trial with both kinds side by side would settle it
+  (FergusFettes/swarm#17). Until then name both ends in any bog run.
+not_shown: >
+  Nothing here is a measured wood. Trees above 1.3 m keep the guess. Slow seedlings run no extra risk of dying (issue 6).
+  No held-back place was opened, so the issue's second condition, wet and dry apart as measured there, is untouched.
