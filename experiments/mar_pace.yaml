@@ -1,0 +1,48 @@
+issue: 4
+status: building
+run: uv run python experiments/mar_pace.py
+setup: >
+  One deterministic open year, boxes hill under Derry's synthetic climate and wet
+  class as in bench_box/mar_lodge.py. No entry, deaths, bites or shade. Start
+  one seedling of each kind per class of interest. Count the shift in mean height
+  by the 10 cm class weights, so a seedling need not cross a whole class.
+  The low entry end is immaterial. No random draws.
+source:
+  paper: Pearson et al. 2011, Silva Fennica 45, https://silvafennica.fi/pdf/98
+  read: source
+  status: sourced
+  details: >
+    Joenvarsisuo, sections 2.4, 3.1.1 and Fig. 7c with accompanying text.
+    Mean depths on scalps, unprepared ground and mounds over 2007–09.
+    Current terminal shoots of surviving planted four-year-old Scots pines
+    in September 2009. Same trial as the existing hard entry rule.
+  depth_cm: [7, 35, 43]
+  leader_cm: [5.5, 12.3, 13.5]
+  height_cm: [29.5, 44.0, 43.9]
+prior: >
+  Repeat those mean depths every month. Treat them as scenarios, not local
+  observations. The controls omit depth. Hold and even are the existing pine
+  pace settings. Thin uses the boxes prior of 0.1 inside the square root.
+cm_per_year:
+  # Columns in depth order. One number for the class-only control.
+  pine_10_to_20:
+    control_hold: 1.5753
+    thin_hold: [0.6502, 1.1721, 1.7017]
+    thin_even: [2.6007, 4.6885, 6.8067]
+  pine_30_to_40:
+    control_hold: 3.9066
+    thin_hold: [1.6124, 2.9069, 4.2202]
+    thin_even: [2.6007, 4.6885, 6.8067]
+  birch_both_heights:
+    control: 3.7359
+    thin: [1.6212, 2.9227, 4.2431]
+interpretation: >
+  At fixed height, pine on scalps grows 55% as fast as on unprepared ground
+  and 38% as fast as on mounds. Measured leader ratios are 45% and 41%.
+  The pace switch changes absolute growth but cancels in these ratios.
+  Soil preparation also changes the seedbed, survival differs, initial heights
+  need not match and Derry weather is synthetic. Do not fit a water-only curve.
+  In Derry six pines gained 5.3 cm in eleven years (Welch and Scott 2019,
+  already opened, issue 4). Their 0.48 cm/year includes browsing. At 7 cm
+  hold gives 0.65 without bites. The birch predictions have no equivalent
+  local or paired measurement here. See FergusFettes/swarm#17 and #18.

@@ -1,11 +1,11 @@
-"""Pine entry on Mar Lodge's moor (orch 5c811689; a kept judge: set-up only). Two glens as 2 x 2 km of 25 m cells, edges wrapped,
+"""Pine entry on Mar Lodge's moor (original set-up 5c811689, now building). Two glens as 2 x 2 km of 25 m cells, edges wrapped,
 one stand a cell, single trees with the patch the whole cell; old coning pines scattered as one tree in a cell, Poisson at 0.28 a ha
 so that a fifth of the ground lies within 50 m of one (the set-up: under a fifth of plots); each 18 m tall at 50 cm (old open
 pines; a guess). The boxes preset, entry by seed at END, the seedling stage at SEND (hill). 1985 to spring 2015; deer bites from
 BITES=<npz> (wights' mar-lodge-pine-bites, RULE liked|height, EARLY 13|21 deer to 1995, its dry ground for both glens) or none. GLEN lui (podsol, 6.0 C, 1,000 mm) | derry
 (wet gley: the wet class whole, 5.5 C, 1,100 mm); weather synthetic, a guess near Braemar. Gusts: wold's Rannoch (none at Mar Lodge).
 Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
-eight round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
+twelve round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
 hold is not applied (it would cut entry by est over pine's ground ref 0.6).
 For building, add a fourth argument for Derry only, either a constant depth in metres below ground
 or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses boxes thin. Omit to replay
@@ -18,9 +18,9 @@ from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
 from weald.run.boxes import REP, boxes
 
-glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
-if glen not in ("lui", "derry") or len(sys.argv) not in (4, 5):
+if len(sys.argv) not in (4, 5) or sys.argv[1] not in ("lui", "derry"):
     raise ValueError("expected lui|derry end seed [Derry depth in m]")
+glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
 depth = None
 if len(sys.argv) == 5:
     depth = np.broadcast_to([float(v) for v in sys.argv[4].split(",")], (12,))
@@ -59,8 +59,11 @@ def forcing(years, read=g.forcing):
 
 g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.classes[c] for c in CLS), "static": g.static,
                     "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+changes = dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2)
+if "SLOTS" in os.environ:
+    changes["slots"] = int(os.environ["SLOTS"])
 cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g.pet_form,
-                  changes=dict(**({"slots": int(os.environ["SLOTS"])} if "SLOTS" in os.environ else {}), leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2), chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
+                  changes=changes, chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
 print(name, "glen", glen, flush=True)
 r = make(recipe(REP), g2, lib=taxa(["pine"]), **cfg)
 m = r.model
