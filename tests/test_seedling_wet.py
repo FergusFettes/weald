@@ -57,7 +57,8 @@ def test_the_runner_hands_water_to_seedlings_under_any_wet_rule():
 
     def forcing(years):
         f = plain(years)
-        return f | {"water_depth": np.full(np.shape(f["site_fraction"]) + (12,), 0.2)}
+        return f | {"water_depth": np.full(np.shape(f["site_fraction"]) + (12,), 0.2),
+                    "dams": np.full(g.grid.shape, 12.0), "gyc_share": np.ones(g.grid.shape)}
 
     g.forcing = forcing
     cfg, _ = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes=g.pet_form,
