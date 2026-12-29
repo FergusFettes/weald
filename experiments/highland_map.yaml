@@ -1,0 +1,126 @@
+status: building
+issue: 2
+question: Where does pine pass half, and does one change consistently remove its lead?
+expect: >
+  At 5 cm expect paired growth to cost pine more than shared entry.
+  Nearer the surface the two entry curves diverge further. Drop a single
+  explanation if the order reverses across wet depths or counts. Do not
+  interpret a majority on nearly empty ground as a pinewood.
+design: >
+  After #56, highland_growth.yaml's whole and whole+bog at 3072 slots,
+  same gust checksum, gales, no deer, seedling counts low and high, seeds
+  1–3. Priors for constant depth in cm below ground bracket the 4 cm adult
+  hazard threshold (2, 4), repeat 5 and reach past the entry bend (10, 35).
+  Hold the thin bog class fixed. Dry whole changes the class and soil too.
+  Cross hard vs hard_shared entry with preset vs paired seedling growth.
+  From 7 cm the two entry curves coincide for constant water, so use the
+  same runs there. Pine starts in four closed cells. Keep the same two
+  birch cells and one scattered rowan cell, add two closed birch cells
+  and three scattered rowan cells independently in previously bare cells.
+  Each cell represents 1 ha. The neighbours change cover as well as seed.
+pilot: >
+  e8d3a1a. 384 stands at 2 and 5 cm, preset low, 50 years, 142 slots
+  occupied at most, no nonfinite stocks. Seed 1 at 5 cm, one rowan cell,
+  two to four birch cells took pine from 75.15 to 60.64%. At 2 cm the
+  original start held just 0.0025 m2/ha. Tests of both entry and growth
+  passed and #73 already moved both on one start. After one warm-up,
+  synchronised scan only, CUDA 1.698 s (11307 stand-years/s, 547 MB
+  peak allocated), CPU affinity 0–15 8.610 s (2230 stand-years/s).
+  All 24 rows agree to six decimals. One timing each on a shared host.
+separate_growth: >
+  The original paired contrast changes pine as well as birch. Use
+  seedling_wet=pine with hard entry on the same five depths and all
+  starts. Pine follows Pearson's leader curve, birch keeps the preset.
+  Expect pine alone to gain at 5 cm (0.35 against sqrt(0.1)) and the
+  fitted birch curve added second to account for the drop. This order
+  measures the birch change conditional on pine, including any interaction.
+run: |
+  # On the compute box. Same data/gusts.npz verified as highland_growth.sh.
+  # Trial e8d3a1a, map 0a0c127, pine ce5c183. One GPU per job.
+  bash experiments/highland_map.sh trial
+  bash experiments/highland_map.sh map
+  bash experiments/highland_map.sh pine
+  # Combine map.csv and pine.csv with one header in highland_map.csv.
+  uv run python experiments/highland_map_report.py experiments/highland_map.csv
+measure: >
+  Each CSV row is one 16 ha wood. The three kinds are percentages of trunk
+  area, all diameters. Stems per ha count trees from entry at 1.3 m, area is
+  m2/ha, peak is the most occupied slots in any patch in any year so far.
+  Empty woods have undefined shares. Report means of shares over occupied
+  woods and means of stocks over all three seeds, with counts of empty
+  woods and strict pine majorities. The dry control uses whole throughout.
+ranking: >
+  Compare pairs on the same seed, holding every other factor fixed.
+  Take the mean absolute change in pine points for each seed, weighting
+  each combination equally. Use the full factorial at 4, 5, 10 and 35 cm,
+  comparing 35 with 4 for depth. Include the zero entry effects at 10 and
+  35. Keep dry separate because the ground class changes, and keep 2 cm
+  separate because the model kills grown trees there and shares can be
+  undefined. Compare pine-only separately under hard entry.
+checks: >
+  All 36 overlapping pine percentages agree with highland_growth.yaml
+  to 0.1 point. These are the original two birch, one rowan start,
+  dry and 5 cm preset at 400, and 5 cm paired growth with each entry
+  rule at 400 and 1000, both counts and all seeds. Tests check the
+  common entry factors at 10 and 35 cm, and that the pine switch alone
+  gives pine the same height gain as paired while leaving birch and
+  rowan unchanged. Each annual scan checks finite stems and trunk area.
+cost_map: 408 woods x 16 stands x 1000 years, 894 s, one RTX 3070, 1841 MB peak allocated on device, 4649 MB peak host
+cost_pine: 120 woods x 16 stands x 1000 years, 262 s, one RTX 3070, 1841 MB peak allocated on device, 3466 MB peak host
+capacity: All 1056 readings passed. Peak over all years and patches was 2830 of 3072.
+mean_absolute_points:  # seeds 1, 2, 3. Each row holds [change, year 400, year 1000].
+  - [preset to paired growth, [19.61, 17.56, 18.84], [20.46, 19.72, 21.08]]
+  - [two to four birch cells, [14.11, 14.01, 13.72], [12.17, 13.76, 13.09]]
+  - [water from 35 to 4 cm, [9.23, 9.18, 9.74], [41.14, 43.30, 41.88]]
+  - [low to high count, [6.14, 6.44, 6.23], [16.03, 14.42, 15.96]]
+  - [hard to shared entry, [3.09, 2.58, 2.80], [6.87, 6.13, 6.87]]
+  - [one to four rowan cells, [0.86, 0.71, 0.84], [1.03, 1.12, 0.90]]
+mean_signed_points_hard_entry:
+  - [preset to pine, [6.61, 5.73, 7.87], [3.18, 3.18, 3.76]]
+  - [pine to paired, [-26.10, -22.95, -26.71], [-23.68, -22.64, -25.51]]
+  - [preset to paired, [-19.49, -17.22, -18.84], [-20.49, -19.46, -21.75]]
+reading: >
+  At 400 years growth moves pine most. At 5 cm with hard entry the
+  measured pine curve adds 1.96–5.60 points across the 24 pairs.
+  Giving birch its fitted curve too costs pine 15.95–37.68 points.
+  At 1000 depth moves pine most. Bringing water from 35 to 4 cm adds
+  41–43 points on average per seed. The near-zero signed effect of the
+  same change at 400 (+1.4 to +2.1) hides opposite directions.
+  On the dry start pine falls below 0.7% by 1000. Rowan at 35 cm then
+  averages 23–31% at low and 1–2% at high across the three growth rules
+  (means by rule over all starts and seeds). Rowan has no trunk at 4–10 cm.
+majorities: >
+  “All” means pine passed half in all 12 woods per count. “Two” means it
+  did so in all six with two birch cells and none with four, irrespective
+  of rowan. “Mixed” on dry ground means all six with two birch cells and
+  two of six with four. Each cell depth is constant through the year.
+  For 10 and 35 cm use the hard rows for shared entry too.
+columns: [entry, growth, depth_cm, low400, high400, low1000, high1000]
+over_half:
+  - [dry, dry, dry, two, mixed, none, none]
+  - [hard, preset, 35, all, all, none, none]
+  - [hard, preset, 10, all, all, two, none]
+  - [hard, preset, 5, all, all, all, two]
+  - [hard, preset, 4, all, all, all, two]
+  - [hard, pine, 35, all, all, none, none]
+  - [hard, pine, 10, all, all, all, none]
+  - [hard, pine, 5, all, all, all, two]
+  - [hard, pine, 4, all, all, all, two]
+  - [hard, paired, 35, all, all, none, none]
+  - [hard, paired, 10, all, two, none, none]
+  - [hard, paired, 5, all, two, two, none]
+  - [hard, paired, 4, all, two, two, none]
+  - [shared, preset, 5, all, all, two, none]
+  - [shared, preset, 4, all, all, two, none]
+  - [shared, paired, 5, two, two, none, none]
+  - [shared, paired, 4, two, two, none, none]
+surface: >
+  At 2 cm, pine holds 94–100% at 400 years, with only 0.00018–0.37
+  m2/ha. At 1000 all 60 low woods are empty. All 60 high woods hold
+  only pine, 44–89 stems/ha and 0.079–0.173 m2/ha.
+limits: >
+  No choice of a new default. Paired relies on planted silver birch
+  for wild downy birch (planting_positions.yaml) and identical entry
+  has no independent support. These are sensitivities of a synthetic
+  wood with fixed water, gleyed share zero and soil multiplier one.
+  Next replay the mapped start when swarm issue 13 supplies it.

@@ -85,3 +85,9 @@ def test_hard_mean_changes_only_birch_entry_months(shoulder, summer, late):
     assert mean["birch"]["est_ok"] == pytest.approx(0.03 + 0.55 * 5 / 7)
     hard["birch"]["est_ok"] = shared["birch"]["est_ok"] = mean["birch"]["est_ok"]
     assert hard == mean == shared
+
+
+@pytest.mark.parametrize("depth", (0.1, 0.35))
+def test_shared_entry_agrees_on_constant_water_below_the_birch_bend(depth):
+    hard, shared = _drv(depth, "hard"), _drv(depth, "hard_shared")
+    assert hard["birch"]["est_ok"] == pytest.approx(shared["birch"]["est_ok"])
