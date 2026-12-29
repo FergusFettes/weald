@@ -48,7 +48,7 @@ NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the 
 # April and October must agree, so move both with the other shoulder months.
 SUMMER = {"wetjul": (0.07, 0.01), "dryjul": (0.03, 0.09)}
 YOUNG = {"birchonly": "birch", "pineleaders": "pine", "leaders": "hard", "birchtrial": "kind", "birchpaired": "paired"}  # seedling_wet, measured growth by depth (wet_seedlings.yaml)
-ENTRY = {"mean": "hard_mean", "shared": "hard_shared"}
+ENTRY = {"planted": "planted", "mean": "hard_mean", "shared": "hard_shared"}
 
 
 def parts(arm):

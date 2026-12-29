@@ -1,0 +1,21 @@
+issue: 4
+status: building
+source: >
+  Nordin et al. 2023, https://silvafennica.fi/pdf/23004 fig. 6.
+  Three summers, planted Scots pine and silver birch at Isberga and
+  Holkaberga pooled. As in planting_positions.yaml assume uniform mapped
+  depths 0–50 cm less 22 cm in depressions or 11 cm at the hinge.
+fit: >
+  uv run python experiments/planted_entry.py. Divide survival by the mean
+  in the two driest classes in the same position. Fit the intercept in
+  depressions, clipping to 0–1. Assume a straight line to full relative
+  survival at 35 cm (Pearson planted pine reference), transferred to May
+  through October mean depth for both kinds. Bracket by 30 and 43 cm
+  (prior, tree growth knot and deepest Pearson leader point).
+forecast: >
+  Expect planted entry to cut pine's share of trunk area at year 400
+  by over 5 points at 5 and 7 cm against hard with paired growth.
+  Expect little wood at 3 cm and identical stocks at 35 cm. Repeat
+  planting_positions depths on highland_map's four starts, both young
+  counts and seeds 1–3. Reject the fit as a general rule if it misses
+  the hinge more than hard for either kind. Pine already does so.
