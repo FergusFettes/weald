@@ -254,3 +254,23 @@ class SyntheticGround:
             elevation=elev,
             **kw,
         )
+
+
+def pine_seedbed(short_heather, dry, *, mean, background):
+    """Pine est_scale by cell. Hold the unweighted mean across equal areas.
+
+    Supply fixed boolean maps. Only short heather on dry ground gets the
+    excess over background. Seed landing is independent of this allocation,
+    so realised entry need not have the same mean as a uniform control.
+    """
+    short, drained = np.asarray(short_heather), np.asarray(dry)
+    if short.shape != drained.shape or short.dtype != bool or drained.dtype != bool:
+        raise ValueError("expected matching boolean maps of short heather and dry soil")
+    if not (0 <= background <= mean < np.inf):
+        raise ValueError("need finite mean >= background >= 0")
+    good = short & drained
+    if not good.any():
+        if mean != background:
+            raise ValueError("no suitable pine seedbed for excess entry")
+        return np.full(good.shape, mean, dtype=float)
+    return background + good * ((mean - background) / good.mean())

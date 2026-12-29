@@ -727,6 +727,13 @@ rules:
     cite: ''
     read: none
     how: the v0 one-layer bucket, kept for drivers degree_day_drought and tiles
+  pine seedbed patches:
+    code: [ground.synthetic.pine_seedbed]
+    equation: "background + (mean - background) / suitable area share on short dry heather, background elsewhere"
+    status: assumed
+    cite: ""
+    read: none
+    how: "Prior for synthetic maps. Direction from the Mar Lodge building comparison (issue 3), both scales supplied by the experiment."
   designed grids:
     code: [ground.synthetic.SyntheticGround.sites, ground.synthetic.SyntheticGround.landform]
     equation: 'sites: one row per site, one column per patch; landform: flat, ramp, catena, valley, island, with lapse rate, rain rising with height and soil thinning with height'
