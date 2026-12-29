@@ -1448,12 +1448,12 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
     least flood_lim. The experimental floor raises only the flood limit, never the saturation limit.
-    flood_entry uses seedling trials for over only. Adult ramps keep the original limits."""
+    flood_entry uses seedling trials for over only. trial_entry does the same for saturation. Adult ramps keep the original limits."""
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
-    if days == "direct":  # a taxon's own evidence over repeated seasons outranks the score table
+    if days in ("direct", "trial_entry"):  # a taxon's own evidence over repeated seasons outranks the score table
         ls = jnp.where(jnp.isnan(p["sat_lim"]) | ~(p["sat_lim_repeated"] == 1), ls, p["sat_lim"])
     if days == "direct_any":
         ls = jnp.where(jnp.isnan(p["sat_lim"]), ls, p["sat_lim"])
@@ -1464,7 +1464,12 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     if flood_entry:
         trial = p["flood_entry_min"]
         entry = jnp.where(jnp.isnan(trial), lf, jnp.maximum(lf, trial))
-    over = jnp.maximum(sat / ls, fd / entry)
+    sat_entry = ls
+    if days == "trial_entry":
+        # Standing water also saturates the soil. Keep adult ls on repeated evidence.
+        trial = p["flood_entry_min"]
+        sat_entry = jnp.where(jnp.isnan(trial), ls, jnp.maximum(ls, trial))
+    over = jnp.maximum(sat / sat_entry, fd / entry)
     if ramp == "months":
         return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
     if ramp == "double":

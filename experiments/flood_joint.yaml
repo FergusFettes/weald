@@ -1,0 +1,52 @@
+status: building
+issue: 11
+question: How much of the oak response at 98 flood days survives with adult deaths unchanged?
+code: 799881d
+run: >
+  swarm jobs submit -p weald --mem 32 flood-joint --
+  'NUMBA_NUM_THREADS=32 uv run python experiments/flood_joint.py > "$SWARM_JOB_SUMMARY/banks.csv"'
+Cost: 20261229T071945Z-065e-flood-joint, 39 seconds on CPU, peak 1310 MB
+cheap_check: >
+  --small, 10 years, seed 1, one saturated month and 98 flood days.
+  Joint had 147 stems/ha against 43 under limits.
+design: |
+  Synthetic banks as flood_entry.yaml, all seven counts of saturated
+  months from April onwards, same 12 annual durations. 1512 stands,
+  100 years from bare ground. CSV records stems, area and all 16 shares.
+  Cross flood_entry off/on with three ways of counting saturation:
+  direct (limits/trial), trial_entry (sat_entry/joint), direct_any
+  (sat/both). The last two give identical entry decisions across this
+  library and grid, checked in test_wet_limits. Only direct_any changes
+  adult hazards. No change to growth rules.
+  Assume a seedling surviving standing water can stand saturated soil
+  for at least as long (Frye and Grosse 1992 Table I, flood_entry.yaml).
+  Three months count as 91.5 days and four as 122, across the 120-day bound.
+# Paired differences in seed order 1, 2, 3. Stems/ha, m²/ha, points of trunk area.
+one_month_98_days:
+  joint_minus_sat_entry:
+    stems: [106, 92, 79]
+    area: [1.23, -0.80, -0.94]
+    oak: [11.05, 8.82, 5.40]
+    elm: [-1.38, -0.47, -1.37]
+  both_minus_sat:
+    stems: [-200, -90, -116]
+    area: [5.34, 0.33, 0.22]
+    oak: [31.27, 30.57, 29.41]
+  joint_minus_both:
+    stems: [452, 450, 450]
+    area: [-18.57, -18.28, -15.85]
+    oak: [-20.22, -21.75, -24.02]
+one_month_40_days_joint_minus_sat_entry:
+  stems: [285, 228, 282]
+  area: [4.77, 5.18, 4.76]
+  ash: [34.86, 34.56, 40.79]
+three_months_98_days:
+  joint_minus_sat_entry_oak: [0.19, 0.12, 0.53]
+  both_minus_sat_oak: [26.04, 27.83, 25.88]
+decision: |
+  Keep off. At one month the sign of the stem response depends on adult
+  deaths. By three months oak gains less than one point with adult deaths
+  unchanged. Joint and trial matched for every output at zero and four
+  to six months. A single seedling trial cannot set adult tolerance or
+  identify repeated annual harm. The two water inputs vary independently
+  to isolate the rules. Field runs depend on wold#11.
