@@ -112,7 +112,7 @@ class ProfileWeather:
 
 
 # Weather label, national PET field and drought-line slopes for each arm.
-PROFILES = {"release": ("warmth", "k_pet", "runs"), "integration": ("sun", "k_sun", "sun")}
+PROFILES = {"sun_only": ("sun", "k_sun", "sun"), "release": ("warmth", "k_pet", "runs"), "integration": ("sun", "k_sun", "sun")}
 
 
 class BoxGround:
@@ -211,7 +211,12 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     evap_name, field, _ = PROFILES[profile]
     base = {"tas": clim["k_tas"], "pr": clim["k_pr"], "pet": clim[field]}
     weather = ProfileWeather(base, swings, years + BLOCK, seed, evaporation=evap_name)
-    mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed, grown=grown)
+    double = False
+    if grown is not None:
+        from lake_peat import settings
+
+        double = settings(profile).double_slope
+    mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed, grown=grown, double_slope=double)
     tile = wold.store.fetch(BOUNDS, "open", store)
     elev = np.nan_to_num(tile.fields["elevation"].astype(float))
     aspect = tile.fields["aspect"].astype(float)
@@ -221,6 +226,9 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     else:
         if not mg.parted or mg.classes[-1].name != "bog":
             raise ValueError("expected a separate bog class")
+        # MapGround forwards engine options only to the mineral soil. The mire
+        # derives drainage on its first reshape, before the first year of water.
+        mg.mire.double_slope = double
         bog_mask[..., -1] = True
     return mg, elev, aspect, bog_mask
 
@@ -288,6 +296,8 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
 
     return {
         "profile": profile,
+        "grown_bog": grown is not None,
+        "double_slope": bool(grown is not None and mg.mire.double_slope),
         "pet_form": pet_form,
         "wold_mapground_pet_form": raw_wold_pet_form,
         "bog": bog,
@@ -360,8 +370,8 @@ def main():
 
     peat = {}
     if args.grow_peat:
-        from lake_peat import grow
         import wold
+        from lake_peat import grow
 
         store = str(args.wold_data / "natural")
         probe = wold.MapGround(store, BOUNDS)

@@ -15,15 +15,22 @@ def streams(ways, squares):
     return distance
 
 
+def settings(profile):
+    from wold.settings import PROFILES
+
+    if profile == "sun_only":
+        return replace(PROFILES["release"], evaporation="sun")
+    return PROFILES[profile]
+
+
 def grow(data, probe, fields, profile):
     """Hold today's peat fixed for the tree years. No fen or sea history."""
     from wold.history import nation, peat
     from wold.history.grown import Grown
     from wold.history.guard import LAID
-    from wold.settings import PROFILES
     from wold.sources.ground import DRIFT_UNITS, flows
 
-    rules = PROFILES[profile]
+    rules = settings(profile)
     if rules.peat_rules != "standard" or rules.perched is not None:
         raise ValueError("expected standard peat without a perched layer")
     sun = rules.evaporation == "sun"
