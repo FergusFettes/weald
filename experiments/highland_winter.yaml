@@ -81,3 +81,54 @@ comparison: >
   Selection for pine, browsing, felling and different soils remain. Neither
   agreement nor the later shift to birch validates the drag or entry values.
   The mapped Rannoch start and an unused native mixture remain separate tests.
+rerun_2026_12_29_lam_half:
+  note: >
+    Rerun after fixing the doubled Raupach frontal area in stand_moment and
+    _canopy_cap (cs + cr * lam / 2, issue 56, matching fgr gammasolved_fun.R).
+    Old tables above are kept verbatim; same data/gusts.npz, 3072 slots, and
+    highland_balance.py (which now records ba5 in the same pass).
+  code: 87ef851
+  pilot: >
+    Seed 1, low end, year 400 on data/gusts.npz (whole+bog, whole+bog+winter):
+    both arms fell 0.0 stems/ha and are bit-identical at 33.37 m2/ha pine and
+    5.58 m2/ha birch (85.7% pine, 87.1% from 5 cm).
+  cost: 24 runs of 16 stands for 1000 years, 3 paired seeds, 1192 s on one GPU, 4851 MB peak host memory
+  all_diameters:
+    - [400, low, preset, [85.7, 83.8, 85.9], [0.0, 0.0, 0.0], 3139, 38.1, 14.9, 0.0, 657]
+    - [400, low, winter, [85.7, 83.8, 85.9], [0.0, 0.0, 0.0], 3144, 38.2, 14.9, 0.0, 657]
+    - [400, low, shared, [82.0, 81.3, 83.2], [-3.7, -2.5, -2.7], 3553, 38.7, 17.8, 0.0, 776]
+    - [400, low, winter+shared, [82.0, 81.3, 82.5], [-3.7, -2.5, -3.4], 3568, 38.6, 18.1, 0.0, 776]
+    - [400, high, preset, [83.8, 81.5, 84.8], [0.0, 0.0, 0.0], 6684, 40.5, 16.7, 0.0, 1491]
+    - [400, high, winter, [83.8, 81.5, 83.4], [0.0, 0.0, -1.4], 6783, 40.4, 17.1, 0.0, 1456]
+    - [400, high, shared, [79.5, 79.0, 80.3], [-4.2, -2.5, -4.5], 7833, 40.8, 20.4, 0.0, 1664]
+    - [400, high, winter+shared, [79.5, 79.0, 79.4], [-4.2, -2.5, -5.4], 7991, 40.8, 20.7, 0.0, 1575]
+    - [1000, low, preset, [76.9, 79.2, 80.1], [0.0, 0.0, 0.0], 3448, 35.2, 21.3, 0.0, 505]
+    - [1000, low, winter, [76.9, 78.8, 77.4], [0.0, -0.3, -2.6], 3475, 35.2, 22.3, 0.0, 505]
+    - [1000, low, shared, [71.0, 69.9, 70.5], [-5.9, -9.2, -9.5], 4323, 35.2, 29.5, 0.0, 593]
+    - [1000, low, winter+shared, [70.6, 69.0, 69.7], [-6.3, -10.1, -10.4], 4294, 35.5, 30.2, 0.0, 593]
+    - [1000, high, preset, [52.9, 51.8, 56.5], [0.0, 0.0, 0.0], 8928, 37.4, 46.3, 0.0, 1259]
+    - [1000, high, winter, [52.9, 50.9, 51.6], [0.0, -0.8, -4.9], 8913, 37.5, 48.2, 0.0, 1151]
+    - [1000, high, shared, [42.0, 47.1, 44.5], [-10.9, -4.7, -12.0], 10241, 36.9, 55.5, 0.0, 1373]
+    - [1000, high, winter+shared, [41.9, 46.1, 43.9], [-11.1, -5.7, -12.5], 10121, 37.2, 56.0, 0.0, 1382]
+  from_5_cm:
+    - [low, preset, [87.1, 85.3, 87.3], [0.0, 0.0, 0.0]]
+    - [low, winter, [87.1, 85.3, 87.3], [0.0, 0.0, 0.0]]
+    - [low, shared, [84.0, 83.5, 85.1], [-3.1, -1.8, -2.2]]
+    - [low, winter+shared, [84.0, 83.5, 84.5], [-3.1, -1.8, -2.9]]
+    - [high, preset, [88.1, 85.7, 88.8], [0.0, 0.0, 0.0]]
+    - [high, winter, [88.1, 85.7, 87.7], [0.0, 0.0, -1.1]]
+    - [high, shared, [84.9, 84.3, 85.1], [-3.1, -1.4, -3.6]]
+    - [high, winter+shared, [84.9, 84.3, 84.7], [-3.1, -1.4, -4.1]]
+  reading: >
+    The earlier ordering reverses completely. With cs + cr * lam / 2, zero
+    stems fall through year 400 on seeds 1 and 2 (preset and winter are
+    identical there); only seed 3 loses 35.4 birches/ha under preset vs 0
+    under winter. At 400 years winter moves pine by 0.0, 0.0, 0.0 points at low
+    and 0.0, 0.0, -1.4 at high (0.0 and -1.1 from 5 cm), against -3.3 to -12.5
+    before. Shared wet entry (-2.5 to -4.5 points all diameters, -1.4 to -3.6
+    from 5 cm) now exceeds winter in all six pairs. At 1,000 years winter moves
+    pine by only 0.0, -0.3, -2.6 (low) and 0.0, -0.8, -4.9 (high), against
+    -20.6 to -42.6 before, while shared entry takes -4.7 to -12.0 points and
+    beats winter in all six pairs. From 5 cm at 400 years, winter+shared leaves
+    83.5 to 84.9% pine (was 69.5 to 79.9%). Maximum peak slots was 1664, well
+    below 3072. Both annual mass/stem balances passed on all 24 runs.

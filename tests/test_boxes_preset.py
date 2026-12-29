@@ -78,7 +78,7 @@ def test_winter_gale_spares_birch_with_same_anchorage_and_pine_losses():
         for k in ("pine", "birch"):
             st, _ = r.plant(st, k, 20 * (np.asarray(st["frac"]) > 0), 15.0, seed=1, year=0)
         losses[rule] = np.stack([np.asarray(r.blow(st, gust, seed=1)[1]).sum(axis=(0, 1, 2))
-                                 for gust in range(30, 61, 5)])
+                                 for gust in range(50, 91, 10)])
         if rule == "gales":
             anchor = r.params["creg"]
         else:

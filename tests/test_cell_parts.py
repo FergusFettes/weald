@@ -35,7 +35,7 @@ def test_spread_keeps_the_felled_share_and_widens_it_between_parts(spread):
         run = runner("bins", pg, disturbance="storm", disturbance_interval=None, storm_spread=sp, number="expected")
         st = run.init_state(0)
         st, _ = run.plant(st, "pine", 50.0 / 32, 25.0)
-        st2, felled = run.blow(st, 45.0, seed=1, year=3)
+        st2, felled = run.blow(st, 75.0, seed=1, year=3)
         share = np.asarray(felled).sum(-1) / np.maximum(np.asarray(st["n"]).sum((-2, -1)), 1e-9)
         out[sp] = share[np.asarray(st["n"]).sum((-2, -1)) > 0]
     if spread == 0.0:
