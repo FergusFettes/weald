@@ -1,0 +1,78 @@
+label: building
+question: >
+  On the open 10 km Lake District box, does the off-bog alder gain in lake_district_sun.yaml
+  persist when the bog has its own water? How much does the later change to drainage move it?
+code: weald fae4fa9, wold db83385
+run: >
+  With wold installed, run python experiments/lake_district_sun.py --wold-data DATA
+  --grow-peat --profiles release,sun_only,integration --years 200 --seeds 1,2,3
+  --bog thin --young low --slots 3072 --out lake_peat.jsonl
+read: python experiments/lake_peat.py experiments/lake_peat.jsonl
+ground: >
+  Same 100 squares, weather deals, storms, tree rules and seed trickle as lake_district_sun.yaml.
+  DATA holds natural/, out/in.npz, out/ways-29e2a945.npz and rivers/britain-recorded-3f8ee24f.npz.
+  All three use undug streams. Here south of 550 km N that means river lines in the lowlands
+  and the distance to streams excluding those wholly in peat above 200 m (wold pan_nation.streams).
+  That distance sets which rock carries the spare rain under each fifth (peat_ground.tight).
+  The fifth drains to its own hollow (bog_set.ground). Standard peat.bogs from 11,700 years ago,
+  20 water years per century, 20 steps per month, common peat seed 0. No fen or sea history.
+  Fix today's depths for the trees. Count a fifth as bog from 0.1 m (wold peat.BOG_M).
+  Grown bog has its own open water, peat acidity and middle nitrogen supply.
+arms: >
+  Release uses warmth and runs slopes. Sun only changes the evaporation base both for growing
+  peat and for the trees, with the matching sun slopes. Integration adds wold's experimental
+  doubling of the driving slope for drainage (#63), both during growth of peat and in the mire
+  under the trees. The same 5-year exchange interval and 4 water steps per month in all arms.
+limits: >
+  No people, no deer, no observed outcomes. These three seed pairs vary the trees, weather and
+  storms conditional on one peat history per arm. Bog area changes, so comparisons within zones
+  include a change of ground. Neither the accuracy of the bog map nor the carried slopes are tested.
+  The release comparison holds undug streams fixed. It is not the mapped ground in the earlier run.
+  Wold still reports no name for sun (#79). The checked wrapper supplies it for ProfileWeather.
+  The borrowed exposure gradient and stand-ins for gleyed and creg_soil remain.
+checks: >
+  Five-year paired trial at e372fa0, seed 1, refused both crossed names and grew seedlings
+  on both kinds of ground. The full run adds sun only and passes double_slope through to the
+  separate mire engine. Of 500 fifths, 188 were tight under warmth and 198 under sun.
+  Bog covered 258 fifths under warmth, 320 under sun alone and 299 under integration.
+  Repeated peat growth at 804f6bd after requiring complete terrain. All 500 fifths had
+  drainage and slope values and all 100 squares had geological codes and distinct evaporation
+  series. Maximum water residual under 0.00000004 mm.
+cost: "Cost: 10 km tile, 357 s, one RTX 3070 reserved for 6 min, peak host memory 5049 MB, 3 paired seeds. Peak occupied slots at block ends 1400 of 3072."
+year_200:
+  key: >
+    Means in order release, sun only, integration. Differences below in seed order 1, 2, 3.
+    Each of the nine records in lake_peat.jsonl gives all 15 kinds' shares of trunk area,
+    stems and trunk area per hectare at years 50, 100 and 200 in each zone.
+  whole_box:
+    hectares: 9704.6
+    stems_per_ha: [3504.1, 3321.4, 3540.5]
+    trunk_m2_per_ha: [40.055, 38.413, 40.362]
+    alder_pct: [1.72, 2.22, 2.22]
+    pine_pct: [48.10, 51.02, 49.64]
+    birch_pct: [43.63, 41.72, 42.76]
+  bog:
+    hectares: [5043.4, 6249.1, 5833.3]
+    stems_per_ha: [3363.7, 3217.8, 3496.2]
+    trunk_m2_per_ha: [28.438, 30.627, 32.646]
+    alder_pct: [0, 0, 0]
+  off_bog:
+    hectares: [4661.1, 3455.5, 3871.3]
+    stems_per_ha: [3656.1, 3508.7, 3607.2]
+    trunk_m2_per_ha: [52.625, 52.492, 51.990]
+    alder_pct: [2.72, 4.56, 4.31]
+  paired: >
+    Sun alone lowered whole-box trunk area by 1.563, 1.265 and 2.099 m2/ha. It grew
+    more trunk per hectare of bog but put 1206 ha more land in that less wooded class.
+    Faster drainage under sun took 416 ha back out of bog and added 1.965, 1.754 and
+    2.130 m2/ha across the box. Integration minus release was +0.402, +0.489 and +0.031
+    m2/ha and +107, +20 and -19 stems/ha. On bog the differences were +4.37, +4.23,
+    +4.02 m2/ha and +196, +116, +86 stems/ha. Off bog they were -0.54, -0.48, -0.89
+    m2/ha and +10, -58, -98 stems/ha.
+  answer: >
+    The alder gain off bog persists. Sun alone added 1.87, 1.85 and 1.81 percentage points
+    of trunk share. Integration added 1.59, 1.63 and 1.56 points over release, against
+    1.10, 1.17 and 1.02 in the earlier mapped comparison. Alder kept its old drought rule.
+    Its whole-box trunk area rose from 0.687 to 0.895 m2/ha despite less ground off bog.
+    Pine gained 1.43, 1.58 and 1.62 points over the whole box despite losing share off bog.
+    The earlier fall in whole-box pine share does not carry over to this ground.

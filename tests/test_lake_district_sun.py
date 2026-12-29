@@ -34,3 +34,38 @@ def test_box_ground_checks_evaporation(monkeypatch, weather, reported, expected)
             BoxGround(mg, a, a, a)
     else:
         assert BoxGround(mg, a, a, a).pet_form == expected
+
+
+def test_undug_streams_south_of_northern_ditch_sample(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_peat import streams
+
+    shape = (724, 2)
+    ways = {"upland": np.zeros(shape, bool), "lines": np.full(shape, 300.), "far": np.full(shape, 120.)}
+    squares = np.array([713, 722]), np.array([0, 1])
+    ways["upland"][713, 0] = True
+    np.testing.assert_array_equal(streams(ways, squares), [120., 300.])
+    with pytest.raises(ValueError, match="ditch"):
+        streams(ways, (np.array([679]), np.array([1])))
+    ways["far"][713, 0] = np.nan
+    with pytest.raises(ValueError, match="missing distance"):
+        streams(ways, squares)
+
+
+def test_lake_pairs_refuse_capped_duplicate_or_crossed_runs(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_peat import paired
+
+    rows = [
+        dict(profile=profile, seed=seed, hit_slot_cap=False, grown_bog=True,
+             double_slope=profile == "integration", pet_form="runs" if profile == "release" else "sun")
+        for seed in (1, 2, 3) for profile in ("release", "sun_only", "integration")
+    ]
+    with pytest.raises(ValueError, match="one run"):
+        paired(rows + rows[:1])
+    with pytest.raises(ValueError, match="one run"):
+        paired(rows[:-1])
+    with pytest.raises(ValueError, match="capped"):
+        paired([rows[0] | {"hit_slot_cap": True}, *rows[1:]])
+    with pytest.raises(ValueError, match="crossed"):
+        paired([rows[0] | {"pet_form": "sun"}, *rows[1:]])
