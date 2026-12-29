@@ -50,6 +50,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic gross growth:** `experiments/joint_gain.npz` holds paired stocks and basal area increments from `experiments/joint_gain.py` (commit `487ccbe`, seeds 23–28).
 - **Synthetic pooled functional types:** `experiments/pooled_types.npz` holds paired reduced-taxon (`T = K`) succession, shock recovery, productivity and tile speed runs from `experiments/pooled_types.py` (commit `745f095`, seeds 37–42).
 - **Synthetic weather order:** `experiments/weather_order.csv` holds paired stand scores (growth, recruitment and diversity at 500 years) scored by `experiments/weather_order.py` from its own synthetic runs (commit `d1ce5e5`, seeds 1–6).
+- **Synthetic Highland woods.** `experiments/highland_map.csv` combines the map run (`0a0c127`) and the pine-only growth comparison (`ce5c183`) from `experiments/highland_map.py`. It records trunk area, species shares and stem counts at 400 and 1,000 years for seeds 1–3. See `experiments/highland_map.yaml` for the commands.
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
