@@ -66,11 +66,13 @@ result:
     mark_3_shortage_vs_flat: "MET by all three (mean miss kind vs flat): oak 0.134 vs 0.138, beech 0.225 vs 0.254, pine 0.175 vs 0.181"
     mark_4_vs_graded: "MET by all three (mean miss kind vs graded): oak 0.134 vs 0.406, beech 0.225 vs 0.270, pine 0.175 vs 0.251"
     range_proxy_itrdb: "hard end growth < 0.25 in > 1/3 of years at 170 mm (1951-2025): 0% of open ITRDB sites for oak (49), beech (32) and pine (40)"
-why_steeper_than_runs: >
-  At cool and mid-latitude European stands, FAO-56 Penman-Monteith PET is lower than Thornthwaite's summer PET,
-  so dry-year shortages under "sun" are smaller than under "runs" (Thornthwaite mean swung by PM anomalies).
-  For the same measured ring-width loss, smaller shortage gives steeper slopes than "runs".
+comparison_with_runs: >
+  Five of six fitted ends are steeper than the recorded runs slopes. Oak's kind end is gentler
+  (0.33 against 0.36), though above the reconstructed runs value of 0.28. Smaller dry-year shortages
+  could explain steeper slopes for the same ring loss. We did not compare shortages at the fitting places.
 limits: >
+  Wold's drought_line_runs.yaml warns that TerraClimate fits may be up to a tenth too gentle on
+  HadUK-Grid years. The size of any such bias for sun is unknown.
   No fresh proof; GenTree fresh stands and EU-Forest range grid were not re-fetched; kept third of ITRDB stays shut.
   Beech has only 9 dry fitting places and 6 dry judging places under sun PET; hard-end growth reaches nil at a
   shortage of 0.37 (vs 0.53 under runs and 0.43 under thornthwaite), which should be watched on dry lowland sites.

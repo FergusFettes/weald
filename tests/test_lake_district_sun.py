@@ -1,0 +1,36 @@
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+
+@pytest.mark.parametrize(
+    "weather, reported, expected",
+    [
+        ("warmth", "runs", "runs"),
+        ("sun", "sun", "sun"),
+        ("sun", None, "sun"),  # wold before #79
+        ("warmth", "sun", None),
+        ("sun", "runs", None),
+        ("warmth", None, None),
+        ("unknown", None, None),
+        ("external", None, None),
+    ],
+)
+def test_box_ground_checks_evaporation(monkeypatch, weather, reported, expected):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_district_sun import BoxGround, ProfileWeather
+
+    # No weather draw or national store needed for the wrapper.
+    forcing = ProfileWeather.__new__(ProfileWeather)
+    forcing.evaporation = weather
+    if weather == "external":
+        forcing = SimpleNamespace(evaporation="sun")
+    mg = SimpleNamespace(grid=None, classes=None, static=None, accept=None, weather=forcing, pet_form=reported)
+    a = np.ones(1)
+    if expected is None:
+        with pytest.raises(ValueError, match="pet_form"):
+            BoxGround(mg, a, a, a)
+    else:
+        assert BoxGround(mg, a, a, a).pet_form == expected

@@ -1,7 +1,7 @@
 """Building. Paired Lake District 10 km box comparison on wold's release (warmth/runs) vs integration (sun/FAO-56) ground (issue #37).
 
 uv run --with 'git+https://github.com/FergusFettes/wold.git' python experiments/lake_district_sun.py \
-    --wold-data ~/data/wold --out summary.jsonl --years 200 --seeds 1,2,3 --bog thin,none --young low,high
+    --wold-data ~/data/wold --out summary.jsonl --years 200 --seeds 1,2,3 --bog thin --young low --slots 3072
 
 Uses wold's precomputed national store (natural/), river lines (rivers/), and out/in.npz (k_pet for warmth/release,
 k_sun for HadUK-Grid FAO-56 Penman-Monteith/integration) on the open 10 km Lake District building box
@@ -111,13 +111,23 @@ class ProfileWeather:
         }
 
 
-class BoxGround:
-    """Wraps wold.MapGround with terrain-derived DAMS, Worrell gyc_share, external seed trickle, and explicit pet_form."""
+# Weather label, national PET field and drought-line slopes for each arm.
+PROFILES = {"release": ("warmth", "k_pet", "runs"), "integration": ("sun", "k_sun", "sun")}
 
-    def __init__(self, mg, kinds: list[str], crop: np.ndarray, elev: np.ndarray, aspect: np.ndarray, pet_form: str):
+
+class BoxGround:
+    """Wraps wold.MapGround with terrain-derived DAMS, Worrell gyc_share, external seed trickle, and checked evaporation."""
+
+    def __init__(self, mg, crop: np.ndarray, elev: np.ndarray, aspect: np.ndarray):
         self.mg = mg
         self.grid, self.classes, self.static, self.accept = mg.grid, mg.classes, mg.static, mg.accept
-        self.pet_form = pet_form
+        self.pet_form = mg.pet_form
+        # Before wold#79 only our own explicitly labelled sun weather can supply the missing name.
+        if self.pet_form is None and isinstance(mg.weather, ProfileWeather) and mg.weather.evaporation == "sun":
+            self.pet_form = "sun"
+        expected = {"warmth": "runs", "sun": "sun"}.get(getattr(mg.weather, "evaporation", None))
+        if expected is None or self.pet_form != expected:
+            raise ValueError(f"MapGround pet_form={mg.pet_form!r} disagrees with weather requiring {expected!r}")
         # Terrain-based upland exposure gradient (esc_rannoch.py DAMS gradient + Worrell 1987 stature share)
         self.dams = 16.0 + (elev - 400.0) / 100.0
         asp = np.where(np.isfinite(aspect), aspect, 0.0)
@@ -198,8 +208,8 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     rivers = river_files[0] if river_files else None  # no river lines at hand: MapGround's dry-shore mode, as coupled picture runs
     probe = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK)
     clim = load_box_climate(wold_data, probe.squares)
-    evap_name = "warmth" if profile == "release" else "sun"
-    base = {"tas": clim["k_tas"], "pr": clim["k_pr"], "pet": clim["k_pet" if profile == "release" else "k_sun"]}
+    evap_name, field, _ = PROFILES[profile]
+    base = {"tas": clim["k_tas"], "pr": clim["k_pr"], "pet": clim[field]}
     weather = ProfileWeather(base, swings, years + BLOCK, seed, evaporation=evap_name)
     mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed)
     tile = wold.store.fetch(BOUNDS, "open", store)
@@ -216,10 +226,10 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
     mg, elev, aspect, bog_mask = build_map_ground(wold_data, profile, swings, years, seed)
-    pet_form = "runs" if profile == "release" else "sun"
+    pet_form = PROFILES[profile][2]
     raw_wold_pet_form = mg.pet_form
 
-    ground = BoxGround(mg, kinds, crop, elev, aspect, pet_form=pet_form)
+    ground = BoxGround(mg, crop, elev, aspect)
     changes = {"slots": slots} if slots != BOXES["slots"] else None
     cfg, name = boxes(
         young_end=young_end,
@@ -290,7 +300,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
 
 
 def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
-    """Confirm issue #37 guardrails: current wold MapGround returns None on sun, and crossed names raise."""
+    """Confirm issue #37 guardrails: crossed names raise after wrapping each ground."""
     lib = taxa()
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
@@ -298,7 +308,7 @@ def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
     mg_rel, _, _, _ = build_map_ground(wold_data, "release", swings, 10, 1)
     print(f"guardrail check: release MapGround.pet_form={mg_rel.pet_form!r}, integration MapGround.pet_form={mg_sun.pet_form!r}", flush=True)
     # Crossing sun ground with runs slopes must raise
-    g_sun = BoxGround(mg_sun, kinds, crop, elev, aspect, pet_form="sun")
+    g_sun = BoxGround(mg_sun, crop, elev, aspect)
     cfg_runs, _ = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="runs", edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     try:
         make(recipe(REP), g_sun, lib=lib, chunk=BLOCK, **cfg_runs)
@@ -308,7 +318,7 @@ def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
     else:
         raise AssertionError("expected ValueError for sun ground + runs slopes")
     # Crossing release ground with sun slopes must raise
-    g_rel = BoxGround(mg_rel, kinds, crop, elev, aspect, pet_form="runs")
+    g_rel = BoxGround(mg_rel, crop, elev, aspect)
     cfg_sun, _ = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="sun", edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     try:
         make(recipe(REP), g_rel, lib=lib, chunk=BLOCK, **cfg_sun)
