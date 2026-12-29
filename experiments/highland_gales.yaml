@@ -349,20 +349,55 @@ rerun_2026_12_29_lam_half:
     - [whole+pure+bog+leafless, high, 1000, [68, 64, 68], 33, 0, 38, 87, 559, 9, 0, 933]
     - [whole+pure+bog+calm, low, 1000, [88, 90, 89], 11, 0, 36, 284, 205, 0, 0, 463]
     - [whole+pure+bog+calm, high, 1000, [69, 65, 69], 32, 0, 38, 88, 541, 0, 0, 920]
+  felled_cumulative_columns: [arm, young_end, pines felled/ha 0-400 by seed 1 2 3, birches felled/ha 0-400 by seed 1 2 3, pines felled/ha 0-1000 by seed 1 2 3, birches felled/ha 0-1000 by seed 1 2 3]
+  felled_cumulative_note: >
+    Summed over all nine reading intervals (20, 50, 100, 200, 300, 400, 600,
+    800, 1000) for all ten non-calm arms (calm arms fell 0.0 stems/ha by
+    construction; all other kinds fell 0.0 stems/ha in every arm and seed).
+    Verified on commit 87ef851 (job 20261229T085145Z-2cce-i56-gales-felled-by-seed,
+    334 s, 11.1 GB peak, matching every 800-1000 interval mean above).
+  felled_cumulative:
+    - [whole, low, [0.0, 0.0, 9.7], [0.0, 0.0, 34.7], [13.2, 0.0, 23.6], [10.4, 24.3, 75.0]]
+    - [whole, high, [0.0, 0.0, 13.2], [0.0, 0.0, 34.7], [12.5, 2.8, 27.8], [0.0, 43.1, 67.4]]
+    - [whole+leafless, low, [0.0, 0.0, 9.7], [0.0, 0.0, 0.0], [13.2, 0.0, 24.3], [0.0, 0.0, 0.0]]
+    - [whole+leafless, high, [0.0, 0.0, 13.2], [0.0, 0.0, 0.0], [12.5, 2.8, 27.8], [0.0, 0.0, 0.0]]
+    - [whole+cold, low, [0.0, 0.0, 6.2], [0.0, 0.0, 34.7], [25.7, 0.0, 19.4], [5.6, 43.1, 66.7]]
+    - [whole+cold, high, [0.0, 0.0, 8.3], [0.0, 0.0, 34.7], [43.1, 3.5, 20.8], [0.0, 38.2, 70.1]]
+    - [whole+cold+leafless, low, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [25.7, 0.0, 13.2], [0.0, 0.0, 0.0]]
+    - [whole+cold+leafless, high, [0.0, 0.0, 3.5], [0.0, 0.0, 0.0], [43.1, 3.5, 15.3], [0.0, 0.0, 0.0]]
+    - [whole+bog, low, [0.0, 0.0, 0.0], [0.0, 0.0, 35.4], [29.2, 30.6, 22.2], [0.0, 4.2, 35.4]]
+    - [whole+bog, high, [0.0, 0.0, 0.0], [0.0, 0.0, 35.4], [46.5, 15.3, 28.5], [4.2, 20.1, 36.1]]
+    - [whole+bog+leafless, low, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [29.2, 30.6, 20.8], [0.0, 0.0, 0.0]]
+    - [whole+bog+leafless, high, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [46.5, 15.3, 31.9], [0.0, 0.0, 0.0]]
+    - [wood, low, [0.0, 0.0, 5.6], [0.0, 0.0, 0.0], [0.0, 0.0, 5.6], [0.0, 0.0, 0.0]]
+    - [wood, high, [0.0, 0.0, 2.8], [0.0, 0.0, 0.0], [0.0, 0.0, 2.8], [0.0, 0.0, 0.0]]
+    - [wood+leafless, low, [0.0, 0.0, 5.6], [0.0, 0.0, 0.0], [0.0, 0.0, 5.6], [0.0, 0.0, 0.0]]
+    - [wood+leafless, high, [0.0, 0.0, 2.8], [0.0, 0.0, 0.0], [0.0, 0.0, 2.8], [0.0, 0.0, 0.0]]
+    - [whole+pure+bog, low, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [42.4, 20.8, 34.0], [0.0, 1.4, 0.0]]
+    - [whole+pure+bog, high, [0.0, 0.0, 0.0], [0.0, 13.2, 0.0], [45.8, 16.0, 22.9], [0.0, 28.5, 0.0]]
+    - [whole+pure+bog+leafless, low, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [42.4, 20.8, 34.0], [0.0, 0.0, 0.0]]
+    - [whole+pure+bog+leafless, high, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [45.8, 16.0, 22.9], [0.0, 0.0, 0.0]]
   reading: >
     The earlier gale and leafless effects were mostly artifacts of the doubled
     frontal area. With cs + cr * lam / 2, zero trees fall by year 20 in any arm
-    (against 45 birches/ha before). Through year 400, seeds 1 and 2 lose zero
-    stems in whole, whole+cold, whole+bog and wood, matching calm exactly; only
-    seed 3 (max gust 53.3 m/s) fells 35 birches/ha and 6-13 pines/ha on dry
-    ground (35 birches/ha, 0 pines on bog). At 400 years, leafless takes only
-    0.0 to 2.5 points off pine on dry ground (0.0 to 1.6 high), 0.0 to 2.2 on
-    cold dry ground, and 0.0 (low) / 0.0 to 1.4 (high) on bog, against 3 to 12
-    points on bog before. Gales on dry ground at 400 years no longer cost pine
-    7 to 25 points: whole sits at [60, 55, 65]% low and [60, 61, 65]% high,
-    0.0 to +2.7 points above calm. By year 1,000 on whole+bog, total pines felled
-    drop from 461-702/ha (in the last interval alone) to 15-47/ha over the full
-    run, and leafless takes only 0.0 to 2.6 points off pine at low and 0.0 to 4.9
-    at high (against 35 to 42 and 21 to 27 before). Only whole+pure+bog high
-    reached 1536 slots (at year 200). Gales and winter-bare broadleaf crowns are
-    not what hands this synthetic Highland ground to pine.
+    (against 45 birches/ha before). Through year 400 (felled_cumulative above),
+    seeds 1 and 2 lose zero stems in whole, whole+cold, whole+bog and wood,
+    matching calm exactly; only seed 3 (max gust 53.3 m/s) fells 34.7 birches/ha
+    and 6.2-13.2 pines/ha on dry ground (whole and whole+cold), 35.4 birches/ha
+    and 0 pines/ha on whole+bog, and 2.8-5.6 pines/ha (0 birches) on wood
+    (on whole+pure+bog, low loses 0 across all seeds and high loses 13.2
+    birches/ha on seed 2 only). At 400 years, leafless takes only 0.0 to 2.5
+    points off pine on dry ground (0.0 to 1.6 high), 0.0 to 2.2 on cold dry
+    ground, and 0.0 (low) / 0.0 to 1.4 (high) on bog, against 3 to 12 points on
+    bog before. Gales on dry ground at 400 years no longer cost pine 7 to 25
+    points: whole sits at [60, 55, 65]% low and [60, 61, 65]% high, 0.0 to +2.7
+    points above calm. On whole+bog in the recorded final interval (years
+    800-1,000), mean pines felled drop from 702/ha (low) and 461/ha (high)
+    before to 16/ha (low) and 7/ha (high) after (mean birches felled from 126
+    and 334/ha to 1 and 8/ha); over the full 1,000-year mended run
+    (felled_cumulative above), cumulative pines felled are [29.2, 30.6, 22.2]/ha
+    at low and [46.5, 15.3, 28.5]/ha at high (15.3-46.5/ha across all six runs).
+    At year 1,000 on whole+bog, leafless takes only 0.0 to 2.6 points off pine
+    at low and 0.0 to 4.9 at high (against 35 to 42 and 21 to 27 before). Only
+    whole+pure+bog high reached 1536 slots (at year 200). Gales and winter-bare
+    broadleaf crowns are not what hands this synthetic Highland ground to pine.
