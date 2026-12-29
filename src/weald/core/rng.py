@@ -11,6 +11,7 @@ import jax
 import jax.numpy as jnp
 
 GOLD = 0x9E3779B1
+CLASS_MULT = 0x517CC1B7
 
 
 def _fmix(x):
@@ -31,13 +32,22 @@ def cell_hash(gcell, seed, year, proc: int):
 
 
 def element_hash(ch, n_elem_shape: tuple[int, ...]):
-    """uint32 draws of shape ch.shape + n_elem_shape, one per element within each cell."""
+    """uint32 draws of shape ch.shape + n_elem_shape, one per element within each cell.
+
+    The leading axis of n_elem_shape (site class) is mixed independently of the trailing axes'
+    size, so changing the slot count leaves every (class, slot) draw unchanged."""
+    if not n_elem_shape:
+        return _fmix(ch ^ _fmix(jnp.uint32(0x165667B1)))
+    c_len, inner = n_elem_shape[0], n_elem_shape[1:]
     n = 1
-    for s in n_elem_shape:
+    for s in inner:
         n *= s
-    e = jnp.arange(n, dtype=jnp.uint32).reshape(n_elem_shape)
+    cls = jnp.arange(c_len, dtype=jnp.uint32).reshape((c_len,) + (1,) * len(inner))
+    c_mix = _fmix(cls * jnp.uint32(CLASS_MULT))
+    e = jnp.arange(n, dtype=jnp.uint32).reshape(inner)
+    e_mix = _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1))
     c = ch.reshape(ch.shape + (1,) * len(n_elem_shape))
-    return _fmix(c ^ _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1)))
+    return _fmix(c ^ c_mix ^ e_mix)
 
 
 def element_hash_cls(ch, cls, inner: tuple[int, ...]):
@@ -46,10 +56,11 @@ def element_hash_cls(ch, cls, inner: tuple[int, ...]):
     n = 1
     for s in inner:
         n *= s
-    e = cls.astype(jnp.uint32).reshape(cls.shape + (1,) * len(inner)) * jnp.uint32(n)
-    e = e + jnp.arange(n, dtype=jnp.uint32).reshape(inner)
+    c_mix = _fmix(cls.astype(jnp.uint32).reshape(cls.shape + (1,) * len(inner)) * jnp.uint32(CLASS_MULT))
+    e = jnp.arange(n, dtype=jnp.uint32).reshape(inner)
+    e_mix = _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1))
     c = ch.reshape(ch.shape + (1,) * (len(inner) + 1))
-    return _fmix(c ^ _fmix(e * jnp.uint32(GOLD) + jnp.uint32(0x165667B1)))
+    return _fmix(c ^ c_mix ^ e_mix)
 
 
 def uniform(h):

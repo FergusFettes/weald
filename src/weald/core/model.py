@@ -331,6 +331,8 @@ class Config:
     # single trees: per-tree storm work done on a pool of the live slots alone, sized to this share of all slots
     # (the whole grid as before in any year with more live); None: on every slot
     live_pool: float | None = None
+    # single trees: start a run with fewer slots and double on any chunk where a stand hits the cap, up to slots
+    fit_slots: bool = True
     # establishment also needs the coldest month at or below tcmax_est (ForClim kWiTX, Huber 2019 ch. 4 Table S1.1)
     warm_limit: bool = False
     observe: str = "stand"  # stand | row | domain
@@ -912,7 +914,7 @@ class Model:
 
     # ---- state -----------------------------------------------------------------------------------
 
-    def init_state(self, lead: tuple[int, ...], frac, soil0=None):
+    def init_state(self, lead: tuple[int, ...], frac, soil0=None, slots: int | None = None):
         C, T = self.C, self.T
         frac = jnp.asarray(frac, float)
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
@@ -924,7 +926,7 @@ class Model:
             st = st | ({"dd_bar": z.astype(jnp.float32), "dd_n": z.astype(jnp.float32)} if self.cfg.growth_mean else {})
             return (st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
                     | ({"sdl": jnp.zeros(lead + (C, T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {}))
-        M = self.cfg.slots
+        M = self.cfg.slots if slots is None else slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
             "n": jnp.zeros(lead + (C, M)),
@@ -984,7 +986,7 @@ class Model:
 
     def draw_tolerance(self, state, gcell, seed, year):
         """The state of a wood grown without ash dieback, each tree given the draw that says whether the disease spares it."""
-        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), (self.cfg.slots,), None))
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), state["n"].shape[-1:], None))
         return state | {"tol": u.astype(jnp.float32)}
 
     def _elements(self, state, p):
@@ -1260,14 +1262,15 @@ class Model:
             tree = jnp.sqrt(jnp.maximum(rates.GALES_SIGMA**2 - sp**2, 1e-6))
             return jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
 
-        fall = self._on_live(per_tree, n, (h, spacing, nb, gust, soil, z, pe))
+        g_pe = {k: pe[k] for k in ("h_max", "d0", "ca_coef", "ca_a", "ca_b", "ca_lo", "ca_scale", "ca_on", "creg", "drag_scale") if k in pe}
+        fall = self._on_live(per_tree, n, (h, spacing, nb, gust, soil, z, g_pe))
         return jnp.where((h >= rates.GALES_H_MIN) & (n > 0), fall, 0.0)
 
     def _on_live(self, fn, n, args):
-        """fn of per-slot arrays (args broadcast to n's shape), worked on the live slots alone where cfg.live_pool
-        holds them all, else on every slot. Elementwise, so the live slots' values are the same either way."""
+        """fn of per-slot arrays (args broadcast to n's shape, keeping any trailing axes), worked on the live slots
+        alone where cfg.live_pool holds them all, else on every slot. Elementwise, so the live slots' values are the
+        same either way."""
         share = self.cfg.live_pool
-        full = lambda a: None if a is None else jnp.broadcast_to(a, n.shape)  # noqa: E731
         if share is None or self.cfg.representation != "individuals":
             return fn(*args)
         size = n.size
@@ -1275,8 +1278,20 @@ class Model:
         live = (n > 0).reshape(-1)
         idx = jnp.nonzero(live, size=cap, fill_value=size)[0]
 
+        def full(a):
+            if a is None:
+                return None
+            a = jnp.asarray(a)
+            tail = a.shape[n.ndim:] if a.ndim > n.ndim else ()
+            return jnp.broadcast_to(a, n.shape + tail)
+
         def pooled(_):
-            take = lambda a: None if a is None else full(jnp.asarray(a, n.dtype)).reshape(-1).at[idx].get(mode="fill", fill_value=1)  # noqa: E731
+            def take(a):
+                if a is None:
+                    return None
+                a = full(jnp.asarray(a, n.dtype))
+                return a.reshape((size,) + a.shape[n.ndim:]).at[idx].get(mode="fill", fill_value=1)
+
             out = fn(*jax.tree.map(take, args, is_leaf=lambda a: a is None))
             return jnp.zeros(size, out.dtype).at[idx].set(out, mode="drop").reshape(n.shape)
 
@@ -2165,15 +2180,15 @@ class Model:
                 fresh_t = was_free & (state["n"] > 0)
                 state = state | {k: jnp.where(fresh_t, 0, state[k]).astype(state[k].dtype) for k in ("dd_bar", "dd_bar5", "dd_n") if k in state}
             if "vig" in state:  # a new tree draws its vigour; the living carry theirs a year on; an empty slot holds none
-                z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), (cfg.slots,), cls)))
+                z = _normal(rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_VIGOUR), state["n"].shape[-1:], cls)))
                 k = cfg.vigour_keep
                 carried = jnp.where(was_free, z, k * state["vig"] + (1 - k * k) ** 0.5 * z)
                 state = state | {"vig": jnp.where(state["n"] > 0, carried, 0.0).astype(state["vig"].dtype)}
             if "tol" in state:  # a new tree draws once whether ash dieback spares it, and keeps the draw for life
-                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), (cfg.slots,), cls))
+                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), state["n"].shape[-1:], cls))
                 state = state | {"tol": jnp.where(was_free, u, state["tol"]).astype(state["tol"].dtype)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
-                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
+                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), state["n"].shape[-1:], cls))
                 z = _normal(u)
                 new = was_free & (state["n"] > 0)
                 state = state | {"d0": state["d0"] + jnp.where(new, cfg.sapling_dbh_sd * z, 0.0)}
