@@ -112,6 +112,7 @@ class Runner:
         self._gm = {}
         self._last_stop = None
         self._last_state = None
+        self.slot_cap_hit = False
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -541,8 +542,12 @@ class Runner:
             )
 
     @property
+    def _single_trees(self) -> bool:
+        return self.cfg.representation == "individuals" and not self.cfg.cohort_sizes
+
+    @property
     def _fit_slots_on(self) -> bool:
-        return self.cfg.fit_slots and self.cfg.representation == "individuals" and not self.cfg.cohort_sizes
+        return self.cfg.fit_slots and self._single_trees
 
     @staticmethod
     def _fit_start(state, cap: int) -> int:
@@ -556,19 +561,34 @@ class Runner:
 
     def _run_chunk(self, state, f, yrs, p, seed, batch=False):
         """Only commit a chunk once it fits. Reuse its forcing and the original year's keys."""
-        if not self._fit_slots_on:
+        if not self._single_trees:
             return self._chunk(state, f, yrs, p, seed, batch)
         cap = self.cfg.slots
+        flags = jnp.zeros(seed.shape if batch else (), bool)
+        if not self._fit_slots_on:
+            state, obs = self._chunk(state | {"_full": flags}, f, yrs, p, seed, batch)
+            self._full_hit = self._full_hit | state.pop("_full")
+            return state, obs
         while True:
             width = state["n"].shape[-1]
             self._slots_run.append(width)
-            if width >= cap:
-                return self._chunk(state, f, yrs, p, seed, batch)
-            flags = jnp.zeros(seed.shape if batch else (), bool)
             trial, obs = self._chunk(state | {"_full": flags}, f, yrs, p, seed, batch)
-            if not bool(jnp.any(trial.pop("_full"))):
+            full = trial.pop("_full")
+            if width >= cap:
+                self._full_hit = self._full_hit | full
+                return trial, obs
+            if not bool(jnp.any(full)):
                 return trial, obs
             state = _resize_slots(state, min(2 * width, cap))
+
+    def _finish_slot_cap(self):
+        self.slot_cap_hit = bool(self._single_trees and jnp.any(self._full_hit))
+        if self.slot_cap_hit:
+            warnings.warn(
+                f"single-tree stand reached all {self.cfg.slots} slots (further recruits are dropped); raise slots",
+                UserWarning,
+                stacklevel=4,
+            )
 
     @_prec
     def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None, *, continuing: bool = False):
@@ -589,6 +609,8 @@ class Runner:
                 raise ValueError("starting state exceeds configured slots")
             state = _resize_slots(state, self._fit_start(state, cap))
         self._slots_run = []
+        self._full_hit = jnp.zeros((), bool)
+        self.slot_cap_hit = False
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
@@ -605,6 +627,7 @@ class Runner:
                 save(_resize_slots(state, cap) if fit else state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
         if fit:
             state = _resize_slots(state, cap)
+        self._finish_slot_cap()
         self._last_stop = years.stop
         self._last_state = self._track_state(state)
         raw = jnp.concatenate(raws)
@@ -626,6 +649,8 @@ class Runner:
         st0 = self.init_state(years.start, slots=_start_slots(cap) if fit else None)
         state = jax.tree.map(lambda x: jnp.broadcast_to(x, (B,) + x.shape), st0)
         self._slots_run = []
+        self._full_hit = jnp.zeros((B,), bool)
+        self.slot_cap_hit = False
         raws, areas = [], []
         for start in range(years.start, years.stop, self.chunk):
             yrs = range(start, min(start + self.chunk, years.stop))
@@ -635,6 +660,7 @@ class Runner:
             areas.append(area)
         if fit:
             state = _resize_slots(state, cap)
+        self._finish_slot_cap()
         raw, area = jnp.concatenate(raws, 1), jnp.concatenate(areas, 1)
         if self.cfg.tiles and self.cfg.observe == "stand":
             raw = untile(raw, *self.cfg.tiles, axis=2)

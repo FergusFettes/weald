@@ -530,12 +530,12 @@ def test_blocks_kept_squeezed_on_the_card_give_the_same_trees_also_after_a_save(
             assert a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
 
 
-def _founder_land(rep, kinds=("birch",), squares=10):
+def _founder_land(rep, kinds=("birch",), squares=10, **extra):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
     g = SyntheticGround.sites([{}] * squares, patches=squares, cell_m=1000.0)
-    kw = dict(patch_m2=900.0, vigour_sd=0.1) if rep == "individuals" else dict(n_bins=10, bin_move="mean")  # classes speak for the stand
+    kw = (dict(patch_m2=900.0, vigour_sd=0.1) if rep == "individuals" else dict(n_bins=10, bin_move="mean")) | extra  # classes speak for the stand
     return runner(rep, g, lib=load("british15").subset(list(kinds)), seed_rain=0.0, establishment="counted_seed", est_light="score",
                   disturbance_interval=None, dispersal="none", **kw)
 
@@ -578,15 +578,40 @@ def test_a_weighted_founders_young_come_as_one_trees_would_in_classes():
     try:
         young = {}
         for rep in ("individuals", "bins"):
-            r = _founder_land(rep, squares=30)
+            # Open-ground birch reaches ~650 stems on 900 m2 by year 15; 256 slots truncates ~20% of recruits.
+            r = _founder_land(rep, squares=30, **({"slots": 1024} if rep == "individuals" else {}))
             st = r.init_state(0)
             fm = np.ones((*st["frac"].shape[:2], 1))
             st = nt.National._found(r, st, fm, np.random.default_rng(3), weighted=True)
             raw = np.asarray(r.run(range(15), state=st, seed=1)[1])
+            assert not r.slot_cap_hit
             young[rep] = float(raw[..., RAW.index("recruits")].sum())
     finally:
         nt.FOUNDER_H = old
     assert young["bins"] > 0 and young["individuals"] == pytest.approx(young["bins"], rel=0.2), young
+
+
+def test_weighted_founders_match_classes_in_first_generation_survival_and_seed():
+    import weald.run.national as nt
+    from weald.core.model import RAW
+    old = nt.FOUNDER_H
+    nt.FOUNDER_H = 14.0
+    try:
+        out = {}
+        for rep in ("individuals", "bins"):
+            r = _founder_land(rep, squares=30, est_cap=0.0, **({"vigour_sd": 0.0} if rep == "individuals" else {}))
+            st = r.init_state(0)
+            fm = np.ones((*st["frac"].shape[:2], 1))
+            st = nt.National._found(r, st, fm, np.random.default_rng(3), weighted=True)
+            raw = np.asarray(r.run(range(15), state=st, seed=1)[1])
+            stems = float(raw[-1, ..., RAW.index("stems")].sum())
+            seeds = float(raw[..., RAW.index("seeds")].sum())
+            mean_h = float(raw[-1, ..., RAW.index("nh")].sum()) / stems
+            out[rep] = (stems, seeds, mean_h)
+    finally:
+        nt.FOUNDER_H = old
+    for a, b, tol in zip(out["individuals"], out["bins"], (0.02, 0.02, 1e-6)):
+        assert a == pytest.approx(b, rel=tol), out
 
 
 def test_three_thousand_founders_of_a_new_kind_tell_three_thousand_and_hold_one_slot_a_stand():
