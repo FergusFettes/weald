@@ -10,11 +10,12 @@ hold is not applied (it would cut entry by est over pine's ground ref 0.6).
 For building, add a fourth argument for Derry only, either a constant depth in metres below ground
 or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses boxes thin. Omit to replay
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
+BED=uniform|quarter|rare, MEAN=1|4 for synthetic pine seedbeds (building only).
 args: glen end seed [depth]   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
 from weald.bench.common import make, recipe, taxa
-from weald.ground.synthetic import SyntheticGround
+from weald.ground.synthetic import SyntheticGround, pine_seedbed
 from weald.processes import rates
 from weald.run.boxes import REP, boxes
 
@@ -38,6 +39,20 @@ _bz = np.load(os.environ["BITES"]) if os.environ.get("BITES") else None  # wight
 B = None if _bz is None else {k: np.asarray(_bz[f"{RULE}/{EARLY}/seedling_{k}"][seed - 1, :, 0]) for k in ("bitten", "killed")}  # dry for both glens, as wights advise
 
 
+bed = os.environ.get("BED")
+scale = None
+if bed is not None:
+    mean = float(os.environ["MEAN"])
+    # Independent prior maps, fixed across years and arms. Half dry, half
+    # short (rare: one eighth short). Separate stream from the cone trees.
+    dry, short = np.random.default_rng([seed, 1]).random((2, N, N))
+    scale = pine_seedbed(short < {"uniform": 1., "quarter": .5, "rare": .125}[bed],
+                         dry < (.5 if bed != "uniform" else 1.), mean=mean,
+                         background=.25)  # prior: poor ground keeps one quarter of ordinary entry
+    if scale.max() * max(rates.YOUNG_BY_SEED["pine"]) > rates.CROP_COUNTED["pine"]:
+        raise ValueError("more young than seeds on good ground")
+
+
 def forcing(years, read=g.forcing):
     f = dict(read(years))
     yy = np.asarray(list(years))
@@ -48,6 +63,8 @@ def forcing(years, read=g.forcing):
     f["site_fraction"] = np.ones(sh + (1,))
     f |= {"gust": np.broadcast_to(GUSTS[yy % len(GUSTS)][:, None, None, None], sh + (1,)).copy(), "gust_50": np.full(sh + (1,), G50),
           "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+    if scale is not None:
+        f["est_scale"] = np.broadcast_to(scale[..., None, None], sh + (1, 1)).copy()
     if depth is not None:
         f["water_depth"] = np.broadcast_to(depth, sh + (1, 12)).copy()
     if B is not None:
@@ -96,7 +113,9 @@ h, n, pe, _ = m._elements(st, p)
 live = np.asarray(n) * (np.asarray(h) > 0) * np.asarray(m.speaks(st["frac"]))[..., None]
 area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
 per_ha = 1e4 / (CELL * N) ** 2
-print(json.dumps({"water_depth_m": None if depth is None else depth.tolist(), "side": N,
+extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
+                                      good_share=float((scale > .25).mean()))
+print(json.dumps({**extra, "water_depth_m": None if depth is None else depth.tolist(), "side": N,
                   "slots": cfg["slots"], "max_trees_final": int(live.sum(-1).max()),
                   "all_stems_ha": float((live.sum() + np.asarray(st["sdl"]).sum()) * per_ha),
                   "basal_m2_ha": float((live * area).sum() * per_ha),
