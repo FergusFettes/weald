@@ -413,7 +413,8 @@ SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.1
 # crab apple) on birch's.
 SEEDLING_SHADE_AS = {t: "pine" for t in ("rowan", "beech", "holly", "yew", "hornbeam", "hazel", "elm", "lime", "ash", "sycamore", "spruce")} | \
     {t: "birch" for t in ("oak", "willow", "aspen", "alder", "juniper", "cherry", "crab_apple")}
-SEEDLING_DEATH = 0.1  # welch2019, Glen Derry: at most 0.19 a year on wet browsed ground (6 of about 58 followed 2003-2014)
+PINE_COUNT_YEARS = 4  # prior: interpret Debain 2007 as survivors after four annual losses
+SEEDLING_DEATH = 0.1  # welch2019, Glen Derry: at most 0.19 a year on wet browsed ground (6 of about 58 read by eye, followed 2003-2014)
 # Pine's pace by height (Config.seedling_pace), a share of its even pace in each 0.1 m class: Rao 2017, Mar Lodge, medians of 319
 # marked wild pines where nothing was bitten, read off figures by eye (via wights), cm gained a year at a height: 3.5 at about 12 cm
 # (fenced, 2006-07), 2.2 at 22, 2.5 at 24, 4.5 at 26, 7.6 at 31, 6.5 at 38, 5.8 at 45; over weald's hill pace there (R about 0.69,
