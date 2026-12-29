@@ -1,5 +1,6 @@
 """Grouped trees (bins) warn when started from a closed wood, and stay quiet from bare ground or under individuals."""
 
+import gc
 import warnings
 
 import jax.numpy as jnp
@@ -27,13 +28,14 @@ def _plant_cover(r, st, kind, cover, height=18.0, seed=1):
     return r.plant(st, kind, stems, height, seed=seed, year=0)[0]
 
 
-@pytest.mark.parametrize("kw", [
-    dict(n_bins=10, bin_move="mean"),
-    dict(n_bins=40, bin_move="share"),
-    dict(growth_state="height", bin_axis="height", bin_flux="centre", canopy="weald", light_curve="weald"),
-    dict(n_bins=10, bin_move="mean", dtype="float32"),
+@pytest.mark.parametrize("kw,expect,forbid", [
+    (dict(n_bins=10, bin_move="mean"), "overfill", "thin closed stands too heavily"),
+    (dict(n_bins=40, bin_move="share"), "thin closed stands too heavily", "overfill"),
+    (dict(growth_state="height", bin_axis="height", bin_flux="centre", canopy="weald", light_curve="weald"),
+     "thin closed stands too heavily", "overfill"),
+    (dict(n_bins=10, bin_move="mean", dtype="float32"), "overfill", "thin closed stands too heavily"),
 ])
-def test_bins_warns_when_starting_from_closed_wood_and_not_on_continuation(kw):
+def test_bins_warns_when_starting_from_closed_wood_and_not_on_continuation(kw, expect, forbid):
     g = SyntheticGround.sites([{}], patches=1, cell_m=100.0)
     r = runner("bins", g, lib=load("british15").subset(["pine"]), seed_rain=0.0, **kw)
     st = _plant_cover(r, r.init_state(0), "pine", 0.8)
@@ -43,12 +45,30 @@ def test_bins_warns_when_starting_from_closed_wood_and_not_on_continuation(kw):
     closed = [w for w in caught if issubclass(w.category, UserWarning) and "closed wood" in str(w.message)]
     assert len(closed) == 1
     assert closed[0].filename == __file__
-    assert "individuals" in str(closed[0].message)
+    msg = str(closed[0].message)
+    assert "individuals" in msg
+    assert expect in msg
+    assert forbid not in msg
     # Continuing the same run does not repeat the warning
     with warnings.catch_warnings(record=True) as again:
         warnings.simplefilter("always")
         r.run(range(1, 2), state=st, seed=1)
     assert not [w for w in again if "closed wood" in str(w.message)]
+
+
+def test_prepared_closed_state_warns_even_when_year_matches_prior_bare_run():
+    g = SyntheticGround.sites([{}], patches=1, cell_m=100.0)
+    r = runner("bins", g, lib=load("british15").subset(["pine"]), n_bins=40, bin_move="share", seed_rain=0.0)
+    closed = _plant_cover(r, r.init_state(0), "pine", 0.8)
+    # Run a separate bare simulation for years 0..9 on the same runner
+    r.run(range(0, 10), seed=1)
+    # Supplying the prepared closed state at year 10 must still warn
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r.run(range(10, 11), state=closed, seed=1)
+    hit = [w for w in caught if issubclass(w.category, UserWarning) and "closed wood" in str(w.message)]
+    assert len(hit) == 1
+    assert hit[0].filename == __file__
 
 
 def test_bins_silent_on_bare_sparse_and_saplings_and_individuals_silent_when_closed():
@@ -87,15 +107,26 @@ def test_continuation_from_bare_silent_but_new_runner_load_or_planting_warns(tmp
         cover = float(np.asarray(r1.export(raw[-1], area[-1])["crown_cover"]).max())
         assert cover >= CLOSED_COVER
         st, _, _ = r1.run(range(120, 122), state=st, seed=1)
+        # Removing stems from the ongoing run via clear stays a continuation
+        st_cleared, _ = r1.clear(st, 0.05, seed=1, year=122)
+        st, _, _ = r1.run(range(122, 123), state=st_cleared, seed=1)
     assert not [w for w in caught if "closed wood" in str(w.message)]
 
-    # Starting a fresh bins runner from that saved closed state warns
+    # Rewinding a grown closed state to year 0 on the same runner warns
+    with pytest.warns(UserWarning, match="closed wood"):
+        r1.run(range(0, 1), state=st, seed=1)
+
+    # Starting a fresh bins runner from that saved closed state warns unless explicitly marked continuing
     path = tmp_path / "closed.npz"
     r1.save(st, path)
     r2 = runner("bins", g, lib=lib, n_bins=10, bin_move="mean", seed_rain=5.0, disturbance="none")
     loaded = r2.load(path)
     with pytest.warns(UserWarning, match="closed wood"):
-        r2.run(range(122, 123), state=loaded, seed=1)
+        r2.run(range(123, 124), state=loaded, seed=1)
+    with warnings.catch_warnings(record=True) as caught_cont:
+        warnings.simplefilter("always")
+        r2.run(range(123, 124), state=loaded, seed=1, continuing=True)
+    assert not [w for w in caught_cont if "closed wood" in str(w.message)]
 
     # Planting a closed wood onto an open bare-start run and continuing warns
     r3 = runner("bins", g, lib=lib, n_bins=10, bin_move="mean", seed_rain=0.0)
@@ -103,6 +134,11 @@ def test_continuation_from_bare_silent_but_new_runner_load_or_planting_warns(tmp
     st3 = _plant_cover(r3, st3, "pine", 0.9)
     with pytest.warns(UserWarning, match="closed wood"):
         r3.run(range(2, 3), state=st3, seed=1)
+
+    # Weakref tracking does not retain the returned state once dropped
+    del st, st_cleared, loaded, st3
+    gc.collect()
+    assert r1._last_state["n"]() is None
 
 
 def test_tiled_bins_warns_when_closed():
@@ -113,7 +149,8 @@ def test_tiled_bins_warns_when_closed():
         r.run(range(0, 1), state=st, seed=1)
 
 
-def test_national_bare_start_and_resume_stay_quiet(tmp_path):
+@pytest.mark.parametrize("state_copy", ["sync", "compact"])
+def test_national_bare_start_and_resume_stay_quiet(tmp_path, state_copy):
     lib = load("british15").subset(["pine"])
 
     def mk(b):
@@ -123,13 +160,13 @@ def test_national_bare_start_and_resume_stay_quiet(tmp_path):
         return runner("bins", g, lib=lib, n_bins=10, bin_move="mean", dispersal="two_dt", seed_rain=5.0, disturbance="none")
 
     land = np.ones((2, 2))
-    nat = National(mk, 2, 2, 2, 2, land, cell_m=100.0)
-    ckpt = tmp_path / "nat.pkl"
+    nat = National(mk, 2, 2, 2, 2, land, cell_m=100.0, state_copy=state_copy)
+    ckpt = tmp_path / f"nat_{state_copy}.pkl"
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         nat.run(range(0, 120), period=60, checkpoint=ckpt, every=120)
         # Resume in a new National instance from the closed-canopy checkpoint
-        nat2 = National(mk, 2, 2, 2, 2, land, cell_m=100.0)
+        nat2 = National(mk, 2, 2, 2, 2, land, cell_m=100.0, state_copy=state_copy)
         y0 = nat2.load(ckpt)
         assert y0 == 120
         nat2.run(range(y0, y0 + 10), period=10)

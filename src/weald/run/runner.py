@@ -7,6 +7,7 @@ import functools
 import json
 import sys
 import warnings
+import weakref
 from dataclasses import replace
 from pathlib import Path
 
@@ -82,6 +83,7 @@ class Runner:
         self._hist = {}
         self._gm = {}
         self._last_stop = None
+        self._last_state = None
 
     # ---- fields ----------------------------------------------------------------------------------
 
@@ -177,6 +179,7 @@ class Runner:
         elif self.cfg.climate == "yearly":
             raise ValueError(f"{path} was saved without the weather's running means; save with save(state, path, hist=runner.hist())")
         self._last_stop = None
+        self._last_state = None
         return load_state(Path(path), self._geometry())
 
     def save(self, state, path):
@@ -219,6 +222,8 @@ class Runner:
         share = jnp.clip(self._cells(area, self.model.C), 0.0, 1.0)
         st, removed = self.model.clear(state, share, jnp.asarray(tm), self.gcell, _u32(seed), _u32(year),
                                        None if heights is None else tuple(float(x) for x in heights))
+        if self._same_state(state):
+            self._last_state = self._track_state(st)
         return st, self._out(removed)
 
     @_prec
@@ -230,6 +235,8 @@ class Runner:
         g50 = None if gust_50 is None else cells(gust_50)
         wet = None if gleyed is None else self._cells(gleyed, self.model.C)
         st, felled = self.model.blow(state, cells(gust), g50, self.params, self.gcell, _u32(seed), _u32(year), wet)
+        if self._same_state(state):
+            self._last_state = self._track_state(st)
         return st, self._out(felled)
 
     @_prec
@@ -239,6 +246,8 @@ class Runner:
         share = jnp.clip(self._cells(burned, self.model.C), 0.0, 1.0)
         kw = jnp.asarray(np.broadcast_to(np.asarray(intensity, float), self.grid.shape))
         st, killed = self.model.burn(state, share, kw, self.params, self.gcell, _u32(seed), _u32(year))
+        if self._same_state(state):
+            self._last_state = self._track_state(st)
         return st, self._out(killed)
 
     def ground_table(self, state):
@@ -294,7 +303,6 @@ class Runner:
         the stems stand on the patch."""
         st, added = self.model.plant(state, self.lib.names.index(taxon), self._cells(stems, self.model.C), height,
                                      dbh, self.gcell, _u32(seed), _u32(year))
-        self._last_stop = None
         return st, self._out(added)
 
     @_prec
@@ -460,8 +468,20 @@ class Runner:
             self._scan_batch[key] = jax.jit(jax.vmap(self._scan_impl, in_axes=(0, None, None, key, 0, None)))
         return self._scan_batch[key]
 
+    @staticmethod
+    def _track_state(state):
+        try:
+            return {k: weakref.ref(state[k]) for k in ("n", "h", "frac") if k in state}
+        except TypeError:
+            return None
+
+    def _same_state(self, state):
+        return bool(self._last_state) and all(
+            k in state and (v := ref()) is not None and state[k] is v for k, ref in self._last_state.items()
+        )
+
     def _warn_closed(self, state, p):
-        """Warn when grouped trees (bins) start from a closed wood: each class moves as one, so few die and closed stands overfill."""
+        """Warn when grouped trees (bins) start from a closed wood: mean classes move as one and overfill, while share classes split and can thin too heavily."""
         if self.cfg.representation != "bins" or not bool(jnp.any(state["n"] > 0)):
             return
         h, n, pe, _ = self.model._elements(state, self.model.live(p))
@@ -470,22 +490,27 @@ class Runner:
         cover = self.model._per_taxon(state, n * rates.crown_area(h, pe)).sum(-1) / jnp.maximum(area, 1e-9)
         peak = float(jnp.where(active, cover, 0.0).max())
         if peak >= CLOSED_COVER:
+            if self.model.mean_bins:
+                why = "classes move as one and overfill closed stands"
+            else:
+                why = "classes split across neighbours and can thin closed stands too heavily"
             warnings.warn(
-                f"grouped trees (representation='bins') starting from a closed wood (crown cover up to {peak:.2f}): "
-                "classes move as one and overfill closed stands; use representation='individuals' for boxes and closed woods, "
+                f"grouped trees (representation='bins', bin_move='{self.cfg.bin_move}') starting from a closed wood "
+                f"(crown cover up to {peak:.2f}): {why}; use representation='individuals' for boxes and closed woods, "
                 "and bins only for national runs or bare-ground starts",
                 UserWarning,
                 stacklevel=4,
             )
 
     @_prec
-    def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None):
-        """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...)). fields: what `forcing(years)` gave, cut before; only for years that are one chunk."""
+    def run(self, years: range, seed=0, state=None, params=None, checkpoint: Path | None = None, fields=None, *, continuing: bool = False):
+        """Returns (final state, raw (year, ..., T, len(RAW)), area (year, ...)). fields: what `forcing(years)` gave, cut before; only for years that are one chunk.
+        continuing: set True when resuming an already-started bins run whose state was copied or reloaded (e.g. National)."""
         if fields is not None and len(years) > self.chunk:
             raise ValueError(f"fields cut before are for one chunk of {self.chunk} years, not {len(years)}")
         p = self.params if params is None else params
         self.model.check_params(p)
-        if state is not None and years.start != self._last_stop:
+        if state is not None and not continuing and not (years.start == self._last_stop and self._same_state(state)):
             self._warn_closed(state, p)
         state = self.init_state(years.start) if state is None else state
         raws, areas = [], []
@@ -503,6 +528,7 @@ class Runner:
             if checkpoint is not None:
                 save(state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
         self._last_stop = years.stop
+        self._last_state = self._track_state(state)
         raw = jnp.concatenate(raws)
         area = jnp.concatenate(areas)
         if self.cfg.tiles and self.cfg.observe == "stand":

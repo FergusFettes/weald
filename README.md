@@ -64,10 +64,13 @@ Some scripts read files too large, or not ours, to keep here. Each is named by a
 ## Representations
 
 Use single trees (`individuals`) for boxes and any run starting from a closed wood; use grouped
-trees (`bins`) only for national runs or from bare ground. From a closed start, each diameter class
-moves as one, so no stem falls behind and few die (closed pine reaches 103 m²/ha at 200 years
-against 63–83 for single trees; from bare ground the two agree). Single trees cost about 1.6x as
-much; `Runner.run` warns when `bins` starts from a closed wood (crown cover >= 0.5).
+trees (`bins`) only for national runs or from bare ground. From a closed start, `bins` misses
+single-tree self-thinning: under `bin_move: mean` each diameter class moves as one, so no stem
+falls behind and stands overfill (closed pine reaches 103 m²/ha at 200 years against 63–83 for
+single trees), whereas under the default `bin_move: share` classes split across neighbours and
+can thin too heavily (closed pine falls to 28–39 m²/ha); from bare ground the two agree. Single
+trees cost about 1.6x as much; `Runner.run` warns when `bins` starts from a closed wood (crown
+cover >= 0.5).
 
 ## Stem draws
 
