@@ -43,9 +43,16 @@ EVERGREEN = ("pine", "juniper", "holly")
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the start under "seeds"; a guess, the other nine bare
 
 
+# Synthetic priors in metres. Keep April–September and May–October
+# means at 5 cm by offsetting July and August against May, June and September.
+# April and October must agree, so move both with the other shoulder months.
+SUMMER = {"wetjul": (0.07, 0.01), "dryjul": (0.03, 0.09)}
+ENTRY = {"mean": "hard_mean", "shared": "hard_shared"}
+
+
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, "shared", "sapcurve", "treecurve"}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve"}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -57,7 +64,9 @@ def parts(arm):
         raise ValueError("quickbirch needs hill seedlings")
     if len(on.intersection(GALES)) > 1:
         raise ValueError("choose one gale rule")
-    if on & {"sapcurve", "treecurve", "shared"} and "bog" not in on:
+    if len(on.intersection(SUMMER)) > 1 or len(on.intersection(ENTRY)) > 1:
+        raise ValueError("choose one summer and one entry rule")
+    if on & {"sapcurve", "treecurve", *SUMMER, *ENTRY} and "bog" not in on:
         raise ValueError("depth curves need bog")
     if "sapcurve" in on and not on & {"hill", "lowland"}:
         raise ValueError("sapcurve needs the seedling stage")
@@ -105,6 +114,12 @@ def one(arm, end, seed, *, audit=None):
     z = np.load(os.environ["GUSTS"])
     g50, gusts = float(z["g50_9"]), z[f"gust_9_{seed}"]
 
+    depth = np.full(12, 0.05)  # prior, constant bog control
+    for key in on.intersection(SUMMER):
+        shoulder, summer = SUMMER[key]
+        depth[3:10] = shoulder
+        depth[6:8] = summer
+
     def forcing(years):
         f = dict(g.forcing(years))
         f = {k: np.ascontiguousarray(np.asarray(v)[:, :, :, [cls]]) if np.ndim(v) >= 4 and np.shape(v)[3] == len(g.classes) else v for k, v in f.items()}
@@ -112,7 +127,7 @@ def one(arm, end, seed, *, audit=None):
         gust = gusts[np.asarray(list(years)) % len(gusts)][:, None, None, None]
         # DAMS and share of height: rannoch_ba.py's guess for an open hill. Unread unless "limits" is on
         return f | {"site_fraction": np.ones(sh + (1,)), "gust": np.broadcast_to(gust, sh + (1,)).copy(), "gust_50": np.full(sh + (1,), g50),
-                    "dams": np.full(sh, 18.0 if "windy" in on else 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.full(sh + (1, 12), 0.05)} if "bog" in on else {})  # 5 cm, a guess
+                    "dams": np.full(sh, 18.0 if "windy" in on else 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.broadcast_to(depth, sh + (1, 12)).copy()} if "bog" in on else {})
 
     ground = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[cls],), "static": g.static,
                             "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
@@ -132,8 +147,8 @@ def one(arm, end, seed, *, audit=None):
         changes["wet_slope_guess"] = None
     if "winter" in on:
         changes["storm_rule"] = "gales_winter"
-    if "shared" in on:
-        changes["wet_slope"] = "hard_shared"
+    for key in on.intersection(ENTRY):
+        changes["wet_slope"] = ENTRY[key]
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:

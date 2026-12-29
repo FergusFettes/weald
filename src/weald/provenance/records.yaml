@@ -442,7 +442,7 @@ rules:
     numbers: {5.0: ring mm per cm of diameter growth (half the thickness gain)}
   wet ground, slope:
     code: [processes.rates.wet_capped, processes.rates.wet_slope_growth, processes.rates.wet_slope_entry, processes.rates.wet_slope_hazard, core.model.Model._wet_slope]
-    equation: 'pine and birch: f_wet = WET_SLOPE_GROWTH at the April-September mean of months cut to 0..WET_CAP; entering young x WET_SLOPE_ENTRY (kind: wetter of July and August; hard: May-October mean; birch hard: wetter of July and August; hard_shared: pine entry for both); grown trees WET_HAZARD x (WET_SURFACE_D - d) / WET_SURFACE_D at the hard end only; flood days as the limits rule; kinds without a count: hard keeps the limits rule, kind takes pine''s fed curve; alder keeps the limits rule'
+    equation: 'pine and birch: f_wet = WET_SLOPE_GROWTH at the April-September mean of months cut to 0..WET_CAP; entering young x WET_SLOPE_ENTRY (kind: wetter of July and August; hard: May-October mean; birch hard: wetter of July and August; hard_mean: May-October mean for birch on its own curve (prior); hard_shared: pine curve and months for both (prior)); grown trees WET_HAZARD x (WET_SURFACE_D - d) / WET_SURFACE_D at the hard end only; flood days as the limits rule; kinds without a count: hard keeps the limits rule, kind takes pine''s fed curve; alder keeps the limits rule'
     status: adapted
     cite: 'huikari1967 (growth, Vilppula and Kivalo rows, via trees-by-water-depth-1.md); pearson2011, saarinen2013 (young pine); mcvean1956 (just-sprouted birch); shared-reviewer 25 Dec (three summers at entry, capped months, the ends)'
     read: secondhand
