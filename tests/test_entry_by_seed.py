@@ -134,3 +134,29 @@ def test_standing_refusals():
     cfg, name = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="runs",
                       changes={"count_once": "standing", "seedling_death": 0.15})
     assert HASH in name and cfg["seedling_death"] == 0.15
+
+
+def test_four_losses_restore_one_pine_cohort():
+    g = SyntheticGround.sites([{}], patches=1)
+    kw = dict(establishment="counted_young", entry_cap="none", young_end="high",
+              count_once="pine_four", seedling_stage=True, seedling_end="hill", seedling_pace="hold")
+    with pytest.raises(ValueError, match="pine alone"):
+        runner("bins", g, lib=taxa(["pine", "birch"]), **kw)
+    for death in (0., .1, .19):
+        m = runner("bins", g, lib=taxa(["pine"]), seedling_death=death, **kw).model
+        assert m._sd_enter[0] * (1 - death)**4 == pytest.approx(1.)
+    with pytest.raises(ValueError, match="more seedlings than seeds"):
+        runner("bins", g, lib=taxa(["pine"]), seedling_death=.99, **kw)
+
+
+def test_pine_four_matches_one_year_of_seed_rain_after_four_losses():
+    g = SyntheticGround.sites([{"t_mean": 10., "t_amp": 6.5, "precip": 1200.}], patches=1)
+    totals = []
+    for count in (True, "pine_four"):
+        r = runner("bins", g, lib=taxa(["pine"]), number="expected", seed_rain=1., seed_rain_years=1,
+                   establishment="counted_young", entry_cap="none", young_end="high", count_once=count,
+                   seedling_stage=True, seedling_end="hill", seedling_pace="hold", disturbance="none")
+        st, _, _ = r.run(range(5), seed=1)
+        totals.append(float(np.asarray(st["sdl"]).sum()))
+    assert totals[0] > 0
+    assert totals[1] == pytest.approx(totals[0], rel=1e-5)

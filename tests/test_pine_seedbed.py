@@ -125,11 +125,16 @@ def test_short_shadow_changes_pine_scale_only(monkeypatch, tmp_path):
     _setup_bench(monkeypatch, tmp_path)
     monkeypatch.setenv("SHADOW_M", "16")
     original = common.taxa(["pine"]).taxa["pine"]
+    make = common.make
 
     class Ready(Exception):
         pass
 
     def inspect(recipe, ground, lib, **cfg):
+        short = make(recipe, ground, lib=lib, **cfg).model.K
+        ordinary = make(recipe, ground, lib=common.taxa(["pine"]), **cfg).model.K
+        assert short.max() > ordinary.max()
+        assert short.sum() == pytest.approx(ordinary.sum())
         assert cfg["dispersal"] == "two_dt"
         assert lib.taxa["pine"] == {
             **original, "disp_m": dict(original["disp_m"], value=16., method="prior", src="prior")
@@ -140,3 +145,11 @@ def test_short_shadow_changes_pine_scale_only(monkeypatch, tmp_path):
     with pytest.raises(Ready):
         runpy.run_path(str(BENCH))
     assert common.taxa(["pine"]).value("disp_m")[0] == 64
+
+
+def test_seedbed_checks_restored_seedlings(monkeypatch, tmp_path):
+    _setup_bench(monkeypatch, tmp_path, bed="quarter", mean=4, side=24)
+    monkeypatch.setenv("COUNT", "standing")
+    monkeypatch.setenv("DEATH", "0.19")
+    with pytest.raises(ValueError, match="after restoring deaths"):
+        runpy.run_path(str(BENCH))
