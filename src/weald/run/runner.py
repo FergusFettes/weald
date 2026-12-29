@@ -349,7 +349,7 @@ class Runner:
     # ---- compact stepping -------------------------------------------------------------------------
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
-    STAND = ("n", "slow", "h", "tx", "d0", "vig", "dd_bar", "dd_bar5", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
+    STAND = ("n", "slow", "h", "tx", "d0", "vig", "tol", "dd_bar", "dd_bar5", "dd_n", "gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last", "sdl")
 
     def _layout(self, frac, f):
@@ -535,7 +535,7 @@ class Runner:
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
+                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step

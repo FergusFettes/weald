@@ -265,7 +265,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
 # kills never sprout (blow, burn).
 STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
-              "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
+              "elm_disease": 1.0, "ash_dieback": 0.0, "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
 # the height curve would carry D without bound
@@ -1719,6 +1719,48 @@ def shade_young(R, drv, p):
 @register("mortality", "cold_dieback", traits=("tcmin_surv",), src="landsim tcmin_surv")
 def cold_dieback(R, drv, p):
     return drv["cold_hazard"] + 0 * R
+
+
+# Diseases of today's Britain, off unless Config.disease names an end. Both are taken as present everywhere: no arrival, no spread,
+# no waves. Yearly shares that die.
+# Elm: greig1983 (Greig & Gibbs, FC Bulletin 60, pp. 14-15), marked trees counted 1977 to 1980: six 1 km2 plots in Scotland with
+# no control, 1 to 3 % dead in all (0.7 % a year); one rural plot in north-west England, 2 to 65 % (29 % a year).
+# Between them, all southern England, elms over 6 m: about 4 % dead or dying in 1971 and 70 % in 1978, 15 % a year.
+DISEASES = ("elm_disease", "ash_dieback")
+ELM_DISEASE = {"low": 0.007, "high": 0.29}
+ELM_DISEASE_D = 10.0  # cm: below it elms are passed over
+# Ash, by trunk under 5 cm, 5 to 25, over 25. High: marcais2017, France and Belgium, 6 to 9 years after the disease came. Low:
+# klesse2021, the Swiss inventory of 2019 less the deaths before the disease (2.0 - 0.4 % under 26 cm, 0.9 - 0.3 % over), and
+# under 5 cm the high end's step between its two smaller classes, a guess. Counted in Britain, all sizes together, over the first
+# five years (coker2019 table 1): nine Kent woods 0.7 % a year, one other wood 4.3 %.
+ASH_DIEBACK_D = (5.0, 25.0)
+ASH_DIEBACK = {"low": (0.053, 0.016, 0.006), "high": (0.35, 0.105, 0.032)}
+# Share of ash it never kills, fixed for a tree's life and not inherited. High: 5 to 10 % of trees are much less harmed than their
+# neighbours (John Innes Centre). Low: coker2019's curve of deaths in 36 woodland counts levels off at 60 %.
+ASH_TOLERANT = {"low": 0.40, "high": 0.05}
+
+
+def disease_params(names, end):
+    """Per taxon: the yearly hazard of elm disease; of ash dieback by size, for trees it can kill; the share it spares. The counted
+    rates are of all ash, so those that can die take 1 / (1 - spared) times as much."""
+    elm = np.array([float(t == "elm") for t in names])
+    ash = np.array([float(t == "ash") for t in names])
+    spared = ASH_TOLERANT[end]
+    out = {"dis_elm": -math.log1p(-ELM_DISEASE[end]) * elm, "dis_spared": spared * ash}
+    out |= {f"dis_ash{i}": -math.log1p(-v / (1 - spared)) * ash for i, v in enumerate(ASH_DIEBACK[end])}
+    return {k: jnp.asarray(v) for k, v in out.items()}
+
+
+@register("mortality", "elm_disease", src="greig1983: marked elms in Britain, 1977 to 1980")
+def elm_disease(R, drv, p):
+    return p["dis_elm"] * (drv["dbh"] >= ELM_DISEASE_D) + 0 * R
+
+
+@register("mortality", "ash_dieback", state=("tol",), representations=("individuals",), src="marcais2017, klesse2021, coker2019")
+def ash_dieback(R, drv, p):
+    d, (d1, d2) = drv["dbh"], ASH_DIEBACK_D
+    by_size = jnp.where(d < d1, p["dis_ash0"], jnp.where(d <= d2, p["dis_ash1"], p["dis_ash2"]))
+    return by_size * (drv["tol"] >= p["dis_spared"]) + 0 * R
 
 
 # ---- seed ----------------------------------------------------------------------------------------

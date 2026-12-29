@@ -37,7 +37,7 @@ from .spatial import (
 # process ids for keyed draws
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
-P_LUMP, P_GAIN = 16, 17
+P_LUMP, P_GAIN, P_TOLERANT = 16, 17, 18
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -79,9 +79,9 @@ def fresh(n):
     return jnp.broadcast_to(jax.nn.one_hot(0, SLOW_CLASSES, dtype=n.dtype), n.shape + (SLOW_CLASSES,))
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
-CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood", "drought")
+CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood", "drought", "disease")
 CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
-            "flood_stress": "flood"}
+            "flood_stress": "flood", "elm_disease": "disease", "ash_dieback": "disease"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
 # Light, with observe_light: "lit" crown area x the light at those crowns, per taxon (lit / ca: the light the taxon's
@@ -162,6 +162,9 @@ class Config:
     drought_keep: tuple = ()  # kinds keeping today's limit, growth and entry, beside the line (alder's arm)
     drought_entry: str = "line"  # line: entry x (1 - b x shortage), no door | door: today's alpha_min door
     drought_young: float = 0.0  # yearly death of stems under SAPLING_D in a year as dry as rates.YOUNG_DRY_S (mortality "drought_young"); 0 | 0.10
+    # low | high: the end of rates.ELM_DISEASE and rates.ASH_DIEBACK for mortality "elm_disease" and "ash_dieback"; for runs from
+    # today on. None: neither disease, for runs of the past. Both present everywhere from the first year; no spread
+    disease: str | None = None
     # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
     # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
     # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
@@ -536,6 +539,12 @@ class Model:
             raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
         if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):
             raise ValueError("drought_young and mortality 'drought_young' go together")
+        if cfg.disease not in (None, *rates.ELM_DISEASE):
+            raise ValueError(f"disease: None | {' | '.join(rates.ELM_DISEASE)}, not {cfg.disease!r}")
+        if (cfg.disease is not None) != bool(set(rates.DISEASES) & set(cfg.mortality)):
+            raise ValueError(f"disease and mortality {' or '.join(rates.DISEASES)} go together")
+        if "ash_dieback" in cfg.mortality and (cfg.representation == "bins" or cfg.cohort_sizes):
+            raise ValueError("ash_dieback spares the same tolerant trees each year: single trees, no cohort_sizes")
         if cfg.browse_shelter not in browse.SHELTER:
             raise ValueError(f"browse_shelter: none | half | full, not {cfg.browse_shelter!r}")
         if cfg.storm_adapt > 0 and cfg.gales:
@@ -640,6 +649,8 @@ class Model:
             self.params0 |= {"dl_b": jnp.asarray(rates.drought_line_b(names, cfg.drought_end, cfg.drought_slopes, cfg.drought_b)),
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
+        if cfg.disease:
+            self.params0 |= rates.disease_params(list(self.taxa), cfg.disease)
         if cfg.beech_cold not in (None, *rates.BEECH_COLD):
             raise ValueError(f"beech_cold: None | {' | '.join(rates.BEECH_COLD)}, not {cfg.beech_cold!r}")
         self.params0["bc_f"] = jnp.asarray([rates.BEECH_COLD[cfg.beech_cold] if cfg.beech_cold and t == "beech" else 1.0 for t in self.taxa])
@@ -917,6 +928,7 @@ class Model:
         mean = {k: jnp.zeros(lead + (C, M), jnp.float32) for k, on in (("dd_bar", self.cfg.growth_mean), ("dd_bar5", self.cfg.young_slow or self.cfg.slow_mean)) if on}
         mean = mean | ({"dd_n": jnp.zeros(lead + (C, M), jnp.int8)} if mean else {})
         st = st | ({"sdl": jnp.zeros(lead + (C, self.T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
+        st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
                 | mean | self._gl_init(lead))
 
@@ -960,6 +972,11 @@ class Model:
         return site, (state["frac"] > 0) * (1 - self._cw(self.treeless, cls))
 
     # ---- helpers ---------------------------------------------------------------------------------
+
+    def draw_tolerance(self, state, gcell, seed, year):
+        """The state of a wood grown without ash dieback, each tree given the draw that says whether the disease spares it."""
+        u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), (self.cfg.slots,), None))
+        return state | {"tol": u.astype(jnp.float32)}
 
     def _elements(self, state, p):
         """(h, n, per-taxon params broadcast to elements, taxon-gather function)."""
@@ -1375,6 +1392,11 @@ class Model:
                 gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
                 ch = rng.cell_hash(rng.cell_hash(gc, seed, year, P_VIGOUR), taxon, 0, P_VIGOUR)
                 new = new | {"vig": jnp.where(put, _normal(rng.uniform(rng.element_hash(ch, new["n"].shape[-2:]))), new["vig"])}
+            if "tol" in new:
+                lead = new["n"].shape[:-2]
+                gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
+                ch = rng.cell_hash(rng.cell_hash(gc, seed, year, P_TOLERANT), taxon, 0, P_TOLERANT)
+                new = new | {"tol": jnp.where(put, rng.uniform(rng.element_hash(ch, new["n"].shape[-2:])), new["tol"]).astype(new["tol"].dtype)}
         return new, self._per_taxon(new, new["n"]) - before
 
     # ---- class change ----------------------------------------------------------------------------
@@ -1779,6 +1801,10 @@ class Model:
         drv_e = drv_e | {"light": jnp.where(rates.stem_dbh(h, pe) < rates.SAPLING_D, L, 1.0)}  # shade_light: saplings, as measured
         d_e = rates.stem_dbh(h, pe)
         drv_e = drv_e | {"dd": dd_d if cfg.growth_state == "diameter" else rates.stem_dbh(h + g, pe) - d_e, "dbh": d_e}
+        if "ash_dieback" in cfg.mortality:
+            if "tol" not in state:
+                raise ValueError("ash_dieback: these trees grew without the disease; give them draw_tolerance first")
+            drv_e = drv_e | {"tol": state["tol"]}
         slow_on = (d_e < rates.GROWTH_DEATH_D) if "growth_table" in cfg.mortality else jnp.ones_like(d_e, bool)
         if cfg.young_slow:
             slow_on = slow_on & (d_e >= rates.SAPLING_D)
@@ -2130,6 +2156,9 @@ class Model:
                 k = cfg.vigour_keep
                 carried = jnp.where(was_free, z, k * state["vig"] + (1 - k * k) ** 0.5 * z)
                 state = state | {"vig": jnp.where(state["n"] > 0, carried, 0.0).astype(state["vig"].dtype)}
+            if "tol" in state:  # a new tree draws once whether ash dieback spares it, and keeps the draw for life
+                u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), (cfg.slots,), cls))
+                state = state | {"tol": jnp.where(was_free, u, state["tol"]).astype(state["tol"].dtype)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), (cfg.slots,), cls))
                 z = _normal(u)
