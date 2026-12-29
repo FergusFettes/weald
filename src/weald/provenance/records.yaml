@@ -464,11 +464,11 @@ rules:
     numbers: {6: July (month index), 7: August, 99.0: 'water far down: floods alone through the limits rule'}
   Seedlings on wet ground:
     code: [processes.rates.seedling_wet, core.model.Model._seedling_wet]
-    equation: 'pine alone or pine and birch below 1.3 m under seedling_wet: dh x SEEDLING_WET at the May-October mean of months cut to 0..WET_CAP, with their f_wet set to 1 in R; other kinds keep f_wet; trees keep wet_slope'
+    equation: 'pine, birch or both below 1.3 m under seedling_wet: dh x SEEDLING_WET at the May-October mean of months cut to 0..WET_CAP, with their f_wet set to 1 in R; other kinds keep f_wet; trees keep wet_slope'
     status: adapted
     cite: 'pearson2011 sections 3.1.1, 3.2.3 (pine leaders); lanta2005 pp. 249, 252 (planted downy birch); nordin2023 fig. 7 (pine and silver birch side by side)'
     read: source
-    how: 'off by default (seedling_wet None); pine uses Pearson leaders for pine alone and leaves birch on f_wet; hard gives birch pine''s curve, a guess; kind gives birch its own trial; paired is kind with its 0 m fitted to birch over pine in wet hollows; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
+    how: 'off by default (seedling_wet None); pine uses Pearson leaders for pine alone and leaves birch on f_wet; birch uses the paired fit for birch alone and leaves pine on f_wet; hard gives birch pine''s curve, a guess; kind gives birch its own trial; paired is kind with its 0 m fitted to birch over pine in wet hollows; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]

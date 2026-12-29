@@ -115,15 +115,17 @@ def batch(r, states, cases, stop, writer, labels, trial):
 
 def run(mode):
     print(jax.devices(), flush=True)
-    if mode != "cpu" and "cuda" not in str(jax.devices()).lower():
+    if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
         raise RuntimeError("expected CUDA")
-    trial = mode in ("trial", "cpu")
+    trial = mode.endswith(("trial", "cpu"))
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
         rules = list(product(("hard", "shared"), ("preset", "paired"))) + [
             ("dry", "dry")
         ]
+        if mode in ("birch", "birch_trial", "birch_cpu"):
+            rules = [("hard", "birch")]
         if mode == "pine":
             rules = [("hard", "pine")]
         for end in ("low", "high"):
@@ -132,6 +134,7 @@ def run(mode):
                 arm += "+shared" if entry == "shared" else ""
                 arm += "+birchpaired" if growth == "paired" else ""
                 arm += "+pineleaders" if growth == "pine" else ""
+                arm += "+birchonly" if growth == "birch" else ""
                 if entry == "dry" or (entry, growth) == rules[0]:
                     starts = {}
                     for (b, row), s in product(STARTS, SEEDS):
