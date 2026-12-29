@@ -38,7 +38,7 @@ def test_mar_water_reaches_the_selected_class(monkeypatch, tmp_path, depth):
         runpy.run_path(str(BENCH))
 
 
-@pytest.mark.parametrize(("glen", "depth"), [("lui", "0.07"), ("derry", "nan"), ("derry", "0.1,0.2")])
+@pytest.mark.parametrize(("glen", "depth"), [("lui", "0.07"), ("derry", "nan"), ("derry", "-0.05"), ("derry", "0.1,0.2")])
 def test_bad_depth_refused_before_loading_gusts(monkeypatch, glen, depth):
     monkeypatch.setattr(sys, "argv", [str(BENCH), glen, "low", "1", depth])
     with pytest.raises(ValueError):

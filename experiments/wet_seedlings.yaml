@@ -1,0 +1,15 @@
+issue: 4
+status: building
+question: >
+  Do seedlings on wet ground grow as measured, once a measured curve stands in place of the guess in boxes thin, and
+  what does that do to pine and birch on bog?
+change: >
+  Setting seedling_wet (off by default). Pine below 1.3 m takes its share of best height growth from Pearson 2011's
+  leaders by water depth. Birch takes pine's curve (hard, a guess) or its own field trial (kind). Trees keep the guess.
+forecast_map: >
+  Written before any map run. highland_pine's whole+bog, seven constant depths, 400 years. Under the guess seedlings
+  creep at a third of their best anywhere from 0 to 30 cm. At 18 to 35 cm the hard curve makes both kinds about twice
+  as fast, so more trees at 100 years. Pine's share at 400 moves by under 6 points either way, as
+  highland_balance's sapcurve did at 5 cm. With kind, birch's lead below 20 cm takes 3 to 15 points from pine. At 45 cm
+  under 3 points. If the shares move by less than the spread of seeds at every depth, seedling growth on wet ground
+  does not matter to the mix on bog and only the counts near seed trees are left to it.

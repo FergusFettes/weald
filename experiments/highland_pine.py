@@ -47,12 +47,13 @@ NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the 
 # means at 5 cm by offsetting July and August against May, June and September.
 # April and October must agree, so move both with the other shoulder months.
 SUMMER = {"wetjul": (0.07, 0.01), "dryjul": (0.03, 0.09)}
+YOUNG = {"leaders": "hard", "birchtrial": "kind"}  # seedling_wet, measured growth by depth (wet_seedlings.yaml)
 ENTRY = {"mean": "hard_mean", "shared": "hard_shared"}
 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve"}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -66,7 +67,9 @@ def parts(arm):
         raise ValueError("choose one gale rule")
     if len(on.intersection(SUMMER)) > 1 or len(on.intersection(ENTRY)) > 1:
         raise ValueError("choose one summer and one entry rule")
-    if on & {"sapcurve", "treecurve", *SUMMER, *ENTRY} and "bog" not in on:
+    if on & {"sapcurve", *YOUNG} and len(on & {"sapcurve", *YOUNG}) > 1:
+        raise ValueError("choose one seedling water rule")
+    if on & {"sapcurve", "treecurve", *YOUNG, *SUMMER, *ENTRY} and "bog" not in on:
         raise ValueError("depth curves need bog")
     if "sapcurve" in on and not on & {"hill", "lowland"}:
         raise ValueError("sapcurve needs the seedling stage")
@@ -114,7 +117,7 @@ def one(arm, end, seed, *, audit=None):
     z = np.load(os.environ["GUSTS"])
     g50, gusts = float(z["g50_9"]), z[f"gust_9_{seed}"]
 
-    depth = np.full(12, 0.05)  # prior, constant bog control
+    depth = np.full(12, float(os.environ.get("DEPTH", 0.05)))  # prior, constant bog control
     for key in on.intersection(SUMMER):
         shoulder, summer = SUMMER[key]
         depth[3:10] = shoulder
@@ -149,6 +152,8 @@ def one(arm, end, seed, *, audit=None):
         changes["storm_rule"] = "gales_winter"
     for key in on.intersection(ENTRY):
         changes["wet_slope"] = ENTRY[key]
+    for key in on.intersection(YOUNG):
+        changes["seedling_wet"] = YOUNG[key]
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
@@ -209,7 +214,7 @@ def one(arm, end, seed, *, audit=None):
         full = int((np.asarray(st["n"]) > 0).sum(-1).max())
         assert np.isfinite(ba).all()
         at[t] = {"ba": dict(zip(r.lib.names, np.round(ba, 3).tolist())), "slots": full, "young": dict(zip(r.lib.names, young)), "big": dict(zip(r.lib.names, big)), "felled": dict(zip(r.lib.names, np.round(fell, 2).tolist()))}
-    print(json.dumps({"arm": arm, "end": end, "seed": seed, "name": name, "at": at, "seconds": round(time.time() - t0)}), flush=True)
+    print(json.dumps({"arm": arm, "end": end, "seed": seed, "depth_m": float(depth.mean()) if "bog" in on else None, "name": name, "at": at, "seconds": round(time.time() - t0)}), flush=True)
 
 
 def every(out, side, arms):
