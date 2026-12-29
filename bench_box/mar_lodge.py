@@ -7,16 +7,27 @@ BITES=<npz> (wights' mar-lodge-pine-bites, RULE liked|height, EARLY 13|21 deer t
 Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
 eight round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
 hold is not applied (it would cut entry by est over pine's ground ref 0.6).
-args: glen end seed   env GUSTS=<npz> SEND=hill BITES"""
+For building, add a fourth argument for Derry only, either a constant depth in metres below ground
+or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses boxes thin. Omit to replay
+the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
+args: glen end seed [depth]   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
 from weald.bench.common import make, recipe, taxa
 from weald.ground.synthetic import SyntheticGround
+from weald.processes import rates
 from weald.run.boxes import REP, boxes
 
 glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
+if glen not in ("lui", "derry") or len(sys.argv) not in (4, 5):
+    raise ValueError("expected lui|derry end seed [Derry depth in m]")
+depth = None
+if len(sys.argv) == 5:
+    depth = np.broadcast_to([float(v) for v in sys.argv[4].split(",")], (12,))
+    if glen != "derry" or not np.isfinite(depth).all():
+        raise ValueError("depth requires Derry and finite monthly values")
 SEND = os.environ.get("SEND", "hill")
-N, CELL, Y0, Y1 = 80, 25.0, 1985, 2015
+N, CELL, Y0, Y1 = int(os.environ.get("SIDE", 80)), 25.0, 1985, 2015
 site = {"t_mean": 6.0, "t_amp": 6.5, "precip": 1000.0} if glen == "lui" else {"t_mean": 5.5, "t_amp": 6.5, "precip": 1100.0, "wetness": 1.0}
 CLS = [1] if glen == "lui" else [2]
 g = SyntheticGround.sites([site] * N, patches=N, cell_m=CELL)
@@ -37,6 +48,8 @@ def forcing(years, read=g.forcing):
     f["site_fraction"] = np.ones(sh + (1,))
     f |= {"gust": np.broadcast_to(GUSTS[yy % len(GUSTS)][:, None, None, None], sh + (1,)).copy(), "gust_50": np.full(sh + (1,), G50),
           "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+    if depth is not None:
+        f["water_depth"] = np.broadcast_to(depth, sh + (1, 12)).copy()
     if B is not None:
         i = np.clip(yy, 0, len(B["bitten"]) - 1)
         for key, src in (("seedling_bitten", "bitten"), ("seedling_killed", "killed")):
@@ -46,8 +59,8 @@ def forcing(years, read=g.forcing):
 
 g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.classes[c] for c in CLS), "static": g.static,
                     "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
-cfg, name = boxes(young_end=end, seedling_end=SEND, bog="none", drought_slopes=g.pet_form,
-                  changes=dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2), edges="wrapped", light_even=True, seed_rain=0.0)
+cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g.pet_form,
+                  changes=dict(**({"slots": int(os.environ["SLOTS"])} if "SLOTS" in os.environ else {}), leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2), chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
 print(name, "glen", glen, flush=True)
 r = make(recipe(REP), g2, lib=taxa(["pine"]), **cfg)
 m = r.model
@@ -76,7 +89,15 @@ for dy, dx in zip(yy.ravel(), xx.ravel()):
     if (dy * dy + dx * dx) * CELL ** 2 <= 50.0 ** 2:  # cell centres within 50 m
         near |= np.roll(np.roll(cone, dy, 0), dx, 1)
 plot = lambda dens: float((1 - np.exp(-dens * 60 / 1e4)).mean())  # noqa: E731
-print(json.dumps({"glen": glen, "end": end, "seed": seed, "send": SEND, "bites": f"{RULE}/{EARLY}" if B is not None else "none", "coning_ha": round(float(cone.mean() * 1e4 / CELL ** 2), 2),
+h, n, pe, _ = m._elements(st, p)
+live = np.asarray(n) * (np.asarray(h) > 0) * np.asarray(m.speaks(st["frac"]))[..., None]
+area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
+per_ha = 1e4 / (CELL * N) ** 2
+print(json.dumps({"water_depth_m": None if depth is None else depth.tolist(), "side": N,
+                  "slots": cfg["slots"], "max_trees_final": int(live.sum(-1).max()),
+                  "all_stems_ha": float((live.sum() + np.asarray(st["sdl"]).sum()) * per_ha),
+                  "basal_m2_ha": float((live * area).sum() * per_ha),
+                  "glen": glen, "end": end, "seed": seed, "send": SEND, "bites": f"{RULE}/{EARLY}" if B is not None else "none", "coning_ha": round(float(cone.mean() * 1e4 / CELL ** 2), 2),
                   "near_share": round(float(near.mean()), 3), "pines_ha_near": round(float(young[near].mean()), 1), "pines_ha_beyond": round(float(young[~near].mean()), 1),
                   "plots_with_pine_near": round(plot(young[near]), 3), "plots_with_pine_beyond": round(plot(young[~near]), 3),
                   "pines_ha_all": round(float(young.mean()), 1), "plots_with_pine_all": round(plot(young), 3), "seconds": round(time.time() - T0)}), flush=True)
