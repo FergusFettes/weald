@@ -422,18 +422,18 @@ def worker(args):
 def run_all(out_path: str, workers: int, parts_str: str):
     parts_sel = set(parts_str.split(","))
     jobs = build_jobs(parts_sel)
-    env_base = os.environ | {"OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2", "XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2"}
+    env_base = os.environ | {"JAX_PLATFORMS": "cpu", "OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "2"}
     slots = Queue()
     for i in range(workers):
-        slots.put(i)
+        slots.put(f"{2 * i},{2 * i + 1}")
 
     def go(job):
-        slot = slots.get()
+        cpus = slots.get()
         try:
-            cmd = [sys.executable, __file__, "one", *job]
+            cmd = ["taskset", "-c", cpus, sys.executable, __file__, "one", *job]
             return job, subprocess.run(cmd, capture_output=True, text=True, env=env_base)
         finally:
-            slots.put(slot)
+            slots.put(cpus)
 
     t0 = time.time()
     failed = 0
