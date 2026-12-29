@@ -1,0 +1,7 @@
+issue: 3
+status: building
+expectation: >
+  If the count represents survivors after four annual losses, replace the
+  correction to 1.3 m with 1/0.9^4. At the same 10% annual loss I expect
+  fewer than 300 pines/ha near parents at high entry and 16 m, against
+  511-789 under standing. Short flights should still steepen the fall.

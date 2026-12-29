@@ -12,7 +12,7 @@ or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses box
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
 BED=uniform|quarter|rare, MEAN=1|4 for synthetic pine seedbeds (building only).
 SHADOW_M optionally replaces the pine 2Dt scale in metres (building prior).
-COUNT=extra|standing and DEATH=<share a year> set count_once and seedling_death (building only).
+COUNT=extra|standing|pine_four and DEATH=<share a year> set count_once and seedling_death (building only).
 ENTRY_FROM=<year>: no entry before it (building only; Lui's plots stayed all but empty until 2008).
 older_*: pines that stood in spring 2012 and live in 2015, from a second run of the last three years without entry. The first
 reading (pines_ha_*, the lesser of the 2012 and 2015 counts) keeps the dead of those years once seedlings die.
@@ -107,6 +107,9 @@ if "SHADOW_M" in os.environ:
     lib.taxa["pine"]["disp_m"].update(value=shadow, method="prior", src="prior")
 r = make(recipe(REP), g2, lib=lib, **cfg)
 m = r.model
+per_seed = float(getattr(m, "_sd_enter", [1.])[0] * rates.YOUNG_BY_SEED["pine"][end == "high"] / rates.CROP_COUNTED["pine"])
+if scale is not None and scale.max() * per_seed > 1:
+    raise ValueError("more seedlings than seeds on good ground after restoring deaths")
 rng = np.random.default_rng(1000 + seed)
 cone = rng.random((N, N)) < 1 - np.exp(-0.28 * CELL ** 2 / 1e4)
 st = r.init_state(0)
@@ -143,7 +146,7 @@ per_ha = 1e4 / (CELL * N) ** 2
 extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
                                       good_share=float(good.mean()))
 print(json.dumps({**extra, "count_once": cfg["count_once"], "seedling_death": cfg.get("seedling_death"),
-                  "seedlings_a_seed": float(np.asarray(getattr(m, "_sd_enter", [1.]))[0] * rates.YOUNG_BY_SEED["pine"][end == "high"] / rates.CROP_COUNTED["pine"]),
+                  "seedlings_a_seed": per_seed,
                   "older_near": round(float(older[near].mean()), 1), "older_beyond": round(float(older[~near].mean()), 1),
                   "older_plots_near": round(plot(older[near]), 3), "older_plots_beyond": round(plot(older[~near]), 3),
                   "older_over_60cm": round(over60, 3), "entry_from": FROM, "shadow_m": float(lib.value("disp_m")[0]), "water_depth_m": None if depth is None else depth.tolist(), "side": N,

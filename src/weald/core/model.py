@@ -304,7 +304,8 @@ class Config:
     # over entry_ground_ref (the est of the grassland counted). True: seedling stage loses only killed; "extra": charges
     # SEEDLING_DEATH * (1 - pace) for years beyond the open pace (0 at pace = 1, plus seedling_killed); "standing": the stage
     # also holds the young that will die on the way. Entry is the count over the share living to H0 at the open pace, and every
-    # seedling faces SEEDLING_DEATH each year, so arrivals at the open pace are still the count
+    # seedling faces SEEDLING_DEATH each year, so arrivals at the open pace are still the count.
+    # "pine_four" instead restores four annual losses for pine alone (mar_four, building).
     count_once: bool | str = False
     seedling_death: float | None = None  # a year, in place of rates.SEEDLING_DEATH; read under seedling_stage unless count_once is True
     entry_ground_ref: float | str | None = None  # a share, or "counted" (rates.ENTRY_GROUND_REF a kind)
@@ -452,9 +453,9 @@ class Model:
             raise ValueError("establishment: weald | forclim1994 | forclim1994_seeded | huber2019_shared | huber2019_seeded | counted_seed | counted_young")
         if cfg.entry_room is not None and (cfg.establishment not in ("counted_seed", "counted_young") or cfg.entry_room <= 0):
             raise ValueError("entry_room: a positive number, with counted_seed or counted_young")
-        if not (isinstance(cfg.count_once, bool) or cfg.count_once in ("extra", "standing")):
-            raise ValueError(f"count_once: False, True, 'extra' or 'standing', not {cfg.count_once!r}")
-        if cfg.count_once in ("extra", "standing") and not cfg.seedling_stage:
+        if not (isinstance(cfg.count_once, bool) or cfg.count_once in ("extra", "standing", "pine_four")):
+            raise ValueError(f"count_once: False, True, 'extra', 'standing' or 'pine_four', not {cfg.count_once!r}")
+        if cfg.count_once in ("extra", "standing", "pine_four") and not cfg.seedling_stage:
             raise ValueError(f"count_once={cfg.count_once!r} charges deaths in the seedling stage: it needs seedling_stage=True")
         if cfg.seedling_death is not None and (not cfg.seedling_stage or cfg.count_once is True or not 0 <= cfg.seedling_death < 1):
             raise ValueError("seedling_death: a share a year in [0, 1), under seedling_stage and a count_once that charges deaths")
@@ -743,11 +744,16 @@ class Model:
             self.params0["sd_shade"] = jnp.asarray([rates.SEEDLING_SHADE[rates.SEEDLING_SHADE_AS.get(t, t)] if t in rates.SEEDLING_YEARS
                                                     else rates.SEEDLING_SHADE["birch"] for t in self.taxa], float)
             self._seedling_death = rates.SEEDLING_DEATH if cfg.seedling_death is None else cfg.seedling_death
-            if cfg.count_once == "standing":  # seedlings entering for each young tree the count holds
-                self._sd_enter = 1 / rates.seedling_lives(np.asarray(self.params0["sd_years"]), np.asarray(self.params0["sd_pace"]), self._seedling_death)
+            if cfg.count_once in ("standing", "pine_four"):  # seedlings entering for each young tree the count holds
+                if cfg.count_once == "pine_four":
+                    if list(self.taxa) != ["pine"]:
+                        raise ValueError("pine_four needs pine alone")
+                    self._sd_enter = np.array([(1 - self._seedling_death) ** -rates.PINE_COUNT_YEARS])
+                else:
+                    self._sd_enter = 1 / rates.seedling_lives(np.asarray(self.params0["sd_years"]), np.asarray(self.params0["sd_pace"]), self._seedling_death)
                 over = [t for t, e, y, c in zip(self.taxa, self._sd_enter, self._young_m2, np.asarray(self.params0["seed_m2"])) if e * y > c]
                 if over:
-                    raise ValueError(f"count_once='standing': more seedlings than seeds for {over}; lower seedling_death or young_m2")
+                    raise ValueError(f"count_once={cfg.count_once!r}: more seedlings than seeds for {over}; lower seedling_death or young_m2")
         if cfg.split_follow and cfg.height_growth != "split":
             raise ValueError("split_follow needs height_growth='split'")
         if cfg.split_room and cfg.height_growth != "split":
@@ -2216,7 +2222,7 @@ class Model:
         pace = pace * (1 - bitten)
         on = jnp.isfinite(p["sd_years"])
         dh = rates.H0 / jnp.where(on, p["sd_years"], 1.0)[..., None] * pace * p["sd_pace"]
-        if cfg.count_once == "standing":
+        if cfg.count_once in ("standing", "pine_four"):
             exp_n = exp_n * jnp.asarray(self._sd_enter, exp_n.dtype)
             bg = self._seedling_death
         else:
