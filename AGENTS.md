@@ -23,8 +23,13 @@ uv run weald provenance paper/tables    # regenerates paper/tables/ from records
   - Hülsmann test reserves (24 reserves, 101 plots)
   - Lothar storm felling (`checks/c4_5b_felling.py`)
   - Vessers Udde hazel-under-oak (pure overstory forcing may be extracted only if verified not to encode the 87-yr hazel outcome)
-  - Boulant 2008/2009 (pine), Fedorov 2023 & Ruskule 2012 (birch), Wytham Woods
+  - Fedorov 2023 (birch entry: crown cover by distance over years on old ploughland in a drier, more continental place), Wytham Woods
+  - Suchockas 2001 (Lithuania — pine entry shape with distance only; currently the sole kept Scots pine entry judge)
   - NW German unthinned tables & EuMIXFOR (if one is moved to build, keep the other shut)
+- **No fair test of entry (stay unopened):**
+  - Boulant 2008 (pine, Causse Méjean — same ground as Debain 2007 build pine entry; not independent)
+  - Boulant 2009 (pine — model study, not a field count)
+  - Ruskule 2012 (birch — no distances from seed trees, plots only where trees already stood)
 - **Tier 3 (`sealed-release` — sacred, release-only; never shrink retroactively):**
   - Hülsmann sealed (5 reserves, 16 plots)
   - UKCEH Scottish pinewoods sealed (9 of 27 woods)
