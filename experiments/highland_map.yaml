@@ -34,3 +34,26 @@ separate_growth: >
   Expect pine alone to gain at 5 cm (0.35 against sqrt(0.1)) and the
   fitted birch curve added second to account for the drop. This order
   measures the birch change conditional on pine, including any interaction.
+run: |
+  # On the compute box. Same data/gusts.npz verified as highland_growth.sh.
+  # Trial e8d3a1a, map 0a0c127, pine ce5c183. One GPU per job.
+  bash experiments/highland_map.sh trial
+  bash experiments/highland_map.sh map
+  bash experiments/highland_map.sh pine
+  # Combine map.csv and pine.csv with one header in highland_map.csv.
+  uv run python experiments/highland_map_report.py experiments/highland_map.csv
+measure: >
+  Each CSV row is one 16 ha wood. The three kinds are percentages of trunk
+  area, all diameters. Stems per ha count trees from entry at 1.3 m, area is
+  m2/ha, peak is the most occupied slots in any patch in any year so far.
+  Empty woods have undefined shares. Report means of shares over occupied
+  woods and means of stocks over all three seeds, with counts of empty
+  woods and strict pine majorities. The dry control uses whole throughout.
+ranking: >
+  Compare pairs on the same seed, holding every other factor fixed.
+  Take the mean absolute change in pine points for each seed, weighting
+  each combination equally. Use the full factorial at 4, 5, 10 and 35 cm,
+  comparing 35 with 4 for depth. Include the zero entry effects at 10 and
+  35. Keep dry separate because the ground class changes, and keep 2 cm
+  separate because the model kills grown trees there and shares can be
+  undefined. Compare pine-only separately under hard entry.
