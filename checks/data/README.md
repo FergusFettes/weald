@@ -47,6 +47,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic joint drought:** `experiments/joint_drought.npz` holds paired stock runs from `experiments/joint_drought.py` (commit `10ce291`, seeds 16–21).
 - **Synthetic gross growth:** `experiments/joint_gain.npz` holds paired stocks and basal area increments from `experiments/joint_gain.py` (commit `487ccbe`, seeds 23–28).
 - **Synthetic pooled functional types:** `experiments/pooled_types.npz` holds paired reduced-taxon (`T = K`) succession, shock recovery, productivity and tile speed runs from `experiments/pooled_types.py` (commit `745f095`, seeds 37–42).
+- **Synthetic weather order:** `experiments/weather_order.csv` holds paired stand scores (growth, recruitment and diversity at 500 years) scored by `experiments/weather_order.py` from its own synthetic runs (commit `d1ce5e5`, seeds 1–6).
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
