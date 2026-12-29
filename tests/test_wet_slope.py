@@ -91,3 +91,20 @@ def test_hard_mean_changes_only_birch_entry_months(shoulder, summer, late):
 def test_shared_entry_agrees_on_constant_water_below_the_birch_bend(depth):
     hard, shared = _drv(depth, "hard"), _drv(depth, "hard_shared")
     assert hard["birch"]["est_ok"] == pytest.approx(shared["birch"]["est_ok"])
+
+
+@pytest.mark.parametrize(("depth", "pine", "birch"), [(0, 0, 0.30), (0.07, 0.2, 0.44), (0.35, 1, 1)])
+def test_planted_changes_only_pine_and_birch_entry(depth, pine, birch):
+    hard, planted = _drv(depth, "hard"), _drv(depth, "planted")
+    for kind, expected in (("pine", pine), ("birch", birch)):
+        assert planted[kind]["est_ok"] == pytest.approx(expected)
+        hard[kind]["est_ok"] = planted[kind]["est_ok"]
+    assert planted == hard
+
+
+def test_planted_uses_capped_may_to_october_for_both():
+    depth = np.zeros(12)
+    depth[9] = 2
+    out = _drv(depth, "planted")
+    for k in ("pine", "birch"):
+        assert out[k]["est_ok"] == pytest.approx(float(rates.wet_slope_entry(0.5 / 6, rates.PLANTED_ENTRY[k])))

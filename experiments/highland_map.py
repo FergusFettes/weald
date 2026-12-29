@@ -114,7 +114,7 @@ def batch(r, states, cases, stop, writer, labels, trial):
 
 
 def run(mode):
-    if mode not in ("map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu"):
+    if mode not in ("map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
         raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
@@ -128,11 +128,14 @@ def run(mode):
         ]
         if mode in ("birch", "birch_trial", "birch_cpu"):
             rules = [("hard", "birch"), ("hard", "preset")]
+        if mode.startswith("entry"):
+            rules = [("planted", "paired"), ("hard", "paired")]
         if mode == "pine":
             rules = [("hard", "pine")]
         for end in ("low", "high"):
             for entry, growth in rules:
                 arm = "whole" if entry == "dry" else "whole+bog"
+                arm += "+planted" if entry == "planted" else ""
                 arm += "+shared" if entry == "shared" else ""
                 arm += "+birchpaired" if growth == "paired" else ""
                 arm += "+pineleaders" if growth == "pine" else ""
@@ -154,18 +157,20 @@ def run(mode):
                 )
                 if mode == "birch" and growth == "preset":
                     depths = [5]  # check the archived controls after #74
+                if mode.startswith("entry"):
+                    depths = [5, 3, 7, 10, 35]
                 cases = list(product(depths, (2, 4), (1, 4), SEEDS))
                 batch(
                     r,
                     starts,
                     cases[:24] if trial else cases,
-                    50 if trial else 1000,
+                    50 if trial else (400 if mode == "entry" else 1000),
                     writer,
                     (end, entry, growth),
                     trial,
                 )
                 out.flush()
-                if trial:
+                if trial and (mode != "entry_trial" or entry == "hard"):
                     return
 
 

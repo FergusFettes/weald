@@ -1,0 +1,71 @@
+issue: 4
+status: building
+source: >
+  Nordin et al. 2023, https://silvafennica.fi/pdf/23004 fig. 6.
+  Three summers, planted Scots pine and silver birch at Isberga and
+  Holkaberga pooled. As in planting_positions.yaml assume uniform mapped
+  depths 0–50 cm less 22 cm in depressions or 11 cm at the hinge.
+fit: >
+  uv run python experiments/planted_entry.py. Divide survival by the mean
+  in the two driest classes in the same position. Fit the intercept in
+  depressions, clipping to 0–1. Assume a straight line to full relative
+  survival at 35 cm (Pearson planted pine reference), transferred to May
+  through October mean depth for both kinds. Bracket by 30 and 43 cm
+  (prior, tree growth knot and deepest Pearson leader point).
+forecast: >
+  Expect planted entry to cut pine's share of trunk area at year 400
+  by over 5 points at 5 and 7 cm against hard with paired growth.
+  Expect little wood at 3 cm and identical stocks at 35 cm. Repeat
+  planting_positions depths on highland_map's four starts, both young
+  counts and seeds 1–3. Reject the fit as a general rule if it misses
+  the hinge more than hard for either kind. Pine already does so.
+fit_result: >
+  Observed, hard, planted in depressions are 0.203, 0.646, 0.224 for pine
+  and 0.459, 0.366, 0.457 for birch. Surface fits at 30/35/43 cm are
+  0/0/0.024 for pine and 0.267/0.302/0.338 for birch. Even zero pine
+  survival at the surface leaves too much at 35 cm under the assumed spread.
+  With no depth effect both ratios would be 1.
+transfer: >
+  At the hinge the same comparison gives 0.759, 0.731, 0.430 for pine
+  and 0.873, 0.572, 0.601 for birch. Pine loses badly and birch gains
+  little. Reject as a general rule. The hinge was seen before the map
+  forecast. These are readings of bars, not a blind test. Position can
+  change more than water, and the mapped depths are not measurements.
+  Applying planted stock survival to natural arrivals once at entry is
+  a sensitivity only. It does not describe germination or yearly deaths.
+pilot: >
+  36b9b64, job 20261229T183514Z-d651-entry-pilot, CUDA, low count,
+  3 and 5 cm, 50 years. Both arms finite, peak 193 of 3072 slots.
+  At 5 cm with two birch cells, one rowan cell and seed 1, hard to
+  planted took stems/ha from 845 to 796 and pine from 73.70 to 73.77%.
+  Each warmed scan ran about 11340 stand-years/s. Wall 58 s, peak 2540 MB.
+run: |
+  # 36b9b64 on one GPU, gusts and settings as in highland_map.yaml
+  bash experiments/highland_map.sh entry_trial
+  bash experiments/highland_map.sh entry
+  # Save summary/entry.csv as experiments/planted_entry.csv
+  uv run python experiments/planted_entry.py experiments/planted_entry.csv
+job: 20261229T183650Z-9ab2-entry-map
+Cost: 240 woods of 16 ha for 400 years, three seeds, one CUDA GPU, 271 s, 3994 MB host peak, 1841 MB device peak.
+map: >
+  Full rows in planted_entry.csv. Same paired seedling growth in both arms,
+  no deer. Peak 2830 of 3072 slots. Means over four starts and both counts
+  within seed, planted minus hard in points of pine trunk area at 400 years.
+pine_by_seed:
+  3: [-84.18, -85.29, -53.29]
+  5: [-15.99, -14.96, -17.25]
+  7: [-9.78, -8.32, -9.26]
+  10: [-4.23, -4.51, -5.57]
+  35: [0, 0, 0]
+result: >
+  At 5 and 7 cm all seed means lost over five points, as forecast.
+  One of 48 individual pairs fell short (4.2 points at 7 cm). Pine held
+  over half the area in 36 of 48 controls and 14 with planted entry.
+  At 5 cm stems/ha from 1.3 m rose from 6525 to 6924 while trunk area
+  fell from 37.85 to 36.95 m2/ha. At 7 cm stems fell from 7700 to 7331
+  and area from 38.02 to 37.26. Birch took the lost share throughout,
+  with no rowan at these depths. At 3 cm the striking change in share
+  was on thin stands (4.33 to 2.95 m2/ha). At 35 cm every stock matched.
+next: >
+  Seek downy birch at measured water levels (FergusFettes/swarm#17).
+  Reserve an independent growth trial by metadata only (FergusFettes/swarm#33).

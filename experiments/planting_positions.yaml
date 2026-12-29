@@ -38,6 +38,7 @@ verdict: >
   passes the mark for kind. Birch over pine is 1.38, just under the 1.4 midway, on the side of hard. At other start heights it
   passes 1.4.
 after_the_fact: >
+  At starting heights of 150 mm for pine and 400 mm for birch.
   Not foretold, so a reading and no test. Pine missed because wet ground here was the better ground away from the water: untouched
   spots grew 1.6 times what dry ones did for pine, 1.9 for birch. Only the depression sits deep enough to feel the water. There
   birch's share is 1.8 times pine's against dry ground, 1.6 against the hinge or the untouched spot, 1.2 against the mound.
@@ -47,6 +48,8 @@ change: >
   seedling_wet paired. Birch as kind from 11.7 cm down, its share at the surface fitted so that it does 1.65 (1.5 to 1.8) times
   as well as pine in the depression: 0.34 (0.23 to 0.44), against kind's guess of 0.65 and pine's 0.2. Off by default.
 limits: >
+  Across all five guessed starts the advantage ranges from 1.01 to 1.99 including the mound, 1.25 to 1.99 without.
+  The 0.23 to 0.44 band covers only the chosen 1.5 to 1.8 range and assumes pine at 0.2 at the surface.
   Silver birch, where bog birch is mostly downy. Planted, large and browsed. Survivors only: 84 % of pines and 61 % of birches died in the
   wet depression. Water was mapped from the lie of the land and not measured. The start heights are guesses.
 map:
@@ -71,7 +74,7 @@ map:
   trunk_400_low: {guess: [[0.8, 0.0], [28.2, 5.3], [26.9, 7.0], [27.4, 6.9]], paired: [[0.8, 0.0], [19.9, 13.4], [18.0, 15.8], [16.6, 17.1]]}
   trunk_400_high: {guess: [[7.8, 0.3], [30.1, 5.8], [29.0, 7.9], [28.7, 7.8]], paired: [[7.3, 0.4], [15.7, 19.3], [13.2, 21.0], [12.8, 22.7]]}
   result: >
-    Pine lost 20 to 50 points at 5 to 10 cm, 15 to 45 foretold; three of the 18 passed 45. paired kept 62 to 112 % of kind's loss, under two
+    Pine lost 20 to 50 points at 5 to 10 cm, 15 to 45 foretold; three of the 18 passed 45. paired kept 62 to 107 % of kind's loss, under two
     thirds in two pairs of 18. At 3 cm nothing moved by 5 points, as foretold. From 12 cm down paired is kind, so wet_seedlings.yaml's kind rows stand for it.
   reading: >
     With birch's surface share fitted to this trial, pine still loses its hold on bog wetter than about 10 cm. Only hard, where birch
@@ -81,3 +84,6 @@ next: >
   through 0.20 of pine and 0.45 of birch. weald's entry on bog (WET_SLOPE_ENTRY, hard) gives 0.65 and 0.37 on the same spread of
   water: the wrong way round, though birch's 0.03 at the surface is for seedlings just sprouted and these were planted.
   hard_shared in highland_winter.yaml, one curve for both, already took 3 to 7 points from pine at 5 cm.
+correction_to_seen_before: >
+  The three birch heights in the forecast were from the second driest class (1–2 m), not the driest.
+  Both classes entered the dry mean. The marks and undecided verdict stand.
