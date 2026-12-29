@@ -19,6 +19,10 @@ method: >
   Because wold does not yet name sun evaporation (FergusFettes/wold#79; probed live in this run: release
   MapGround.pet_form='runs', integration pet_form=None), the wrapper names pet_form explicitly, as wold will;
   crossed names were refused in both directions before growing (sun ground + runs slopes, runs ground + sun slopes).
+later_changes: >
+  The explicit names above describe the original run. Since 60cb1b8 the wrapper checks the name
+  wold gives, supplying a missing sun name only for the experiment's own sun weather. See lake_peat.yaml
+  for the separate run on grown bog, with river lines and the later integration drainage rule.
 ground_difference:
   pet_mm_yr: "release 566.5 vs integration 478.9 (box mean of yearly PET, all seeds; sun base 15% lower here)"
   drought_index_aet_pet: "bog 0.986 -> 0.999, off bog 0.968 -> 0.992 (mean over seeds and blocks): shortages nearly vanish under sun in this wet box, so the new slopes barely bite here; the differences below probably come mostly through the ground's own water, not the slope values (inferred: no arm separates the two)"
