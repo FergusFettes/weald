@@ -1,0 +1,48 @@
+issue: 11
+status: building
+code: 44ecb0f
+run: uv run python experiments/flood_floor.py > banks.csv
+question: Does the proposed 20-day minimum restore trunk area at 12 flood days? How much turns on elm's assumed limit?
+design: |
+  Synthetic 1 ha banks, agreement.RIPARIAN without scour, 9 C, 750 mm, no resets.
+  Bare start to include entry, bins, british15+riparian, seed_rain 1, 100 years.
+  Water 50 cm down except for 0, 1 or 6 months from April at 10 cm.
+  Cross with 0, 5, 12, 20, 21, 40, 60, 98, 121, 181 and 191 flood days every year.
+  Vary these independently to isolate the rules. Long floods with deep water
+  tables are stress tests. The dry arm sets flood days to zero in each cell,
+  keeping its depth and random draws. Compare within cells only.
+  CSV gives final stems/ha, trunk area in m²/ha and each kind's share of area
+  (undefined on bare ground). In dry rows days identifies the paired cell.
+  First sweep started in May and missed April. Replaced here with April to September.
+cost: 594 stand runs, 48 seconds CPU, seeds 1 2 3 in that order below
+# No saturated months. Reference at 12 days is the same cell with zero flood days
+# under limits (legacy and limits also agree at zero days on this depth).
+days_12:
+  dry_area: [45.02, 50.34, 52.15]
+  legacy_minus_dry_area: [-21.68, -28.76, -29.10]
+  limits_minus_dry_area: [2.25, -0.56, -0.86]
+  floor_minus_limits:
+    area: [-2.25, 0.56, 0.86]
+    stems: [-53, -135, -99]
+    beech_points: [18.01, 23.22, 21.65]
+    lime_points: [11.39, 8.65, 8.55]
+    elm_points: [-8.15, -9.01, -11.22]
+floor: |
+  Raising limits below 20 to 20 restored the dry mix at 12 days.
+  Only 5, 12 and 20 days moved any final stems, area or shares, and only
+  without a saturated month. Above 20 the sensitive trees cannot enter
+  in either arm. This does not test a flood hitting a grown stand.
+elm: # ends of the secondhand class in british15, against 120, no saturated months
+  limit_90_at_98_days:
+    area: [-13.73, -16.12, -16.13]
+    stems: [76, 139, 134]
+    elm_points: [-67.54, -72.09, -69.31]
+  limit_150_at_121_days:
+    area: [15.42, 14.92, 16.59]
+    stems: [-51, -62, -105]
+    elm_points: [71.91, 68.24, 72.04]
+decision: |
+  Keep the default. The old Newark loss has a counterpart under the legacy
+  rule only on this bench. Neither the species mix nor the annual death
+  slope is validated here. Check elm's species and duration units first
+  (FergusFettes/swarm#24), then rerun wet sites with river forcing (wold#11).

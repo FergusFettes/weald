@@ -399,6 +399,8 @@ $$f_{wet} = \mathrm{clip}\big(1 - w\,(1 - \omega),\ 0,\ 1\big)$$
 - $w$: the stand's wetness, 0 free-draining to 1 saturated.
 - $\omega$: the taxon's waterlogging tolerance `wl_tol`, 0–1.
 
+The following flood equation applies to the older `wet_rule="weald"`. The default replaces it in section 7.17.
+
 $$s_{fl} = \mathrm{clip}\!\left(\frac{F}{60},\ 0,\ 1\right)(1 - \omega),\qquad \text{flood hazard} = 0.3\, s_{fl},\qquad f_{flood} = 1 - s_{fl}$$
 
 - $F$: flood days a year.
@@ -416,7 +418,7 @@ $$f_{base} = 1 - 0.5\left(1 - e^{-\frac12\left(\frac{r_{site} - r_\tau}{2}\right
   `FLOOD_HAZARD` 0.3 are priors).
 - The base-status filter is landsim's prior (weight 0.5, sd 2 Ellenberg units).
 
-A threshold variant, with no harm below 20 flood days, is run as a sensitivity by passing
+The old rule can be tested with a 20-day threshold by passing
 $60\,\mathrm{clip}((F - 20)/40, 0, 1)$ as $F$. GAP 4.
 
 **Leaves out:** flood timing (a summer flood is worse than a winter one), and anoxia as a soil state.
@@ -560,7 +562,7 @@ several years die faster. Cold and flooding add hazards.
 | background | $\ln 100 / \mathrm{max\_age}$ (1% reach `max_age`) | Huber 2019 ch. 3 App. S1 eq. 8 p. 187 | published |
 | slow growth (`slow_growth_forclim`) | $-\ln(1 - p)$ once growth has been slow for 3 consecutive years: $p$ = 0.049 from 4 cm dbh, 0.30 below (section 7.17); ForClim's 0.368 by `stress_p=None` | Marano 2026; Hülsmann 2018 data; Dekker 2009; ForClim: Huber 2019 ch. 3 p. 141, Bugmann 1996 eq. 3 | adapted |
 | cold | 1.0 when $T_c <$ `tcmin_surv` | LPJ-GUESS threshold | assumed |
-| flood | $0.3\, s_{fl}$ (section 7.3) | none | assumed |
+| flood | limits (section 7.17), formerly $0.3\, s_{fl}$ (section 7.3) | none | ramp assumed |
 
 **When growth counts as slow.** A year's growth is slow if either:
 - the diameter increment is below 0.03 cm, or
@@ -798,8 +800,9 @@ These are on the main branch. Where they change 7.1–7.16, they win.
 
 **Waterlogging (`wet_rule: limits`).**
 - A month counts as saturated when its mean water depth is within `wet_depth` (0.3 m); the counted days are `WET_DAYS` a month.
-- Each taxon has a limit of saturated days in the growing season (`sat_lim`; alder 183).
-- Past the limit, a hazard rises to `WET_HAZARD` (0.24 a year, Boczoń 2009) over `WET_RAMP_DAYS`.
+- Count April through September. Use a repeated-season `sat_lim` where available (alder 183 days), otherwise the waterlogging score.
+- Separately compare annual flood days with each taxon's `flood_lim`. The experimental `flood_floor` raises shorter limits to a common minimum (default zero). It leaves saturation alone.
+- Exceeding either limit bars entry. Take the larger excess in days, starting at zero. Adult hazard rises linearly to 0.24 a year over 183 excess days and then stays there. The endpoint comes from seven years of ponding over alder (Boczoń 2009). The slope and its use for other species are assumptions.
 
 **Storms (`disturbance` with `storm`, `storm_rule: gales`), when the ground sends a yearly gust.**
 - The turning moment is ForestGALES 2.5's (Gardiner et al. 2000; Raupach 1994; secondhand through the technical appendix) for stand trees, and direct crown drag for open-grown ones.
