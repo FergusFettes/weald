@@ -9,3 +9,28 @@ design: >
   both entry rules where they differ, same depths, counts, starts and
   seeds. Repeat hard preset at 5 cm to check archived controls. Keep
   2 cm apart for sparse trees. No mapped or held-back data.
+code: 8e4927d
+run: |
+  # One GPU, gust checksum and slot width as in highland_map.yaml.
+  bash experiments/highland_map.sh sown_trial
+  cmp "$SWARM_JOB_SUMMARY"/sown_{cpu,trial}.csv
+  bash experiments/highland_map.sh sown
+  cp "$SWARM_JOB_SUMMARY"/sown.csv experiments/highland_sown.csv
+  uv run python experiments/highland_sown.py
+pilot: >
+  Low count at 5 and 2 cm, hard entry, sown_pine. One warmed scan
+  of 384 stands for 50 years. CudaDevice 1.700 s (11295 stand-years/s,
+  peak allocation 547 MB) vs CpuDevice on cores 0–15 8.283 s (2318).
+  Both produced highland_sown_trial.csv byte for byte. Peak 142 of
+  3072 slots. At 5 cm with two birch cells, one rowan cell and seed 1,
+  pine held 75.13% vs 75.15% in the preset pilot. Small early effect,
+  but both groups still include the planted adults.
+measure: >
+  As in highland_map.yaml. All diameters. Stems and trunk area (m2)
+  per hectare and percent of area by kind. Report means over three
+  seeds and counts over 50% pine per combination. At 10 and 35 cm
+  reuse hard entry for shared as the two coincide. Compare with archived
+  map and birch-only rows. For original (hard) entry, take signed
+  differences over 32 matched woods per seed. Rank axes by mean absolute
+  paired difference over both entries and three growth rules (preset,
+  sown_pine, sown), changing one factor at a time.
