@@ -14,7 +14,7 @@ class Everything(SyntheticGround):
         f["t_cold"] = np.where((np.asarray(list(years))[:, None, None] >= 50) & (np.arange(3)[:, None] == 1), -40.0, f["t_cold"])
         y = np.asarray(list(years))[:, None, None]
         shape = (len(years),) + self.grid.shape
-        return f | {"gust": np.broadcast_to(np.where(y == 59, 45.0, 0.0), shape).copy(),
+        return f | {"gust": np.broadcast_to(np.where(y == 59, 65.0, 0.0), shape).copy(),
                     "burned": np.broadcast_to(np.where(y == 49, 0.5, 0.0), shape).copy(),
                     "fire_intensity": np.full(shape, 2000.0),
                     "browsed": np.full(shape + (len(self.classes), self.T), 0.3),

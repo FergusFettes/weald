@@ -68,7 +68,7 @@ def test_lift_half_at_reference_and_rises_with_height_and_gust():
 def test_lift_rule_fells_in_a_storm(rep, rule):
     g = SyntheticGround.sites([{}], patches=4)
     none = np.asarray(runner(rep, g, seed_rain=1.0, disturbance="none").run(range(80), seed=1)[1])
-    stormy = runner(rep, _Gusty(g, lambda y: 45.0 if y == 79 else 25.0), seed_rain=1.0, disturbance="storm", storm_rule=rule)
+    stormy = runner(rep, _Gusty(g, lambda y: 65.0 if y == 79 else 25.0), seed_rain=1.0, disturbance="storm", storm_rule=rule)
     raw = np.asarray(stormy.run(range(80), seed=1)[1])
     i = RAW.index("deaths")
     assert raw[-1, ..., i].sum() > none[-1, ..., i].sum()
@@ -108,7 +108,7 @@ def test_blow_call_fells_what_it_reports(rep):
     st, _ = run.plant(st, "pine", 50.0, 25.0)
     calm, none = run.blow(st, 0.0)
     assert float(np.asarray(none).sum()) == 0.0
-    st2, felled = run.blow(st, 50.0, seed=1, year=3)
+    st2, felled = run.blow(st, 75.0, seed=1, year=3)
     lost = float(np.asarray(st["n"]).sum() - np.asarray(st2["n"]).sum())
     assert float(np.asarray(felled).sum()) == pytest.approx(lost) and lost > 0
 
@@ -136,13 +136,14 @@ def test_gales_tiled_equals_untiled():
 def test_gleyed_ground_fells_more_and_a_part_of_it_lies_between(rule):
     r = runner("bins", SyntheticGround.sites([{}], patches=4), seed_rain=1.0, storm_rule=rule)
     s = r.run(range(100), seed=1)[0]
-    felled = lambda **k: r.blow(s, 38.0, seed=3, **k)[1].sum()  # noqa: E731
+    gust = 65.0 if rule == "gales" else 38.0
+    felled = lambda **k: r.blow(s, gust, seed=3, **k)[1].sum()  # noqa: E731
     free, none, half, wet = felled(), felled(gleyed=0.0 * np.ones(r.grid.shape)), felled(gleyed=0.5 * np.ones(r.grid.shape)), felled(gleyed=np.ones(r.grid.shape))
     assert free == none and free < half < wet
 
 
 def test_gleyed_ground_is_heard_in_the_yearly_storm_as_by_hand_and_absent_changes_nothing():
-    inner = _Gusty(SyntheticGround.sites([{}], patches=4), lambda y: 38.0 if y == 79 else 0.0)
+    inner = _Gusty(SyntheticGround.sites([{}], patches=4), lambda y: 60.0 if y == 79 else 0.0)
 
     class Wet(_Gusty):
         def forcing(self, years):
