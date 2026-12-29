@@ -343,6 +343,7 @@ class Config:
     seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_pace: str | None = None  # under seedling_stage, pine's pace by height (rates.SEEDLING_PACE_PINE, Rao 2017): None (even) | hold | open
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
+    seedling_wet: str | None = None  # under seedling_stage: pine's and birch's height growth to H0 by water depth (rates.SEEDLING_WET, measured) in place of f_wet, which stays for trees: None (f_wet) | hard (birch on pine's curve) | kind (birch by its own field trial)
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     split_room: bool = False  # with height_growth split: height growth the yield table's pace times the stand's stems a ha over rates.ROOM_STEMS (to 1) plus the open-grown curve's (rates.h_open at the new diameter) times the rest, so a tree with room is shorter and thicker
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
@@ -693,9 +694,13 @@ class Model:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
+        if cfg.seedling_wet is not None and not cfg.seedling_stage:
+            raise ValueError("seedling_wet slows seedlings: it needs seedling_stage")
         if cfg.seedling_stage:
             if cfg.seedling_end not in ("hill", "lowland"):
                 raise ValueError("seedling_end: hill | lowland")
+            if cfg.seedling_wet not in (None, "hard", "kind"):
+                raise ValueError(f"seedling_wet: None | hard | kind, not {cfg.seedling_wet!r}")
             yrs = rates.SEEDLING_YEARS_HILL if cfg.seedling_end == "hill" else rates.SEEDLING_YEARS
             if cfg.seedling_pace not in (None, *rates.SEEDLING_PACE_PINE):
                 raise ValueError(f"seedling_pace: None | {' | '.join(rates.SEEDLING_PACE_PINE)}")
@@ -1644,6 +1649,8 @@ class Model:
             miss.append("disturbance with fire reads the ground's burned")
         if cfg.wet_slope is not None and "water_depth" not in f:
             miss.append("wet_slope reads the ground's water_depth")
+        if cfg.seedling_wet is not None and "water_depth" not in f:
+            miss.append("seedling_wet reads the ground's water_depth")
         if cfg.ground_layer != "off" and self.gl_warm and "gdd5" not in f:
             miss.append("ground kinds with warm_hi (bracken) read the ground's gdd5")
         if cfg.browse_shelter != "none" and "browse_lost" not in f:
@@ -2124,8 +2131,11 @@ class Model:
         cfg = self.cfg
         full = exp_n.shape
         grow = get("growth", "optimum_times_reduction").fn
+        wet = 1.0
+        if cfg.seedling_wet is not None:
+            wet, drv = self._seedling_wet(f, drv)
         _, r_site = grow(jnp.full(full, rates.H0, exp_n.dtype), jnp.ones(full, exp_n.dtype), drv, p, cfg.combine, cfg.light_curve, cfg.wet_combine)
-        pace = jnp.clip(r_site * rates.seedling_shade(floor[..., None], p["sd_shade"]), 0.0, 1.0)[..., None]
+        pace = jnp.clip(r_site * wet * rates.seedling_shade(floor[..., None], p["sd_shade"]), 0.0, 1.0)[..., None]
         bitten = jnp.clip(f.get("seedling_bitten", 0.0), 0.0, 1.0)
         pace = pace * (1 - bitten)
         on = jnp.isfinite(p["sd_years"])
@@ -2134,6 +2144,17 @@ class Model:
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
         sdl = sdl.at[..., 0].add(exp_n)
         return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}
+
+    def _seedling_wet(self, f, drv):
+        """Measured share of height growth by water depth for pine and birch (else 1), and the drivers with their f_wet out,
+        so that wet ground is counted once."""
+        full, dtype = drv["f_wet"].shape, drv["f_wet"].dtype
+        d = rates.wet_capped(jnp.broadcast_to(f["water_depth"], full[:-1] + (12,)), range(4, 10)).mean(-1)[..., None]
+        is_ = lambda k: jnp.asarray([n == k for n in self.taxa])  # noqa: E731
+        pine = rates.seedling_wet(d, rates.SEEDLING_WET["pine"])
+        birch = pine if self.cfg.seedling_wet == "hard" else rates.seedling_wet(d, rates.SEEDLING_WET["birch_kind"])
+        share = jnp.where(is_("pine"), pine, jnp.where(is_("birch"), birch, 1.0)).astype(dtype)
+        return share, drv | {"f_wet": jnp.where(is_("pine") | is_("birch"), 1.0, drv["f_wet"]).astype(dtype)}
 
     def _enter_sizes(self, state, rec, gcell, seed, year, cls=None):
         """Recruits (..., C, T) into mean classes as ENTRY_SIZES equal parts at the quantile means of a normal of sd

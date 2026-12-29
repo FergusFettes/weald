@@ -22,6 +22,7 @@ BOXES = dict(
 REP = "individuals"
 BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.1), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
 ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
+TRIED = ("seedling_wet",)  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
 OPEN = ("edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
@@ -38,7 +39,7 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     if bad := sorted(set(open_) - set(OPEN)):
         raise ValueError(f"boxes: {bad} are not how a box is run; a change to what grows goes in changes, and only a setting the preset holds")
     changes = dict(changes or {})
-    if bad := sorted(set(changes) - set(BOXES) - set(ENDS) - set(BOG["thin"])):
+    if bad := sorted(set(changes) - set(BOXES) - set(ENDS) - set(BOG["thin"]) - set(TRIED)):
         raise ValueError(f"boxes: {bad} not in the preset; add it to the preset by ruling, not to one run")
     if bad := sorted(set(changes) & set(ENDS)):
         raise ValueError(f"boxes: {bad} are ends: name them as arguments")
