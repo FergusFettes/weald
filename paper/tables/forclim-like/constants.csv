@@ -46,7 +46,7 @@ constant,rates.TOP_HEIGHT_CAP,2.0,,adapted,"huber2019projections ch. 3 p. 136 (t
 constant,rates.WHITE_OPEN_AS,0.62,,assumed,,"oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out",
 constant,rates.CROWD_K,0.14,,adapted,kuehne2013 via young-heights-1.md,"slope of log thickness of the leading oaks on log room a plant over the eight rings, 0.33 to 9.8 m2; ash gives 0.136",
 constant,rates.ROOM_STEMS,1020.0,,adapted,kuehne2013 via young-heights-1.md,"the leading trees' height the same from 1,020 to 30,780 planted a ha, unthinned, 24 years; under 1,020 a ha the weight falls linearly to a lone tree's open-grown curve, a guess",
-constant,rates.SEEDLING_DEATH,0.1,,assumed,,"wights browse.SEEDLING_DEATH, a prior; a year for each share of the open pace lost",
+constant,rates.SEEDLING_DEATH,0.1,,assumed,,"wights browse.SEEDLING_DEATH, a prior; a year for each share of the open pace lost, or to every seedling under count_once standing; welch2019 Glen Derry gives at most 0.19 (6 of about 58, 2003-2014)",
 constant,rates.HAZEL_TRUNK_CM2,19.0,,adapted,"Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape",,"[11.0, 27.0]"
 constant,rates.CROWN_CROWDED,0.45,,adapted,Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo's all standings,,
 constant,rates.CROWN_FRAC,0.3333333333333333,,assumed,"palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only)",,"[0.25, 0.5]"

@@ -121,7 +121,7 @@ def test_invalid_shadow(monkeypatch, tmp_path, shadow):
         runpy.run_path(str(BENCH))
 
 
-def test_short_shadow_rebuilds_pine_only(monkeypatch, tmp_path):
+def test_short_shadow_changes_pine_scale_only(monkeypatch, tmp_path):
     _setup_bench(monkeypatch, tmp_path)
     monkeypatch.setenv("SHADOW_M", "16")
     original = common.taxa(["pine"]).taxa["pine"]

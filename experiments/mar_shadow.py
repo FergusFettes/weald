@@ -3,6 +3,7 @@ import itertools
 import os
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Queue
@@ -25,7 +26,7 @@ def run(case):
 
 
 if __name__ == "__main__":
-    dest = Path(os.environ.get("SWARM_JOB_SUMMARY", "."))
+    dest = Path(os.environ.get("SWARM_JOB_SUMMARY") or tempfile.mkdtemp())
     gusts = dest / "calm.npz"
     # Prior for a calm control. The reference gust is immaterial at zero gust.
     np.savez(gusts, g50_9=30., **{f"gust_9_{i}": np.zeros(30) for i in SEEDS})
