@@ -355,7 +355,7 @@ class Config:
     seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_pace: str | None = None  # under seedling_stage, pine's pace by height (rates.SEEDLING_PACE_PINE, Rao 2017): None (even) | hold | open
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
-    seedling_wet: str | None = None  # under seedling_stage: pine's and birch's height growth to H0 by water depth (rates.SEEDLING_WET, measured) in place of f_wet, which stays for trees: None (f_wet) | birch (only birch on the paired curve) | pine (only pine, birch keeps f_wet) | hard (birch on pine's curve) | kind (birch by its own field trial) | paired (the same, its share at the surface fitted to birch and pine planted side by side) | steady (pine on constant water, birch as paired)
+    seedling_wet: str | None = None  # under seedling_stage: pine's and birch's height growth to H0 by water depth (rates.SEEDLING_WET, measured) in place of f_wet, which stays for trees: None (f_wet) | birch (only birch on the paired curve) | pine (only pine, birch keeps f_wet) | hard (birch on pine's curve) | kind (birch by its own field trial) | paired (the same, its share at the surface fitted to birch and pine planted side by side) | steady (pine on constant water, birch as paired) | sown (pine on scalped peat, birch as paired)
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     split_room: bool = False  # with height_growth split: height growth the yield table's pace times the stand's stems a ha over rates.ROOM_STEMS (to 1) plus the open-grown curve's (rates.h_open at the new diameter) times the rest, so a tree with room is shorter and thicker
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
@@ -731,8 +731,8 @@ class Model:
         if cfg.seedling_stage:
             if cfg.seedling_end not in ("hill", "lowland"):
                 raise ValueError("seedling_end: hill | lowland")
-            if cfg.seedling_wet not in (None, "pine", "birch", "hard", "kind", "paired", "steady"):
-                raise ValueError(f"seedling_wet: None | pine | birch | hard | kind | paired | steady, not {cfg.seedling_wet!r}")
+            if cfg.seedling_wet not in (None, "pine", "birch", "hard", "kind", "paired", "steady", "sown"):
+                raise ValueError(f"seedling_wet: None | pine | birch | hard | kind | paired | steady | sown, not {cfg.seedling_wet!r}")
             yrs = rates.SEEDLING_YEARS_HILL if cfg.seedling_end == "hill" else rates.SEEDLING_YEARS
             if cfg.seedling_pace not in (None, *rates.SEEDLING_PACE_PINE):
                 raise ValueError(f"seedling_pace: None | {' | '.join(rates.SEEDLING_PACE_PINE)}")
@@ -2233,12 +2233,13 @@ class Model:
         d = rates.wet_capped(jnp.broadcast_to(f["water_depth"], full[:-1] + (12,)), range(4, 10)).mean(-1)[..., None]
         is_ = lambda k: jnp.asarray([n == k for n in self.taxa])  # noqa: E731
         rule = self.cfg.seedling_wet
-        pine = rates.seedling_wet(d, rates.SEEDLING_WET["pine_steady" if rule == "steady" else "pine"])
+        pine_key = "pine_" + rule if rule in ("steady", "sown") else "pine"
+        pine = rates.seedling_wet(d, rates.SEEDLING_WET[pine_key])
         if self.cfg.seedling_wet in ("pine", "birch"):
             mask = is_(self.cfg.seedling_wet)
             curve = pine if self.cfg.seedling_wet == "pine" else rates.seedling_wet(d, rates.SEEDLING_WET["birch_paired"])
             return jnp.where(mask, curve, 1.0).astype(dtype), drv | {"f_wet": jnp.where(mask, 1.0, drv["f_wet"]).astype(dtype)}
-        birch_rule = "paired" if rule == "steady" else rule
+        birch_rule = "paired" if rule in ("steady", "sown") else rule
         birch = pine if rule == "hard" else rates.seedling_wet(d, rates.SEEDLING_WET["birch_" + birch_rule])
         share = jnp.where(is_("pine"), pine, jnp.where(is_("birch"), birch, 1.0)).astype(dtype)
         return share, drv | {"f_wet": jnp.where(is_("pine") | is_("birch"), 1.0, drv["f_wet"]).astype(dtype)}
