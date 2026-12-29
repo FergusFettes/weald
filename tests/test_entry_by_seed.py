@@ -25,3 +25,70 @@ def test_young_end_high_over_low():
 def test_count_once_needs_entry_cap_kin():
     with pytest.raises(ValueError):
         runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]), count_once=True)
+    with pytest.raises(ValueError):
+        runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]),
+               establishment="counted_young", count_once="bogus")
+    with pytest.raises(ValueError):
+        runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]),
+               establishment="counted_young", count_once=1)
+    with pytest.raises(ValueError, match="seedling_stage"):
+        runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]),
+               establishment="counted_young", count_once="extra")
+
+
+def _open_run(count_once, bitten=0.0, seedling_end="lowland", seedling_pace=None, site=None, years=25):
+    from weald.processes import rates
+
+    g = SyntheticGround.sites([site or {"t_mean": 10.0, "t_amp": 6.5, "precip": 1200.0}], patches=1, cell_m=100.0)
+    S = len(rates.SEEDLING_EDGES) - 1
+    lib = taxa(["pine", "birch"])
+
+    def forcing(yrs, read=g.forcing):
+        f = dict(read(yrs))
+        f = {k: np.ascontiguousarray(np.asarray(v)[:, :, :, [1]]) if np.ndim(v) >= 4 and np.shape(v)[3] == len(g.classes) else v
+             for k, v in f.items()}
+        sh = np.shape(f["t_cold"])
+        f["site_fraction"] = np.ones(sh + (1,))
+        if bitten > 0:
+            f["seedling_bitten"] = np.full(sh + (1, len(lib.names), S), bitten)
+            f["seedling_killed"] = np.zeros(sh + (1, len(lib.names), S))
+        return f
+
+    g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[1],), "static": g.static,
+                        "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+    r = runner("bins", g2, lib=lib, seed_rain=1e-4, number="expected", establishment="counted_young",
+               entry_cap="none", young_end="low", count_once=count_once, disturbance="none",
+               seedling_stage=True, seedling_end=seedling_end, seedling_pace=seedling_pace, observe="domain")
+    st, raw, _ = r.run(range(years), seed=1)
+    rec = np.asarray(raw[..., RAW.index("recruits")]).sum(axis=0)
+    sdl = np.asarray(st["sdl"]).sum(axis=(0, 1, 2, 4))
+    return rec, sdl
+
+
+def test_seedlings_at_counted_pace_are_unchanged():
+    """On optimal open ground (r_site >= 1, full light, unbrowsed), count_once='extra' charges zero extra deaths."""
+    for s_end, s_pace in (("lowland", None), ("hill", "hold")):
+        rec_t, sdl_t = _open_run(True, bitten=0.0, seedling_end=s_end, seedling_pace=s_pace)
+        rec_e, sdl_e = _open_run("extra", bitten=0.0, seedling_end=s_end, seedling_pace=s_pace)
+        assert np.allclose(rec_e, rec_t, rtol=1e-6)
+        assert np.allclose(sdl_e, sdl_t, rtol=1e-6)
+
+
+def test_held_back_seedlings_die_under_extra():
+    """Seedlings slowed by browsing or cold suffer background deaths instead of waiting at no risk."""
+    rec_b0, sdl_b0 = _open_run(True, bitten=0.8, seedling_end="lowland")
+    rec_b1, sdl_b1 = _open_run("extra", bitten=0.8, seedling_end="lowland")
+    assert (rec_b1 < rec_b0).all() and (sdl_b1 < sdl_b0).all()
+
+    cold = {"t_mean": 4.5, "t_amp": 5.8, "precip": 2200.0}
+    rec_c0, sdl_c0 = _open_run(True, bitten=0.0, seedling_end="lowland", site=cold)
+    rec_c1, sdl_c1 = _open_run("extra", bitten=0.0, seedling_end="lowland", site=cold)
+    assert (rec_c1 < rec_c0).all() and (sdl_c1 < sdl_c0).all()
+
+
+def test_boxes_accepts_count_once_extra_without_changing_preset_hash():
+    from weald.run.boxes import HASH, boxes
+
+    cfg, name = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="runs",
+                      changes={"count_once": "extra"})
+    assert cfg["count_once"] == "extra" and HASH in name and "changes={'count_once': 'extra'}" in name
