@@ -27,3 +27,10 @@ pilot: >
   synchronised scan only, CUDA 1.698 s (11307 stand-years/s, 547 MB
   peak allocated), CPU affinity 0–15 8.610 s (2230 stand-years/s).
   All 24 rows agree to six decimals. One timing each on a shared host.
+separate_growth: >
+  The original paired contrast changes pine as well as birch. Use
+  seedling_wet=pine with hard entry on the same five depths and all
+  starts. Pine follows Pearson's leader curve, birch keeps the preset.
+  Expect pine alone to gain at 5 cm (0.35 against sqrt(0.1)) and the
+  fitted birch curve added second to account for the drop. This order
+  measures the birch change conditional on pine, including any interaction.

@@ -117,22 +117,22 @@ def run(mode):
     print(jax.devices(), flush=True)
     if mode != "cpu" and "cuda" not in str(jax.devices()).lower():
         raise RuntimeError("expected CUDA")
-    trial = mode != "map"
+    trial = mode in ("trial", "cpu")
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
+        rules = list(product(("hard", "shared"), ("preset", "paired"))) + [
+            ("dry", "dry")
+        ]
+        if mode == "pine":
+            rules = [("hard", "pine")]
         for end in ("low", "high"):
-            for entry, growth in (
-                ("hard", "preset"),
-                ("hard", "paired"),
-                ("shared", "preset"),
-                ("shared", "paired"),
-                ("dry", "dry"),
-            ):
+            for entry, growth in rules:
                 arm = "whole" if entry == "dry" else "whole+bog"
                 arm += "+shared" if entry == "shared" else ""
                 arm += "+birchpaired" if growth == "paired" else ""
-                if entry == "hard" and growth == "preset" or entry == "dry":
+                arm += "+pineleaders" if growth == "pine" else ""
+                if entry == "dry" or (entry, growth) == rules[0]:
                     starts = {}
                     for (b, row), s in product(STARTS, SEEDS):
                         r, starts[b, row, s] = setup(arm, end, s, (b, row))

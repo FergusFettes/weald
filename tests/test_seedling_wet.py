@@ -42,6 +42,15 @@ def test_seedlings_grow_by_the_measured_leaders_and_wet_ground_counts_once():
     np.testing.assert_allclose(hard["rowan"], guess["rowan"])
 
 
+def test_pine_leaders_alone_leave_birch_and_rowan_on_the_original_wet_rule():
+    original, pine, paired = (_grown(rule) for rule in (None, "pine", "paired"))
+    np.testing.assert_array_equal(pine["pine"], paired["pine"])
+    for kind in ("birch", "rowan"):
+        np.testing.assert_array_equal(pine[kind], original[kind])
+    assert pine["pine"][1] != pytest.approx(original["pine"][1])
+    assert pine["birch"][1] != pytest.approx(paired["birch"][1])
+
+
 def test_seedling_wet_refuses_ground_without_water_and_bad_names():
     with pytest.raises(ValueError, match="seedling_wet reads the ground's water_depth"):
         _grown("hard", water=False)
