@@ -696,8 +696,9 @@ def storm_fall_lift(h, gust, h_nb=0.0, creg=1.0):
 
 
 # Storm rule "gales": the turning moment of ForestGALES 2.5 (technical appendix, Eqs. 5-12; secondhand for Gardiner et al.
-# 2000 and Raupach 1994) against Nicoll's anchorage (Creg x stem weight). Stand trees take the stand form, wind as the
-# hourly mean at 10 m; open-grown trees take direct drag on the crown in the gust.
+# 2000 and Raupach 1994, with the halved frontal area in gamma from fgr's gammasolved_fun.R, "corrected by SH Sep 2017")
+# against Nicoll's anchorage (Creg x stem weight). Stand trees take the stand form, wind as the hourly mean at 10 m;
+# open-grown trees take direct drag on the crown in the gust.
 VON_KARMAN, AIR = 0.4, 1.226
 RAUPACH = dict(cd1=7.5, cs=0.003, cr=0.3, cw=2.0, lam_max=0.6)
 DRAG_CN = {"pine": (3.07, 0.75), "spruce": (2.35, 0.51)}  # CD = C u^-n, u held to 10-25 m/s; broadleaves take pine's (assumed)
@@ -746,7 +747,8 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
         lam = jnp.minimum(a * _drag_pow(jnp.clip(u, 10.0, 25.0), n), r["lam_max"])
         q = jnp.sqrt(r["cd1"] * lam)
         nlphi = q * (PHI_POLY[0] + q * (PHI_POLY[1] + q * (PHI_POLY[2] + q * (PHI_POLY[3] + q * PHI_POLY[4]))))  # -log(phi)
-        psi = VON_KARMAN * jax.lax.rsqrt(r["cs"] + r["cr"] * lam) - c0
+        # lam is ForestGALES's doubled frontal area (Lambda = 2 lambda); Raupach's u*/uh uses lambda = lam / 2 (fgr gammasolved_fun.R, corrected by SH Sep 2017)
+        psi = VON_KARMAN * jax.lax.rsqrt(r["cs"] + r["cr"] * lam / 2) - c0
         ref = jnp.maximum(top + nlphi, 0.0) + psi  # log(max(10, h - d) / z0)
         u = u10 * psi / ref
     d = h * (1 + jnp.expm1(-q) / q)
@@ -771,7 +773,7 @@ def _canopy_cap():
     r = RAUPACH
     q = math.sqrt(r["cd1"] * r["lam_max"])
     d = 1 - (1 - math.exp(-q)) / q
-    return d, (1 - d) * math.exp(-VON_KARMAN / math.sqrt(r["cs"] + r["cr"] * r["lam_max"]) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+    return d, (1 - d) * math.exp(-VON_KARMAN / math.sqrt(r["cs"] + r["cr"] * r["lam_max"] / 2) + math.log(r["cw"]) - 1 + 1 / r["cw"])
 
 
 def shelter(h, h_nb):

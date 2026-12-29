@@ -11,7 +11,51 @@ def test_close_spacing_keeps_a_positive_moment():
     near = rates.stand_moment(h, jnp.asarray(0.3), jnp.asarray(0.3), 0.3 * h, jnp.asarray(10.0))
     wide = rates.stand_moment(h, jnp.asarray(4.0), jnp.asarray(4.0), 0.3 * h, jnp.asarray(10.0))
     assert np.isfinite(float(near)) and float(near) > 0
-    assert np.isclose(float(wide), 11679.545311062317)  # ordinary spacing as before
+    assert np.isclose(float(wide), 5911.472572526768, rtol=1e-6)
+
+
+def test_stand_moment_and_canopy_cap_match_fgr_at_sparse_and_capped_spacing():
+    import math
+
+    r = rates.RAUPACH
+    c, n = rates.DRAG_CN["pine"]
+    c0 = math.log(r["cw"]) - 1 + 1 / r["cw"]
+
+    def fgr_moment(h, s, b, depth, u10):
+        # fgr R package (gammasolved_fun.R, "corrected by SH Sep 2017") with ForestGALES 2.5's lam <= 0.6 cap and Eq. 6 gust factor.
+        u = u10
+        for _ in range(4):
+            drag = c * min(max(u, 10.0), 25.0) ** (-n)
+            breadth = b * drag / 2  # canopy_breadth_fun.R
+            lam_raw = 2 * breadth * depth / s**2  # lambdacapital_fun.R (= b * depth * drag / s^2)
+            lam = min(lam_raw, 0.6)
+            gamma = 1.0 / math.sqrt(r["cs"] + r["cr"] * (0.3 if lam_raw > 0.6 else lam_raw / 2))
+            q = math.sqrt(r["cd1"] * lam)
+            d = h * (1 - (1 - math.exp(-q)) / q)
+            z0 = (h - d) * math.exp(-rates.VON_KARMAN * gamma + c0)
+            ref = math.log(max(10.0, h - d) / z0)
+            u = u10 * math.log((h - d) / z0) / ref
+        gust = max(1.0611 * math.log(s / h) + 4.2, 1.0)
+        return rates.F_CW * d * rates.AIR * gust * (s * rates.VON_KARMAN * u10 / ref) ** 2, lam_raw
+
+    # Sparse (lam_raw < 0.6) and capped (lam_raw > 0.6) spacings
+    sparse_args = (20.0, 4.0, 4.0, 20.0 / 3.0, 35.0 / 1.7)
+    capped_args = (20.0, 2.0, 4.0, 20.0 / 3.0, 35.0 / 1.7)
+    m_sparse, lam_sparse = fgr_moment(*sparse_args)
+    m_capped, lam_capped = fgr_moment(*capped_args)
+    assert lam_sparse < 0.6 < lam_capped
+    assert np.isclose(float(rates.stand_moment(*sparse_args)), m_sparse, rtol=2e-6)
+    assert np.isclose(m_sparse, 24804.9, rtol=1e-4)
+    assert np.isclose(float(rates.stand_moment(*capped_args)), m_capped, rtol=2e-6)
+
+    # _canopy_cap uses the same halved frontal area at the cap (u*/uh = sqrt(cs + cr * 0.3) ~= 0.305)
+    d_cap, z0_cap = rates._canopy_cap()
+    q_cap = math.sqrt(r["cd1"] * 0.6)
+    d_ref = 1 - (1 - math.exp(-q_cap)) / q_cap
+    u_star_over_uh = math.sqrt(r["cs"] + r["cr"] * 0.3)
+    assert np.isclose(u_star_over_uh, 0.305, atol=5e-4)
+    z0_ref = (1 - d_ref) * math.exp(-rates.VON_KARMAN / u_star_over_uh + c0)
+    assert np.isclose(d_cap, d_ref) and np.isclose(z0_cap, z0_ref)
 
 
 
@@ -29,7 +73,7 @@ def test_the_stand_moment_has_no_pole_in_tall_stands_and_is_unchanged_where_the_
             lam = jnp.minimum(2 * (b / 2) * depth * rates._drag(u, "pine") / s**2, r["lam_max"])
             q = jnp.sqrt(r["cd1"] * lam)
             d = h * (1 - (1 - jnp.exp(-q)) / q)
-            z0 = (h - d) * jnp.exp(-rates.VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam) + math.log(r["cw"]) - 1 + 1 / r["cw"])
+            z0 = (h - d) * jnp.exp(-rates.VON_KARMAN / jnp.sqrt(r["cs"] + r["cr"] * lam / 2) + math.log(r["cw"]) - 1 + 1 / r["cw"])
             u = u10 * jnp.log((h - d) / z0) / jnp.log(10.0 / z0)
         gust = jnp.maximum(1.0611 * jnp.log(s / h) + 4.2, 1.0)
         return rates.F_CW * d * rates.AIR * gust * (s * rates.VON_KARMAN * u10 / jnp.log(10.0 / z0)) ** 2, h - d
