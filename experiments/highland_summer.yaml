@@ -1,0 +1,69 @@
+status: building
+question: Does changing the months used for birch entry always cut pine's share on bog?
+code: acafb8f
+design: >
+  Use highland_winter.yaml's 16 ha whole+bog wood and winter drag. Hold
+  April to September and May to October means at 5 cm below the surface.
+  Repeat the same depths every year. In wetjul use 1 cm in July and August
+  and 7 cm in April to June and September to October. In dryjul use 9 and
+  3 cm respectively. Other months stay at 5 cm. Both patterns are priors
+  chosen to straddle the bend at 7 cm. Neither is a measured water record.
+  As before, no deer, gleyed share taken as zero, hill seedlings, thin bog.
+change: >
+  hard_mean uses the May to October mean for birch entry and keeps its
+  curve. Compare with hard, which takes the wetter of July and August.
+  Pine already uses the mean. Repeat the two constant controls to check
+  winter drag and recover the birch counts behind highland_winter.yaml.
+pilot: >
+  The driver tests gave birch 0.109 and 0.610 under hard and 0.423 under
+  hard_mean in both summers. Other outputs agreed within each pair.
+  With wetjul+winter+mean, low count and seed 1, the first 50 years balanced
+  stems and trunk area and used at most 142 of 1024 slots. Expect pine to
+  lose share with the mean in wetjul and gain it in dryjul. Drop timing as
+  an explanation if both move the same way or the differences are small.
+run: |
+  export NUMBA_NUM_THREADS=16 GUSTS=data/gusts.npz READ=400,1000 SLOTS=3072
+  # gusts_sha256 as in highland_balance.yaml
+  uv sync --frozen --no-dev
+  arms=whole+bog+wetjul+winter,whole+bog+wetjul+winter+mean,whole+bog+dryjul+winter,whole+bog+dryjul+winter+mean,whole+bog+winter,whole+bog
+  uv run --no-sync --with 'jax[cuda12]==0.12.2' python experiments/highland_balance.py "$arms" low,high 1,2,3 > summer.jsonl
+  uv run python experiments/highland_summer.py summer.jsonl
+cost: 36 runs of 16 stands for 1000 years, three paired seeds, one GPU for 2689 s, peak host memory 5082 MB
+columns: [year, count, summer, pine percent hard, pine percent hard_mean, paired points, paired points from 5 cm, mean stems/ha hard then hard_mean, mean m2/ha hard then hard_mean, peak slots across pair]
+pairs:
+  - [400, low, wetjul, [90.9, 89.3, 93.7], [76.9, 73.2, 77.2], [-13.9, -16.1, -16.5], [-12.4, -14.4, -15.0], [2684, 3823], [34.0, 34.4], 657]
+  - [400, low, dryjul, [69.1, 67.1, 74.8], [76.9, 73.2, 77.2], [7.8, 6.1, 2.4], [7.2, 5.4, 1.6], [4506, 3823], [35.3, 34.4], 794]
+  - [400, high, wetjul, [89.7, 86.0, 93.7], [76.0, 71.2, 79.6], [-13.8, -14.8, -14.2], [-9.8, -11.3, -10.4], [5087, 8179], [35.6, 36.3], 1491]
+  - [400, high, dryjul, [68.4, 65.2, 73.4], [76.0, 71.2, 79.6], [7.6, 6.0, 6.2], [7.2, 5.0, 5.0], [9633, 8179], [37.1, 36.3], 1704]
+  - [1000, low, wetjul, [89.4, 93.3, 91.8], [29.4, 32.3, 28.6], [-60.0, -61.0, -63.2], [-58.7, -59.0, -62.0], [2739, 5341], [30.2, 31.1], 660]
+  - [1000, low, dryjul, [15.2, 21.3, 25.2], [29.4, 32.3, 28.6], [14.2, 11.0, 3.3], [14.6, 11.2, 3.1], [6440, 5341], [32.4, 31.1], 818]
+  - [1000, high, wetjul, [76.7, 71.4, 87.1], [22.3, 17.8, 16.0], [-54.5, -53.6, -71.1], [-54.1, -53.8, -70.3], [5012, 10592], [30.1, 34.9], 1434]
+  - [1000, high, dryjul, [11.1, 13.5, 9.2], [22.3, 17.8, 16.0], [11.1, 4.4, 6.8], [12.4, 4.6, 7.4], [12272, 10592], [35.8, 34.9], 1617]
+accounting: >
+  In seed order 1, 2, 3, subtract before rounding. Annual stem and trunk
+  balances passed. Only pine and birch remained at the readings, so birch
+  holds the balance and rowan zero. The two mean arms matched the winter
+  control at printed precision. No patch filled. Peaks cover years 1 to
+  400 and 401 to 1000 respectively.
+constant_water_check: >
+  The original preset and winter shares, mean stems, area and peak slots
+  match highland_winter.yaml at both dates. Here are the birch differences
+  behind its year 400 reading, winter minus preset on constant 5 cm water.
+birch_columns: [count, change in wind deaths/ha, change in entries/ha, change in m2/ha]
+birch_400:
+  - [low, [-94.44, -103.47, -109.03], [8920.14, 5678.47, 1007.64], [4.63, 2.93, 1.56]]
+  - [high, [-102.08, -100.69, -95.83], [27042.36, 21468.75, 6527.78], [3.94, 3.51, 1.53]]
+reading: >
+  Under winter drag the choice of months alone reverses the sign between
+  summers in all six pairs. By 400 years the mean adds 5.01 to 5.54 m2/ha
+  of birch in wetjul and costs 1.46 to 3.36 in dryjul. Birch wind deaths
+  are unchanged in these pairs through 400. By 1000 years pine loses
+  53.6 to 71.1 points in wetjul and gains 3.3 to 14.2 in dryjul.
+  At 400 years from 5 cm the mean leaves 75.2 to 84.5% pine, against
+  87.4 to 94.9% in wetjul and 69.7 to 79.5% in dryjul under hard.
+  The 17 open pinewoods averaged 70.8% in 1971 and 71.5% in 2018–22
+  (pinewood_shares.yaml). Excluding Glen Orchy and Ardgour for later
+  commercial spruce gives 77.7% and 77.6% as exploratory sensitivity.
+  Agreement depends on the assumed season. These selected woods cannot
+  tell us which months young birch responds to or how often either
+  pattern occurs on Highland bog.
