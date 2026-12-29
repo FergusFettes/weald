@@ -46,3 +46,8 @@ decision: |
   rule only on this bench. Neither the species mix nor the annual death
   slope is validated here. Check elm's species and duration units first
   (FergusFettes/swarm#24), then rerun wet sites with river forcing (wold#11).
+saturation_recheck: |
+  Repeated in flood_entry.yaml with an extra duration. At 1 and 6 saturated
+  months separately, floor minus limits at 12 days gave [0, 0, 0] stems/ha,
+  [0, 0, 0] m²/ha and zero points for every kind. All 36 pairs per row
+  agreed, counting shares as undefined in both arms on bare ground.
