@@ -1,3 +1,5 @@
+import warnings
+
 import jax.numpy as jnp
 import numpy as np
 import pytest
@@ -84,3 +86,37 @@ def test_fit_slots_warns_for_grouped_trees(rep, options):
     ground = SyntheticGround.sites([dict(wetness=0.5)])
     with pytest.warns(UserWarning, match="fit_slots is ignored"):
         runner(rep, ground, lib=taxa(["pine"]), fit_slots=True, **options)
+
+
+@pytest.mark.parametrize("fit_slots, cap, width", [(False, 128, 128), (False, 256, 128), (True, 128, 128), (True, 256, 256)])
+def test_single_trees_warn_when_hitting_slot_cap(fit_slots, cap, width):
+    g = SyntheticGround.sites([{}], patches=1, cell_m=20.0)
+    r = runner("individuals", g, lib=taxa(["birch"]), slots=cap, fit_slots=fit_slots, seed_rain=1e4,
+               establishment="counted_seed", est_light="score", disturbance_interval=None, dispersal="none")
+    years = 1 if width == 128 else 4
+    st = r.plant(r.init_state(0, slots=width), "birch", np.full(g.grid.shape, 128.0), 1.3)[0] if width == 128 else None
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r.run(range(years), state=st, seed=1)
+    hits = [w for w in caught if issubclass(w.category, UserWarning) and f"reached all {width} slots" in str(w.message)]
+    assert len(hits) == 1 and hits[0].filename == __file__ and r.slot_cap_hit
+    if fit_slots and cap == 256:
+        assert r._slots_run == [128, 256]
+    # Below capacity stays quiet, including run_batch
+    r_ok = runner("individuals", g, lib=taxa(["birch"]), slots=256, fit_slots=fit_slots, seed_rain=0.0,
+                  establishment="counted_seed", est_light="score", disturbance_interval=None, dispersal="none")
+    with warnings.catch_warnings(record=True) as quiet:
+        warnings.simplefilter("always")
+        r_ok.run_batch(range(2), seeds=[1, 2])
+    assert not [w for w in quiet if "reached all" in str(w.message)] and not r_ok.slot_cap_hit
+
+
+def test_run_batch_warns_when_any_member_hits_slot_cap():
+    g = SyntheticGround.sites([{}], patches=1, cell_m=20.0)
+    r = runner("individuals", g, lib=taxa(["birch"]), slots=128, seed_rain=1e4,
+               establishment="counted_seed", est_light="score", disturbance_interval=None, dispersal="none")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r.run_batch(range(3), seeds=[1, 2])
+    hits = [w for w in caught if issubclass(w.category, UserWarning) and "reached all 128 slots" in str(w.message)]
+    assert len(hits) == 1 and hits[0].filename == __file__ and r.slot_cap_hit
