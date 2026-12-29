@@ -5,3 +5,105 @@ expectation: >
   correction to 1.3 m with 1/0.9^4. At the same 10% annual loss I expect
   fewer than 300 pines/ha near parents at high entry and 16 m, against
   511-789 under standing. Short flights should still steepen the fall.
+commit: 6ab08eb
+job: 20261229T220606Z-5cfc-mar-four
+run: NUMBA_NUM_THREADS=21 WORKERS=21 uv run python experiments/mar_four.py  # set SWARM_JOB_SUMMARY
+cheap_check: >
+  On 12 by 12 cells at high entry, seed 1, 16 m, pine_four gave 96.3 near
+  and 0.00851 seedlings per seed before patch effects. Standing gave 407.1
+  and 0.03613. The first arm showed the setting worked before submission.
+source: >
+  As in mar_standing, the Debain 2007 abstract says over four years.
+  Treating that as an annual cohort after four losses is a prior.
+  Whether the figures were converted to 1.3 m remains open (FergusFettes/swarm#22).
+  Both the seed count and the short flight argument come from the Causse Mejean.
+  The earlier mar_shadow fourfold 16 m runs exceeded 10% distant occupancy
+  in two seeds. Here mean entry stays at one throughout.
+setup: >
+  As mar_standing, synthetic Lui, no bites, calm, 1985 to spring 2015.
+  Short heather and dry soil overlap on about a quarter of 25 m cells.
+  True is the boxes preset. Standing restores losses to 1.3 m at open pace.
+  Pine_four restores four yearly losses. Both charge 10% a year to seedlings.
+  Compare the same parent and seedbed maps within each grid size. The 1 km
+  grid changes the maps too and still wraps the 1500 m support.
+  Older means alive after replaying the final three years without entry.
+  Parent cells count as near. Subtracting original parents can undercount
+  where a parent dies. Plot occupancy assumes Poisson counts within cells.
+reference: Welch and Scott 2019 as read in issue 3, about 600-2000 per ha near, 42-48% of plots near and 8-10% beyond
+columns: [older_near_ha, older_far_ha, near_share_occupied, far_share_occupied, older_share_over_60cm, all_stems_ha, tree_basal_m2_ha]
+seeds: [1, 2, 3]
+Cost: 42 runs, 21 CPU workers, 198 s, peak 23069 MB, three paired seeds
+capacity: 19 trees at most in any final cell out of 160 slots, all stems and basal area pine
+results_by_side_end_scale_count_once:
+  24_high_16_True:
+    - [343.9, 8.6, 0.447, 0.045, 0.434, 95.9873, 0.0752]
+    - [319.0, 5.8, 0.476, 0.03, 0.455, 72.5575, 0.0728]
+    - [439.6, 9.0, 0.516, 0.045, 0.399, 117.8171, 0.1054]
+  24_high_16_pine_four:
+    - [133.3, 3.3, 0.279, 0.018, 0.2, 46.195, 0.0668]
+    - [118.5, 2.2, 0.304, 0.013, 0.224, 33.8112, 0.0669]
+    - [182.7, 3.8, 0.372, 0.021, 0.177, 61.5537, 0.0951]
+  24_high_16_standing:
+    - [570.0, 14.3, 0.523, 0.068, 0.202, 203.65, 0.073]
+    - [511.2, 9.1, 0.558, 0.043, 0.224, 148.7188, 0.0713]
+    - [789.2, 16.4, 0.621, 0.074, 0.176, 274.2451, 0.1024]
+  24_high_64_True:
+    - [195.1, 52.4, 0.413, 0.199, 0.453, 94.7807, 0.0757]
+    - [210.5, 36.2, 0.451, 0.143, 0.457, 77.5844, 0.0751]
+    - [247.5, 53.6, 0.47, 0.198, 0.404, 109.8904, 0.1047]
+  24_high_64_pine_four:
+    - [74.4, 19.9, 0.255, 0.097, 0.216, 44.7368, 0.0674]
+    - [80.3, 13.4, 0.278, 0.066, 0.216, 36.7095, 0.0665]
+    - [104.2, 22.5, 0.329, 0.106, 0.181, 58.4215, 0.0957]
+  24_high_64_standing:
+    - [315.4, 84.7, 0.505, 0.265, 0.216, 192.6761, 0.0727]
+    - [345.3, 57.4, 0.555, 0.195, 0.217, 159.7585, 0.0715]
+    - [448.3, 96.6, 0.588, 0.283, 0.18, 255.8572, 0.1024]
+  24_low_16_True:
+    - [65.7, 1.6, 0.2, 0.01, 0.43, 18.3711, 0.067]
+    - [61.7, 1.2, 0.215, 0.007, 0.463, 14.1746, 0.0671]
+    - [83.4, 1.7, 0.254, 0.01, 0.397, 22.2707, 0.0955]
+  24_low_16_pine_four:
+    - [25.6, 0.6, 0.103, 0.004, 0.198, 9.1436, 0.0661]
+    - [22.4, 0.4, 0.106, 0.003, 0.209, 6.5778, 0.0655]
+    - [35.4, 0.8, 0.148, 0.004, 0.182, 12.1069, 0.0942]
+  24_low_16_standing:
+    - [109.0, 2.7, 0.252, 0.015, 0.198, 37.8384, 0.0666]
+    - [97.0, 1.9, 0.275, 0.011, 0.224, 27.6676, 0.0666]
+    - [149.6, 3.1, 0.341, 0.018, 0.176, 50.4564, 0.0948]
+  24_low_64_True:
+    - [37.4, 9.9, 0.163, 0.053, 0.446, 18.2028, 0.0676]
+    - [39.7, 6.9, 0.175, 0.038, 0.451, 14.8285, 0.0668]
+    - [47.3, 10.3, 0.203, 0.055, 0.404, 21.0537, 0.0953]
+  24_low_64_pine_four:
+    - [14.1, 3.8, 0.073, 0.022, 0.21, 8.7944, 0.066]
+    - [15.1, 2.7, 0.079, 0.016, 0.219, 7.2939, 0.0658]
+    - [20.2, 4.3, 0.104, 0.025, 0.184, 11.4466, 0.0942]
+  24_low_64_standing:
+    - [60.8, 16.2, 0.226, 0.082, 0.214, 36.5895, 0.067]
+    - [65.9, 10.9, 0.247, 0.056, 0.216, 30.1292, 0.0664]
+    - [85.1, 18.4, 0.295, 0.09, 0.18, 47.6027, 0.0948]
+  40_high_16_pine_four:
+    - [112.7, 3.6, 0.275, 0.02, 0.205, 41.059, 0.079]
+    - [120.2, 3.3, 0.265, 0.018, 0.192, 38.897, 0.0718]
+    - [133.2, 3.7, 0.277, 0.021, 0.207, 44.9097, 0.0732]
+  40_high_64_pine_four:
+    - [74.9, 21.8, 0.252, 0.104, 0.206, 48.0439, 0.0794]
+    - [59.3, 19.5, 0.221, 0.097, 0.195, 39.7127, 0.072]
+    - [68.7, 21.4, 0.242, 0.101, 0.205, 44.749, 0.0727]
+paired_high_16m_near_ha:
+  pine_four_minus_standing: [-436.7, -392.7, -606.5]
+  pine_four_minus_True: [-210.6, -200.5, -256.9]
+pine_four_high_16m_minus_64m:
+  near_ha_600m: [58.9, 38.2, 78.5]
+  near_ha_1000m: [37.8, 60.9, 64.5]
+  far_occupancy_points_600m: [-7.9, -5.3, -8.5]
+  far_occupancy_points_1000m: [-8.4, -7.9, -8.0]
+reading: >
+  The gain from standing depends on treating the count as arrivals at 1.3 m.
+  Restoring four losses multiplies entry by 1.52, against about 6.47 for standing.
+  Losses continue each year, so even the preset leaves more visible young than
+  pine_four. At 16 m and high entry on the 600 m grid only 1.3-2.1% of distant
+  plots hold pine and 27.9-37.2% near. Short flight helps near density on both
+  grids but cannot mend it. No fresh test or default change.
+next: Trace the conversion behind the two pine rates with FergusFettes/swarm#22 before choosing either survival correction.
