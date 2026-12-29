@@ -196,7 +196,7 @@ class Config:
     wet_seedlings: bool = True  # over the limit bars establishment
     # None | kind | hard: pine and birch by depth (rates.WET_SLOPE_*, no door; young thinned at entry, grown die only at the
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
-    wet_slope: str | None = None  # hard_shared gives birch pine’s hard entry curve alone
+    wet_slope: str | None = None  # hard_mean gives birch pine’s May–October window, hard_shared also gives it pine’s entry curve
     wet_slope_guess: float | None = None  # GUESS: under wet_slope, pine's and birch's f_wet input (inside the square root in forclim-like) with water at 0.1-0.3 m (0 m at most this); orch's ends 0.1 and 0.3
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
@@ -539,8 +539,8 @@ class Model:
             raise ValueError("slow_mean is each single tree's five-year mean: single trees, no cohort_sizes")
         if cfg.young_slow and (cfg.representation == "bins" or cfg.cohort_sizes):
             raise ValueError("young_slow is each single tree's five-year mean: single trees, no cohort_sizes")
-        if cfg.wet_slope not in (None, "kind", "hard", "hard_shared"):
-            raise ValueError(f"wet_slope: None, kind, hard or hard_shared, not {cfg.wet_slope!r}")
+        if cfg.wet_slope not in (None, "kind", "hard", "hard_mean", "hard_shared"):
+            raise ValueError(f"wet_slope: None, kind, hard, hard_mean or hard_shared, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
         if cfg.wet_slope is not None and cfg.wet_rule != "limits":
@@ -1494,8 +1494,8 @@ class Model:
         """Pine and birch by depth of water (and, at the kind end, every kind but alder by pine's fed curve): growth by the
         season's mean, young thinned at entry by late-summer water, grown trees dying only at the surface; flood days as today."""
         end, names = self.cfg.wet_slope, list(self.taxa)
-        shared = end == "hard_shared"
-        if shared:
+        mean_entry = end in ("hard_mean", "hard_shared")
+        if mean_entry:
             end = "hard"
         a, b = rates.WET_SEASON
         d_season = rates.wet_capped(wd, range(a, b)).mean(-1)[..., None]  # (..., 1)
@@ -1512,7 +1512,9 @@ class Model:
         fed_g = rates.wet_slope_growth(d_season, curve(("pine", "fed")))
         birch_g = rates.wet_slope_growth(d_season, curve(("birch", end)))
         pine_e = rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["kind"]) if end == "kind" else rates.wet_slope_entry(d_mayoct, rates.WET_SLOPE_ENTRY["hard"])
-        birch_e = pine_e if shared or end == "kind" else rates.wet_slope_entry(d_late, rates.WET_SLOPE_ENTRY["birch_hard"])
+        birch_e = pine_e if self.cfg.wet_slope in ("kind", "hard_shared") else rates.wet_slope_entry(
+            d_mayoct if mean_entry else d_late, rates.WET_SLOPE_ENTRY["birch_hard"]
+        )
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
         s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days)  # floods alone
         flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)

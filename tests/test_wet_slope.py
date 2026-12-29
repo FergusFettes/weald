@@ -73,3 +73,15 @@ def test_shared_hard_entry_changes_only_birch_entry():
     assert shared["birch"]["est_ok"] == pytest.approx(0.58)
     hard["birch"]["est_ok"] = hard["pine"]["est_ok"]
     assert shared == hard
+
+
+@pytest.mark.parametrize(("shoulder", "summer", "late"), [(0.07, 0.01, 0.03 + 0.55 / 7), (0.03, 0.09, 0.61)])
+def test_hard_mean_changes_only_birch_entry_months(shoulder, summer, late):
+    depth = np.full(12, shoulder)
+    depth[6:8] = summer
+    hard, mean, shared = (_drv(depth, rule) for rule in ("hard", "hard_mean", "hard_shared"))
+    assert hard["birch"]["est_ok"] == pytest.approx(late)
+    assert shared["birch"]["est_ok"] == pytest.approx(0.58)
+    assert mean["birch"]["est_ok"] == pytest.approx(0.03 + 0.55 * 5 / 7)
+    hard["birch"]["est_ok"] = shared["birch"]["est_ok"] = mean["birch"]["est_ok"]
+    assert hard == mean == shared
