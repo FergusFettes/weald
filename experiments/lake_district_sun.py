@@ -200,12 +200,22 @@ def summarise_state(run, state, raw, area, bog_mask: np.ndarray, year: int) -> d
     return out
 
 
+def river_lines(data: Path, grow_peat: bool) -> Path | None:
+    """Use the lines recorded in lake_peat.yaml. Only the earlier mapped run allowed dry shores."""
+    folder = data / "rivers"
+    recorded = folder / "britain-recorded-3f8ee24f.npz"
+    if recorded.is_file():
+        return recorded
+    if grow_peat or any(folder.glob("*.npz")):
+        raise FileNotFoundError(f"expected Lake District river lines at {recorded}")
+    return None
+
+
 def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray], years: int, seed: int, grown=None):
     import wold
 
     store = str(wold_data / "natural")
-    river_files = sorted((wold_data / "rivers").glob("*.npz")) if (wold_data / "rivers").exists() else []
-    rivers = river_files[0] if river_files else None  # no river lines at hand: MapGround's dry-shore mode, as coupled picture runs
+    rivers = river_lines(wold_data, grown is not None)
     probe = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK)
     clim = load_box_climate(wold_data, probe.squares)
     evap_name, field, _ = PROFILES[profile]
@@ -230,7 +240,7 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
         # derives drainage on its first reshape, before the first year of water.
         mg.mire.double_slope = double
         bog_mask[..., -1] = True
-    return mg, elev, aspect, bog_mask
+    return mg, elev, aspect, bog_mask, rivers
 
 
 def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536, grown=None) -> dict:
@@ -238,7 +248,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     lib = taxa()  # all 15 native kinds in british15
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
-    mg, elev, aspect, bog_mask = build_map_ground(wold_data, profile, swings, years, seed, grown)
+    mg, elev, aspect, bog_mask, rivers = build_map_ground(wold_data, profile, swings, years, seed, grown)
     pet_form = PROFILES[profile][2]
     raw_wold_pet_form = mg.pet_form
 
@@ -296,6 +306,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
 
     return {
         "profile": profile,
+        "river_file": rivers.name if rivers else None,
         "grown_bog": grown is not None,
         "double_slope": bool(grown is not None and mg.mire.double_slope),
         "pet_form": pet_form,
@@ -319,8 +330,8 @@ def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
     lib = taxa()
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
-    mg_sun, elev, aspect, _ = build_map_ground(wold_data, "integration", swings, 10, 1)
-    mg_rel, _, _, _ = build_map_ground(wold_data, "release", swings, 10, 1)
+    mg_sun, elev, aspect, _, _ = build_map_ground(wold_data, "integration", swings, 10, 1)
+    mg_rel, _, _, _, _ = build_map_ground(wold_data, "release", swings, 10, 1)
     print(f"guardrail check: release MapGround.pet_form={mg_rel.pet_form!r}, integration MapGround.pet_form={mg_sun.pet_form!r}", flush=True)
     # Crossing sun ground with runs slopes must raise
     g_sun = BoxGround(mg_sun, crop, elev, aspect)
@@ -359,6 +370,7 @@ def main():
     ap.add_argument("--slots", type=int, default=BOXES["slots"])
     args = ap.parse_args()
 
+    river_lines(args.wold_data, args.grow_peat)  # fail before fetching weather or growing peat
     swings = fetch_centre_swings(args.cache)
     check_refusals(args.wold_data, swings)
 

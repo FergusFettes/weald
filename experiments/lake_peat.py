@@ -81,10 +81,16 @@ def paired(rows, year=200):
     by = {(r["profile"], r["seed"]): r for r in rows}
     if len(rows) != len(by) or set(by) != {(p, s) for p in profiles for s in seeds}:
         raise ValueError("expected one run per profile and seed")
+    # The original nine rows predate river_file. Never mix them with a new run.
+    if any("river_file" in r for r in rows) and {r.get("river_file") for r in rows} != {"britain-recorded-3f8ee24f.npz"}:
+        raise ValueError("missing or mismatched river lines")
     for (profile, _), r in by.items():
         if r["hit_slot_cap"] or not r["grown_bog"] or r["double_slope"] != (profile == "integration"):
             raise ValueError("capped run or wrong ground")
-        if r["pet_form"] != ("runs" if profile == "release" else "sun"):
+        expected = "runs" if profile == "release" else "sun"
+        # Before wold #79 the wrapper supplied sun for its own labelled weather.
+        reported = r["wold_mapground_pet_form"]
+        if r["pet_form"] != expected or (reported != expected and not (expected == "sun" and reported is None)):
             raise ValueError("crossed evaporation")
     for zone in ("all", "bog", "off_bog"):
         print(zone, year, "release mean | sun only - release | integration - release | integration - sun only")
