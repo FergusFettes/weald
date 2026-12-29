@@ -1,0 +1,28 @@
+issue: 4
+status: building
+question: >
+  Does water slow young birch as it slows young pine (seedling_wet hard) or hardly at all (kind)? The mix on bog hangs on it
+  (wet_seedlings.yaml).
+source: >
+  Nordin, Olofsson and Hjelm 2023, Silva Fennica 57(3) 23004, https://silvafennica.fi/pdf/23004. Norway spruce, Scots pine and silver
+  birch planted side by side at two clearfells in south Sweden, in the depression, hinge and top of excavator mounds and on untouched
+  ground, across four classes of mapped depth to water. Height after three summers.
+forecast:  # committed before the height results (section 3.3 on, tables 3 on, figs 7 on) were read
+  seen_before: >
+    The abstract: conifers taller on mounds whatever the wetness, birch little moved by position. Methods, soil moisture and the
+    first lines on spruce deaths. A search page gave birch's heights in the driest class: 799 mm on mounds, 1117 hinge, 1138
+    depression. No height on wet ground by class, and no pine height, was seen. So this is half blind.
+  measure: >
+    Height put on in three summers in the wettest class (0 to 0.5 m) over that in the two driest (over 1 m), same planting position.
+    Height put on is height less the height planted: as printed, else 0.15 m for pine and 0.40 for birch (guesses; also at
+    0.10 to 0.20 and 0.30 to 0.50).
+  weald: >
+    Water even over 0 to 0.5 m, a guess, plus the height of the spot (-22, -11, 0, +12 cm, p. 3).
+  share: {position: [depression, hinge, unscarified, mound], pine: [0.38, 0.53, 0.70, 0.86], birch_hard: [0.38, 0.53, 0.70, 0.86], birch_kind: [0.81, 0.88, 0.96, 1.0]}
+  marks: >
+    Mean of depression and hinge. hard says 0.46 for birch and kind 0.85: under 0.65 is for hard, over it for kind. Pine is the
+    control: outside 0.31 to 0.61 the depths are not known well enough, and only birch's share over pine's is read (hard 1.0,
+    kind 1.85, midway 1.4).
+  expected: pine 0.5, birch 0.8, so kind.
+  then: >
+    Give seedling_wet a third birch curve read from this trial, and run the bog map of wet_seedlings.py with it.
