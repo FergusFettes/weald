@@ -412,7 +412,7 @@ SEEDLING_SHADE = {"pine": (0.0, 0.27, 0.36, 0.49, 0.74, 1.0), "birch": (0.0, 0.1
 # crab apple) on birch's.
 SEEDLING_SHADE_AS = {t: "pine" for t in ("rowan", "beech", "holly", "yew", "hornbeam", "hazel", "elm", "lime", "ash", "sycamore", "spruce")} | \
     {t: "birch" for t in ("oak", "willow", "aspen", "alder", "juniper", "cherry", "crab_apple")}
-SEEDLING_DEATH = 0.1
+SEEDLING_DEATH = 0.1  # welch2019, Glen Derry: at most 0.19 a year on wet browsed ground (6 of about 58 followed 2003-2014)
 # Pine's pace by height (Config.seedling_pace), a share of its even pace in each 0.1 m class: Rao 2017, Mar Lodge, medians of 319
 # marked wild pines where nothing was bitten, read off figures by eye (via wights), cm gained a year at a height: 3.5 at about 12 cm
 # (fenced, 2006-07), 2.2 at 22, 2.5 at 24, 4.5 at 26, 7.6 at 31, 6.5 at 38, 5.8 at 45; over weald's hill pace there (R about 0.69,
@@ -445,6 +445,28 @@ def seedling_step(sdl, dh, lost):
     moved = (jax.nn.one_hot(a, S + 1, dtype=sdl.dtype) * (s * (1 - phi))[..., None]
              + jax.nn.one_hot(b, S + 1, dtype=sdl.dtype) * (s * phi)[..., None]).sum(-2)
     return moved[..., :S], moved[..., S]
+
+
+def seedling_lives(years, pace, death):
+    """(T,) share of entering seedlings that pass H0 at the open pace, losing `death` a year; 1 for kinds without a stage.
+    years (T,), pace (T, S): seedling_step's own classes, solved for all that ever leave."""
+    out = np.ones(len(years))
+    S = len(SEEDLING_EDGES) - 1
+    for t, (y, pc) in enumerate(zip(years, pace)):
+        if not np.isfinite(y):
+            continue
+        k = H0 / y * pc / (SEEDLING_EDGES[1] - SEEDLING_EDGES[0])
+        lives = np.zeros(S + 1)
+        lives[S] = 1.0
+        for i in range(S - 1, -1, -1):  # upwards only, so solved from the top class down
+            m = int(np.floor(k[i]))
+            phi = k[i] - m
+            up = {min(i + m, S): 1 - phi}
+            up[min(i + m + 1, S)] = up.get(min(i + m + 1, S), 0.0) + phi
+            stay = up.pop(i, 0.0)
+            lives[i] = (1 - death) * sum(w * lives[j] for j, w in up.items()) / (1 - (1 - death) * stay)
+        out[t] = lives[0]
+    return out
 
 
 def h_open(d, h_max, g_s):
