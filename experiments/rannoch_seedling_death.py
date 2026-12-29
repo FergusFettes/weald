@@ -4,7 +4,7 @@
 Modes tested for Config.count_once:
   - none (True): current boxes behaviour (no background seedling death; only seedling_killed)
   - extra ("extra"): SEEDLING_DEATH * (1 - pace) + seedling_killed (0 at open pace = 1)
-  - counted ("counted"): SEEDLING_DEATH * clip(1 - dh / (H0 / SEEDLING_YEARS), 0, 1) + seedling_killed
+  - counted ("counted"): tested at commit 293510a and rejected (double-penalised pine hold pace and hill end)
 
 Parts:
   A (spatial): 4 x 4 cells of 100 m (16 ha), 12 Highland native kinds, seed patches (4 pine, 2 birch, 1 rowan, 9 bare),
@@ -37,7 +37,7 @@ import numpy as np
 KINDS_12 = ["pine", "birch", "rowan", "aspen", "willow", "alder", "oak", "hazel", "juniper", "holly", "ash", "elm"]
 KINDS_3 = ["pine", "birch", "rowan"]
 NEAR = {"pine": 4, "birch": 2, "rowan": 1}
-MODES = {"none": True, "extra": "extra", "counted": "counted"}
+MODES = {"none": True, "extra": "extra"}
 STEP = 5
 GRASS = 0.5
 G50 = 42.0
@@ -377,26 +377,27 @@ def run_mar_lodge_group(glen: str, mode_name: str, young_end: str, seeds=(1, 2, 
 
 
 def build_jobs(parts_sel: set[str]):
+    modes = tuple(MODES)
     jobs = []
     if "A" in parts_sel:
         for g in ("200m_dry", "500m_dry", "200m_bog", "500m_bog"):
             for ye in ("low", "high"):
-                for mode in ("none", "extra", "counted"):
+                for mode in modes:
                     jobs.append(("A", g, mode, ye, "hill"))
         for g in ("200m_dry", "200m_bog"):
-            for mode in ("none", "extra", "counted"):
+            for mode in modes:
                 jobs.append(("A_lowland", g, mode, "low", "lowland"))
     if "B" in parts_sel:
         for g in ("200m_dry", "200m_bog"):
             for ye in ("low", "high"):
-                for mode in ("none", "extra", "counted"):
+                for mode in modes:
                     jobs.append(("B", g, mode, ye, "0.1"))
         for sd in ("0.05", "0.2"):
             jobs.append(("B_sens", "200m_dry", "extra", "low", sd))
     if "C" in parts_sel:
         for glen in ("lui", "derry"):
             for ye in ("low", "high"):
-                for mode in ("none", "extra", "counted"):
+                for mode in modes:
                     jobs.append(("C", glen, mode, ye, ""))
     return jobs
 
