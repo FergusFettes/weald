@@ -1511,6 +1511,8 @@ SEEDLING_WET = {
     # Kaunisto 75(2), table 16, unfertilised sown pine at constant water levels. Mean of 9.8/10 and 8.3/9.5.
     # Keep the surface prior and leave dry stress to drought. This is a greenhouse sensitivity only.
     "pine_steady": ((0.0, 0.2), (0.10, 0.93), (0.29, 1.0)),
+    # Saarinen 2013 figs 7B and 8B, sown on scalped peat. Hold the surface prior to the fitted depth.
+    "pine_sown": ((0.13, 0.2), (0.35, 1.0)),
     "birch_kind": ((0.0, 0.65), (0.117, 1.0)),
     "birch_paired": ((0.0, 0.34), (0.117, 1.0)),
 }

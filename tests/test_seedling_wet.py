@@ -90,3 +90,14 @@ def test_steady_water_changes_only_pine_and_leaves_dry_growth_alone():
         np.testing.assert_array_equal(steady[kind], paired[kind])
     np.testing.assert_allclose(steady["pine"] / steady["pine"][-1], [0.2, 0.711, 1, 1, 1], atol=1e-5)
     assert steady["pine"][-1] == pytest.approx(paired["pine"][-1])
+
+
+def test_sown_pine_holds_at_the_surface_rate_then_recovers_by_35_cm():
+    paired, sown = (_grown(rule) for rule in ("paired", "sown"))
+    for kind in ("birch", "rowan"):
+        np.testing.assert_array_equal(sown[kind], paired[kind])
+    np.testing.assert_allclose(sown["pine"] / paired["pine"][-1], [0.2, 0.2, 1, 1, 1], atol=1e-5)
+    import jax.numpy as jnp
+
+    share = rates.seedling_wet(jnp.array([0.13, 0.24]), rates.SEEDLING_WET["pine_sown"])
+    np.testing.assert_allclose(share, [0.2, 0.6], atol=1e-6)

@@ -1,0 +1,36 @@
+issue: 4
+status: building
+base: f3ef111
+run: uv run python experiments/sown_pine.py
+question: Does the planted pine curve let sown pine grow too fast on wet peat?
+design: >
+  Deterministic annual height increment, no random draws. Use both open Saarinen
+  2013 trials (figs 7B and 8B, readings in wet_seedlings.py). For each trial
+  divide increments by the increment at the deepest point, likewise for each
+  model. Score root mean square error over all points including the reference.
+  Assume the existing 0.2 surface fraction and recovery at 35 cm (the depth
+  used for planted survival, a guess for growth). Fit where the rise starts
+  in whole cm from 0 to 20, spanning the wettest readings in both trials.
+  Weight trials equally by mean squared error. Compare with the planted
+  leaders that set paired (Pearson 2011 section 3.2.3).
+onset_cm: {trial_1: 10, trial_2: 17, both: 13}
+rmse:
+  trial_1: {flat: 0.454, paired: 0.216, fitted_on_trial_2: 0.167, pooled: 0.088}
+  trial_2: {flat: 0.453, paired: 0.207, fitted_on_trial_1: 0.127, pooled: 0.085}
+  planted: {flat: 0.346, paired: 0.002, pooled: 0.130}
+limits: >
+  Both trials informed the choice of shape. The two separate fits show
+  sensitivity only. Median depths grouped by highest July-August water
+  stand in for May-October means. Readings by eye may be off by about 1 cm
+  of growth. Age, preparation and water regime differ across studies.
+  Keep sown optional for scalped peat. It does worse on planted stock.
+bench:
+  setup: >
+    wet_seedlings.growth class 1, synthetic Derry climate, no bites,
+    open ground, constant water. At the assumed 7 cm, sown is nearer
+    the six browsed pines' 0.48 cm/year (#4). Unknown water and browsing
+    prevent choosing the rule from that comparison.
+  depth_cm: [7, 17, 35, 43]
+  pine_paired_cm_year: [0.84, 1.21, 1.87, 2.06]
+  pine_sown_cm_year: [0.41, 0.71, 2.06, 2.06]
+  birch_both_cm_year: [3.77, 5.13, 5.13, 5.13]
