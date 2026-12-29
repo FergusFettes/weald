@@ -13,3 +13,42 @@ prior: >
   from pooled trunk shares. Use beech, lime and yew as a late group.
   Pilot on 24 patches over 50 years peaked at 671 of 1536 slots. Mesic with
   seed gave 929 recruits ordered vs 1099 mean. All four arms moved growth.
+run:
+  simulation_commit: d25aa29
+  reproduce: |
+    uv run python experiments/weather_order.py grow
+    uv run python experiments/weather_order.py tell weather.csv
+  design: >
+    Six paired seeds (1 to 6), eight 900 m2 patches per seed and treatment,
+    500 years. All british15, boxes@25ba8cbe high young, lowland pace, no bog,
+    yearly climate, Thornthwaite, even light input, no storms or dispersal
+    between cells. Local seed still falls. Hold the outside supply at zero
+    or SEED_HALF (one seed per m2 per kind per year). Same patch random keys
+    across treatments. No observations or defaults changed.
+  priors: >
+    Use kinds.py climates (mesic 9 C 850 mm, dry 11 C 500 mm, cold 5.5 C
+    900 mm), seasonal amplitude 6 C, moist class, 1 m soil. DAMS 12, full
+    yield share and the dry water-table stand-in (99 m). Each patch starts
+    with one each of birch, pine, oak, beech and lime and ten of each other
+    kind, all 5 m tall and 6 cm across. Chosen to test loss from rarity.
+  weather: >
+    Add independent normal departures for five-year blocks, years and months,
+    each with SD 1 C and 0.2 log rain. Centre temperature and normalise rain
+    within calendar month. Keep temperature and rain together. Recompute PET,
+    drought and thermal drivers after each shuffle, starting with a common
+    average previous year. Year shuffling removes serial structure. Month
+    shuffling also breaks coherence across months and narrows annual extremes.
+  measures: >
+    Stems and trunk area per ha at 500 include small trees. Growth is the
+    mean yearly basal area gain of survivors before entry (m2/ha/year).
+    Recruitment counts stems leaving the seedling stage per ha per year.
+    Both average years 1 to 500. Shannon uses natural logs of species shares
+    of pooled basal area, effective species is its exponential. Late is the
+    percentage in beech, lime and yew. Occupied and rare sum species presence
+    per patch at 500, continuous and unbroken require presence every year
+    for all and initially scarce kinds respectively. Return after a gap can
+    include seedlings already present. Patches share weather within seed.
+capacity: >
+  d25aa29 stopped at 1536 slots in seed 6, years 251 to 300 (205 s CPU,
+  peak 1792 MB). Discard all scores from that attempt. Double capacity
+  for every arm and seed and check again. No change to the decision.

@@ -1,4 +1,4 @@
-"""Building #30. uv run python experiments/weather_order.py pilot | grow"""
+"""Building #30. uv run python experiments/weather_order.py pilot | grow | tell weather.csv"""
 
 import os
 import sys
@@ -110,7 +110,7 @@ def grow(pilot):
         chunk=50,
         light_even=True,
         compact=False,
-        changes=dict(dispersal="none", disturbance="none", storm_spread=0.0),
+        changes=dict(slots=3072, dispersal="none", disturbance="none", storm_spread=0.0),
     )
     r.gcell = jnp.broadcast_to(r.gcell[:1], r.gcell.shape)
     watch_growth(r.model)
@@ -168,5 +168,68 @@ def grow(pilot):
         )
 
 
+def scores(data):
+    keys = ["site", "incoming", "seed", "arm"]
+    rates_by_kind = data.groupby([*keys, "species"])[["growth", "recruits"]].mean()
+    end = (
+        data[data.year == 500]
+        .set_index([*keys, "species"])[["stems", "ba", "continuous", "occupied"]]
+        .join(rates_by_kind)
+    )
+    total = end.groupby(level=keys).sum()
+    share = end.ba / end.groupby(level=keys).ba.transform("sum")
+    end["share"] = share.fillna(0)
+    total["shannon"] = (
+        -(share * np.log(share.where(share > 0))).groupby(level=keys).sum()
+    )
+    total["effective"] = np.exp(total.shannon).where(total.ba > 0, 0)
+    species = end.index.get_level_values("species")
+    total["late"] = (
+        100
+        * end.share.where(species.isin(["beech", "lime", "yew"]), 0)
+        .groupby(level=keys)
+        .sum()
+    )
+    rare = end[species.isin(["oak", "beech", "pine", "lime", "birch"])]
+    total["rare"] = rare.occupied.groupby(level=keys).sum()
+    total["unbroken"] = rare.continuous.groupby(level=keys).sum()
+    return total, end
+
+
+def tell(path):
+    total, end = scores(pd.read_csv(path))
+    end.to_csv("species.csv", float_format="%.8g")
+    total.to_csv("stands.csv", float_format="%.8g")
+    for arm, ref in [
+        ("mean", "ordered"),
+        ("years", "ordered"),
+        ("months", "years"),
+        ("mean", "months"),
+    ]:
+        base = total.xs(ref, level="arm")
+        delta = total.xs(arm, level="arm") - base
+        delta["pct"] = 100 * delta.growth / base.growth
+        print(arm, "minus", ref)
+        print(
+            delta.groupby(level=["site", "incoming"])
+            .agg(["mean", "min", "max"])
+            .round(3)
+            .T.to_string()
+        )
+    rescue = end.xs(1, level="incoming") - end.xs(0, level="incoming")
+    print("With outside seed minus without")
+    print(
+        rescue.groupby(level=["site", "arm", "species"])[["occupied", "recruits"]]
+        .agg(["mean", "min", "max"])
+        .round(3)
+        .to_string()
+    )
+
+
 if __name__ == "__main__":
-    grow(sys.argv[1] == "pilot")
+    if sys.argv[1] == "tell":
+        tell(sys.argv[2])
+    elif sys.argv[1] in ("pilot", "grow"):
+        grow(sys.argv[1] == "pilot")
+    else:
+        raise SystemExit("pilot | grow | tell weather.csv")
