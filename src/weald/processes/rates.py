@@ -1495,6 +1495,7 @@ WET_SLOPE_ENTRY = {  # (depth m, share of young alive after three summers, taken
 }
 # Nordin et al. 2023 fig. 6, fitted in experiments/planted_entry.py. Full survival relative to dry at Pearson's 35 cm
 # is a prior. Pine hits the lower bound at the surface. These are planted stock, not newly germinated seeds.
+# Misses the hinge beside the depression. Sensitivity only.
 PLANTED_ENTRY = {
     "pine": ((0.0, 0.0), (0.35, 1.0)),
     "birch": ((0.0, 0.30), (0.35, 1.0)),
@@ -1507,6 +1508,9 @@ PLANTED_ENTRY = {
 # well against dry ground as pine beside it, conditional on pine’s guessed 0.2 at the surface (Nordin et al. 2023, silver birch, fig. 7; experiments/planting_positions.yaml).
 SEEDLING_WET = {
     "pine": ((0.0, 0.2), (0.07, 0.41), (0.35, 0.91), (0.43, 1.0)),
+    # Kaunisto 75(2), table 16, unfertilised sown pine at constant water levels. Mean of 9.8/10 and 8.3/9.5.
+    # Keep the surface prior and leave dry stress to drought. This is a greenhouse sensitivity only.
+    "pine_steady": ((0.0, 0.2), (0.10, 0.93), (0.29, 1.0)),
     "birch_kind": ((0.0, 0.65), (0.117, 1.0)),
     "birch_paired": ((0.0, 0.34), (0.117, 1.0)),
 }

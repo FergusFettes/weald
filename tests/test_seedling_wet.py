@@ -82,3 +82,11 @@ def test_birch_alone_uses_the_paired_fit_and_keeps_pine_and_rowan_unchanged():
     for kind in ("pine", "rowan"):
         np.testing.assert_array_equal(birch[kind], original[kind])
     assert birch["birch"][1] != pytest.approx(original["birch"][1])
+
+
+def test_steady_water_changes_only_pine_and_leaves_dry_growth_alone():
+    paired, steady = (_grown(rule) for rule in ("paired", "steady"))
+    for kind in ("birch", "rowan"):
+        np.testing.assert_array_equal(steady[kind], paired[kind])
+    np.testing.assert_allclose(steady["pine"] / steady["pine"][-1], [0.2, 0.711, 1, 1, 1], atol=1e-5)
+    assert steady["pine"][-1] == pytest.approx(paired["pine"][-1])

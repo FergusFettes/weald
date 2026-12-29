@@ -23,7 +23,7 @@ fit_result: >
   Observed, hard, planted in depressions are 0.203, 0.646, 0.224 for pine
   and 0.459, 0.366, 0.457 for birch. Surface fits at 30/35/43 cm are
   0/0/0.024 for pine and 0.267/0.302/0.338 for birch. Even zero pine
-  survival at the surface leaves too much at 35 cm under the assumed spread.
+  survival at the surface leaves too much with the 35 cm endpoint under the assumed spread.
   With no depth effect both ratios would be 1.
 transfer: >
   At the hinge the same comparison gives 0.759, 0.731, 0.430 for pine
