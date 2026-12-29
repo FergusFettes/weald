@@ -702,7 +702,13 @@ Trees on treeless classes are removed. Fractions are static in every run reporte
 ### 7.14 Representations, draws and the stem ledger
 
 - **Two representations.** Bins and individuals call the same rate functions. Bins hold stems in diameter classes, so
-  a class's trees share one diameter and its mean height; individuals carry each tree's diameter and height.
+  a class's trees share one diameter and its mean height; individuals carry each tree's diameter and height. Use
+  individuals for boxes and any run starting from a closed wood, and bins only for national runs or from bare ground:
+  from a closed start, under `bin_move: mean` each class moves as one so no stem falls behind the slow-growth line and
+  stands overfill (closed pine reaches 103 m²/ha at 200 years against 63–83 for individuals), while under the default
+  `bin_move: share` classes split across neighbours and can thin too heavily (closed pine falls to 28–39 m²/ha),
+  whereas from bare ground the two agree; individuals cost about 1.6× as much, and `Runner.run` warns when bins starts
+  from a closed wood (crown cover ≥ 0.5).
 - **Draws.** Whole stems are the default (`number: whole`), by keyed stochastic rounding (`draws: round`).
   `draws: binomial` draws binomially and Poisson; it is 47–107 times slower, with a wider seed spread and the same
   means (README).
@@ -996,6 +1002,7 @@ Bench: sixteen British places from wold (Met Office rain, store gb-01851de), 2 s
 - **Storm edge** (`storm_edge: new_gaps`): no effect at 25 m (palimpsest).
 - **Oak measured:** oak stays at 1–2 % of basal area in the cell with or without beech. Oak's absence is not in its parameters.
 - **A penalty for growing under one's own kind:** no European species has a field value at equal light, so none is built.
+- **Mends for grouped trees in closed woods** (`bench_box/stands_cell.py`, closed start): under `bin_move: mean`, adding a slow-growing share per class (a class's mean growth stays far above the 0.03 cm/yr line, so closed pine stayed at 103 m²/ha) and splitting moves by growth spread (wide geometric classes absorb the spread and pine stayed at 102 m²/ha); under `bin_move: share`, moving shares across 10, 20 or 40 classes (pine thinned to 28–39 m²/ha against 63–83 for single trees). None matched single trees, so boxes and closed starts use `individuals`.
 - **wold's rock table and new evaporation:** both left off as defaults.
   - The rock table wetted hard-rock uplands (pennine_moor −10 m²/ha), with no measurement to back it.
   - The new evaporation dried the fens in spring (alder 11 → 2 % at fen) while wold's fen refill is late.

@@ -117,6 +117,7 @@ class Block:
     nx: int
     runner: object = None
     state: object = None
+    continued: bool = False
 
 PAD = 16384  # compact copies pad their stand count to a multiple of this, so few gather shapes are compiled
 
@@ -613,6 +614,7 @@ class National:
             b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
             if self.state_copy == "device":
                 b.state = jax.device_put(b.state)
+            b.continued = b.state is not None
         return d["year"]
 
     def run(self, years, period, on_frame=None, checkpoint=None, every=1000):
@@ -681,7 +683,8 @@ class National:
                     self._tick("far founders planted", t)
                     self.timing["far founders planted"] -= self.timing.get("ground forcing", 0.0) - f0
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
-                st, raw, st_area = r.run(yrs, state=st, **({"fields": cut} if self._ahead else {}))
+                st, raw, st_area = r.run(yrs, state=st, continuing=b.continued, **({"fields": cut} if self._ahead else {}))
+                b.continued = True
                 st = jax.block_until_ready(st)
                 if "tx" in st:  # single trees: how many stands have no free place, of how many
                     crowded += np.asarray(_crowded(st["n"], st["frac"], r.model.treeless))
