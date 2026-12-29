@@ -181,6 +181,7 @@ national.FAR_SEEDS_YOUNG,"{'pine': 600.0, 'birch': 900.0, 'alder': 900.0, 'oak':
 national.FOUNDER_H,1.3,assumed,none,assumed: the young tree of 1.3 m that rates.SEEDS_PER_TREE counts; height (m) of the one stem a far founder plants
 runner.COLD_MEAN_YEARS,20,published,source,lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
 runner.CLOSED_COVER,0.5,assumed,none,"assumed: crown cover over which a starting stand counts as a closed wood and warns under bins; a guard, not a rule"
+runner.SLOT_FLOOR,128,assumed,none,assumed: numerical: smallest slot count a fitted single-tree run starts from when halving cfg.slots; exactness guard redoes any chunk that hits the cap
 synthetic_ground.t_mean,9.0,assumed,none,"assumed: C, a designed site's mean temperature"
 synthetic_ground.t_amp,6.0,assumed,none,"assumed: C, a designed site's seasonal amplitude"
 synthetic_ground.precip,800.0,assumed,none,"assumed: mm/yr, a designed site's rain"
