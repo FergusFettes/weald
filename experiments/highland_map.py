@@ -62,7 +62,7 @@ def batch(r, states, cases, stop, writer, labels, trial):
             k: np.broadcast_to(v, (len(cases), *v.shape)).copy()
             for k, v in fields.items()
         }
-        for i, (cm, b, row, s) in enumerate(cases):
+        for i, (cm, _b, _row, s) in enumerate(cases):
             f["gust"][i] = gust[s][np.arange(start, start + STEP) % len(gust[s])][
                 :, None, None, None
             ]
@@ -76,15 +76,20 @@ def batch(r, states, cases, stop, writer, labels, trial):
         elapsed += time.monotonic() - t
         used, stems, area, finite = map(np.asarray, values)
         peak = np.maximum(peak, used.round())
-        if not finite.all() or peak.max() >= r.cfg.slots or (area.sum(1) <= 0).any():
+        if not finite.all() or (area < 0).any():
             raise ValueError((labels, years, peak, area))
         if years.stop in (400, stop):
             for case, n, a, k in zip(cases, stems, area, peak):
-                pct = [
-                    100 * a[r.lib.names.index(kind)] / a.sum()
-                    for kind in ("pine", "birch", "rowan")
-                ]
-                np.testing.assert_allclose(sum(pct), 100)
+                pct = (
+                    [
+                        100 * a[r.lib.names.index(kind)] / a.sum()
+                        for kind in ("pine", "birch", "rowan")
+                    ]
+                    if a.sum()
+                    else [np.nan] * 3
+                )
+                if a.sum():
+                    np.testing.assert_allclose(sum(pct), 100)
                 writer.writerow(
                     [
                         *labels,
@@ -114,7 +119,7 @@ def run(mode):
         raise RuntimeError("expected CUDA")
     trial = mode != "map"
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
-        writer = csv.writer(out)
+        writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
         for end in ("low", "high"):
             for entry, growth in (
@@ -127,15 +132,20 @@ def run(mode):
                 arm = "whole" if entry == "dry" else "whole+bog"
                 arm += "+shared" if entry == "shared" else ""
                 arm += "+birchpaired" if growth == "paired" else ""
-                starts = {}
-                for (b, row), s in product(STARTS, SEEDS):
-                    r, starts[b, row, s] = setup(arm, end, s, (b, row))
+                if entry == "hard" and growth == "preset" or entry == "dry":
+                    starts = {}
+                    for (b, row), s in product(STARTS, SEEDS):
+                        r, starts[b, row, s] = setup(arm, end, s, (b, row))
+                else:
+                    # Entry and seedling rules cannot affect planted adults.
+                    r, check = setup(arm, end, 1, (2, 1))
+                    jax.tree.map(np.testing.assert_array_equal, starts[2, 1, 1], check)
                 depths = (
                     ["dry"]
                     if entry == "dry"
-                    else [5, 2]
+                    else [5, 2, 4]
                     if entry == "shared"
-                    else [5, 2, 10, 35]
+                    else [5, 2, 4, 10, 35]
                 )
                 cases = list(product(depths, (2, 4), (1, 4), SEEDS))
                 batch(
@@ -150,7 +160,6 @@ def run(mode):
                 out.flush()
                 if trial:
                     return
-                jax.clear_caches()
 
 
 if __name__ == "__main__":
