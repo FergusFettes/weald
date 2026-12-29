@@ -61,6 +61,7 @@ def report(df):
                 a,
                 b,
                 d.groupby("seed").mean().round(2).tolist(),
+                d.abs().groupby("seed").mean().round(2).tolist(),
                 d.groupby("cm").mean().round(2).to_dict(),
             )
         print(hard.gt(50).groupby("cm").sum())
