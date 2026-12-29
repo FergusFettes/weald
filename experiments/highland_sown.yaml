@@ -66,8 +66,10 @@ majorities_of_24:
   - [1000, sown_pine, 12, 13, 4, 0]
   - [1000, sown, 4, 0, 0, 0]
 reading: >
-  With hard entry at 400, replacing planted leaders alone costs pine
-  most at 10 cm (41.38 points averaged over 24 pairs). Against preset,
+  The forecast was partly met. With hard entry at 400, replacing
+  planted leaders alone costs pine most at 10 cm (41.38 points
+  averaged over 24 pairs). Pine still holds over half in 10 of 24
+  woods there, down from 24 on the preset. Against preset,
   sown pine alone loses 27.60, 28.91 and 29.51 points at 4, 5 and
   10 cm but gains 10.40 at 35 cm. At 5 cm it leads in every wood
   with two birch cells and none with four. With both curves the only
@@ -78,3 +80,12 @@ limits: >
   planted silver birch need not describe wild pine and downy birch.
   No default change. These synthetic woods cannot settle the mapped
   start or supply an independent native mixture.
+decision: >
+  For #2, replay preset growth against seedling_wet="birch" first on
+  the mapped Rannoch start. Birch alone cuts pine more on every seed
+  at both readings and leaves 49 of 96 majorities at 400 against 63
+  with sown_pine. Park sown_pine as a sensitivity check because its
+  effect reverses at 35 cm. Neither result establishes accuracy.
+requests:
+  mapped_start: https://github.com/FergusFettes/swarm/issues/13
+  independent_mixture_clearance: https://github.com/FergusFettes/swarm/issues/37
