@@ -40,14 +40,16 @@ B = None if _bz is None else {k: np.asarray(_bz[f"{RULE}/{EARLY}/seedling_{k}"][
 
 
 bed = os.environ.get("BED")
-scale = None
+scale = good = None
 if bed is not None:
     mean = float(os.environ["MEAN"])
     # Independent prior maps, fixed across years and arms. Half dry, half
     # short (rare: one eighth short). Separate stream from the cone trees.
     dry, short = np.random.default_rng([seed, 1]).random((2, N, N))
-    scale = pine_seedbed(short < {"uniform": 1., "quarter": .5, "rare": .125}[bed],
-                         dry < (.5 if bed != "uniform" else 1.), mean=mean,
+    short_mask = short < {"uniform": 1., "quarter": .5, "rare": .125}[bed]
+    dry_mask = dry < (.5 if bed != "uniform" else 1.)
+    good = short_mask & dry_mask
+    scale = pine_seedbed(short_mask, dry_mask, mean=mean,
                          background=.25)  # prior: poor ground keeps one quarter of ordinary entry
     if scale.max() * max(rates.YOUNG_BY_SEED["pine"]) > rates.CROP_COUNTED["pine"]:
         raise ValueError("more young than seeds on good ground")
@@ -114,7 +116,7 @@ live = np.asarray(n) * (np.asarray(h) > 0) * np.asarray(m.speaks(st["frac"]))[..
 area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
 per_ha = 1e4 / (CELL * N) ** 2
 extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
-                                      good_share=float((scale > .25).mean()))
+                                      good_share=float(good.mean()))
 print(json.dumps({**extra, "water_depth_m": None if depth is None else depth.tolist(), "side": N,
                   "slots": cfg["slots"], "max_trees_final": int(live.sum(-1).max()),
                   "all_stems_ha": float((live.sum() + np.asarray(st["sdl"]).sum()) * per_ha),
