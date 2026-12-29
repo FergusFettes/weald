@@ -198,3 +198,44 @@ def test_flood_entry_requires_active_gate_and_flood_days():
     f.pop("flood_days", None)
     with pytest.raises(ValueError, match="flood_days"):
         r.model._need(f)
+
+
+@pytest.mark.parametrize("ramp", ["season", "months", "double"])
+def test_trial_entry_separates_saturation_from_adult_deaths(ramp):
+    lib = load("british15+riparian")
+    p = runner("bins", SyntheticGround.sites(SITES), lib=lib, wet_days="trial_entry").params
+    a = rates.WET_SEASON[0]
+    wd = jnp.ones((3, 12)).at[:, a:a+3].set(0.).at[2, a+3].set(0.)
+    args = wd, jnp.array([98., 121., 98.]), 0.3, p, ramp
+    old, adult = rates.wet_stress(*args, "direct", flood_entry=True)
+    new, unchanged = rates.wet_stress(*args, "trial_entry", flood_entry=True)
+    oak = lib.names.index("oak")
+    assert old[0, oak] > 1
+    np.testing.assert_array_equal(new[:, oak] <= 1, [True, False, False])
+    sat_only, _ = rates.wet_stress(*args, "trial_entry")
+    assert sat_only[0, oak] > 1
+    other = np.isnan(p["flood_entry_min"])
+    np.testing.assert_array_equal(new[:, other], old[:, other])
+    np.testing.assert_array_equal(unchanged, adult)
+
+
+def test_trial_entry_needs_saturation_gate_and_depth():
+    g = SyntheticGround.sites(SITES)
+    for opts in ({"wet_rule": "weald"}, {"wet_seedlings": False}, {"wet_slope": "hard"}):
+        with pytest.raises(ValueError, match="trial_entry"):
+            runner("bins", g, wet_days="trial_entry", **opts)
+    with pytest.raises(ValueError, match="water_depth"):
+        runner("bins", g, wet_days="trial_entry").model._need({})
+
+
+def test_bank_grid_matches_direct_any_entry_with_different_adult_hazards():
+    lib = load("british15+riparian")
+    p = runner("bins", SyntheticGround.sites(SITES), lib=lib).params
+    a, b = rates.WET_SEASON
+    wd = jnp.ones((7, 1, 12)).at[:, 0, a:b].set(jnp.arange(b-a) >= jnp.arange(7)[:, None])
+    for flood in (False, True):
+        args = wd, jnp.arange(366), 0.3, p
+        over, hazard = rates.wet_stress(*args, days="trial_entry", flood_entry=flood)
+        both, relaxed = rates.wet_stress(*args, days="direct_any", flood_entry=flood)
+        np.testing.assert_array_equal(over <= 1, both <= 1)
+        assert hazard[1, 98, lib.names.index("oak")] > relaxed[1, 98, lib.names.index("oak")]

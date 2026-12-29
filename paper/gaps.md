@@ -46,8 +46,14 @@ Numbered as in `methods.md`.
   14–16 m²/ha. The real wet sites still depend on GAP 15.
 - **Building** (`experiments/flood_entry.yaml`). At 98 flood days, letting seedlings enter
   through the 120 days survived in Frye and Grosse (1992) raised oak's share by 27–34
-  points with no saturated months. One saturated month removed the effect unless the
+  points with no saturated months. At 40 days ash gained 19–30 points.
+  One saturated month removed the effect unless the
   saturation rule also used single-season trials. This gives no adult death threshold.
+- **Building** (`experiments/flood_joint.yaml`). At one saturated month and 98 flood days,
+  raising the flood entry limit added 5–11 points of oak where the trial informed saturation
+  at entry only (`wet_days="trial_entry"`). Applying it to adults too gave 29–31 points.
+  At three months the same comparison gave under one point against 26–28. The larger
+  gains depend on assuming adult tolerance from seedling survival.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**

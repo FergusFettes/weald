@@ -472,11 +472,11 @@ rules:
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
-    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / limit, flood days / max(flood_lim, flood_floor)); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
+    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / saturation entry limit, flood days / flood entry limit); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
     status: adapted
     cite: niinemets2006tolerance waterlogging scale (WL_SCORE_DAYS); boczon2009 pp. 323, 326 (WET_HAZARD)
     read: unread
-    how: 'wet_days trial_entry assumes saturation alone is no worse than standing water, raising direct saturation limits to at least flood_entry_min for entry only. flood_entry raises only the entry flood limit to at least flood_entry_min where recorded (frye1992growth Table I, one season as a prior for entry). flood_floor is an assumed minimum (zero leaves the traits alone). The saturation limit from the waterlogging score 1 + 4 wl_tol through WL_SCORE_DAYS, in log days; wet_days direct: a taxon''s own sat_lim seen over repeated seasons; wet_growth sourced: sat_growth at sat_lim days replaces f_wet'
+    how: 'wet_days trial_entry assumes saturation alone is no worse than standing water, raising direct saturation limits to at least flood_entry_min for entry only. flood_entry raises only the entry flood limit to at least flood_entry_min where recorded (frye1992growth Table I, one season as a prior for entry). flood_floor sets an assumed minimum for flood entry and adult flood limits (zero leaves the traits alone). The saturation limit from the waterlogging score 1 + 4 wl_tol through WL_SCORE_DAYS, in log days; wet_days direct: a taxon''s own sat_lim seen over repeated seasons; wet_growth sourced: sat_growth at sat_lim days replaces f_wet'
     numbers: {365.0: 'days a year, for flood days', 99.0: 'm, water depth where the ground gives none: never saturated'}
   wet ground, graded:
     code: [processes.rates.wet_room]
