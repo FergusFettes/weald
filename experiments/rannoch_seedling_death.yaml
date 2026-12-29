@@ -226,23 +226,40 @@ part_c:
 reading: >
   Chosen rule: count_once='extra' (lost = SEEDLING_DEATH * (1 - pace) + seedling_killed),
   charging background mortality only for years beyond the open pace (0 at pace = 1).
-  Under count_once=True ('none'), immortal slowed seedlings accumulate to 4,300 to 32,100
-  stems/ha >= 0.5 m at year 100 on Rannoch, which (1) lets dense forest grow on 5 cm bog
-  (30.5-36.6 m2/ha at 200 m, 17.8-24.0 at 500 m without deer; 17.9-32.6 m2/ha even at
-  15 deer/km2), (2) swamps browse.offer so 15 deer/km2 cuts birch bite share to 0.11-0.23
-  and barely moves dry BA (58.2 -> 57.6 m2/ha at 200 m low; 54.4 -> 53.3 at 500 m low),
-  and (3) releases a 1,230 to 5,816 stems/ha surge in 20 yr when deer leave. Switching to
-  'extra' cuts the tall seedling store 10-400x, drops 200 m bog without deer to realistic
-  sparse woodland (2.5-7.7 m2/ha, 33-171 stems/ha; 500 m bog 0.2-0.4 m2/ha), restores deer
-  control (15 deer/km2 cuts dry 200 m low BA from 52.2 to 36.9 m2/ha and 500 m low from
-  39.4 to 14.0 m2/ha, raising birch bite share to 0.44-0.53), cuts post-deer 20-yr surge
-  from 1,466 to 278 stems/ha (200 m dry low) and 5,816 to 361 (high), and lowers dry
-  unbrowsed pine share by 8.7-11.8 pts at 200 m low (80.3 -> 70.3%) and 10.6-22.0 pts at
-  500 m low (80.9 -> 63.6%). 'counted' was rejected because it double-penalises pine's
-  height-pace curve (hold) and the hill end even at pace = 1, cutting Mar Lodge dry pine
-  counts a further 21-32% below 'extra' (107.9 -> 73.3/ha at deer=0, 75.2 -> 59.3 at deer=10)
-  where weald is already below Welch & Scott 2019 (600-2,000/ha). Sensitivity to the
-  assumed prior SEEDLING_DEATH (0.05 / 0.10 / 0.20 / yr) is large under browsing (dry 200 m
-  low BA at 15 deer/km2: 43.3 / 24.1 / 4.6 m2/ha), so sourcing this rate from held-back
-  seedling mortality studies is filed with the librarian. boxes@25ba8cbe keeps count_once=True
-  pinned until SEEDLING_DEATH is sourced and Fergus approves updating the preset.
+  Rannoch figures below are Part A, seedling_end hill, means of three seeds, unless said.
+  Store and bog. Under count_once=True ('none') slowed seedlings never die of waiting. On dry
+  ground 4,300 to 32,100 stems/ha >= 0.5 m stand at year 100, and dense forest grows on 5 cm
+  bog (30.5-36.6 m2/ha at 200 m, 17.8-24.0 at 500 m, no deer). 'extra' cuts that tall store
+  7 to 32x on dry ground and 63 to 2,300x on bog (the largest where 'extra' leaves under 3
+  stems/ha), and drops bog without deer to 2.5-7.7 m2/ha and 33-171 stems/ha at 200 m, and
+  0.2-0.4 m2/ha at 500 m. No measured stand on such bog was compared, so this says the bog
+  goes from forest to sparse trees, not that the sparse figure is right.
+  Deer, 0 against 15 deer/km2. On dry ground 'extra' lets deer hold back the wood at the low
+  young_end only: 52.2 -> 36.9 m2/ha at 200 m and 39.4 -> 14.0 at 500 m, against 58.2 -> 57.6
+  and 54.4 -> 53.3 under 'none', with birch bite share up from 0.22-0.23 to 0.44-0.54.
+  At the high young_end it does not: 54.7 -> 54.6 m2/ha at 200 m (paired -0.6, +1.6, -1.3)
+  and 51.3 -> 46.8 at 500 m (paired -5.6, -3.3, -4.5), though birch bite share rises there
+  too (0.15 -> 0.36 and 0.11 -> 0.24). Bare ground (Part B, 200 m dry) says the same: 50.4 ->
+  24.1 low, 60.7 -> 58.1 high. Both ends are to be run, so deer control on dry ground is not
+  settled by this rule. On bog deer already cut the wood under 'none' (30.5 -> 17.9 low,
+  36.6 -> 32.6 high at 200 m); under 'extra' little is left to cut (2.5 -> 0.7, 7.7 -> 0.9).
+  Deer leaving at year 100: the next 20 years' recruits on 200 m dry fall from 1,466 to 278
+  stems/ha (low) and 5,816 to 361 (high).
+  Pine share, dry, no deer, low end: down 8.7-11.8 pts at 200 m (80.3 -> 70.3%) and
+  10.6-22.0 pts at 500 m (80.9 -> 63.6%).
+  Mar Lodge (Part C) tells against 'extra' on density. Welch & Scott 2019 have 600-2,000
+  pines/ha near seed trees; weald is far below that under 'none' and 'extra' takes it further
+  away: on dry Lui 181 -> 108/ha (-40%) at deer 0 and 147 -> 75/ha (-49%) at deer 10 at the
+  high end, 35 -> 20 and 28 -> 14 at the low end. The share of plots with pine (measured
+  42-48%) comes closer in one case only, high end at deer 0 (62.6 -> 45.3%); at deer 10 it
+  goes from above to below (55.6 -> 34.7%), and at the low end from 18.4 to 11.4% and 15.2 to
+  8.1%, further off. So 'extra' is chosen for its reasoning (waiting is not free) and
+  for the bog, not because it fits Mar Lodge better.
+  'counted' was rejected because it double-penalises pine's height-pace curve (hold) and the
+  hill end even at pace = 1; its Lui counts fall a further 21-32% below 'extra' (107.9 ->
+  73.3/ha at deer 0, 75.2 -> 59.3 at deer 10), the same fault as 'extra' and larger.
+  Sensitivity to the assumed prior SEEDLING_DEATH (0.05 / 0.10 / 0.20 / yr) is large under
+  browsing (Part B, dry 200 m low BA at 15 deer/km2: 43.3 / 24.1 / 4.6 m2/ha), so sourcing
+  this rate from held-back seedling mortality studies is filed with the librarian.
+  boxes@25ba8cbe keeps count_once=True pinned until SEEDLING_DEATH is sourced and Fergus
+  approves updating the preset.

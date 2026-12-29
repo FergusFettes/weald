@@ -31,6 +31,9 @@ def test_count_once_needs_entry_cap_kin():
     with pytest.raises(ValueError):
         runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]),
                establishment="counted_young", count_once=1)
+    with pytest.raises(ValueError, match="seedling_stage"):
+        runner("bins", SyntheticGround.sites([{}], patches=1), lib=taxa(["pine"]),
+               establishment="counted_young", count_once="extra")
 
 
 def _open_run(count_once, bitten=0.0, seedling_end="lowland", seedling_pace=None, site=None, years=25):

@@ -442,6 +442,8 @@ class Model:
             raise ValueError("entry_room: a positive number, with counted_seed or counted_young")
         if not (isinstance(cfg.count_once, bool) or cfg.count_once == "extra"):
             raise ValueError(f"count_once: False, True or 'extra', not {cfg.count_once!r}")
+        if cfg.count_once == "extra" and not cfg.seedling_stage:
+            raise ValueError("count_once='extra' charges deaths in the seedling stage: it needs seedling_stage=True")
         if (cfg.young_end is not None or cfg.entry_cap != "est_max" or cfg.count_once is not False) and cfg.establishment != "counted_young":
             raise ValueError("young_end, entry_cap and count_once belong to establishment counted_young")
         if cfg.young_end not in (None, "low", "high") or cfg.entry_cap not in ("est_max", "none"):
