@@ -108,6 +108,11 @@ taxa:
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)'
         method: prior
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
+        method: prior
       sat_lim:
         value: 120
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
@@ -894,6 +899,11 @@ taxa:
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Quercus robur p. 331'
         method: sourced
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
+        method: prior
       sat_lim:
         value: 120
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
@@ -1158,6 +1168,11 @@ taxa:
         value: 120
         unit: flood days a year
         src: 'prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)'
+        method: prior
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
         method: prior
       sat_lim:
         value: 120
@@ -1700,6 +1715,11 @@ taxa:
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Tilia cordata like hazel p. 335'
         method: sourced
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
+        method: prior
       sat_lim:
         value: 120
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
@@ -1965,6 +1985,11 @@ taxa:
         unit: flood days a year
         src: 'dister1983 (northern Upper Rhine, lowest place the species grows, mean flood days a year; read by wold): Fraxinus excelsior 35-40 p. 333'
         method: sourced
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
+        method: prior
       sat_lim:
         value: 120
         unit: growing-season (Apr-Sep) days of saturation within 0.3 m
@@ -3768,6 +3793,11 @@ taxa:
         value: 3.5
         unit: flood days a year
         src: 'prior: as the least tolerant of dister1983'
+        method: prior
+      flood_entry_min:
+        value: 120
+        unit: flood days
+        src: 'frye1992growth Table I, survival counts under sat_lim below. One-year seedlings under 10 cm of water, March-July. Trial duration as a lower bound for entry is a prior.'
         method: prior
       sat_lim:
         value: 120

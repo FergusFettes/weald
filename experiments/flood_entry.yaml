@@ -1,0 +1,60 @@
+status: building
+issue: 11
+prediction: |
+  Let kinds surviving 120 days of standing water in Frye & Grosse Table I
+  through the flood entry gate to at least that duration. Expect six of six
+  instead of elm alone at 120 days, less elm share at 98 days, no change
+  in the adult hazard at fixed exposure. Keep saturation independent.
+code: b226b57
+run: uv run python experiments/flood_entry.py > banks.csv
+design: |
+  Same synthetic banks as flood_floor.yaml, plus 120 days just before 121.
+  Four arms cross flood_entry off/on with wet_days direct/direct_any
+  (limits/trial and sat/both respectively). Also zero flood days and a
+  20-day floor under direct. Each combination runs 100 years from bare
+  ground. CSV includes all 16 shares, stems and trunk area. Pair within
+  cells as in flood_floor. Values below follow seeds 1, 2, 3.
+evidence: |
+  Frye & Grosse 1992 Table I, already used for sat_lim. Under 10 cm
+  standing water for 120 days, 16/18 downy birch, 20/20 silver birch,
+  18/19 pedunculate oak, 19/20 wych elm, 19/19 lime, 20/20 ash and
+  17/20 rowan survived. Default flood gate alone admits only elm of
+  these six model kinds at 120 days. Trial admits all six, none at 121.
+  This tests a lower bound for one-year seedlings. Germination, repeated
+  exposure and the sharp cutoff are assumptions. Wych elm is the model
+  elm. The trial cannot identify the elm in the FNR class (swarm#24).
+trial_minus_limits: # no saturated months, m²/ha, stems/ha, percentage points of trunk area
+  days_12:
+    area: [-1.05, -1.30, -2.02]
+    stems: [-20, -35, -17]
+    lime: [6.84, 4.18, 2.68]
+  days_40:
+    area: [-1.42, -1.65, -1.58]
+    stems: [-59, -31, -77]
+    ash: [30.25, 18.89, 25.45]
+  days_98:
+    area: [0.78, 2.88, 2.57]
+    stems: [-126, -91, -120]
+    elm: [-16.40, -23.40, -21.88]
+    oak: [27.19, 33.60, 30.36]
+  days_120:
+    area: [-1.04, -2.89, -0.91]
+    stems: [41, 64, 36]
+    oak: [3.77, 1.25, 1.93]
+saturation: |
+  Trial minus limits was exactly zero for stems, area and all defined
+  shares at 1 and 6 saturated months across 12 durations and three seeds.
+  To test whether the saturation rule masked the change, repeated with
+  direct_any in both arms. It uses the same trial's 120 days for saturation
+  too, including in the adult calculation. Six months (183 days) still
+  gave zero differences. One month (30.5 days) now let the change through.
+both_minus_sat_1_month_98_days:
+  area: [5.34, 0.33, 0.22]
+  stems: [-200, -90, -116]
+  elm: [-17.84, -20.14, -18.74]
+  oak: [31.27, 30.57, 29.41]
+decision: |
+  Keep off. The large oak response just beyond its 97-day limit is small
+  by 120 days with the existing adult hazard. Neither long floods over
+  deep water tables nor a single trial repeated every year establish the
+  right field mix. Real wet sites depend on river forcing (wold#11).

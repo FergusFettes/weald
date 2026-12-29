@@ -35,7 +35,7 @@ Numbered as in `methods.md`.
 - **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives
   the lowest occupied sites for white willow (190), pedunculate oak (97), ash (35–40) and
   hazel (3.5). Occupancy cannot tell us when trees start dying. Alder (180), elm (120),
-  birch (23) and aspen (37) still use secondhand expert classes. Goat willow (37) borrows
+  birch (23), pine (23), beech (5) and aspen (37) still use secondhand expert classes. Goat willow (37) borrows
   a class. Keep it distinct from white willow. Glenz (2006) Fig. 2 concerns individual
   floods as shares of a growing season. The extraction and elm species check are requested
   in FergusFettes/swarm#24. Those shares alone cannot give annual hazards.
@@ -44,6 +44,10 @@ Numbered as in `methods.md`.
   was −0.86 to +2.25. A 20-day minimum restored beech (+18–23 points of trunk area) with
   little change in total area. At 98 flood days lowering elm's limit from 120 to 90 cost
   14–16 m²/ha. The real wet sites still depend on GAP 15.
+- **Building** (`experiments/flood_entry.yaml`). At 98 flood days, letting seedlings enter
+  through the 120 days survived in Frye and Grosse (1992) raised oak's share by 27–34
+  points with no saturated months. One saturated month removed the effect unless the
+  saturation rule also used single-season trials. This gives no adult death threshold.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**

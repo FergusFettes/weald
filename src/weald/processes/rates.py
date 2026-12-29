@@ -123,6 +123,7 @@ def bind(tr: dict) -> dict:
         "tw_seed": tr["tw_seed"],
         "wl_tol": tr["wl_tol"],
         "flood_lim": tr["flood_lim"],
+        "flood_entry_min": tr.get("flood_entry_min", np.full_like(h_max, np.nan)),
         "sat_lim": tr.get("sat_lim", np.full_like(h_max, np.nan)),
         "root_beta": np.where(np.isnan(tr["root_beta"]), ROOT_BETA, tr["root_beta"]) if "root_beta" in tr else np.full_like(h_max, ROOT_BETA),
         "sat_growth": tr.get("sat_growth", np.full_like(h_max, np.nan)),
@@ -144,7 +145,7 @@ def bind(tr: dict) -> dict:
     }
 
 
-OPTIONAL_TRAITS = ("sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry", "shade_score", "kg_peak_obs")  # direct evidence for some taxa; NaN elsewhere
+OPTIONAL_TRAITS = ("flood_entry_min", "sat_lim", "root_beta", "sat_growth", "sat_lim_repeated", "very_poor_esc", "poor_peat_entry", "shade_score", "kg_peak_obs")  # direct evidence for some taxa; NaN elsewhere
 FIRE_TRAITS = ("fire_f", "bark_slope", "bark_0")
 WARM_TRAITS = ("tcmax_est",)
 B94_TRAITS = ("kla94", "kly94")
@@ -1439,14 +1440,15 @@ def wet_room(water_depth, p, winter=WET_WINTER):
     return 1 - s * (1 - p["wl_tol"])
 
 
-def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", flood_floor=0.0):
+def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", flood_floor=0.0, flood_entry=False):
     """water_depth (..., 12) m below the surface, flood_days (...). Returns (over, beyond), each (..., T): over > 1
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
     double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
-    least flood_lim. The experimental floor raises only the flood limit, never the saturation limit."""
+    least flood_lim. The experimental floor raises only the flood limit, never the saturation limit.
+    flood_entry uses seedling trials for over only. Adult ramps keep the original limits."""
     a, b = WET_SEASON
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
@@ -1458,11 +1460,15 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
         ls = jnp.maximum(ls, lf)
     lf = jnp.maximum(lf, flood_floor)
-    over = jnp.maximum(sat / ls, fd / lf)
+    entry = lf
+    if flood_entry:
+        trial = p["flood_entry_min"]
+        entry = jnp.where(jnp.isnan(trial), lf, jnp.maximum(lf, trial))
+    over = jnp.maximum(sat / ls, fd / entry)
     if ramp == "months":
         return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
     if ramp == "double":
-        return over, jnp.clip(over - 1, 0, 1)
+        return over, jnp.clip(jnp.maximum(sat / ls, fd / lf) - 1, 0, 1)
     season = WET_DAYS * (b - a)
     beyond = jnp.maximum((sat - ls) / jnp.maximum(season - ls, 1.0), (fd - lf) / jnp.maximum(365.0 - lf, 1.0))
     return over, jnp.clip(beyond, 0, 1)

@@ -7,6 +7,7 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 HAS = {"sat_lim": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "root_beta": {"juniper", "pine", "yew"},
+       "flood_entry_min": {"ash", "birch", "elm", "lime", "oak", "rowan"},
        "sat_growth": {"alder", "ash", "birch", "elm", "lime", "oak", "rowan"}, "sat_lim_repeated": {"alder"},
        "very_poor_esc": {"alder", "ash", "aspen", "beech", "birch", "elm", "hazel", "holly", "juniper", "lime", "oak", "pine", "rowan",
                          "willow", "yew"},
@@ -25,6 +26,7 @@ def test_optional_records():
 
 def test_default_wet_rules_reach():
     cfg = Config()
+    assert not cfg.flood_entry
     assert cfg.wet_growth == "table"  # sat_growth reaches no default
     lib = load("british15")
     p = rates.bind(lib.arrays(rates.BOUND_TRAITS) | lib.optional(rates.OPTIONAL_TRAITS))
