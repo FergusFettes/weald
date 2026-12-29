@@ -811,6 +811,7 @@ These are on the main branch. Where they change 7.1–7.16, they win.
 - Count April through September. Use a repeated-season `sat_lim` where available (alder 183 days), otherwise the waterlogging score.
 - Separately compare annual flood days with each taxon's `flood_lim`. The experimental `flood_floor` raises shorter limits to a common minimum (default zero). It leaves saturation alone.
 - Exceeding either limit bars entry. Take the larger excess in days, starting at zero. Adult hazard rises linearly to 0.24 a year over 183 excess days and then stays there. The endpoint comes from seven years of ponding over alder (Boczoń 2009). The slope and its use for other species are assumptions.
+- With `flood_entry=True` (off by default), entry alone gets a flood limit of at least 120 days for birch, pedunculate oak, wych elm, lime, ash and rowan. Frye and Grosse (1992), Table I, found most one-year seedlings survived that long under 10 cm of water. Applying that single exposure to entry each year is an assumption. The saturation test and adult hazard still apply.
 
 **Storms (`disturbance` with `storm`, `storm_rule: gales`), when the ground sends a yearly gust.**
 - The turning moment is ForestGALES 2.5's (Gardiner et al. 2000; Raupach 1994; secondhand through the technical appendix) for stand trees, and direct crown drag for open-grown ones.

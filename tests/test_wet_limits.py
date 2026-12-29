@@ -167,3 +167,34 @@ def test_flood_floor_needs_flood_days():
     r = runner("bins", SyntheticGround.sites(SITES), flood_floor=20.)
     with pytest.raises(ValueError, match="flood_days"):
         r.model._need({})
+
+
+@pytest.mark.parametrize("ramp", ["season", "months", "double"])
+def test_flood_entry_uses_standing_water_trial_only_for_entry(ramp):
+    lib = load("british15+riparian")
+    p = runner("bins", SyntheticGround.sites(SITES), lib=lib, flood_entry=True).params
+    days = jnp.array([120., 121., 120.])
+    wd = jnp.full((3, 12), 1.).at[2].set(0.)
+    args = (wd, days, 0.3, p, ramp, "direct")
+    old, hazard = rates.wet_stress(*args)
+    new, trial_hazard = rates.wet_stress(*args, flood_entry=True)
+    trial = [lib.names.index(k) for k in ("oak", "elm", "ash", "lime", "birch", "rowan")]
+    assert np.sum(np.asarray(old)[0, trial] <= 1) == 1
+    assert np.all(np.asarray(new)[0, trial] <= 1)
+    assert np.all(np.asarray(new)[1, trial] > 1)
+    assert new[2, lib.names.index("lime")] > 1
+    other = np.isnan(p["flood_entry_min"])
+    np.testing.assert_array_equal(new[:, other], old[:, other])
+    np.testing.assert_array_equal(trial_hazard, hazard)
+
+
+def test_flood_entry_requires_active_gate_and_flood_days():
+    g = SyntheticGround.sites(SITES)
+    for opts in ({"wet_rule": "weald"}, {"wet_seedlings": False}):
+        with pytest.raises(ValueError, match="flood_entry"):
+            runner("bins", g, flood_entry=True, **opts)
+    r = runner("bins", g, flood_entry=True)
+    f = g.forcing(range(1))
+    f.pop("flood_days", None)
+    with pytest.raises(ValueError, match="flood_days"):
+        r.model._need(f)

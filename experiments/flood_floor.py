@@ -19,8 +19,10 @@ class Banks(SyntheticGround):
         return f
 
 
-def run(small):
+def run(small, trial=False):
     days = [0, 12] if small else [0, 5, 12, 20, 21, 40, 60, 98, 121, 181, 191]
+    if trial and not small:
+        days.insert(days.index(121), 120)
     months = [0] if small else [0, 1, 6]
     g = Banks(Grid(len(months), len(days), 100.), classes=(RIPARIAN,), site_fraction=np.ones(1),
               precip=750., class_overrides={"scour": 0.})
@@ -30,9 +32,13 @@ def run(small):
     lib = load("british15+riparian")
     writer = csv.writer(sys.stdout)
     writer.writerow(["arm", "seed", "saturated_months", "days", "stems", "ba", *lib.names])
-    for arm in ("dry", "limits", "floor", "legacy", "elm90", "elm150"):
+    arms = ("dry", "limits", "floor", "legacy", "elm90", "elm150")
+    if trial:
+        arms = ("dry", "limits", "floor", "trial", "sat", "both")
+    for arm in arms:
         g.class_overrides["flood_days"] = 0. if arm == "dry" else np.array(days)[:, None]
         r = runner("bins", g, lib=lib, seed_rain=1., disturbance="none",
+                   flood_entry=arm in ("trial", "both"), wet_days="direct_any" if arm in ("sat", "both") else "direct",
                    wet_rule="weald" if arm == "legacy" else "limits", flood_floor=20. if arm == "floor" else 0.)
         params = r.params.copy()
         if arm.startswith("elm"):  # ends of british15 elm's secondhand FNR class
