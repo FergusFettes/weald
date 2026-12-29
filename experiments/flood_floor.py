@@ -8,6 +8,7 @@ from weald.bench.agreement import RIPARIAN
 from weald.bench.common import runner
 from weald.ground.contract import Grid
 from weald.ground.synthetic import SyntheticGround
+from weald.processes.rates import WET_SEASON
 from weald.taxa.library import load
 
 
@@ -25,15 +26,21 @@ def run(small):
               precip=750., class_overrides={"scour": 0.})
     g.depth = np.full((len(months), 12), 0.5)
     for i, n in enumerate(months):
-        g.depth[i, 4:4+n] = 0.1
+        g.depth[i, WET_SEASON[0]:WET_SEASON[0]+n] = 0.1
     lib = load("british15+riparian")
     writer = csv.writer(sys.stdout)
     writer.writerow(["arm", "seed", "saturated_months", "days", "stems", "ba", *lib.names])
-    for arm in ("dry", "limits", "floor"):
+    for arm in ("dry", "limits", "floor", "legacy", "elm90", "elm150"):
         g.class_overrides["flood_days"] = 0. if arm == "dry" else np.array(days)[:, None]
-        r = runner("bins", g, lib=lib, seed_rain=1., disturbance="none", flood_floor=20. if arm == "floor" else 0.)
+        r = runner("bins", g, lib=lib, seed_rain=1., disturbance="none",
+                   wet_rule="weald" if arm == "legacy" else "limits", flood_floor=20. if arm == "floor" else 0.)
+        params = r.params.copy()
+        if arm.startswith("elm"):  # ends of british15 elm's secondhand FNR class
+            limit = np.array(params["flood_lim"])
+            limit[lib.names.index("elm")] = float(arm[3:])
+            params["flood_lim"] = limit
         for seed in ([1] if small else [1, 2, 3]):
-            _, raw, area = r.run(range(10 if small else 100), seed=seed)
+            _, raw, area = r.run(range(10 if small else 100), seed=seed, params=params)
             assert np.all(area == 10000) and np.isfinite(raw).all()
             for i, d in enumerate(months):
                 for j, f in enumerate(days):

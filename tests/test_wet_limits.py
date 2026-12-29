@@ -143,3 +143,27 @@ def test_depth_stand_in_follows_the_forcing(rule, capsys):
     r.ground = _Water(g, 0.1)
     assert np.allclose(r.forcing(range(1, 2))["water_depth"], 0.1)
     assert "water_depth=99m" not in r.settings
+
+
+def test_flood_floor_moves_entry_and_hazard_only_for_short_limits():
+    p = {"wl_tol": jnp.zeros(2), "flood_lim": jnp.array([3.5, 37.5])}
+    fd = jnp.array([12., 20., 21., 38.])
+    wd = jnp.ones((4, 12))
+    over, beyond = rates.wet_stress(wd, fd, 0.3, p, "months", "score_or_flood", 20.)
+    np.testing.assert_array_equal(over <= 1, [[True, True], [True, True], [False, True], [False, False]])
+    np.testing.assert_allclose(beyond * rates.WET_RAMP_DAYS, [[0, 0], [0, 0], [1, 0], [18, 0.5]])
+    # One saturated month still exceeds the short limit by 27 days.
+    _, wet = rates.wet_stress(wd.at[:, 4].set(0.), fd, 0.3, p, "months", "score_or_flood", 20.)
+    np.testing.assert_allclose(wet[:, 0] * rates.WET_RAMP_DAYS, 27.)
+
+
+@pytest.mark.parametrize("floor, rule", [(-1, "limits"), (366, "limits"), (20, "graded")])
+def test_invalid_flood_floor(floor, rule):
+    with pytest.raises(ValueError, match="flood_floor"):
+        runner("bins", SyntheticGround.sites(SITES), wet_rule=rule, flood_floor=floor)
+
+
+def test_flood_floor_needs_flood_days():
+    r = runner("bins", SyntheticGround.sites(SITES), flood_floor=20.)
+    with pytest.raises(ValueError, match="flood_days"):
+        r.model._need({})
