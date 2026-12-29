@@ -74,3 +74,11 @@ def test_the_runner_hands_water_to_seedlings_under_any_wet_rule():
                    changes=dict(slots=240, leaf_crown=(), drought_keep=(), seedling_wet="hard"), light_even=True, seed_rain=0.0)
     r = make(recipe(REP), g, lib=taxa(["pine", "birch"]), **(cfg | {"wet_rule": "weald"}))
     assert "water_depth" in r.forcing(range(1))
+
+
+def test_birch_alone_uses_the_paired_fit_and_keeps_pine_and_rowan_unchanged():
+    original, birch, paired = (_grown(rule) for rule in (None, "birch", "paired"))
+    np.testing.assert_array_equal(birch["birch"], paired["birch"])
+    for kind in ("pine", "rowan"):
+        np.testing.assert_array_equal(birch[kind], original[kind])
+    assert birch["birch"][1] != pytest.approx(original["birch"][1])
