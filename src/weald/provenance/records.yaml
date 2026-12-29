@@ -468,7 +468,7 @@ rules:
     status: adapted
     cite: 'pearson2011 sections 3.1.1, 3.2.3 (pine leaders); lanta2005 pp. 249, 252 (planted downy birch); nordin2023 fig. 7 (pine and silver birch side by side); Kaunisto 1971 75(2) table 16; Saarinen 2013 figs 7B and 8B'
     read: source
-    how: 'off by default (seedling_wet None); pine uses Pearson leaders for pine alone and leaves birch on f_wet; birch uses the paired fit for birch alone and leaves pine on f_wet; hard gives birch pine''s curve, a guess; kind gives birch its own trial; paired is kind with its 0 m fitted to birch over pine in wet hollows; sown uses Saarinen for pine and paired for birch; steady uses Kaunisto 75(2) table 16 for pine and paired for birch; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
+    how: 'off by default (seedling_wet None); pine uses Pearson leaders for pine alone and leaves birch on f_wet; birch uses the paired fit for birch alone and leaves pine on f_wet; hard gives birch pine''s curve, a guess; kind gives birch its own trial; paired is kind with its 0 m fitted to birch over pine in wet hollows; sown uses Saarinen for pine and paired for birch; sown_pine keeps birch on f_wet; steady uses Kaunisto 75(2) table 16 for pine and paired for birch; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]

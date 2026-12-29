@@ -52,6 +52,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic weather order:** `experiments/weather_order.csv` holds paired stand scores (growth, recruitment and diversity at 500 years) scored by `experiments/weather_order.py` from its own synthetic runs (commit `d1ce5e5`, seeds 1–6).
 - **Synthetic Highland woods.** `experiments/highland_map.csv` combines the map run (`0a0c127`) and the pine-only growth comparison (`ce5c183`) from `experiments/highland_map.py`. It records trunk area, species shares and stem counts at 400 and 1,000 years for seeds 1–3. See `experiments/highland_map.yaml` for the commands.
 - **Synthetic birch growth.** `experiments/highland_birch_only.csv` holds the birch-only runs and repeated controls from `experiments/highland_map.py` at `acfcbaa`, seeds 1–3.
+- **Synthetic sown pine.** `experiments/highland_sown.csv` and `experiments/highland_sown_trial.csv` hold the full runs and 50-year pilot from `experiments/highland_map.py` at `8e4927d`, seeds 1–3.
 - **Synthetic bog woods.** `experiments/planted_entry.csv` records stem counts, trunk area and species shares after 400 years for 240 woods under the hard and planted entry rules. See `experiments/planted_entry.yaml` for the commands run at `36b9b64` with seeds 1–3.
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 

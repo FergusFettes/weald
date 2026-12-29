@@ -101,3 +101,10 @@ def test_sown_pine_holds_at_the_surface_rate_then_recovers_by_35_cm():
 
     share = rates.seedling_wet(jnp.array([0.13, 0.24]), rates.SEEDLING_WET["pine_sown"])
     np.testing.assert_allclose(share, [0.2, 0.6], atol=1e-6)
+
+
+def test_sown_pine_alone_keeps_other_kinds_on_preset_growth():
+    preset, single, both = (_grown(rule) for rule in (None, "sown_pine", "sown"))
+    np.testing.assert_array_equal(single["pine"], both["pine"])
+    for kind in ("birch", "rowan"):
+        np.testing.assert_array_equal(single[kind], preset[kind])

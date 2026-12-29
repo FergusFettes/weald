@@ -114,7 +114,7 @@ def batch(r, states, cases, stop, writer, labels, trial):
 
 
 def run(mode):
-    if mode not in ("map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
+    if mode not in ("sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
         raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
@@ -130,6 +130,9 @@ def run(mode):
             rules = [("hard", "birch"), ("hard", "preset")]
         if mode.startswith("entry"):
             rules = [("planted", "paired"), ("hard", "paired")]
+        if mode.startswith("sown"):
+            rules = list(product(("hard", "shared"), ("sown_pine", "sown")))
+            rules.append(("hard", "preset"))
         if mode == "pine":
             rules = [("hard", "pine")]
         for end in ("low", "high"):
@@ -140,6 +143,8 @@ def run(mode):
                 arm += "+birchpaired" if growth == "paired" else ""
                 arm += "+pineleaders" if growth == "pine" else ""
                 arm += "+birchonly" if growth == "birch" else ""
+                if growth in ("sown", "sown_pine"):
+                    arm += "+" + growth
                 if entry == "dry" or (entry, growth) == rules[0]:
                     starts = {}
                     for (b, row), s in product(STARTS, SEEDS):
@@ -155,7 +160,7 @@ def run(mode):
                     if entry == "shared"
                     else [5, 2, 4, 10, 35]
                 )
-                if mode == "birch" and growth == "preset":
+                if mode in ("birch", "sown") and growth == "preset":
                     depths = [5]  # check the archived controls after #74
                 if mode.startswith("entry"):
                     depths = [5, 3, 7, 10, 35]
