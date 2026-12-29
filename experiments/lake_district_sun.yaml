@@ -21,7 +21,7 @@ method: >
   crossed names were refused in both directions before growing (sun ground + runs slopes, runs ground + sun slopes).
 ground_difference:
   pet_mm_yr: "release 566.5 vs integration 478.9 (box mean of yearly PET, all seeds; sun base 15% lower here)"
-  drought_index_aet_pet: "bog 0.986 -> 0.999, off bog 0.968 -> 0.992 (mean over seeds and blocks): shortages nearly vanish under sun in this wet box, so the new slopes barely bite here; the differences below come mostly through the ground's own water, not the slope values"
+  drought_index_aet_pet: "bog 0.986 -> 0.999, off bog 0.968 -> 0.992 (mean over seeds and blocks): shortages nearly vanish under sun in this wet box, so the new slopes barely bite here; the differences below probably come mostly through the ground's own water, not the slope values (inferred: no arm separates the two)"
 result:
   label: building
   year_50_paired_integration_minus_release: >
@@ -48,7 +48,9 @@ limits: >
   0.37 under sun vs 0.53 under runs). Ground caveats: no grown peat was at hand (grown=None, so bog water is the
   mineral engine's, with mapped-bog base_status from the store), no river lines (MapGround dry-shore mode warns
   riverbanks come out too dry), and gleyed/creg_soil arrived as #34 stand-ins (gleyed=0, creg_soil=1, logged in
-  the settings line). One bog end (thin) and one young end (low) were run. Mean water_depth over stands is not
+  the settings line). The exposure gradient is borrowed from Rannoch (DAMS 16 + (elevation - 400)/100, Worrell
+  gyc_share at one topex of 30 for the whole box); both arms share it, so it cannot drive the paired difference,
+  but the absolute levels carry it. One bog end (thin) and one young end (low) were run. Mean water_depth over stands is not
   reported: the field's distribution has a deep no-water-table tail (median 3 m, 99th percentile 367 m in the
   first block), so its mean says nothing; the drought index above is the ground difference that reaches the trees.
 cost: "Cost: tile, 6 runs x 90-107 s local CPU (2 cores), 3 seeds, plus a discarded slot-capped pass at the preset's 1536 slots"

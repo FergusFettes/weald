@@ -9,8 +9,12 @@ method: >
   season for leaf-droppers (all months >= 5.5 C for pine), and same median-of-places slope formula
   b = lost / (s - s0 + lost * s0) as wold's experiments/drought_line.py, replacing PET with TerraClimate's
   FAO-56 Penman-Monteith PET ("sun"). Open NOAA ITRDB raw ring-width files (-rwl-noaa.txt) fetched for 124 of
-  125 fit+judge codes in drought_line_deal.csv (FIN112 not at that filename, in judge half); longest contiguous
+  125 fit+judge codes in drought_line_deal.csv (FIN112 not at that filename, in judge half; the script names
+  every failed download and stops on any other); 121 parsed to oak/beech/pine spans (CHE601 and DEU305 are ash,
+  SWIT232 has no such span; all three are printed as dropped at parse). Longest contiguous
   span from 1956 with the same >= 10 cores. Zero British, Irish or French sites; zero shut places opened.
+  experiments/drought_line_sun.py prints every fit, judge-fit, mark 1 to 4 and range-proxy number below,
+  scored as in wold's drought_line.py `judge`; rerun from an empty cache on 2026-12-29 reproduced them all.
   Carried with no fresh proof: all fit and judge sites were already opened in wold's drought_line.yaml and
   drought_line_runs.yaml.
 reproduction_check:
@@ -73,6 +77,7 @@ limits: >
   Rings were reconstructed from open ITRDB raw widths (mean width, not detrended, same >= 10 cores all through,
   longest span from 1956, as drought_judges.yaml describes RINGS.csv) because the librarian's RINGS.csv is not on
   this machine; a RINGS-based refit is wold's half of this work (FergusFettes/wold#79). Span-choice probe
-  (2026-12-29, span with most trees all through instead of longest) moved sun hard ends by +0.11 oak, +0.19 beech,
+  (the script's `most` span argument: span with most trees all through instead of longest; rerun 2026-12-29)
+  moved sun hard ends by +0.11 oak, +0.19 beech,
   +0.07 pine and kind ends by <= 0.01, and left warmth oak kind at 0.25; so the oak kind-end gap to the recorded
   0.41 is site-set, not span choice. Boxes runs at the hard end, which reproduces the recorded sets within 0.06.
