@@ -1461,9 +1461,12 @@ WET_SLOPE_ENTRY = {  # (depth m, share of young alive after three summers, taken
 # months cut to 0..WET_CAP. Pine: Pearson 2011 section 3.2.3, leaders of 5.5, 12.3 and 13.5 cm at 7, 35 and 43 cm, planted, on
 # peat. At 0 m a GUESS, WET_SLOPE_GROWTH's 0.2. Birch: hard as pine (a GUESS); kind is Lanta & Hazukova 2005, planted downy birch
 # that put on no less weight at 11.7 cm than at 34.3 (2.44 g against 1.18, cut to the same), its 0 m WET_SLOPE_GROWTH's 0.65.
+# birch_paired: the same trial's 11.7 cm, its 0 m FITTED (0.23 to 0.44) so that birch in wet hollows does 1.65 (1.5 to 1.8) times as
+# well against dry ground as pine beside it (Nordin et al. 2023, silver birch, fig. 7; experiments/planting_positions.yaml).
 SEEDLING_WET = {
     "pine": ((0.0, 0.2), (0.07, 0.41), (0.35, 0.91), (0.43, 1.0)),
     "birch_kind": ((0.0, 0.65), (0.117, 1.0)),
+    "birch_paired": ((0.0, 0.34), (0.117, 1.0)),
 }
 WET_SURFACE_D = 0.04  # m: grown trees die of water only with the season's mean above this (Kivalo's birch at 4 cm lived)
 

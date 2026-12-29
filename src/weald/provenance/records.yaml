@@ -452,9 +452,9 @@ rules:
     code: [processes.rates.seedling_wet, core.model.Model._seedling_wet]
     equation: 'pine and birch below 1.3 m under seedling_wet: dh x SEEDLING_WET at the May-October mean of months cut to 0..WET_CAP, with their f_wet set to 1 in R; other kinds keep f_wet; trees keep wet_slope'
     status: adapted
-    cite: 'pearson2011 sections 3.1.1, 3.2.3 (pine leaders); lanta2005 pp. 249, 252 (planted downy birch)'
+    cite: 'pearson2011 sections 3.1.1, 3.2.3 (pine leaders); lanta2005 pp. 249, 252 (planted downy birch); nordin2023 fig. 7 (pine and silver birch side by side)'
     read: source
-    how: 'off by default (seedling_wet None); hard gives birch pine''s curve, a guess; kind gives birch its own trial; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
+    how: 'off by default (seedling_wet None); hard gives birch pine''s curve, a guess; kind gives birch its own trial; paired is kind with its 0 m fitted to birch over pine in wet hollows; entry thinning by water is WET_SLOPE_ENTRY''s, from the same Pearson trial'
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
@@ -960,7 +960,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.YOUNG_SLOW_BIRCH: {status: adapted, cite: 'dekker2009 fig. 3 by eye, via slow-young-stems-1.md', read: secondhand, what: 'silver birch yearly death by ring mm: 0.19 at 0.33, 0.14 at 0.5, 0.065 at 1, 0.017 at 2'}
   processes.rates.WET_SLOPE_D: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md', read: secondhand, what: 'depths (m) of the growth points: 0, 10, 30, 50 cm'}
   processes.rates.WET_SLOPE_GROWTH: {status: adapted, cite: 'huikari1967 via trees-by-water-depth-1.md (middle rows, the librarian''s sums)', read: secondhand, what: 'share of best growth by depth: pine unfed 0.2/0.8/0.9/1, fed 0.2/0.6/0.9/1; birch 0.65 (0.2 hard)/0.65/0.8/1'}
-  processes.rates.SEEDLING_WET: {status: adapted, cite: 'pearson2011 section 3.2.3 (pine: leaders of 5.5, 12.3 and 13.5 cm at 7, 35 and 43 cm); lanta2005 p. 252 (birch kind: 2.44 g at 11.7 cm, 1.18 g at 34.3 cm, cut to no difference)', read: source, what: 'share of best seedling height growth by water depth; the points at 0 m are guesses, WET_SLOPE_GROWTH''s 0.2 and 0.65'}
+  processes.rates.SEEDLING_WET: {status: adapted, cite: 'pearson2011 section 3.2.3 (pine: leaders of 5.5, 12.3 and 13.5 cm at 7, 35 and 43 cm); lanta2005 p. 252 (birch kind: 2.44 g at 11.7 cm, 1.18 g at 34.3 cm, cut to no difference); nordin2023 fig. 7 (birch paired: its 0 m)', read: source, what: 'share of best seedling height growth by water depth; the points at 0 m are guesses, WET_SLOPE_GROWTH''s 0.2 and 0.65, but birch_paired''s 0.34 (0.23 to 0.44), fitted so that birch keeps 1.65 (1.5 to 1.8) times pine''s share in wet hollows (experiments/planting_positions.yaml)'}
   processes.rates.WET_SLOPE_ENTRY: {status: adapted, cite: 'saarinen2013 (kind), pearson2011 (hard), mcvean1956 (birch hard) via trees-by-water-depth-1.md', read: secondhand, what: 'share of young alive after three summers by depth, taken at entry'}
   processes.rates.WET_SEASON: {status: published, cite: 'niinemets2006tolerance waterlogging scale; dister1983', read: unread, what: 'months of the growing season the waterlogging scale counts: April to September'}
   processes.rates.WL_SCORE_DAYS: {status: published, cite: 'niinemets2006tolerance waterlogging scale', read: unread, what: 'days of growing-season saturation by waterlogging score 1-5'}
