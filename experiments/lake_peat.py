@@ -37,10 +37,9 @@ def grow(data, probe, fields, profile):
     with np.load(data / "out/ways-29e2a945.npz") as ways:
         distance = streams(ways, probe.squares)
     way, drain, slope = (fields[k][probe.at].astype(float) for k in ("part_to_hollow", "part_drain", "part_slope"))
-    present = np.isfinite(way) & np.isfinite(drain)
-    if not np.all(np.isfinite(slope[present]) & (way[present] > 0)):
+    if way.shape != (len(distance), 5) or not np.all(np.isfinite([way, drain, slope])) or not np.all(way > 0):
         raise ValueError("bad drainage on a terrain part")
-    cell, part = np.where(present)
+    cell = np.repeat(np.arange(len(distance)), way.shape[1])
     with np.load(data / "out/in.npz") as z:
         index = {tuple(rc): i for i, rc in enumerate(z["at"])}
         s = np.array([index[rc] for rc in zip(*probe.squares, strict=True)])
@@ -49,14 +48,17 @@ def grow(data, probe, fields, profile):
         spare = (z["k_pr"][s] - z["k_sun" if sun else "k_pet"][s]).sum(1) / 365.25 / 1000
 
     # wold peat_ground.tight, with the undug distance for rock drainage.
-    rock, drift = (np.nan_to_num(fields[k][probe.at], nan=0).astype(int) for k in ("rock_unit", "drift_unit"))
+    units = np.stack([fields[k][probe.at] for k in ("rock_unit", "drift_unit")])
+    if not np.all(np.isfinite(units) & (units >= 0)):
+        raise ValueError("missing geological unit")
+    rock, drift = units.astype(int)
     drift[np.isin(drift, [DRIFT_UNITS.index(k) for k in LAID])] = 0
     own, below, down = flows(rock, drift)
-    fall = slope[present] / (2 * distance[cell])
+    fall = slope.ravel() / (2 * distance[cell])
     tight = own[cell] * fall + np.minimum(below[cell] * fall, down[cell]) < spare[cell]
     # Local flow to a hollow uses its own length and effective slope (wold bog_set).
     tan = way * drain
-    p = replace(p, to_channel=way[present], slope=tan[present, None], tight=tight[:, None])
+    p = replace(p, to_channel=way.ravel(), slope=tan.reshape(-1, 1), tight=tight[:, None])
 
     def weather(age):
         k = past(age)
@@ -65,10 +67,40 @@ def grow(data, probe, fields, profile):
     depths, lost = peat.bogs(p, weather, double_slope=rules.double_slope, **nation.month(20))
     if not np.isfinite(depths).all() or not lost < 1e-6:
         raise ValueError(f"peat growth failed, water residual {lost}")
-    bog = np.zeros_like(way)
-    bog[cell, part] = depths[-1, 0]
+    bog = depths[-1, 0].reshape(way.shape)
     print(profile, "tight parts", tight.sum(), "bog parts", (bog >= peat.BOG_M).sum(), "water residual", lost, flush=True)
-    # Empty parts get no area of bog. MapGround still indexes part zero on dry squares.
     return Grown(0, np.array([0]), bog[None], np.zeros((1, len(s))), ground,
-                 way=np.where(present, way, distance[:, None]), tan=np.where(present, tan, 0),
+                 way=way, tan=tan,
                  evaporation=rules.evaporation, label="building, Lake District bog alone")
+
+
+def paired(rows, year=200):
+    """Check the three paired runs and print the release means and seed differences."""
+    profiles = ("release", "sun_only", "integration")
+    seeds = (1, 2, 3)
+    by = {(r["profile"], r["seed"]): r for r in rows}
+    if len(rows) != len(by) or set(by) != {(p, s) for p in profiles for s in seeds}:
+        raise ValueError("expected one run per profile and seed")
+    for (profile, _), r in by.items():
+        if r["hit_slot_cap"] or not r["grown_bog"] or r["double_slope"] != (profile == "integration"):
+            raise ValueError("capped run or wrong ground")
+        if r["pet_form"] != ("runs" if profile == "release" else "sun"):
+            raise ValueError("crossed evaporation")
+    for zone in ("all", "bog", "off_bog"):
+        print(zone, year, "release mean | sun only - release | integration - release | integration - sun only")
+
+        def values(profile, seed, zone=zone):
+            z = by[profile, seed]["at"][str(year)][zone]
+            return {k: z[k] for k in ("area_ha", "stems_ha", "ba_m2ha")} | z["share_pct"]
+
+        for k in values("release", 1):
+            release, sun, integration = np.array([[values(p, s)[k] for s in seeds] for p in profiles])
+            print(k, round(release.mean(), 3), *(np.round(d, 3) for d in (sun - release, integration - release, integration - sun)))
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+
+    with open(sys.argv[1]) as f:
+        paired([json.loads(line) for line in f])

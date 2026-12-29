@@ -50,3 +50,22 @@ def test_undug_streams_south_of_northern_ditch_sample(monkeypatch):
     ways["far"][713, 0] = np.nan
     with pytest.raises(ValueError, match="missing distance"):
         streams(ways, squares)
+
+
+def test_lake_pairs_refuse_capped_duplicate_or_crossed_runs(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_peat import paired
+
+    rows = [
+        dict(profile=profile, seed=seed, hit_slot_cap=False, grown_bog=True,
+             double_slope=profile == "integration", pet_form="runs" if profile == "release" else "sun")
+        for seed in (1, 2, 3) for profile in ("release", "sun_only", "integration")
+    ]
+    with pytest.raises(ValueError, match="one run"):
+        paired(rows + rows[:1])
+    with pytest.raises(ValueError, match="one run"):
+        paired(rows[:-1])
+    with pytest.raises(ValueError, match="capped"):
+        paired([rows[0] | {"hit_slot_cap": True}, *rows[1:]])
+    with pytest.raises(ValueError, match="crossed"):
+        paired([rows[0] | {"pet_form": "sun"}, *rows[1:]])
