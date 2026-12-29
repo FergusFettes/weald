@@ -1,0 +1,157 @@
+"""Building #2. Batch independent whole woods with their own depths and gusts."""
+
+import csv
+import os
+import sys
+import time
+from itertools import product
+from pathlib import Path
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+from highland_pine import one
+
+from weald.core.model import RAW
+
+STARTS = list(product((2, 4), (1, 4)))
+SEEDS = (1, 2, 3)
+STEP = 50
+FIELDS = "count,entry,growth,cm,birch_cells,rowan_cells,seed,year,pine,birch,rowan,stems,area,peak".split(
+    ","
+)
+
+
+def setup(arm, end, seed, sources):
+    return one(arm, end, seed, sources=sources, audit=lambda r, st, *_: (r, st))
+
+
+def batch(r, states, cases, stop, writer, labels, trial):
+    # Runner.run_batch shares forcing. Map the same scan over forcing too.
+    seeds = np.array([s for cm, b, row, s in cases], np.uint32)
+    state = jax.tree.map(
+        lambda *xs: jnp.stack(xs), *(states[b, row, s] for cm, b, row, s in cases)
+    )
+    r.model.check_params(r.params)
+    if r.cfg.dtype != "float64" or r.frames or r.hold:
+        raise ValueError("need annual double precision")
+
+    def grow(st, f, years, seed):
+        st, (raw, _) = r._scan_impl(st, f, years, r.params, seed, r.gcell)
+        stands = raw.reshape(STEP, 16, r.model.T, len(RAW))
+        n = stands[..., RAW.index("stems")]
+        area = stands[..., RAW.index("ba")]
+        return st, (
+            n.sum(-1).max() * r.cfg.patch_m2 / 10000,
+            n[-1].sum() / 16,
+            area[-1].mean(0),
+            jnp.isfinite(n + area).all(),
+        )
+
+    scan = jax.jit(jax.vmap(grow, in_axes=(0, 0, None, 0)))
+    with np.load(os.environ["GUSTS"]) as z:
+        gust = {s: z[f"gust_9_{s}"] for s in SEEDS}
+    peak = np.zeros(len(cases))
+    elapsed = 0
+    for start in range(0, stop, STEP):
+        years = range(start, start + STEP)
+        fields = r.forcing(years)
+        if not start:
+            r._check_edits(r.params, {k: v[:1] for k, v in fields.items()})
+        f = {
+            k: np.broadcast_to(v, (len(cases), *v.shape)).copy()
+            for k, v in fields.items()
+        }
+        for i, (cm, b, row, s) in enumerate(cases):
+            f["gust"][i] = gust[s][np.arange(start, start + STEP) % len(gust[s])][
+                :, None, None, None, None
+            ]
+            if cm != "dry":
+                f["water_depth"][i] = cm / 100
+        args = jax.block_until_ready(jax.device_put((state, f, np.array(years), seeds)))
+        if trial and not start:
+            jax.block_until_ready(scan(*args))
+        t = time.monotonic()
+        state, values = jax.block_until_ready(scan(*args))
+        elapsed += time.monotonic() - t
+        used, stems, area, finite = map(np.asarray, values)
+        peak = np.maximum(peak, used.round())
+        if not finite.all() or peak.max() >= r.cfg.slots or (area.sum(1) <= 0).any():
+            raise ValueError((labels, years, peak, area))
+        if years.stop in (400, stop):
+            for case, n, a, k in zip(cases, stems, area, peak):
+                pct = [
+                    100 * a[r.lib.names.index(kind)] / a.sum()
+                    for kind in ("pine", "birch", "rowan")
+                ]
+                np.testing.assert_allclose(sum(pct), 100)
+                writer.writerow(
+                    [
+                        *labels,
+                        *case,
+                        years.stop,
+                        *np.round([*pct, n, a.sum()], 6),
+                        int(k),
+                    ]
+                )
+    print(
+        labels,
+        len(cases) * 16,
+        stop,
+        elapsed,
+        len(cases) * 16 * stop / elapsed,
+        "peak",
+        peak.max(),
+        "memory",
+        jax.devices()[0].memory_stats(),
+        flush=True,
+    )
+
+
+def run(mode):
+    print(jax.devices(), flush=True)
+    if mode != "cpu" and "cuda" not in str(jax.devices()).lower():
+        raise RuntimeError("expected CUDA")
+    trial = mode != "map"
+    with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
+        writer = csv.writer(out)
+        writer.writerow(FIELDS)
+        for end in ("low", "high"):
+            for entry, growth in (
+                ("hard", "preset"),
+                ("hard", "paired"),
+                ("shared", "preset"),
+                ("shared", "paired"),
+                ("dry", "dry"),
+            ):
+                arm = "whole" if entry == "dry" else "whole+bog"
+                arm += "+shared" if entry == "shared" else ""
+                arm += "+birchpaired" if growth == "paired" else ""
+                starts = {}
+                for (b, row), s in product(STARTS, SEEDS):
+                    r, starts[b, row, s] = setup(arm, end, s, (b, row))
+                depths = (
+                    ["dry"]
+                    if entry == "dry"
+                    else [5, 2]
+                    if entry == "shared"
+                    else [5, 2, 10, 35]
+                )
+                cases = list(product(depths, (2, 4), (1, 4), SEEDS))
+                batch(
+                    r,
+                    starts,
+                    cases[:12] if trial else cases,
+                    50 if trial else 1000,
+                    writer,
+                    (end, entry, growth),
+                    trial,
+                )
+                out.flush()
+                if trial:
+                    return
+                jax.clear_caches()
+
+
+if __name__ == "__main__":
+    run(sys.argv[1])

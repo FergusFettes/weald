@@ -96,7 +96,7 @@ def split_wet_growth(m, sapcurve):
     m._wet_slope, m._seedlings = both, grow
 
 
-def one(arm, end, seed, *, audit=None):
+def one(arm, end, seed, *, audit=None, sources=None):
     import jax.numpy as jnp
 
     from weald.bench.common import make, recipe
@@ -180,6 +180,13 @@ def one(arm, end, seed, *, audit=None):
             count = {"pine": 16, "birch": 16 if "pure" not in on else 1, "rowan": 1}
         near = [k for k, n in count.items() for _ in range(n)]
         cells = [near[i] if i < len(near) else None for i in order]
+        if sources is not None:
+            # Preserve the original pine, birch and rowan locations as each expands.
+            b, r_count = sources
+            if b not in (2, 4) or r_count not in (1, 4) or M != 4:
+                raise ValueError(sources)
+            near = ["pine"] * 4 + ["birch"] * 2 + ["rowan"] + ["birch" if b == 4 else None] * 2 + ["rowan"] * (r_count - 1)
+            cells = [near[i] if i < len(near) else None for i in order]
         if "wide" in on and "mixed" not in on:  # blocks: pine's 4 x 4 cells and birch's, 1 km apart each way across the wrapped edge; rowan between
             cells = [None] * M * M
             for i in range(16):
