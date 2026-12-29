@@ -188,7 +188,7 @@ def build_strip_runner(r_full, groups, paths_full, *, number="whole"):
     slot_ids = jnp.asarray([grp[0] for grp in groups], dtype=jnp.uint32)
     orig_eh = r.model._eh
 
-    def paired_eh(ch, inner, cls):
+    def paired_eh(ch, inner, cls, *, slots=False):
         assert cls is None and r.model.C == 1
         if inner == (K, r.cfg.n_bins):
             e = (slot_ids[:, None] * jnp.uint32(r.cfg.n_bins)
@@ -196,7 +196,7 @@ def build_strip_runner(r_full, groups, paths_full, *, number="whole"):
         elif inner == (K,):
             e = slot_ids[None, :]
         else:
-            return orig_eh(ch, inner, cls)
+            return orig_eh(ch, inner, cls, slots=slots)
         c = ch.reshape(ch.shape + (1,) * (1 + len(inner)))
         return weald_rng._fmix(c ^ weald_rng._fmix(e * jnp.uint32(weald_rng.GOLD) + jnp.uint32(0x165667B1)))
 

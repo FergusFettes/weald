@@ -1,7 +1,8 @@
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
-from weald.bench.common import make, recipe, taxa
+from weald.bench.common import make, recipe, runner, taxa
 from weald.core import rng
 from weald.ground.synthetic import SyntheticGround
 from weald.run.boxes import REP, boxes
@@ -76,3 +77,10 @@ def test_retry_on_a_full_middle_year_in_one_batch_member():
     np.testing.assert_allclose(raw, [[0, 0], [400 / 3, 0]])
     assert state["h"].shape[-1] == 3072
     assert np.all(state["h"][..., :768] == 3)
+
+
+@pytest.mark.parametrize("rep, options", [("bins", {}), ("individuals", {"cohort_sizes": 20})])
+def test_fit_slots_warns_for_grouped_trees(rep, options):
+    ground = SyntheticGround.sites([dict(wetness=0.5)])
+    with pytest.warns(UserWarning, match="fit_slots is ignored"):
+        runner(rep, ground, lib=taxa(["pine"]), fit_slots=True, **options)

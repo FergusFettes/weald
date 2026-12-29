@@ -83,6 +83,8 @@ class Runner:
         if cfg.observe != "stand" and (getattr(ground, "yearly", False) or getattr(ground, "block", None)):  # block: years between its meetings with the trees
             raise ValueError(f'{type(ground).__name__} takes back crown cover by stand: use observe="stand", not {cfg.observe!r}')
         self.cfg = cfg
+        if cfg.fit_slots and not self._fit_slots_on:
+            warnings.warn("fit_slots is ignored for bins and cohorts", stacklevel=2)
         self.lib = lib
         self.ground = ground
         self.chunk = chunk
