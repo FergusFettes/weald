@@ -13,3 +13,56 @@ design: >
   planting_positions.yaml. Repeat preset at 5 cm to check the old draws
   at 3072 slots after #74. Compare pine shares at 4, 5, 10 and 35 cm
   across the same woods per seed. Keep 2 cm apart as before.
+pilot: >
+  e2db7b8, low count, 50 years at 2 and 5 cm. At 5 cm, two birch
+  cells, one rowan cell and seed 1, pine held 73.69% against 75.15%
+  in the preset pilot (highland_map.yaml). Finite stocks and at most
+  190 occupied slots. All 24 rows identical at six decimal places.
+  One timed scan after warming, 384 stands. CUDA 1.693 s (11342
+  stand-years/s, 547 MB peak device allocation), CPU on cores 0–15
+  8.702 s (2206 stand-years/s). Wall time for both 92 s.
+run: |
+  # One GPU, same gust checksum and slot width as highland_map.yaml.
+  bash experiments/highland_map.sh birch_trial
+  bash experiments/highland_map.sh birch
+  # Save birch.csv from the acfcbaa job as experiments/highland_birch_only.csv.
+  uv run python experiments/highland_birch_only.py
+measure: >
+  CSV units as in highland_map.yaml. All diameters, shares in percent,
+  stems and trunk area (m2) per hectare. For each seed and year average
+  signed differences in pine points over 32 matched woods. Interaction
+  is the change from switching birch after pine minus the change from
+  switching birch alone. Strict majority means over half the trunk area.
+cost: 144 woods x 16 stands x 1000 years, three seeds, 350 s, one GPU, 1841 MB peak device allocation, 3945 MB peak host
+checks: >
+  CUDA confirmed. Peak annual occupancy 2830 of 3072. The 48 repeated
+  readings at 5 cm match the archived preset exactly at CSV precision,
+  including the peaks, stocks and shares.
+columns: [year, change, seed_1, seed_2, seed_3]
+pine_points:
+  - [400, birch first, -28.26, -25.34, -27.89]
+  - [400, birch second, -26.10, -22.95, -26.71]
+  - [400, interaction, 2.15, 2.39, 1.18]
+  - [400, pine second, 8.76, 8.12, 9.05]
+  - [1000, birch first, -19.91, -18.29, -20.62]
+  - [1000, birch second, -23.68, -22.64, -25.51]
+  - [1000, interaction, -3.77, -4.35, -4.90]
+  - [1000, pine second, -0.59, -1.17, -1.14]
+reading: >
+  At 400 birch alone costs pine 15.04–38.56 points at 5 cm. Adding
+  pine's curve restores 1.15–8.31 points in those 24 pairs. It restores
+  8.80–19.55 at 10 cm. At 1000 this offset no longer holds in every pair.
+  At 35 cm by then even the sign of changing birch alone varies.
+majorities: >
+  With birch alone at 400, pine passes half in 49 of 96 woods against
+  all 96 on the preset. With two birch cells it leads everywhere except
+  high count at 10 cm. With four it leads only at low count at 4 cm
+  (six of six) and 5 cm (one of six). At 1000 both birch alone and
+  paired leave pine ahead only at low count with two birch cells at
+  4 and 5 cm. At 2 cm mean area stays under 0.34 m2/ha at both counts
+  and readings. All low woods there are empty by 1000.
+limits: >
+  Hard entry throughout. The paired fit transfers planted silver birch
+  to wild downy birch. The response of these synthetic woods cannot
+  establish that transfer or justify replacing measured pine growth.
+  No default change, mapped replay or unused survey.

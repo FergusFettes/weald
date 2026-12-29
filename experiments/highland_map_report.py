@@ -10,6 +10,21 @@ DEPTHS = ("4", "5", "10", "35")
 STOCKS = ["pine", "birch", "rowan", "stems", "area"]
 
 
+def check_stocks(df):
+    if not df.peak.between(0, 3072, inclusive="left").all():
+        raise ValueError("invalid peak or full patch")
+    empty = df.area.eq(0)
+    if (
+        not empty.equals(df.stems.eq(0))
+        or not df.loc[empty, STOCKS[:3]].isna().all().all()
+    ):
+        raise ValueError("inconsistent empty woods")
+    live = df.loc[~empty, STOCKS]
+    if not np.isfinite(live).all().all() or (live < 0).any().any():
+        raise ValueError("invalid stocks")
+    np.testing.assert_allclose(live[STOCKS[:3]].sum(axis=1), 100, rtol=0, atol=2e-6)
+
+
 def read(paths):
     df = pd.concat(pd.read_csv(p, dtype={"cm": str}) for p in paths)
     keys = [
@@ -35,18 +50,7 @@ def read(paths):
         raise ValueError(
             ("missing or repeated runs", expected - actual, actual - expected)
         )
-    if (df.peak >= 3072).any():
-        raise ValueError(df[df.peak >= 3072])
-    empty = df.area.eq(0)
-    if (
-        not empty.equals(df.stems.eq(0))
-        or not df.loc[empty, STOCKS[:3]].isna().all().all()
-    ):
-        raise ValueError("inconsistent empty woods")
-    live = df.loc[~empty, STOCKS]
-    if not np.isfinite(live).all().all() or (live < 0).any().any():
-        raise ValueError("invalid stocks")
-    np.testing.assert_allclose(live[STOCKS[:3]].sum(axis=1), 100, rtol=0, atol=2e-6)
+    check_stocks(df)
     # The curves are identical at constant depths beyond 7 cm.
     same = df[df.cm.isin(["10", "35"]) & df.growth.ne("pine")]
     return pd.concat([df, same.assign(entry="shared")])
