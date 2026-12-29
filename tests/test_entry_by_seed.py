@@ -92,3 +92,45 @@ def test_boxes_accepts_count_once_extra_without_changing_preset_hash():
     cfg, name = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="runs",
                       changes={"count_once": "extra"})
     assert cfg["count_once"] == "extra" and HASH in name and "changes={'count_once': 'extra'}" in name
+
+
+def test_standing_holds_the_doomed_and_keeps_the_count():
+    """At the open pace the yearly arrivals at 1.3 m stay on the count, with more seedlings standing. Within 5 %, not
+    exactly, since the crop still grows here and the deaths shift the ages at arrival; the exact share is tested below."""
+    rec_t, sdl_t = _open_run(True, seedling_end="lowland")
+    rec_s, sdl_s = _open_run("standing", seedling_end="lowland")
+    assert (sdl_s > 1.2 * sdl_t).all()
+    a, b = (_open_run(c, years=50)[0] - _open_run(c, years=49)[0] for c in (True, "standing"))
+    assert np.allclose(a, b, rtol=0.05)
+
+
+def test_seedling_lives_is_what_the_stage_lets_through():
+    from weald.processes import rates
+
+    pace = np.array([rates.SEEDLING_PACE_PINE["hold"], (1.0,) * 13, (1.0,) * 13])
+    years = np.array([9.0, 3.0, np.nan])
+    lives = rates.seedling_lives(years, pace, 0.1)
+    assert lives[2] == 1
+    for t in (0, 1):
+        x, out = np.eye(13)[0], 0.0
+        for _ in range(400):
+            x, o = rates.seedling_step(x, rates.H0 / years[t] * pace[t], 0.1)
+            out += float(o)
+        assert np.isclose(out, lives[t], rtol=1e-4)
+    assert np.allclose(rates.seedling_lives(years, pace, 0.0), 1)
+
+
+def test_standing_refusals():
+    from weald.run.boxes import HASH, boxes
+
+    g = SyntheticGround.sites([{}], patches=1)
+    kw = dict(lib=taxa(["pine"]), establishment="counted_young", entry_cap="none", young_end="high")
+    with pytest.raises(ValueError, match="seedling_stage"):
+        runner("bins", g, count_once="standing", **kw)
+    with pytest.raises(ValueError, match="seedling_death"):
+        runner("bins", g, count_once=True, seedling_stage=True, seedling_death=0.2, **kw)
+    with pytest.raises(ValueError, match="more seedlings than seeds"):
+        runner("bins", g, count_once="standing", seedling_stage=True, seedling_pace="hold", seedling_death=0.5, **kw)
+    cfg, name = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="runs",
+                      changes={"count_once": "standing", "seedling_death": 0.15})
+    assert HASH in name and cfg["seedling_death"] == 0.15

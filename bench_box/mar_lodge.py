@@ -12,6 +12,10 @@ or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses box
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
 BED=uniform|quarter|rare, MEAN=1|4 for synthetic pine seedbeds (building only).
 SHADOW_M optionally replaces the pine 2Dt scale in metres (building prior).
+COUNT=extra|standing and DEATH=<share a year> set count_once and seedling_death (building only).
+ENTRY_FROM=<year>: no entry before it (building only; Lui's plots stayed all but empty until 2008).
+older_*: pines that stood in spring 2012 and live in 2015, from a second run of the last three years without entry. The first
+reading (pines_ha_*, the lesser of the 2012 and 2015 counts) keeps the dead of those years once seedlings die.
 args: glen end seed [depth]   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
@@ -56,6 +60,10 @@ if bed is not None:
         raise ValueError("more young than seeds on good ground")
 
 
+FROM = int(os.environ.get("ENTRY_FROM", Y0))  # no entry before this year
+shut = False  # no entry: the last three years run again for the pines older than three
+
+
 def forcing(years, read=g.forcing):
     f = dict(read(years))
     yy = np.asarray(list(years))
@@ -68,6 +76,8 @@ def forcing(years, read=g.forcing):
           "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
     if scale is not None:
         f["est_scale"] = np.broadcast_to(scale[..., None, None], sh + (1, 1)).copy()
+    if shut or FROM > Y0:
+        f["est_scale"] = np.array(f.get("est_scale", np.ones(sh + (1, 1)))) * (not shut) * (yy + Y0 >= FROM)[(slice(None),) + (None,) * (len(sh) + 1)]
     if depth is not None:
         f["water_depth"] = np.broadcast_to(depth, sh + (1, 12)).copy()
     if B is not None:
@@ -82,6 +92,10 @@ g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.c
 changes = dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2)
 if "SLOTS" in os.environ:
     changes["slots"] = int(os.environ["SLOTS"])
+if "COUNT" in os.environ:
+    changes["count_once"] = os.environ["COUNT"]
+if "DEATH" in os.environ:
+    changes["seedling_death"] = float(os.environ["DEATH"])
 cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g.pet_form,
                   changes=changes, chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
 print(name, "glen", glen, flush=True)
@@ -109,9 +123,13 @@ def standing(st):
 
 
 st, _, _ = r.run(range(0, Y1 - 3 - Y0), state=st, seed=seed)
-was = standing(st)
+was, then = standing(st), st
 st, _, _ = r.run(range(Y1 - 3 - Y0, Y1 - Y0), state=st, seed=seed)
 young = np.minimum(was, standing(st))  # older than three years in 2015: standing in 2012 and still (deaths only take away)
+shut = True
+old, _, _ = r.run(range(Y1 - 3 - Y0, Y1 - Y0), state=then, seed=seed)
+older = standing(old)
+over60 = float((np.asarray(old["sdl"])[..., 6:].sum() / CELL ** 2 * 1e4 + older.sum() - np.asarray(old["sdl"]).sum() / CELL ** 2 * 1e4) / older.sum())
 yy, xx = np.mgrid[-2:3, -2:3]
 near = np.zeros((N, N), bool)
 for dy, dx in zip(yy.ravel(), xx.ravel()):
@@ -124,7 +142,11 @@ area = np.pi * (np.asarray(rates.stem_dbh(h, pe)) / 200) ** 2
 per_ha = 1e4 / (CELL * N) ** 2
 extra = {} if scale is None else dict(bed=bed, mean_scale=mean, peak_scale=float(scale.max()),
                                       good_share=float(good.mean()))
-print(json.dumps({**extra, "shadow_m": float(lib.value("disp_m")[0]), "water_depth_m": None if depth is None else depth.tolist(), "side": N,
+print(json.dumps({**extra, "count_once": cfg["count_once"], "seedling_death": cfg.get("seedling_death"),
+                  "seedlings_a_seed": float(np.asarray(getattr(m, "_sd_enter", [1.]))[0] * rates.YOUNG_BY_SEED["pine"][end == "high"] / rates.CROP_COUNTED["pine"]),
+                  "older_near": round(float(older[near].mean()), 1), "older_beyond": round(float(older[~near].mean()), 1),
+                  "older_plots_near": round(plot(older[near]), 3), "older_plots_beyond": round(plot(older[~near]), 3),
+                  "older_over_60cm": round(over60, 3), "entry_from": FROM, "shadow_m": float(lib.value("disp_m")[0]), "water_depth_m": None if depth is None else depth.tolist(), "side": N,
                   "slots": cfg["slots"], "max_trees_final": int(live.sum(-1).max()),
                   "all_stems_ha": float((live.sum() + np.asarray(st["sdl"]).sum()) * per_ha),
                   "basal_m2_ha": float((live * area).sum() * per_ha),

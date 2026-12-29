@@ -447,6 +447,28 @@ def seedling_step(sdl, dh, lost):
     return moved[..., :S], moved[..., S]
 
 
+def seedling_lives(years, pace, death):
+    """(T,) share of entering seedlings that pass H0 at the open pace, losing `death` a year; 1 for kinds without a stage.
+    years (T,), pace (T, S): seedling_step's own classes, solved for all that ever leave."""
+    out = np.ones(len(years))
+    S = len(SEEDLING_EDGES) - 1
+    for t, (y, pc) in enumerate(zip(years, pace)):
+        if not np.isfinite(y):
+            continue
+        k = H0 / y * pc / (SEEDLING_EDGES[1] - SEEDLING_EDGES[0])
+        lives = np.zeros(S + 1)
+        lives[S] = 1.0
+        for i in range(S - 1, -1, -1):  # upwards only, so solved from the top class down
+            m = int(np.floor(k[i]))
+            phi = k[i] - m
+            up = {min(i + m, S): 1 - phi}
+            up[min(i + m + 1, S)] = up.get(min(i + m + 1, S), 0.0) + phi
+            stay = up.pop(i, 0.0)
+            lives[i] = (1 - death) * sum(w * lives[j] for j, w in up.items()) / (1 - (1 - death) * stay)
+        out[t] = lives[0]
+    return out
+
+
 def h_open(d, h_max, g_s):
     """m: the open-grown height at diameter d on the constant-gS curve from (D_REC, H0); split's diameter pace reads this, not the
     stem's own height, so thickening slows with the tree's thickness and not with a height the table carried near h_max."""
