@@ -673,6 +673,10 @@ class National:
                         coming = self._ahead.submit(self._cut, self.bl[i + 1].runner, yrs)
                 if cut is None if self._ahead else self._drowned(r, start):
                     self.P[sl] = self.Pn[sl] = self.P_mean[sl] = 0.0
+                    # The shared ground needs every block's crowns before the next period.
+                    if r.cfg.observe == "stand":
+                        cover = np.zeros((b.ny, b.nx, len(r.classes)), dtype=r.cfg.dtype)
+                        r.ground.accept(yrs[-1], {"crown_cover": cover})
                     continue
                 t = time.perf_counter()
                 if b.state is None or self.state_copy == "device":
