@@ -172,8 +172,8 @@ def bucket_index(pr, pet, tas, store, leaf):
                 melt = np.minimum(w_water.thaw(t, 0.0, "forclim", np), snow)
                 snow = snow + white - melt
                 d = np.maximum(pet[:, k, m] - caught, 0)
-                e = np.minimum(w_water.TM_CW * w / store, d)
-                w = np.clip(w + p - caught - white + melt - e, 0, store)
+                available = np.maximum(w + p - caught - white + melt, 0.0)
+                w, e = w_water._forclim_step(w, store, available, d, np)
                 on = (t >= w_water.TM_DTT) & (LEAF[m] or not leaf)
                 e_sum, d_sum = e_sum + e * on, d_sum + d * on
         out[:, y] = np.where(d_sum > 0, e_sum / np.maximum(d_sum, 1e-9), 1.0)

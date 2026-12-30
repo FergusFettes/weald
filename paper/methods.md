@@ -366,6 +366,9 @@ The bucket:
 - **The index:** $m = \sum E / \sum D$ over months at or above 5.5 °C, or 1 if there are none.
 - **Spin-up:** the bucket starts full in the previous year.
 
+**Known fault.** Deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET),
+AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m.
+
 The ground may supply $m$ as `aet_pet_tm`. SyntheticGround and TileGround compute it with this bucket and a previous
 year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald and no
 `aet_pet_tm`, weald runs one year from a full bucket, with no previous year (GAP 3).

@@ -1,5 +1,7 @@
 """Water accounting on synthetic soils, including buckets smaller than a month's draw."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -63,3 +65,18 @@ def test_monthly_balance_including_overflow():
         assert np.all((0 <= e) & (e <= demand))
         overflow = np.maximum(available - e - capacity, 0.)
         np.testing.assert_allclose(w + e + overflow, available, rtol=2 * np.finfo(float).eps)
+
+
+@pytest.mark.parametrize("leaf", [False, True])
+def test_ring_experiment_spends_only_available_water(monkeypatch, leaf):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.drought_line_sun import bucket_index
+
+    # April to October are the only warm months, so both masks count the same demand.
+    tas = np.zeros((1, 2, 12))
+    tas[..., 3:10] = 10.
+    pr = np.full_like(tas, 20.)
+    pet = np.full_like(tas, 100.)
+    for capacity in (15., 60., 120.):
+        expected = water.forclim_bucket(pr, pet, tas, capacity)
+        np.testing.assert_allclose(bucket_index(pr, pet, tas, capacity, leaf)[:, 1], expected)
