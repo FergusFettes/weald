@@ -359,9 +359,15 @@ The bucket:
   - snow: the share of rain falling as snow goes linearly from all of it at −1 °C to none at 3 °C;
   - melt: 0.5 mm per degree-day above −1 °C, below 5.5 °C, at most the pack;
   - demand $D = \max(\mathrm{PET} - \text{intercepted}, 0)$;
-  - supply $\min(120\,W/W_{max},\ D)$ mm.
+  - available water $A = \max(W + P - P_i - P_{snow} + M, 0)$ mm, with opening store $W$,
+    precipitation $P$, interception $P_i$, snowfall after interception $P_{snow}$ and melt $M$;
+  - evaporation $E = \min(120\,W/W_{max}, D, A)$ mm and closing store $\min(A-E, W_{max})$.
+    Any excess drains away.
 - **The index:** $m = \sum E / \sum D$ over months at or above 5.5 °C, or 1 if there are none.
 - **Spin-up:** the bucket starts full in the previous year.
+
+**Known fault.** Deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET),
+AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m.
 
 The ground may supply $m$ as `aet_pet_tm`. SyntheticGround and TileGround compute it with this bucket and a previous
 year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald and no
@@ -793,7 +799,8 @@ The bucket is coded twice, on purpose, so that weald never imports wold:
 - Thornthwaite PET;
 - the ForClim one-layer bucket.
 
-A wold test checks that the two ForClim one-layer buckets agree, in the average year, to a relative $10^{-12}$. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (GAP 9).
+On wold’s synthetic average year the two ForClim buckets agree to a relative $10^{-12}$ when both take one step per month.
+With wold’s default four steps for the simple store (79defce), the largest absolute index difference is 0.0059. Nothing checks the 0.3 m layer, the 0.4 open-ground demand or the PET against each other (GAP 9).
 
 ### 7.17 Rules added since sections 7.1–7.16 were written
 
