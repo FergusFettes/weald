@@ -1,0 +1,23 @@
+issue: 109
+tier: building
+base: 8c37ac2
+forecast: |
+  Change only the boxes preset from 0.25 to 0.15 shared log SD.
+  Prior: reserve 0.20 for individual trees (low end of the existing
+  Nicoll Fig. 3 reading). This leaves sqrt(0.25² - 0.20²) for the stand.
+  The figure does not identify a variance split. Keep Config off.
+  Refuse spreads outside [0, GALES_SIGMA).
+design: |
+  Use the synthetic ground and settings of test_interior_gust_reaches_box_stems.
+  Blow once at year 0 on two stands each with 80 identical 15 m pines.
+  Seeds 1 through 12 paired. Compare old boxes, new boxes and zero spread.
+  Use gales_interior at 45 m/s as in the report and gales at 45 and
+  50 through 90 m/s by tens to cover the response of the preset itself.
+  Count partial stands per seed and share felled. All stems have equal
+  trunk area, so this also gives the share of trunk area lost. Pine alone.
+marks: |
+  At 45 interior expect at least 18 of 24 partial stands against at most
+  two before, and greater variation in shares than at zero spread.
+  Expect at least one gales gust with a majority of stands partially felled.
+  The expected loss stays the same by addition of independent normal
+  variances. Twelve draws cannot establish equality of means.
