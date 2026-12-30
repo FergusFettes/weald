@@ -1,0 +1,66 @@
+status: building
+issue: 2
+base: 5bf673c
+question: Does the fitted onset of pine recovery explain the 96 to 63 majorities in highland_sown.yaml?
+run: uv run python experiments/highland_onset.py
+method: >
+  Refit the two open trials separately and together as in sown_pine.py.
+  Change only the depth where sown pine starts recovering. Run the boxes
+  seedling step in open light (wet_seedlings.growth, class 1, hill,
+  thin bog, no bites). Constant water as in highland_map.yaml.
+  Add four intermediate depths at 5 cm intervals as a sensitivity check.
+growth_cm_per_year:
+  depth_cm: [2, 4, 5, 10, 35, 15, 20, 25, 30]
+  trial_1_onset_10: [0.411, 0.411, 0.411, 0.411, 2.056, 0.740, 1.069, 1.398, 1.727]
+  pooled_onset_13: [0.411, 0.411, 0.411, 0.411, 2.056, 0.561, 0.935, 1.308, 1.682]
+  trial_2_onset_17: [0.411, 0.411, 0.411, 0.411, 2.056, 0.411, 0.685, 1.142, 1.599]
+finding: >
+  No. All five original depths give the same growth under every fit.
+  With constant water the interpolation holds 0.2 through the onset
+  and 1 from 35 cm. Thus the original 96 to 63 result tests the two
+  assumed levels against preset growth. It cannot distinguish the fits.
+  At 5 cm and year 1000 the 13 majorities comprise 11 with two birch
+  cells and two with four (correction to the wording in gaps.md).
+stocks: >
+  Reuse the three archived GPU maps checked by highland_sown.load.
+  Multiply each wood's trunk area by its pine fraction before differencing.
+  Original entry, changes from preset, mean per seed (1, 2, 3) over 24
+  pairs each at 4, 5 and 10 cm combined, both counts and all four starts.
+  Exclude 2 cm as nearly bare. Keep 35 cm apart as the other endpoint.
+columns: [year, rule, pine_points, pine_m2_ha, stems_ha, total_m2_ha]
+paired:
+  - [400, birch, [-30.26, -27.29, -30.00], [-12.95, -11.07, -12.44], [1526, 1508, 1661], [-1.94, -1.17, -1.38]]
+  - [400, sown_pine, [-30.15, -26.74, -29.13], [-12.38, -10.58, -11.59], [2737, 2742, 2991], [-0.82, -0.51, -0.33]]
+  - [1000, birch, [-26.20, -23.72, -26.69], [-9.91, -8.76, -10.01], [1528, 1577, 1493], [-1.35, -1.14, -1.23]]
+  - [1000, sown_pine, [-11.24, -5.91, -11.20], [-4.19, -1.84, -4.12], [971, 587, 783], [-0.45, 0.22, -0.35]]
+reading: >
+  At 400 both changes reduce absolute pine area in all 72 shallow pairs.
+  Their average share losses differ by less than one point per seed there.
+  At 35 cm sown pine gains 1.85 to 9.04 m2/ha across the 24 pairs while
+  the birch change costs pine 4.65 to 16.21. That depth drives much of
+  the four-depth ranking. By 1000 birch has the larger effect even at
+  4–10 cm. These synthetic comparisons cannot choose a default or judge
+  a mapped wood. Independent mixture clearance remains with swarm #37.
+pilot_run: |
+  # GUSTS as in highland_map.sh. Write to an existing summary directory.
+  SLOTS=512 NUMBA_NUM_THREADS=1 uv run python experiments/highland_map.py onset_small_cpu
+  cmp "$SWARM_JOB_SUMMARY/onset_small_cpu.csv" experiments/highland_onset_small.csv
+pilot: >
+  Local CPU, 48 stands per curve, 50 years, constant 20 cm, low count,
+  two birch and one rowan cells. Peak 142 of 512 slots, finite stocks.
+  Moving onset from 10 to 17 cm changes pine by -0.46, -0.46, -0.26
+  points and total stems/ha by -267, -277, -272 on seeds 1–3. This
+  verifies that the scan uses the change. Planted adults still dominate.
+next: >
+  Compute box unreachable (swarm #39). Expect later recovery to cost
+  pine most near 20 cm at 400 years. Compare each onset and birch alone
+  against preset at 15, 20, 25 and 30 cm, 400 and 1000 years. Both
+  counts, all starts, three seeds, original entry (shared coincides),
+  3072 slots, 768 stands per batch. Drop a single ranking if changing
+  trial reverses it. Check pilot agreement and peak slots before scaling.
+commands_after_reconnect: |
+  swarm jobs submit -p weald --mem 32 --gpus 1 onset-trial -- bash experiments/highland_map.sh onset_trial
+  # Use the returned id, compare onset_cpu.csv and onset_trial.csv after pulling.
+  timeout 3600 swarm jobs wait "$id" && swarm jobs pull "$id" out/onset-trial
+  swarm jobs submit -p weald --mem 32 --gpus 1 onset -- bash experiments/highland_map.sh onset
+  timeout 3600 swarm jobs wait "$full_id" && swarm jobs pull "$full_id" out/onset

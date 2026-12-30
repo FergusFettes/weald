@@ -6,6 +6,7 @@ import sys
 import time
 from itertools import product
 from pathlib import Path
+from unittest.mock import patch
 
 import jax
 import jax.numpy as jnp
@@ -13,6 +14,7 @@ import numpy as np
 from highland_pine import one
 
 from weald.core.model import RAW
+from weald.processes import rates
 
 STARTS = list(product((2, 4), (1, 4)))
 SEEDS = (1, 2, 3)
@@ -113,8 +115,34 @@ def batch(r, states, cases, stop, writer, labels, trial):
     )
 
 
+def onset_batch(end, trial, writer, *, small=False):
+    """Repeat the sown comparison inside the fitted rise, with both trial fits."""
+    from highland_onset import INTERIOR, onsets
+    from sown_pine import ramp
+
+    states = {}
+    starts = [(2, 1)] if small else STARTS
+    for (b, row), seed in product(starts, SEEDS):
+        runner, states[b, row, seed] = setup("whole+bog+sown_pine", end, seed, (b, row))
+    cases = list(product(INTERIOR, (2, 4), (1, 4), SEEDS))
+    if small:
+        cases = [(20, 2, 1, seed) for seed in SEEDS]
+    elif trial:
+        cases = cases[:24]
+    for cm in onsets():
+        # Each batch traces its own scan while the experimental curve is in scope.
+        with patch.dict(rates.SEEDLING_WET, pine_sown=ramp(cm)):
+            batch(runner, states, cases, STEP if trial else 1000, writer,
+                  (end, "hard", f"sown_pine_{cm}"), trial and not small)
+    if not trial:
+        for arm, label in [("whole+bog", "preset"), ("whole+bog+birchonly", "birch")]:
+            runner, check = setup(arm, end, 1, (2, 1))
+            jax.tree.map(np.testing.assert_array_equal, states[2, 1, 1], check)
+            batch(runner, states, cases, 1000, writer, (end, "hard", label), False)
+
+
 def run(mode):
-    if mode not in ("sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
+    if mode not in ("onset", "onset_small_cpu", "onset_trial", "onset_cpu", "sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
         raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
@@ -123,6 +151,10 @@ def run(mode):
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
+        if mode.startswith("onset"):
+            for end in (("low",) if trial else ("low", "high")):
+                onset_batch(end, trial, writer, small=mode == "onset_small_cpu")
+            return
         rules = list(product(("hard", "shared"), ("preset", "paired"))) + [
             ("dry", "dry")
         ]
