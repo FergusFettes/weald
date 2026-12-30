@@ -822,7 +822,7 @@ These are on the main branch. Where they change 7.1–7.16, they win.
 **Waterlogging (`wet_rule: limits`).**
 - A month counts as saturated when its mean water depth is within `wet_depth` (0.3 m); the counted days are `WET_DAYS` a month.
 - Count April through September. Use a repeated-season `sat_lim` where available (alder 183 days), otherwise the waterlogging score.
-- Separately compare annual flood days with each taxon's `flood_lim`. The experimental `flood_floor` raises shorter limits to a common minimum (default zero). It leaves saturation alone.
+- Separately compare annual flood days with each taxon's `flood_lim`. The experimental `flood_floor` raises shorter limits to a common minimum (default zero). The optional `flood_limits="fnr_checked"` (default `"library"`) replaces wych elm's misassigned 120 d limit (*U. laevis*/*U. minor* in Roeder et al. 2021) with its `wet_limit_sat` (11.0 d) and applies primary FNR class midpoints to combined birch (30.5 d), pine (23.5), aspen (37.5), crab apple (37.5) and cherry (5.0). Both leave saturation alone.
 - Exceeding either limit bars entry. Take the larger excess in days, starting at zero. Adult hazard rises linearly to 0.24 a year over 183 excess days and then stays there. The endpoint comes from seven years of ponding over alder (Boczoń 2009). The slope and its use for other species are assumptions.
 - With `flood_entry=True` (off by default), entry alone gets a flood limit of at least 120 days for birch, pedunculate oak, wych elm, lime, ash and rowan. Frye and Grosse (1992), Table I, found most one-year seedlings survived that long under 10 cm of water. Applying that single exposure to entry each year is an assumption. The saturation test and adult hazard still apply.
 

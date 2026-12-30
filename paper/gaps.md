@@ -34,11 +34,19 @@ Numbered as in `methods.md`.
   survives under `wet_rule="weald"`. The historical results below concern that earlier rule.
 - **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives
   the lowest occupied sites for white willow (190), pedunculate oak (97), ash (35–40) and
-  hazel (3.5). Occupancy cannot tell us when trees start dying. Alder (180), elm (120),
-  birch (23), pine (23), beech (5) and aspen (37) still use secondhand expert classes. Goat willow (37) borrows
-  a class. Keep it distinct from white willow. Glenz (2006) Fig. 2 concerns individual
-  floods as shares of a growing season. The extraction and elm species check are requested
-  in FergusFettes/swarm#24. Those shares alone cannot give annual hazards.
+  hazel (3.5). Occupancy cannot tell us when trees start dying. Primary verification of the FNR
+  Auwald guide (Roeder et al. 2021, FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4–5 pp. 33–38)
+  confirms its five expert classes measure summed annual flood days over the whole year:
+  beech (Class 1: 2–8 d), silver birch and pine\* (Class 2: 7–40 d), downy birch\* and aspen\*
+  (Class 3: 15–60 d), pedunculate oak and *U. laevis*/*U. minor* (Class 4: 90–150 d), and
+  alder\* and white willow (Class 5: ≥180 d). Footnote `*` marks waterlogged rather than active
+  river-floodplain sites. Wych elm (*Ulmus glabra*, modelled by british15) is absent from FNR
+  Tables 4–5, so its default 120 d limit was misassigned from *U. laevis*/*U. minor*; goat
+  willow (*Salix caprea*, 37 d) is also absent and borrows Class 3. In `british_more`, crab
+  apple (*Malus sylvestris* agg.) is Class 3 (15–60 d) and cherry (*Prunus avium*) Class 1
+  (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
+  extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
+  FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
 - **Building** (`experiments/flood_floor.yaml`). On synthetic banks without saturated months,
   12 flood days cost 22–29 m²/ha under the old rule against zero days. The current difference
   was −0.86 to +2.25. A 20-day minimum restored beech (+18–23 points of trunk area) with
@@ -60,6 +68,23 @@ Numbered as in `methods.md`.
   excess days. With three saturated months the gain fell to 0.17–0.79 and
   with six it vanished. Both curves share the same full-stress alder calibration.
   The intermediate shape remains a prior.
+- **Building** (`experiments/flood_fnr.yaml`). The optional `flood_limits="fnr_checked"`
+  replaces misassigned wych elm (`120 -> 11.0` d, its `wet_limit_sat` from Niinemets &
+  Valladares 2006) and applies primary FNR class midpoints for combined birch (`30.5` d),
+  pine (`23.5`), aspen (`37.5`), crab apple (`37.5`) and cherry (`5.0`). On steady banks
+  without saturated months, removing elm lifts oak by 25–32 points at 40–60 flood days
+  (trunk area −5.6 to −7.8 m²/ha) and shifts 98–120 d to alder (+28–32 points) and white
+  willow (+37–42 points; area −13.7 to −16.6 m²/ha), with `flood_entry=True` at 98 d now
+  raising oak by 54–58 points (+7.9–11.4 m²/ha). One or more saturated months mask the
+  change from bare ground, but on grown stands hit by 7 yr of 98–120 flood days `fnr_checked`
+  still costs 5.4–10.5 m²/ha at 0 months and 2.5–6.7 m²/ha at 1 month, while `flood_square`
+  retains 6.7–11.5 m²/ha. Under Gamma-variable annual series matched to FNR Table 1 means and
+  30-yr maxima, `fnr_checked` cuts elm by 13–16 points even in the middle hardwood floodplain
+  (mean 9 d/yr, zero difference under steady 9 d/yr) and 35–36 points in the lower hardwood
+  floodplain (mean 20 d/yr). On the built-in 1% riparian strip bench (`agreement.rare_class`,
+  40 d, 300 yr), `fnr_checked` removes elm (36–49% to 0%), lifting oak (+24–33 points), white
+  willow share (+10–16 points) and white willow cell persistence (+1.6–4.7 points on all
+  three seeds) while lowering riparian trunk area by 2.2–2.7 m²/ha.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**

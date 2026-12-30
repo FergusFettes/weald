@@ -259,7 +259,7 @@ def test_flood_square_changes_only_adult_flood_fraction():
 
 def test_wet_options_fail_closed():
     g = SyntheticGround.sites(SITES)
-    for key in ("wet_days", "wet_ramp"):
+    for key in ("wet_days", "wet_ramp", "flood_limits"):
         with pytest.raises(ValueError, match=key):
             runner("bins", g, **{key: "typo"})
     for opts in ({"wet_rule": "weald"}, {"wet_adults": False}):
@@ -267,3 +267,34 @@ def test_wet_options_fail_closed():
             runner("bins", g, wet_ramp="flood_square", **opts)
     with pytest.raises(ValueError, match="flood_days"):
         runner("bins", g, wet_ramp="flood_square").model._need({})
+    with pytest.raises(ValueError, match="flood_limits"):
+        runner("bins", g, wet_rule="weald", flood_limits="fnr_checked")
+    with pytest.raises(ValueError, match="flood_days"):
+        runner("bins", g, flood_limits="fnr_checked").model._need({})
+    p = runner("bins", g).params
+    wd, fd = jnp.ones((1, 12)), jnp.zeros(1)
+    with pytest.raises(ValueError, match="wet_ramp"):
+        rates.wet_stress(wd, fd, 0.3, p, ramp="typo")
+    with pytest.raises(ValueError, match="wet_days"):
+        rates.wet_stress(wd, fd, 0.3, p, days="typo")
+
+
+def test_flood_limits_fnr_checked_replaces_misassigned_elm_and_fnr_classes():
+    lib = load("british15+riparian+british_more")
+    g = SyntheticGround.sites(SITES)
+    base = runner("bins", g, lib=lib).params
+    checked = runner("bins", g, lib=lib, flood_limits="fnr_checked").params
+    for taxon, expected in rates.FLOOD_LIM_FNR_CHECKED.items():
+        i = lib.names.index(taxon)
+        assert float(checked["flood_lim"][i]) == pytest.approx(expected)
+    unchanged = np.array([i for i, n in enumerate(lib.names) if n not in rates.FLOOD_LIM_FNR_CHECKED])
+    np.testing.assert_array_equal(np.asarray(checked["flood_lim"])[unchanged], np.asarray(base["flood_lim"])[unchanged])
+    # Elm drops from 120 to 11.0 d (barred at 40 d); birch rises from 23 to 30.5 d (admitted at 25 d).
+    wd = jnp.full((2, 12), 5.0)
+    fd = jnp.array([25.0, 40.0])
+    over_old, _ = rates.wet_stress(wd, fd, 0.3, base, "months", "direct")
+    over_new, _ = rates.wet_stress(wd, fd, 0.3, checked, "months", "direct")
+    elm, birch = lib.names.index("elm"), lib.names.index("birch")
+    assert float(over_old[1, elm]) <= 1.0 and float(over_new[1, elm]) > 1.0
+    assert float(over_old[0, birch]) > 1.0 and float(over_new[0, birch]) <= 1.0
+    assert float(rates.wet_limit_sat(jnp.asarray(lib.taxa["elm"]["wl_tol"]["value"]))) == pytest.approx(11.0, abs=0.05)
