@@ -364,3 +364,24 @@ def test_birch_flood_entry_refuses_conflicting_settings():
                  {"flood_floor": 20}, {"flood_downy_share": -0.1}, {"flood_downy_share": 1.1}):
         with pytest.raises(ValueError, match="flood_downy_share"):
             runner("bins", g, **({"flood_limits": "fnr_checked", "flood_downy_share": 0.5} | opts))
+
+
+def test_goat_willow_score_changes_entry_and_adult_harm_for_caprea_only():
+    lib = load("british15+riparian")
+    g = SyntheticGround.sites(SITES)
+    base = runner("bins", g, lib=lib, flood_limits="fnr_checked").params
+    r = runner("bins", g, lib=lib, flood_limits="fnr_willow")
+    i = lib.names.index("willow")
+    expected = np.array(base["flood_lim"])
+    assert expected[i] == 37
+    expected[i] = 10.5 * (30 / 10.5) ** 0.84  # score 1 + 4 * 0.46 lies between 2 and 3
+    np.testing.assert_allclose(r.params["flood_lim"], expected, rtol=1e-6)
+    wd = jnp.full((3, 12), 0.5)
+    fd = jnp.array([25., 26., 37.])
+    gate, harm = r.model._wet_gate(wd, fd, r.params, jnp.float32)
+    np.testing.assert_array_equal(gate[:, i], [1, 0, 0])
+    np.testing.assert_allclose(harm[:, i], np.maximum(0, fd - expected[i]) / rates.WET_RAMP_DAYS, atol=1e-7)
+    with pytest.raises(ValueError, match="flood_days"):
+        r.model._need({})
+    with pytest.raises(ValueError, match="goat willow"):
+        runner("bins", g, lib=lib.subset(["white_willow"]), flood_limits="fnr_willow")

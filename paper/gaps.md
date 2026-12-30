@@ -47,6 +47,11 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_willow.yaml`). Under `fnr_willow`, goat willow’s
+  waterlogging score gives 25.36 days in place of the 37 borrowed under
+  `fnr_checked`. On drained banks at 30 flood days this cost goat willow
+  9.58–11.57 points of trunk area after 20 years and 0.95–2.05 after 100.
+  Annual flood tolerance remains a prior (FergusFettes/swarm#41).
 - **Building** (`experiments/flood_birch.yaml`). Applying the two birch class
   midpoints separately to equal seed offers under `fnr_checked` cost birch
   1.79–1.90 points of trunk area averaged over 24–30 flood days and added
