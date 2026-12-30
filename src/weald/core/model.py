@@ -598,6 +598,8 @@ class Model:
             raise ValueError(f"wet_years must be an integer >= 1, not {cfg.wet_years!r}")
         if cfg.wet_years > 1 and (cfg.wet_rule != "limits" or not cfg.wet_adults or cfg.wet_slope is not None):
             raise ValueError("wet_years > 1 needs wet_rule limits, wet_adults and no wet_slope override")
+        if cfg.wet_years > 1 and "flood_stress" not in cfg.mortality:
+            raise ValueError("wet_years > 1 needs flood_stress in mortality")
         if cfg.wet_ramp == "flood_square" and (cfg.wet_rule != "limits" or not cfg.wet_adults):
             raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):

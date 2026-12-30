@@ -161,21 +161,18 @@ def run_shocks(out: Path, small: bool, lib):
                             w.writerow([name, seed, year, m, d, float(stems.sum()), float(ba.sum()), *shares])
 
 
-def run_regimes(out: Path, small: bool, lib):
-    years = 20 if small else 100
-    hseeds = (101,) if small else (101, 202, 303)
-    seeds = [1] if small else [1, 2, 3]
-    sat_rows = ("0mo", "1mo", "var_sat") if small else ("0mo", "1mo", "2mo", "var_sat")
-    meta, series = make_rank_matched_regimes(years, history_seeds=hseeds)
+def write_regime_stats(out: Path, meta, series):
     # Record series statistics and consecutive exceedance counts (>11 d elm, >37.5 d ash, >97 d oak)
+    thresholds = (11.0, 37.5, 97.0)
+    counts = [f"{name}_gt{int(thr)}" for thr in thresholds for name in ("n", "run2", "run3")]
     with (out / "regime_stats.csv").open("w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["regime", "corr", "hseed", "mean", "p90", "max", "lag1_r", "n_gt11", "run2_gt11", "run3_gt11", "n_gt37", "run2_gt37", "run3_gt37"])
+        w.writerow(["regime", "corr", "hseed", "mean", "p90", "max", "lag1_r", *counts])
         for j, (reg, corr, hs) in enumerate(meta):
             s = series[:, j]
             lag1 = float(np.corrcoef(s[:-1], s[1:])[0, 1]) if np.std(s) > 0 else 0.0
             stats = []
-            for thr in (11.0, 37.5):
+            for thr in thresholds:
                 ex = s > thr
                 run = 0
                 c2 = c3 = 0
@@ -185,6 +182,15 @@ def run_regimes(out: Path, small: bool, lib):
                     c3 += int(run >= 3)
                 stats.extend([int(ex.sum()), c2, c3])
             w.writerow([reg, corr, hs, float(s.mean()), float(np.quantile(s, 0.9)), float(s.max()), lag1, *stats])
+
+
+def run_regimes(out: Path, small: bool, lib):
+    years = 20 if small else 100
+    hseeds = (101,) if small else (101, 202, 303)
+    seeds = [1] if small else [1, 2, 3]
+    sat_rows = ("0mo", "1mo", "var_sat") if small else ("0mo", "1mo", "2mo", "var_sat")
+    meta, series = make_rank_matched_regimes(years, history_seeds=hseeds)
+    write_regime_stats(out, meta, series)
     # Build water_depth series (years, ny, nx, 12)
     ny, nx = len(sat_rows), len(meta)
     depth_series = np.full((years, ny, nx, 12), 0.5)

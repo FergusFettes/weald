@@ -498,6 +498,8 @@ def test_wet_years_compact_matches_dense_and_fails_closed():
     for opts in ({"wet_rule": "graded"}, {"wet_adults": False}, {"wet_slope": "hard"}):
         with pytest.raises(ValueError, match="wet_years"):
             runner("bins", base_g, wet_years=2, **opts)
+    with pytest.raises(ValueError, match="wet_years.*flood_stress"):
+        runner("bins", base_g, wet_years=3, mortality=("background_max_age",))
     with pytest.raises(ValueError, match="wet_years"):
         runner("bins", base_g, wet_years=2).model._need({})
     # State grown with wet_years=1 lacks wet_streak -> refuse loudly.

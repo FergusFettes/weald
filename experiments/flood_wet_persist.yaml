@@ -203,6 +203,8 @@ regimes_rank_matched_per_seed_means_over_3_histories:
     n>37.5 d: 16.33 yr both; 3-yr runs 0.00 -> 4.33; lag-1 r -0.04 vs 0.58).
     softwood mean 100.0 d, p90 158.02 d, max 238.36 d (n>97 d: 47.67 yr both;
     3-yr runs 11.00 -> 22.67; lag-1 r 0.04 vs 0.54).
+    Softwood histories 101, 202, 303 exceed 97 days in 46, 53, 44 years in either order.
+    Counting overlapping three-year windows gives 8, 12, 13 independent and 17, 27, 24 in spells.
   dof_y1_minus_dir_y1_var_sat:
     mid_hw_indep: {area: [10.48, 11.64, 9.7], stems: [-232.0, -211.67, -201.33], oak: [38.79, 43.69, 39.84], ash: [5.53, -0.65, 9.64], elm: [-2.89, -2.0, -3.17], beech: [-0.42, -0.81, -1.19], alder: [-18.11, -18.23, -18.29]}
     mid_hw_spells: {area: [11.03, 11.17, 11.14], stems: [-304.0, -298.67, -288.0], oak: [43.75, 44.41, 42.2], ash: [3.19, 2.76, 7.43], elm: [-3.05, -4.17, -0.84], beech: [-2.28, -1.71, -3.43], alder: [-17.41, -17.35, -19.66]}
