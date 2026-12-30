@@ -17,17 +17,24 @@ def dry_grid():
     tas = np.tile(monthly_tas(np.array(10.), amplitude), (2, 1))
     pr = np.broadcast_to(rain / 12, (rain.size, 1, 2, 12))
     ratio = water.forclim_bucket(pr, water.thornthwaite(tas, 52), tas, water.AWC_PER_M * depth)
-    return depth, rain, ratio
+    return depth, rain, ratio, pr, tas
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="#82: empty and refilling months can alternate")
 def test_dry_soils_get_no_drier_with_depth(dry_grid):
-    _, _, ratio = dry_grid
+    _, _, ratio, _, _ = dry_grid
     assert np.all(np.diff(ratio, axis=-1) >= -1e-14)
 
 
+def test_stable_draw_removes_dry_reversals_and_preserves_deep_soils(dry_grid):
+    depth, _, monthly, pr, tas = dry_grid
+    ratio = water.forclim_bucket(pr, water.thornthwaite(tas, 52), tas, water.AWC_PER_M * depth, stabilize=True)
+    assert np.all(np.diff(ratio, axis=-1) >= -1e-14)
+    np.testing.assert_array_equal(ratio[..., depth >= .8], monthly[..., depth >= .8])
+
+
 def test_dry_shallow_and_deep_soils(dry_grid):
-    depth, rain, ratio = dry_grid
+    depth, rain, ratio, _, _ = dry_grid
 
     # Issue 82, at 7 C amplitude and 240 or 350 mm/year.
     dry = ratio[7, np.isin(rain.ravel(), [240, 350])]
@@ -36,7 +43,8 @@ def test_dry_shallow_and_deep_soils(dry_grid):
     np.testing.assert_allclose(dry[:, np.isin(depth, [.8, 1.5])], [[.24787995, .25028785], [.42206556, .42468140]])
 
 
-def test_wet_shallow_soils_can_use_this_months_rain():
+@pytest.mark.parametrize("options", [{}, {"steps": 4}, {"steps": 12}, {"stabilize": True}])
+def test_wet_shallow_soils_can_use_this_months_rain(options):
     tas = np.tile(monthly_tas(np.array(10.), np.array(6.5)), (2, 1))
     pet = water.thornthwaite(tas, 52)
     rain = np.arange(1500, 2001, 100)[:, None, None, None]
@@ -44,7 +52,7 @@ def test_wet_shallow_soils_can_use_this_months_rain():
     assert np.all(tas >= water.T_RAIN)
     assert np.all(pr >= pet)
     capacity = water.AWC_PER_M * np.array([.1, .3, .5, .8])
-    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, capacity), 1.)
+    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, capacity, **options), 1.)
 
 
 def test_rainless_year_can_only_spend_initial_store():
@@ -55,12 +63,13 @@ def test_rainless_year_can_only_spend_initial_store():
     np.testing.assert_allclose(ratio * pet.sum(), capacity, rtol=1e-15)
 
 
-def test_monthly_balance_including_overflow():
+@pytest.mark.parametrize("stabilize", [False, True])
+def test_monthly_balance_including_overflow(stabilize):
     capacity = np.r_[np.geomspace(1e-10, 1000., 101), water.TM_CW]
     w = capacity
     for inflow, demand in [(0., 150.), (20., 80.), (12., 5.), (200., 0.), (0., 80.)]:
         available = w + inflow
-        w, e = water._forclim_step(w, capacity, available, demand, np)
+        w, e = water._forclim_step(w, capacity, available, demand, np, stabilize=stabilize)
         assert np.all((0 <= w) & (w <= capacity))
         assert np.all((0 <= e) & (e <= demand))
         overflow = np.maximum(available - e - capacity, 0.)
@@ -80,3 +89,15 @@ def test_ring_experiment_spends_only_available_water(monkeypatch, leaf):
     for capacity in (15., 60., 120.):
         expected = water.forclim_bucket(pr, pet, tas, capacity)
         np.testing.assert_allclose(bucket_index(pr, pet, tas, capacity, leaf)[:, 1], expected)
+
+
+def test_four_steps_scale_draw_and_use_current_rain():
+    # One month of demand, starting full at 60 mm. Each quarter adds 7 mm
+    # and draws half the opening store (120 / 4 / 60).
+    tas = np.full((1, 12), 10.)
+    pr = np.zeros_like(tas)
+    pet = np.zeros_like(tas)
+    pr[0, 0] = 40.
+    pet[0, 0] = 132.
+    ratio = water.forclim_bucket(pr, pet, tas, 60., years=1, steps=4)
+    np.testing.assert_allclose(ratio * 120, 30 + 18.5 + 12.75 + 9.875)

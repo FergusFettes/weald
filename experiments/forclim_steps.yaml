@@ -10,3 +10,31 @@ forecast: |
   Report deep changes and 600 to 2000 mm/year by 100 at 6.5 C amplitude.
   Two repeated years, 10 C mean, 52 N, even precipitation, deterministic.
   Keep the monthly default.
+run: uv run python experiments/forclim_steps.py
+results: |
+  Of 50,809 adjacent pairs (1 to 150 cm, 100 to 400 mm/year by 10,
+  amplitude 0 to 10 C by 1), losses over 1e-14 and their largest size,
+  then largest absolute change from monthly at depths of at least 80 cm.
+  All wet controls (1500 to 2000 mm/year) stayed at 1.
+  Monthly       8105   0.031253   0
+  Four steps     790   0.012938   0.006962
+  Twelve steps    81   0.002443   0.008469
+  Stable monthly   0   0          0
+  At 240 mm/year and 7 C amplitude the 40 minus 80 cm difference
+  fell from +0.019298 to -0.000073 with four steps and -0.000136
+  with twelve. Both failed the full sweep.
+exploratory: |
+  Instead of stepping past the water content at which draw matches
+  inflow, stop there when the draw coefficient exceeds one. This
+  still allows use of rain in a month starting dry. At 240 mm/year
+  and 7 C amplitude the stable rule gives 0.224255 at 10 cm and
+  0.247880 at both 40 and 80 cm. It can change intermediate rainfall
+  results substantially. Maximum absolute differences across depths
+  from monthly for 600 through 2000 mm/year by 100 at 6.5 C amplitude
+  are 0.213, 0.260, 0.209, 0.247, 0.288, 0.326, 0.194, 0.001,
+  0, 0, 0, 0, 0, 0, 0.
+  Repeating the dry grid at 5 and 8 C mean leaves 3082 and 465 losses
+  with stable monthly. Some occur entirely in unchanged deep soils.
+  At 5 C mean, 10 C amplitude and 190 mm/year the ratio drops from
+  0.238584 at 80 cm to 0.238542 at 81 cm. Universal monotonicity
+  and unchanged deep results cannot both hold. No default change.
