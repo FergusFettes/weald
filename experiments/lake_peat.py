@@ -23,7 +23,16 @@ def settings(profile):
     return PROFILES[profile]
 
 
-def grow(data, probe, fields, profile):
+def lowland_distance(squares, elevation, lines):
+    """wold pan_nation.streams uses p_to_channel below the uplands south of 550 km N."""
+    if np.any(1230 - squares[0] > 550) or not np.all(elevation <= 200):
+        raise ValueError("river lines alone require southern low ground")
+    if not np.all(np.isfinite(lines) & (lines > 0)):
+        raise ValueError("missing distance to stream")
+    return lines
+
+
+def grow(data, probe, fields, profile, *, lowland=False):
     """Hold today's peat fixed for the tree years. No fen or sea history."""
     from wold.history import nation, peat
     from wold.history.grown import Grown
@@ -34,15 +43,19 @@ def grow(data, probe, fields, profile):
     if rules.peat_rules != "standard" or rules.perched is not None:
         raise ValueError("expected standard peat without a perched layer")
     sun = rules.evaporation == "sun"
-    with np.load(data / "out/ways-29e2a945.npz") as ways:
-        distance = streams(ways, probe.squares)
+    with np.load(data / "out/in.npz") as z:
+        index = {tuple(rc): i for i, rc in enumerate(z["at"])}
+        s = np.array([index[rc] for rc in zip(*probe.squares, strict=True)])
+        if lowland:
+            distance = lowland_distance(probe.squares, fields["elevation"][probe.at], z["p_to_channel"][s])
+        else:
+            with np.load(data / "out/ways-29e2a945.npz") as ways:
+                distance = streams(ways, probe.squares)
     way, drain, slope = (fields[k][probe.at].astype(float) for k in ("part_to_hollow", "part_drain", "part_slope"))
     if way.shape != (len(distance), 5) or not np.all(np.isfinite([way, drain, slope])) or not np.all(way > 0):
         raise ValueError("bad drainage on a terrain part")
     cell = np.repeat(np.arange(len(distance)), way.shape[1])
     with np.load(data / "out/in.npz") as z:
-        index = {tuple(rc): i for i, rc in enumerate(z["at"])}
-        s = np.array([index[rc] for rc in zip(*probe.squares, strict=True)])
         ground, _ = nation.take(z, s)
         p, past = nation.take(z, s[cell])
         spare = (z["k_pr"][s] - z["k_sun" if sun else "k_pet"][s]).sum(1) / 365.25 / 1000
@@ -71,7 +84,7 @@ def grow(data, probe, fields, profile):
     print(profile, "tight parts", tight.sum(), "bog parts", (bog >= peat.BOG_M).sum(), "water residual", lost, flush=True)
     return Grown(0, np.array([0]), bog[None], np.zeros((1, len(s))), ground,
                  way=way, tan=tan,
-                 evaporation=rules.evaporation, label="building, Lake District bog alone")
+                 evaporation=rules.evaporation, label="building, bog alone")
 
 
 def paired(rows, year=200):
@@ -82,18 +95,27 @@ def paired(rows, year=200):
     if len(rows) != len(by) or set(by) != {(p, s) for p in profiles for s in seeds}:
         raise ValueError("expected one run per profile and seed")
     # The original nine rows predate river_file. Never mix them with a new run.
-    if any("river_file" in r for r in rows) and {r.get("river_file") for r in rows} != {"britain-recorded-3f8ee24f.npz"}:
+    if any("site" in r or "river_file" in r for r in rows) and {r.get("river_file") for r in rows} != {"britain-recorded-3f8ee24f.npz"}:
         raise ValueError("missing or mismatched river lines")
+    for key in ("site", "young_end", "years", "bog", "slots"):
+        if len({r.get(key) for r in rows}) != 1:
+            raise ValueError(f"mixed {key}")
     for (profile, _), r in by.items():
         if r["hit_slot_cap"] or not r["grown_bog"] or r["double_slope"] != (profile == "integration"):
             raise ValueError("capped run or wrong ground")
         expected = "runs" if profile == "release" else "sun"
         # Before wold #79 the wrapper supplied sun for its own labelled weather.
         reported = r["wold_mapground_pet_form"]
-        if r["pet_form"] != expected or (reported != expected and not (expected == "sun" and reported is None)):
+        historical_sun = "river_file" not in r and "site" not in r and expected == "sun" and reported is None
+        if r["pet_form"] != expected or (reported != expected and not historical_sun):
             raise ValueError("crossed evaporation")
     for zone in ("all", "bog", "off_bog"):
         print(zone, year, "release mean | sun only - release | integration - release | integration - sun only")
+
+        if any(r["at"][str(year)][zone]["area_ha"] == 0 for r in rows):
+            print("no paired shares, area (ha) by profile and seed",
+                  [[by[p, s]["at"][str(year)][zone]["area_ha"] for s in seeds] for p in profiles])
+            continue
 
         def values(profile, seed, zone=zone):
             z = by[profile, seed]["at"][str(year)][zone]
@@ -101,7 +123,12 @@ def paired(rows, year=200):
 
         for k in values("release", 1):
             release, sun, integration = np.array([[values(p, s)[k] for s in seeds] for p in profiles])
-            print(k, round(release.mean(), 3), *(np.round(d, 3) for d in (sun - release, integration - release, integration - sun)))
+            delta = integration - release
+            print(k, round(release.mean(), 3), *(np.round(d, 3) for d in (sun - release, delta, integration - sun)))
+            if zone == "all" and rows[0].get("site") == "breckland" and k in ("beech", "oak", "pine"):
+                spread = np.ptp(release)
+                clear = delta.min() > spread or delta.max() < -spread
+                print("  release range", round(spread, 3), "integration clear of seed range", bool(clear))
 
 
 if __name__ == "__main__":
@@ -109,4 +136,7 @@ if __name__ == "__main__":
     import sys
 
     with open(sys.argv[1]) as f:
-        paired([json.loads(line) for line in f])
+        runs = [json.loads(line) for line in f]
+    for end in sorted({r["young_end"] for r in runs}):
+        print("young end", end)
+        paired([r for r in runs if r["young_end"] == end])

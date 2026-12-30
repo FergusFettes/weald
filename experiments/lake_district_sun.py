@@ -1,8 +1,9 @@
-"""Building. Paired Lake District 10 km box comparison on wold's release (warmth/runs) vs integration (sun/FAO-56) ground (issue #37).
+"""Building. Paired Lake District or Breckland 10 km box comparison on wold's release (warmth/runs) vs integration (sun/FAO-56) ground (issue #37).
 
 uv run --with 'git+https://github.com/FergusFettes/wold.git' python experiments/lake_district_sun.py \
     --wold-data ~/data/wold --out summary.jsonl --years 200 --seeds 1,2,3 --bog thin --young low --slots 3072
 
+For the dry lowland run use --site breckland (see breckland_sun.md). The defaults below describe the Lakes.
 Uses wold's precomputed national store (natural/), river lines (rivers/), and out/in.npz (k_pet for warmth/release,
 k_sun for HadUK-Grid FAO-56 Penman-Monteith/integration) on the open 10 km Lake District building box
 (327000..337000 E, 507000..517000 N; right-sized.md). Detrended 1971-2010 TerraClimate anomalies at the box centre
@@ -28,7 +29,8 @@ from weald.run.boxes import BOXES, REP, boxes
 from weald.run.runner import per_ha
 
 BOUNDS = (327000, 507000, 337000, 517000)  # Lake District open 10 km box (right-sized.md)
-CENTRE_LAT, CENTRE_LON = 54.50, -3.05
+# wold fine_cuts.BOXES, centres converted from British National Grid to WGS84.
+SITES = {"lakes": (BOUNDS, (54.50, -3.05)), "breckland": ((582000, 278000, 592000, 288000), (52.413, 0.748))}
 RECORD = (1971, 2010)
 BLOCK = 5
 PATCH = BOXES["patch_m2"]
@@ -38,8 +40,8 @@ TC_VARS = ("tmax", "tmin", "ppt", "pet")
 WORRELL_ZONE = 16.0  # Worrell 1987 northern England uplands (350 m, topex 30)
 
 
-def fetch_centre_swings(cache: Path) -> dict[str, np.ndarray]:
-    """Detrended 1971-2010 monthly swings from TerraClimate at the Lake District box centre (54.50 N, -3.05 E)."""
+def fetch_centre_swings(cache: Path, centre) -> dict[str, np.ndarray]:
+    """Detrended 1971-2010 monthly swings from TerraClimate at the chosen box centre."""
     from wold.engine.weather import _trend
 
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -54,7 +56,7 @@ def fetch_centre_swings(cache: Path) -> dict[str, np.ndarray]:
 
         lats, lons, n = axis("lat"), axis("lon"), len(axis("time"))
         n -= n % 12
-        i0, j0 = int(np.abs(lats - CENTRE_LAT).argmin()), int(np.abs(lons - CENTRE_LON).argmin())
+        i0, j0 = int(np.abs(lats - centre[0]).argmin()), int(np.abs(lons - centre[1]).argmin())
         cols = {}
         for v in TC_VARS:
             das = ask(v, "", "das").split(f"    {v} {{")[1].split("}")[0]
@@ -122,9 +124,6 @@ class BoxGround:
         self.mg = mg
         self.grid, self.classes, self.static, self.accept = mg.grid, mg.classes, mg.static, mg.accept
         self.pet_form = mg.pet_form
-        # Before wold#79 only our own explicitly labelled sun weather can supply the missing name.
-        if self.pet_form is None and isinstance(mg.weather, ProfileWeather) and mg.weather.evaporation == "sun":
-            self.pet_form = "sun"
         expected = {"warmth": "runs", "sun": "sun"}.get(getattr(mg.weather, "evaporation", None))
         if expected is None or self.pet_form != expected:
             raise ValueError(f"MapGround pet_form={mg.pet_form!r} disagrees with weather requiring {expected!r}")
@@ -143,7 +142,7 @@ class BoxGround:
             "water_depth": f["water_depth"].mean((0, -1)),
             "wetness": f["wetness"].mean(0),
             "moisture": f["moisture"].mean(0),
-            "aet_pet_tm": f["aet_pet_tm"].mean(0),
+            "aet_pet_tm": f["aet_pet_tm"],
         }
         return f | {
             "dams": np.broadcast_to(self.dams, sh).copy(),
@@ -211,12 +210,12 @@ def river_lines(data: Path, grow_peat: bool) -> Path | None:
     return None
 
 
-def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray], years: int, seed: int, grown=None):
+def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray], years: int, seed: int, grown=None, *, bounds=BOUNDS):
     import wold
 
     store = str(wold_data / "natural")
     rivers = river_lines(wold_data, grown is not None)
-    probe = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK)
+    probe = wold.MapGround(store, bounds, rivers=rivers, block=BLOCK)
     clim = load_box_climate(wold_data, probe.squares)
     evap_name, field, _ = PROFILES[profile]
     base = {"tas": clim["k_tas"], "pr": clim["k_pr"], "pet": clim[field]}
@@ -226,8 +225,8 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
         from lake_peat import settings
 
         double = settings(profile).double_slope
-    mg = wold.MapGround(store, BOUNDS, rivers=rivers, block=BLOCK, weather=weather, storms=seed, grown=grown, double_slope=double)
-    tile = wold.store.fetch(BOUNDS, "open", store)
+    mg = wold.MapGround(store, bounds, rivers=rivers, block=BLOCK, weather=weather, storms=seed, grown=grown, double_slope=double)
+    tile = wold.store.fetch(bounds, "open", store)
     elev = np.nan_to_num(tile.fields["elevation"].astype(float))
     aspect = tile.fields["aspect"].astype(float)
     bog_mask = np.zeros(mg.grid.shape + (len(mg.classes),), bool)
@@ -236,19 +235,18 @@ def build_map_ground(wold_data: Path, profile: str, swings: dict[str, np.ndarray
     else:
         if not mg.parted or mg.classes[-1].name != "bog":
             raise ValueError("expected a separate bog class")
-        # MapGround forwards engine options only to the mineral soil. The mire
-        # derives drainage on its first reshape, before the first year of water.
-        mg.mire.double_slope = double
+        if mg.mire.double_slope != double:
+            raise ValueError("mire drainage disagrees with profile")
         bog_mask[..., -1] = True
     return mg, elev, aspect, bog_mask, rivers
 
 
-def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536, grown=None) -> dict:
+def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: str, young_end: str, seed: int, years: int, read_at: list[int], slots: int = 1536, grown=None, *, site="lakes") -> dict:
     t0 = time.time()
     lib = taxa()  # all 15 native kinds in british15
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
-    mg, elev, aspect, bog_mask, rivers = build_map_ground(wold_data, profile, swings, years, seed, grown)
+    mg, elev, aspect, bog_mask, rivers = build_map_ground(wold_data, profile, swings, years, seed, grown, bounds=SITES[site][0])
     pet_form = PROFILES[profile][2]
     raw_wold_pet_form = mg.pet_form
 
@@ -289,22 +287,32 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     a0 = np.asarray(area[-1]) * land_cls
     wd = np.mean(diag_acc["water_depth"], axis=0)
     wet = np.mean(diag_acc["wetness"], axis=0)
-    ap = np.mean(diag_acc["aet_pet_tm"], axis=0)
+    # Apply the hard line to annual indices before averaging. Ground area is
+    # fixed through the tree years. This counts land-years, including bare land.
+    annual = np.concatenate(diag_acc["aet_pet_tm"])
+    ap = annual.mean(0)
+    beech = float(run.params["dl_b"][kinds.index("beech")])
+    stopped = (beech * (1 - annual) >= 1).mean(0)
     pet_yr = float(np.mean(diag_acc["pet_yr"]))
-    g_diag = {"pet_mm_yr": round(pet_yr, 1), "min_aet_pet_block": round(float(np.min(diag_acc["aet_pet_tm"])), 4)}
+    g_diag = {"pet_mm_yr": round(pet_yr, 1), "min_aet_pet_block": round(float(min(a.mean(0).min() for a in diag_acc["aet_pet_tm"])), 4)}
     for key, m in (("bog", bog_mask), ("off_bog", ~bog_mask)):
         w = a0 * m
         tw = float(w.sum())
+        if not tw:
+            g_diag[key] = None
+            continue
         active = w > 0
         g_diag[key] = {
             "water_depth_m": round(float((wd * w).sum() / tw), 3),
             "water_depth_med_m": round(float(np.median(wd[active])), 3),
             "shallow_pct": round(float(100.0 * (w * (wd <= 0.3)).sum() / tw), 2),
             "wetness": round(float((wet * w).sum() / tw), 3),
+            "beech_zero_pct": round(float(100 * (stopped * w).sum() / tw), 3),
             "aet_pet_tm": round(float((ap * w).sum() / tw), 4),
         }
 
     return {
+        "site": site,
         "profile": profile,
         "river_file": rivers.name if rivers else None,
         "grown_bog": grown is not None,
@@ -325,13 +333,13 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     }
 
 
-def check_refusals(wold_data: Path, swings: dict[str, np.ndarray]):
+def check_refusals(wold_data: Path, swings: dict[str, np.ndarray], bounds):
     """Confirm issue #37 guardrails: crossed names raise after wrapping each ground."""
     lib = taxa()
     kinds = list(lib.names)
     crop = np.asarray(rates.counted_crop(kinds, lib.arrays(("seed_m2",))["seed_m2"]), float)
-    mg_sun, elev, aspect, _, _ = build_map_ground(wold_data, "integration", swings, 10, 1)
-    mg_rel, _, _, _, _ = build_map_ground(wold_data, "release", swings, 10, 1)
+    mg_sun, elev, aspect, _, _ = build_map_ground(wold_data, "integration", swings, 10, 1, bounds=bounds)
+    mg_rel, _, _, _, _ = build_map_ground(wold_data, "release", swings, 10, 1, bounds=bounds)
     print(f"guardrail check: release MapGround.pet_form={mg_rel.pet_form!r}, integration MapGround.pet_form={mg_sun.pet_form!r}", flush=True)
     # Crossing sun ground with runs slopes must raise
     g_sun = BoxGround(mg_sun, crop, elev, aspect)
@@ -359,7 +367,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wold-data", type=Path, required=True)
     ap.add_argument("--grow-peat", action="store_true", help="grow bog in fifths on undug ground before the trees")
-    ap.add_argument("--cache", type=Path, default=Path("/tmp/lake_district_tc.csv"))
+    ap.add_argument("--site", choices=SITES, default="lakes")
+    ap.add_argument("--cache", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--years", type=int, default=200)
     ap.add_argument("--read", default="50,100,200")
@@ -371,8 +380,10 @@ def main():
     args = ap.parse_args()
 
     river_lines(args.wold_data, args.grow_peat)  # fail before fetching weather or growing peat
-    swings = fetch_centre_swings(args.cache)
-    check_refusals(args.wold_data, swings)
+    bounds, centre = SITES[args.site]
+    cache = "lake_district" if args.site == "lakes" else args.site
+    swings = fetch_centre_swings(args.cache or Path(f"/tmp/{cache}_tc.csv"), centre)
+    check_refusals(args.wold_data, swings, bounds)
 
     read_at = sorted({int(x) for x in args.read.split(",") if int(x) <= args.years} | {args.years})
     seeds = [int(x) for x in args.seeds.split(",")]
@@ -386,10 +397,10 @@ def main():
         from lake_peat import grow
 
         store = str(args.wold_data / "natural")
-        probe = wold.MapGround(store, BOUNDS)
-        fields = wold.store.fetch(BOUNDS, "open", store).fields
+        probe = wold.MapGround(store, bounds)
+        fields = wold.store.fetch(bounds, "open", store).fields
         for profile in profiles:
-            peat[profile] = grow(args.wold_data, probe, fields, profile)
+            peat[profile] = grow(args.wold_data, probe, fields, profile, lowland=args.site == "breckland")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as fh:
@@ -397,8 +408,8 @@ def main():
             for yend in youngs:
                 for seed in seeds:
                     for prof in profiles:
-                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at, slots=args.slots, grown=peat.get(prof))
-                        line = json.dumps(res)
+                        res = run_one(args.wold_data, swings, prof, bog, yend, seed, args.years, read_at, slots=args.slots, grown=peat.get(prof), site=args.site)
+                        line = json.dumps(res, allow_nan=False)
                         fh.write(line + "\n")
                         fh.flush()
                         last = res["at"][args.years]
@@ -406,8 +417,8 @@ def main():
                             f"[{prof:11s} bog={bog:4s} young={yend:4s} seed={seed}] "
                             f"{res['seconds']:5.1f}s slots={res['peak_slots']}/{res['slots']} "
                             f"PET={res['ground_diag']['pet_mm_yr']}mm | "
-                            f"OFF-BOG ba={last['off_bog']['ba_m2ha']:.2f} stems={last['off_bog']['stems_ha']:.0f} | "
-                            f"BOG ba={last['bog']['ba_m2ha']:.2f} stems={last['bog']['stems_ha']:.0f}",
+                            f"off_bog {last['off_bog'].get('ba_m2ha', 'absent')} m²/ha {last['off_bog'].get('stems_ha', '-')} stems/ha | "
+                            f"bog {last['bog'].get('ba_m2ha', 'absent')} m²/ha {last['bog'].get('stems_ha', '-')} stems/ha",
                             flush=True,
                         )
 
