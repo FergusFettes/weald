@@ -77,7 +77,7 @@ def make_rank_matched_regimes(n_years: int, history_seeds=(101, 202, 303), rho: 
                 z[t] = rho * z[t - 1] + sd * rng.standard_normal()
             order = np.argsort(np.argsort(z))
             spells = np.sort(raw)[order]
-            assert np.allclose(np.sort(spells), np.sort(raw))
+            np.testing.assert_array_equal(np.sort(spells), np.sort(raw))
             meta.append((name, "spells", hseed))
             cols.append(spells)
     return meta, np.stack(cols, axis=1)
@@ -202,11 +202,6 @@ def run_regimes(out: Path, small: bool, lib):
                     n_mo = 2 if s[t] > q2 else (1 if s[t] > q1 else 0)
                     if n_mo > 0:
                         depth_series[t, i, j, a : a + n_mo] = 0.1
-    g = SpatioTemporalBanks(Grid(ny, nx, 100.0), classes=(RIPARIAN,), site_fraction=np.ones(1),
-                            precip=750.0, class_overrides={"scour": 0.0})
-    g.depth = np.full((ny, 12), 0.5)
-    g.series = series
-    g.depth_series = depth_series
     arms = (
         ("dir_y1", "direct", 1),
         ("dir_y2", "direct", 2),
@@ -220,17 +215,26 @@ def run_regimes(out: Path, small: bool, lib):
     with (out / "regimes.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["arm", "seed", "sat_row", "regime", "corr", "hseed", "stems", "ba", *lib.names])
-        for name, wd_mode, wy in arms:
-            r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none",
-                       flood_limits="fnr_checked", wet_days=wd_mode, wet_years=wy)
-            for seed in seeds:
-                _, raw, area = r.run(range(years), seed=seed)
-                assert np.all(area == 10000) and np.isfinite(raw).all()
-                for i, srow in enumerate(sat_rows):
-                    for j, (reg, corr, hs) in enumerate(meta):
-                        stems, ba = raw[-1, i, j, 0, :, :2].T
-                        shares = ba / ba.sum() if ba.sum() else np.full_like(ba, np.nan)
-                        w.writerow([name, seed, srow, reg, corr, hs, float(stems.sum()), float(ba.sum()), *shares])
+        # Replay each ordering on the same grid so the demographic draws use the same cell IDs.
+        pairs = [(reg, hs) for reg, corr, hs in meta if corr == "indep"]
+        for corr in ("indep", "spells"):
+            columns = [meta.index((reg, corr, hs)) for reg, hs in pairs]
+            g = SpatioTemporalBanks(Grid(ny, len(columns), 100.0), classes=(RIPARIAN,), site_fraction=np.ones(1),
+                                    precip=750.0, class_overrides={"scour": 0.0})
+            g.depth = np.full((ny, 12), 0.5)
+            g.series = series[:, columns]
+            g.depth_series = depth_series[:, :, columns]
+            for name, wd_mode, wy in arms:
+                r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none",
+                           flood_limits="fnr_checked", wet_days=wd_mode, wet_years=wy)
+                for seed in seeds:
+                    _, raw, area = r.run(range(years), seed=seed)
+                    assert np.all(area == 10000) and np.isfinite(raw).all()
+                    for i, srow in enumerate(sat_rows):
+                        for j, (reg, hs) in enumerate(pairs):
+                            stems, ba = raw[-1, i, j, 0, :, :2].T
+                            shares = ba / ba.sum() if ba.sum() else np.full_like(ba, np.nan)
+                            w.writerow([name, seed, srow, reg, corr, hs, float(stems.sum()), float(ba.sum()), *shares])
 
 
 def run_individuals_check(out: Path, small: bool, lib):
@@ -255,10 +259,9 @@ def run_individuals_check(out: Path, small: bool, lib):
                        patch_m2=patch_m2, slots=1024,
                        flood_limits="fnr_checked", wet_days=wd_mode, wet_years=wy)
             for seed in seeds:
-                st_end, raw, area = r.run(range(start + 7), seed=seed)
+                _, raw, area = r.run(range(start + 7), seed=seed)
                 assert np.all(area == 10000) and np.isfinite(raw).all()
-                occ = int((np.asarray(st_end["n"]) > 0).sum(-1).max())
-                assert occ < 1024, f"individuals slot cap hit: {occ}"
+                assert not r.slot_cap_hit, f"individuals slot cap hit in {name}, seed {seed}"
                 init = np.asarray(raw[start - 1])
                 np.testing.assert_array_equal(starts.setdefault(seed, init), init)
                 for year in (0, 1, 2, 3, 7):
@@ -289,7 +292,7 @@ class _StripDepth:
 
 
 def run_rare_class(out: Path, small: bool, lib):
-    """Built-in agreement.rare_class bench with 0 and 1 saturated months on the 1% riparian strip."""
+    """Built-in agreement.rare_class bench with 0, 1 and 2 saturated months on the 1% riparian strip (annual scour 0.03)."""
     n, seeds, years = (4, [1], 30) if small else (8, [1, 2, 3], 300)
     rip_months_list = (1,) if small else (0, 1, 2)
     spec = lib.names.index("white_willow")
