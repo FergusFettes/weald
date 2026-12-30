@@ -153,6 +153,7 @@ decision: |
   (FergusFettes/swarm#27) and field wet-place reruns once wold's river forcing clears
   (FergusFettes/wold#11, #109).
 review_addendum_from_pr_97:
+  comparisons: "steady.csv lib_entry minus library at zero saturated months, and rare_class.csv fnr_checked at strip 0.01."
   days_98_library_entry_minus_library_0mo_ranges:
     area: [0.78, 2.88]
     oak_points: [27.2, 33.6]

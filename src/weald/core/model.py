@@ -195,6 +195,7 @@ class Config:
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     flood_entry: bool = False  # use flood_entry_min from standing-water trials for entry only
+    oak_flood_band: bool = False  # taper oak entry across FNR Class 4
     flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
     flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check)
     wet_adults: bool = True
@@ -588,6 +589,8 @@ class Model:
             raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
             raise ValueError("trial_entry needs wet_rule limits, wet_seedlings and no wet_slope override")
+        if cfg.oak_flood_band and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor or "oak" not in taxa):
+            raise ValueError("oak_flood_band needs oak and wet_seedlings under limits, without flood_entry or flood_floor")
         if cfg.flood_entry and (cfg.wet_rule != "limits" or not cfg.wet_seedlings):
             raise ValueError("flood_entry needs wet_rule limits and wet_seedlings")
         if not 0 <= cfg.flood_floor <= 365 or (cfg.flood_floor and cfg.wet_rule != "limits"):
@@ -1574,13 +1577,27 @@ class Model:
             out["tx_flower"] = cell(f["tx_flower"])
         return out
 
+    def _wet_gate(self, wd, fd, p, dtype):
+        cfg = self.cfg
+        args = (cfg.wet_depth, p, cfg.wet_ramp, cfg.wet_days, cfg.flood_floor, cfg.flood_entry)
+        over, beyond = rates.wet_stress(wd, fd, *args)
+        gate = ((over <= 1) | (not cfg.wet_seedlings)).astype(dtype)
+        if cfg.oak_flood_band:
+            # Keep the saturation veto even when flood entry is partial.
+            sat, _ = rates.wet_stress(wd, jnp.zeros_like(fd), *args)
+            lo, hi = rates.OAK_FLOOD_BAND
+            share = jnp.clip((hi - fd[..., None]) / (hi - lo), 0, 1)
+            oak = jnp.asarray([name == "oak" for name in self.taxa])
+            gate = jnp.where(oak, (sat <= 1) * share.astype(dtype), gate)
+        return gate, beyond
+
     def _wet(self, f, p, cls, full, dtype, drv, base=None):
         stand = full[:-1]  # the stands' shape, as state["frac"]
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
-        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor, self.cfg.flood_entry)
-        out = {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
+        gate, beyond = self._wet_gate(wd, fd, p, dtype)
+        out = {"est_ok": drv["est_ok"] * gate, "f_flood": jnp.ones(full, dtype),
                "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
         if self.cfg.wet_growth == "sourced":
             g = rates.wet_growth(wd, self.cfg.wet_depth, p)
@@ -1619,8 +1636,7 @@ class Model:
                 d_mayoct if mean_entry else d_late, rates.WET_SLOPE_ENTRY["birch_hard"]
             )
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
-        s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor, self.cfg.flood_entry)  # floods alone
-        flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
+        flood_ok, beyond_f = self._wet_gate(jnp.full_like(wd, 99.0), fd, p, dtype)
         flood_h = rates.WET_HAZARD * beyond_f * self.cfg.wet_adults
         is_ = lambda k: jnp.asarray([n == k for n in names])  # noqa: E731
         other = jnp.asarray([n not in ("pine", "birch", "alder") for n in names]) & (end == "kind")
@@ -1745,8 +1761,8 @@ class Model:
             miss.append("trial_entry reads the ground's water_depth")
         if cfg.wet_ramp == "flood_square" and "flood_days" not in f:
             miss.append("flood_square reads the ground's flood_days")
-        if (cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
-            miss.append("flood_floor, flood_entry or flood_limits reads the ground's flood_days")
+        if (cfg.oak_flood_band or cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
+            miss.append("oak_flood_band, flood_floor, flood_entry or flood_limits reads the ground's flood_days")
         if "storm" in cfg.disturbance and "gust" not in f:
             miss.append("disturbance with storm reads the ground's gust")
         if "fire" in cfg.disturbance and "burned" not in f:

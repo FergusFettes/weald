@@ -312,3 +312,26 @@ def test_score_or_flood_uses_selected_elm_limit_even_without_flooding():
             admitted = days == "score_or_flood" and limits == "library"
             assert (float(over[0, elm]) <= 1.0) == admitted
             assert (float(hazard[0, elm]) == 0.0) == admitted
+
+
+def test_oak_flood_band_preserves_saturation_other_kinds_and_adult_hazard():
+    lib = load("british15+riparian")
+    g = SyntheticGround.sites(SITES)
+    oak = lib.names.index("oak")
+    fd = jnp.array([90., 97., 98., 120., 150., 181., 98.])
+    wd = jnp.ones((len(fd), 12)).at[-1].set(0.)
+    gates, hazards = [], []
+    for band in (False, True):
+        r = runner("bins", g, lib=lib, oak_flood_band=band)
+        gate, hazard = r.model._wet_gate(wd, fd, r.params, jnp.float32)
+        gates.append(gate)
+        hazards.append(hazard)
+    np.testing.assert_array_equal(*hazards)
+    np.testing.assert_array_equal(*(np.delete(x, oak, axis=1) for x in gates))
+    np.testing.assert_array_equal(gates[0][:, oak], [1, 1, 0, 0, 0, 0, 0])
+    np.testing.assert_allclose(gates[1][:, oak], [1, 53/60, 52/60, .5, 0, 0, 0])
+    with pytest.raises(ValueError, match="flood_days"):
+        r.model._need({})
+    for opts in ({"wet_rule": "graded"}, {"wet_seedlings": False}, {"flood_entry": True}, {"flood_floor": 20}):
+        with pytest.raises(ValueError, match="oak_flood_band"):
+            runner("bins", g, lib=lib, oak_flood_band=True, **opts)
