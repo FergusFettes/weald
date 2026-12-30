@@ -47,6 +47,25 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_wet_persist.yaml`). Under `wet_days="score_or_flood"`, skipping
+  `sat_lim_repeated` leaves alder at 180 d, barring it completely at six saturated months (183 d:
+  0.0% alder, 22.1–23.4 m²/ha). The optional `wet_days="direct_or_flood"` keeps alder's 183 d
+  repeated-season limit (restoring alder to 47.1–48.3%, +5.82–7.70 m²/ha, matching `direct`
+  exactly at 0 and 4–6 months) while raising saturation tolerance to at least the selected
+  `flood_lim`. Paired with `flood_limits="fnr_checked"`, this restores oak (+26.0–36.5 points)
+  and ash (+31.3–45.8 points; area +12.8–18.3 m²/ha) at one saturated month (0–35 flood days)
+  and oak (+55.8–64.6 points) at 1–3 saturated months (40–60 d) with zero wych elm (against
+  45–74% spurious elm under `library`), and lifts oak from 0% to 64.9–73.7% on the 1% riparian
+  strip (`rare_class`, 300 yr) with 1–2 saturated months (+1.47–3.75 m²/ha). Adding multi-year
+  adult persistence (`wet_years=2, 3` vs 1) retains +6.64–14.83 m²/ha at year 2 and
+  +2.58–7.46 m²/ha at year 7 of grown-wood 98–120 d shocks (confirmed in `individuals`,
+  +1.55–16.79 m²/ha at year 2). Across rank-matched 100-year FNR regimes (3 tree seeds × 3
+  histories) with identical annual flood values, `wet_years=3` turns temporal clustering
+  (AR(1) wet spells vs independent years) into a first-order filter: under `direct_or_flood` with
+  variable saturation, spells cut ash (−2.8 to −11.0 points), elm (−2.1 to −3.0 in `mid_hw`) and
+  beech (−2.9 to −3.5) and lift oak (+2.2 to +9.2) and alder (+2.6 to +4.6), whereas `wet_years=1`
+  shows little clustering contrast. Persistence length remains a prior; single-flood and annual
+  limits await FergusFettes/swarm#24, #27 and #41.
 - **Building** (`experiments/flood_willow.yaml`). Under `fnr_willow`, goat willow’s
   waterlogging score gives 25.36 days in place of the 37 borrowed under
   `fnr_checked`. On drained banks at 30 flood days this cost goat willow
