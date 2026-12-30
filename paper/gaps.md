@@ -47,6 +47,11 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_oak.yaml`). Tapering oak entry over Class 4 instead of
+  cutting it off above 97 days raised oak’s share of trunk area at 98 days by 51–56 points
+  with `fnr_checked` and 22–30 with library limits after 100 years on drained banks.
+  At 97 days oak lost 2–6 points with `fnr_checked`. One saturated month barred oak
+  under both rules. The expert class gives no measured entry curve.
 - **Building** (`experiments/flood_floor.yaml`). On synthetic banks without saturated months,
   12 flood days cost 22–29 m²/ha under the old rule against zero days. The current difference
   was −0.86 to +2.25. A 20-day minimum restored beech (+18–23 points of trunk area) with
