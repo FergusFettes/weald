@@ -834,7 +834,7 @@ These are on the main branch. Where they change 7.1–7.16, they win.
 - It is set against Nicoll et al. 2006's anchorage (Creg × stem weight), with a log-normal spread between trees (`GALES_SIGMA` 0.25, read by eye from Fig. 3).
 - Shorter stems are sheltered by the neighbours' canopy (`shelter`); stems under 2 m are never felled.
 - `storm_spread` is off in plain `Config`. In `boxes`, each stand shares a normal shift in log turning moment relative to anchorage. Its standard deviation is 0.15. Each tree keeps an independent 0.20, giving $0.15^2 + 0.20^2 = 0.25^2$. This split is a prior. We kept the low end of the scatter read from Fig. 3 for trees. The figure does not separate stands from trees.
-- Earlier `boxes` runs (preset hash `25ba8cbe`) gave the full 0.25 to the stand, leaving only a numerical floor for trees. Equal trees then tended to fall together. Section 8.5 reports the earlier experiment with parts of a cell.
+- Earlier `boxes` runs (preset hash `25ba8cbe`) gave the full 0.25 to the stand, leaving only a numerical floor for trees. Equal trees then tended to fall together. The trunk-area marks picked 0.25 from 0, 0.18 and 0.25. We have yet to score 0.15 on those marks. Section 8.5 reports the earlier experiment with parts of a cell.
 - `storm_edge` is unmerged and has no effect.
 
 **Monthly ground layer (`ground_step: months`, off).** The ground layer can be stepped by month with a growth factor `much`, for coupling to grazers. Twelve months equal the yearly step to rtol 1e-12.

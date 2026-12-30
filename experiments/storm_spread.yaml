@@ -43,3 +43,7 @@ result: |
   Neither lost any elsewhere. The zero arm agreed across versions.
   This checks the distribution on equal trees only. It does not validate
   storm strength, the prior split or long-run species shares.
+previous_choice: |
+  The trunk-area marks picked 0.25 from 0, 0.18 and 0.25 (fda8591).
+  We have yet to score 0.15 on those marks. The single gust tests whether
+  part of a stand can fall. It cannot tell us which split fits best.

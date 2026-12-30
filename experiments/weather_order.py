@@ -97,7 +97,8 @@ def grow(pilot):
         incoming[:, None, None] * rates.SEED_HALF, (*g.grid.shape, len(lib.names))
     )
     g.draws = weather(1, years)
-    assert HASH == "25ba8cbe"
+    # Only storm_spread changed since 25ba8cbe. We set it to zero below.
+    assert HASH == "e27d3e5a"
     r = boxes_runner(
         g,
         lib,
