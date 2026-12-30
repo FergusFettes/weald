@@ -239,6 +239,9 @@ def test_old_checkpoints_need_seed_zero_and_browsing_off(tmp_path):
                 nat.load(path)
         else:
             assert nat.load(path) == 0
+            # Old wold_national saved zero even when the arm set its blocks to 1.
+            with pytest.raises(ValueError, match="another layout or seed"):
+                _counted_run(False, seed=1).load(path)
 
 
 def test_grass_round_is_the_land_weighted_five_by_five_mean():

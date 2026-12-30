@@ -3,7 +3,6 @@ Arm json: years, N, block [by, bx], start (years BP of year 0), seed_rain (seed 
 bounds [W, S, E, N] m for a window, seed (draws, default 0), whole_years (true: a frame's means are of every year of its periods, not of each period's last; sent turns it on), sent (true: each frame holds the seeds leaving each square in the mean year since the frame before, all kinds, to seed a finer run inside this one), store (folder of the national cut under WOLD_OUT, natural), checkpoint (path of the saved trees; the water's goes beside it), save_every (years, 1000), resume (true: go on from them), probe (print the first year's ground and stop), feed {frames, km, ca_min} to seed its sides from a finished run's frames, wrap (neighbour seed leaving west or east comes in at the other side), seed_file (an outer run's seed arriving, npz bp, taxa, cell_m, seed (P, ny, nx, T) seeds/m2/yr on this grid; each record holds until the next).
 disperse (fft by default, summed in double within reach; shift is the exact sum), far ("logsech" | "exppow") with far_q {way or taxon: recruits per far seed} or low | middle | high (national.far_q_set) and founder (tree | seed), evaporation (warmth | sun, wold's aged), split (each habitat as that many equal stands), split_ground and sweet or sweet_plain (each stand sweet or sour by wold's sweet_share file, kept by a draw a square; sweet_food 3, sour_food 1), founders [kinds] (founders landed and stems by period, to founders.npz), inputs and run (wold peat files under WOLD_OUT), bare (squares they miss have no peat), rivers (false, or a path), drop [kinds], rep (bins | individuals), every (one square in each every x every, wold's). Prints its settings first.
 Env WOLD_OUT: folder of natural, in-sea-open.npz, nation-sea.npz, rivers.npz."""
-import functools
 import json
 import re, os, subprocess, sys, time
 from dataclasses import replace
@@ -203,7 +202,8 @@ SWEET_FOOD, SOUR_FOOD = arm.get("sweet_food", 3.0), arm.get("sour_food", 1.0)
 SWEET_PLAIN = arm.get("sweet_plain")  # one sweet share for every dry class but bog, everywhere and always, in place of a file: a scan
 if SPLIT_GROUND and not (("sweet" in arm or SWEET_PLAIN is not None) and (SPLIT > 1 or arm.get("fine"))):  # with one stand a fine cell is sweet or sour by lot, and a square's cells give its share
     raise SystemExit("split_ground needs a sweet file or sweet_plain, and split > 1 or fine cells")
-U_SQ = np.random.default_rng([int(arm.get("seed", 0)), 5297]).random((g.grid.ny, g.grid.nx))
+SEED = int(arm.get("seed") or 0)
+U_SQ = np.random.default_rng([SEED, 5297]).random((g.grid.ny, g.grid.nx))
 from weald.ground.contract import FIELDS as _CF  # noqa: E402
 SPLIT_FIELDS = {k.split("[")[0] for k, v in _CF.items() if "class" in v[2]}
 
@@ -335,18 +335,16 @@ def make(b):
                   + "; LENT, a guess: " + (", ".join(f"{k} as {o}" for k, o in c.soil_food_lent) or "none"), flush=True)
         print(json.dumps({"settings": {k: getattr(c, k, None) for k in ("representation", "slots", "vigour_sd", "seeds_per_tree", "soil_food", "n_bins", "bin_move", "establishment", "est_light", "light_curve", "growth_budget",
               "mortality", "disturbance", "disturbance_interval", "reset_besides_wind", "ground_layer", "ground_kinds", "browse", "stress_p", "stress_p_sapling", "compact", "bird_carry", "nutcracker")}
-              | {"disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
+              | {"seed": SEED, "disperse": arm.get("disperse", "fft"), "far": arm.get("far", False), "founder": arm.get("founder", "tree"), "wrap": arm.get("wrap", False), "air": arm.get("air", "hadcm3"), "edges": arm.get("edges"), "every": arm.get("every", 1),
                  "split": SPLIT, "split_ground": SPLIT_GROUND, "sweet": arm.get("sweet", SWEET_PLAIN),
                  "disp_m": dict(zip(lib.names, lib.value("disp_m").tolist())), "weald": WEALD_HEAD, "fitted": {k: getattr(_rt, k) for k in ("GB_SCALE", "GB_FALL", "GROWTH_DEATH_SCALE", "GROWTH_DEATH_SIZE")}}},
               default=str), flush=True)
-    if arm.get("seed"):  # draws of every block keyed by this seed; 0 is wn_full's
-        r.run = functools.partial(r.run, seed=int(arm["seed"]))
     return r
 
 
 t = time.perf_counter()
 NY, NX = g.grid.ny, g.grid.nx
-nat = National(make, NY, NX, by, bx, g.grid.land, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False), ahead=arm.get("ahead", False))
+nat = National(make, NY, NX, by, bx, g.grid.land, seed=SEED, cell_m=float(g.grid.cell_m), far=arm.get("far", False), far_q={k: v for k, v in (far_q_set(arm["far_q"]) if isinstance(arm["far_q"], str) else arm["far_q"]).items() if k not in arm.get("drop", [])} if arm.get("far_q") else None, founder=arm.get("founder", "tree"), far_crop=arm.get("far_crop", "counted"), state_copy=arm.get("state_copy", "sync"), wrap_x=arm.get("wrap", False), ahead=arm.get("ahead", False))
 nat.water = g if callable(getattr(g, "save", None)) and callable(getattr(g, "load", None)) else None  # the water's memory beside the trees'
 if inflow is not None and s_far is not None:
     if not nat.far:

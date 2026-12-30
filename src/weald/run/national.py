@@ -601,11 +601,13 @@ class National:
             raise ValueError(f"{path}: saved for another layout or seed")
         if "hist" not in d:
             raise ValueError(f"{path}: saved without the weather's running means (before 2026-12-25); rerun it from the start")
-        if "grass" not in d:  # older runs also used seed zero inside each block
+        # Old National left blocks at zero by default. wold_national overrode
+        # the block seed but saved zero, so replaying a nonzero arm fails above.
+        if "grass" not in d:
             if self.bl[0].runner.cfg.browse != "off":
                 raise ValueError(f"{path}: saved without grass for browsing; rerun it from the start")
             if self.seed != 0:
-                raise ValueError(f"{path}: blocks ran with seed zero; rerun it from the start")
+                raise ValueError(f"{path}: old blocks defaulted to seed zero; rerun it from the start")
         for b, h in zip(self.bl, d["hist"]):
             b.runner.take_hist(h)
         if (d.get("water") is None) != (self.water is None):
