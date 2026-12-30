@@ -1,0 +1,60 @@
+status: building
+issue: 11
+run: uv run python experiments/flood_adults.py > banks.csv
+Cost: 240 stands, 20 seconds CPU host, peak 680048 KiB, seeds 1, 2, 3
+question: |
+  Could the shape of the adult flood response matter even with the
+  thresholds and entry fixed? Expect more trunk area at 98 days with
+  delayed harm, less difference where saturation already kills.
+cheap_check: |
+  --small, 10 years before flooding. At 98 days the curved rule kept
+  67 more stems/ha after seven years. The dry pair agreed.
+design: |
+  Synthetic banks as flood_floor, grown 100 years with water 50 cm down
+  and no flooding, then seven years at each exposure. Check identical
+  starting outputs within each pair. Water rises to 10 cm below ground
+  for the stated months from April. Vary annual flood days independently
+  to isolate mechanisms. CSV gives stems/ha, trunk area and all 16 area
+  shares before flooding and after one and seven years.
+  Compare wet_ramp flood_square against months. Square the fraction
+  of 183 excess days after clipping, then take the larger of this and
+  unchanged saturation stress. This is a prior. At halfway it halves
+  flood hazard from 0.12 to 0.06 per year. Both give 0.24 at full stress
+  (about 19% survival through seven years from that hazard alone, as
+  in the existing alder calibration, boczon2009). That endpoint cannot
+  distinguish the curves. White willow needs 190 + 183 days to reach
+  full flood stress, so even 365 days can give a difference.
+# Curved minus linear after seven years, paired by seed in order 1, 2, 3.
+days_98:
+  no_saturated_months:
+    linear_area: [35.62, 35.35, 28.60]
+    stems: [13, 26, 9]
+    area: [7.64, 4.90, 6.36]
+    elm_percentage_points: [-6.06, -5.09, -8.04]
+  one_month:
+    stems: [21, 10, 16]
+    area: [4.11, 4.90, 3.16]
+  three_months:
+    stems: [3, 4, 5]
+    area: [0.17, 0.55, 0.79]
+  six_months:
+    stems: [0, 0, 0]
+    area: [0, 0, 0]
+# Range of paired area differences (m²/ha) across seeds by saturated months.
+# Columns are 0, 1, 3 and 6 months.
+area_ranges_by_days:
+  0: [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
+  12: [[0.32, 2.6], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
+  40: [[2.91, 4.27], [0.54, 3.07], [0.0, 0.0], [0.0, 0.0]]
+  60: [[4.66, 5.49], [2.57, 6.8], [0.0, 0.0], [0.0, 0.0]]
+  98: [[4.9, 7.64], [3.16, 4.9], [0.17, 0.79], [0.0, 0.0]]
+  120: [[4.81, 8.77], [3.42, 8.84], [2.48, 3.73], [0.0, 0.0]]
+  181: [[5.52, 7.63], [3.85, 5.74], [0.61, 1.94], [0.0, 0.04]]
+  191: [[3.74, 5.84], [5.28, 7.14], [0.65, 1.28], [0.02, 0.4]]
+  270: [[0.46, 1.14], [0.67, 1.29], [1.99, 2.74], [0.02, 0.38]]
+  365: [[0.0, 0.0], [0.0, 0.0], [0.0, 0.14], [0.0, 0.25]]
+decision: |
+  Keep off. Saturation masks the response at 98 days. The shares
+  include competition and entry during recovery. They cannot identify
+  adult deaths in isolation. Check species and duration units against
+  swarm#24 before using the bank runs to interpret field sites.

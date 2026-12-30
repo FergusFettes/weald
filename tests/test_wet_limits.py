@@ -234,8 +234,36 @@ def test_bank_grid_matches_direct_any_entry_with_different_adult_hazards():
     a, b = rates.WET_SEASON
     wd = jnp.ones((7, 1, 12)).at[:, 0, a:b].set(jnp.arange(b-a) >= jnp.arange(7)[:, None])
     for flood in (False, True):
-        args = wd, jnp.arange(366), 0.3, p
+        args = wd, jnp.arange(366), 0.3, p, "months"
         over, hazard = rates.wet_stress(*args, days="trial_entry", flood_entry=flood)
         both, relaxed = rates.wet_stress(*args, days="direct_any", flood_entry=flood)
         np.testing.assert_array_equal(over <= 1, both <= 1)
         assert hazard[1, 98, lib.names.index("oak")] > relaxed[1, 98, lib.names.index("oak")]
+
+
+def test_flood_square_changes_only_adult_flood_fraction():
+    lib = load("british15+riparian")
+    p = runner("bins", SyntheticGround.sites(SITES), lib=lib, wet_ramp="flood_square").params
+    oak = lib.names.index("oak")
+    fd = p["flood_lim"][oak] + jnp.array([-0.1, 0., 0.5, 1., 1.1]) * rates.WET_RAMP_DAYS
+    wd = jnp.ones((5, 12))
+    old, linear = rates.wet_stress(wd, fd, 0.3, p, "months", "direct")
+    new, curved = rates.wet_stress(wd, fd, 0.3, p, "flood_square", "direct")
+    np.testing.assert_array_equal(old, new)
+    np.testing.assert_allclose(curved, linear**2, atol=1e-7)
+    np.testing.assert_allclose(curved[:, oak], [0, 0, 0.25, 1, 1])
+    _, sat = rates.wet_stress(0 * wd, 0 * fd, 0.3, p, "months", "direct")
+    _, mixed = rates.wet_stress(0 * wd, fd, 0.3, p, "flood_square", "direct")
+    np.testing.assert_allclose(mixed, jnp.maximum(sat, curved))
+
+
+def test_wet_options_fail_closed():
+    g = SyntheticGround.sites(SITES)
+    for key in ("wet_days", "wet_ramp"):
+        with pytest.raises(ValueError, match=key):
+            runner("bins", g, **{key: "typo"})
+    for opts in ({"wet_rule": "weald"}, {"wet_adults": False}):
+        with pytest.raises(ValueError, match="flood_square"):
+            runner("bins", g, wet_ramp="flood_square", **opts)
+    with pytest.raises(ValueError, match="flood_days"):
+        runner("bins", g, wet_ramp="flood_square").model._need({})

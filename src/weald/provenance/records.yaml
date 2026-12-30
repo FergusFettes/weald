@@ -472,7 +472,7 @@ rules:
     numbers: {4: May (month index), 10: 'to October', 1.0: 'no slowing'}
   wet ground, limits:
     code: [processes.rates.wet_limit_sat, processes.rates.wet_stress, processes.rates.wet_growth, core.model.Model._wet]
-    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / saturation entry limit, flood days / flood entry limit); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS)'
+    equation: 'saturated days = WET_DAYS x growing-season months with water within wet_depth; over = max(sat / saturation entry limit, flood days / flood entry limit); over 1 bars establishment; adults take WET_HAZARD x how far past the limit (ramp months: WET_RAMP_DAYS). Prior flood_square squares the clipped flood fraction before taking the maximum with linear saturation, testing delayed harm at unchanged endpoints'
     status: adapted
     cite: niinemets2006tolerance waterlogging scale (WL_SCORE_DAYS); boczon2009 pp. 323, 326 (WET_HAZARD)
     read: unread
