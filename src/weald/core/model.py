@@ -1532,7 +1532,7 @@ class Model:
             elif di == "annual_supply":
                 swi = water.annual_supply_index(*args, xp=jnp)
             elif di == "forclim":
-                if "aet_pet_tm" in f:
+                if self.cfg.water != "tracked" and "aet_pet_tm" in f:
                     tm = f["aet_pet_tm"]
                 else:  # tracked water: this year alone, from a full bucket
                     two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]

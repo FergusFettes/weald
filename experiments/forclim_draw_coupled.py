@@ -567,12 +567,12 @@ def tell(path: str):
             if rule != "forclim":
                 dba = ba - base_ba
                 dst = st - base_st
-                l1 = 0.5 * np.abs(sh - base_sh).sum(-1)
+                half_l1 = 0.5 * np.abs(sh - base_sh).sum(-1)
                 print(f"    vs forclim SHALLOW: mean dBA/seed={_fmt(dba[:, shallow].mean(1), 2)}, "
-                      f"max |dBA|={np.abs(dba[:, shallow]).max():.2f}, max share L1={l1[:, shallow].max():.3f}, "
+                      f"max |dBA|={np.abs(dba[:, shallow]).max():.2f}, max share half-L1={half_l1[:, shallow].max():.3f}, "
                       f"mean dStems/seed={_fmt(dst[:, shallow].mean(1), 1)}")
                 print(f"    vs forclim DEEP   : mean dBA/seed={_fmt(dba[:, deep].mean(1), 3)}, "
-                      f"max |dBA|={np.abs(dba[:, deep]).max():.3f}, max share L1={l1[:, deep].max():.3f}, "
+                      f"max |dBA|={np.abs(dba[:, deep]).max():.3f}, max share half-L1={half_l1[:, deep].max():.3f}, "
                       f"mean dStems/seed={_fmt(dst[:, deep].mean(1), 1)}")
         print("\n  British sites (mean over seeds: aet/pet, BA, stems, top kinds):")
         for i, s in enumerate(sites):
@@ -617,9 +617,9 @@ def tell(path: str):
                     if mask.any():
                         dba = (ba - base_ba)[:, mask]
                         dst = (st - base_st)[:, mask]
-                        l1 = 0.5 * np.abs(sh - base_sh).sum(-1)[:, mask]
+                        half_l1 = 0.5 * np.abs(sh - base_sh).sum(-1)[:, mask]
                         print(f"    {lbl:12s} dBA/seed={_fmt(dba.mean(1), 2)} (max|dBA|={np.abs(dba).max():.2f}) "
-                              f"dStems/seed={_fmt(dst.mean(1), 1)} max_share_L1={l1.max():.3f}")
+                              f"dStems/seed={_fmt(dst.mean(1), 1)} max_share_half_L1={half_l1.max():.3f}")
             missed = [t for t in arm["targets"] if not t["in_range"]]
             if missed:
                 print("    missed targets:", [(t["target"], t["value"]) for t in missed])

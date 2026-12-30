@@ -161,25 +161,52 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
     with pytest.raises(ValueError, match="unknown forclim_draw"):
         SyntheticGround.sites(sites, patches=1, forclim_draw="nonsense")
 
-    # Tracked water path in Model._env computes aet_pet_tm with cfg.forclim_draw.
+    # Tracked water uses cfg.forclim_draw even when the ground supplies aet_pet_tm.
     g = SyntheticGround.sites(sites, patches=1)
-    f = {k: v[0] for k, v in g.forcing(range(1)).items() if k != "aet_pet_tm"}
+    g_f = {k: v[0] for k, v in g.forcing(range(1)).items()}
+    assert "aet_pet_tm" in g_f
     tracked = {}
     for rule in water.DRAW_RULES:
         r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
+        rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
+        assert "aet_pet_tm" not in rf
         st = r.init_state()
         p = r.model.live(r.params)
-        env = r.model._env(f, st, np.zeros(st["frac"].shape), p)
+        env = r.model._env(rf, st, np.zeros(st["frac"].shape), p)
+        env_with_field = r.model._env(g_f, st, np.zeros(st["frac"].shape), p)
+        np.testing.assert_allclose(env["moisture"], env_with_field["moisture"], rtol=1e-6)
         tracked[rule] = np.asarray(env["moisture"])[:, 0, 1, 0]
     assert tracked["stabilize"][0] > tracked["forclim"][0] + 0.15
     np.testing.assert_allclose(tracked["stabilize"][1], tracked["forclim"][1], rtol=1e-6)
     assert tracked["full_access"][1] > tracked["forclim"][1] + 0.05
+
+    # End-to-end tracked run on shallow soil responds to cfg.forclim_draw while deep soil matches.
+    from weald.core.model import RAW
+
+    ba_i = RAW.index("ba")
+    end_ba = {}
+    for rule in ("forclim", "stabilize"):
+        r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}},
+                   forclim_draw=rule, seed_rain=1.0, observe="row")
+        _, raw, _ = r.run(range(20), seed=1)
+        end_ba[rule] = np.asarray(raw[-1, :, :, ba_i]).sum(axis=-1)
+    assert end_ba["stabilize"][0] > end_ba["forclim"][0]
+    np.testing.assert_allclose(end_ba["stabilize"][1], end_ba["forclim"][1], rtol=1e-6)
+
+    # Supplied water keeps the ground's supplied aet_pet_tm unchanged.
+    r_sup = runner("bins", g, forclim_draw="stabilize")
+    rf_sup = {k: v[0] for k, v in r_sup.forcing(range(1)).items()}
+    assert "aet_pet_tm" in rf_sup
+    st_sup = r_sup.init_state()
+    env_sup = r_sup.model._env(rf_sup, st_sup, np.zeros(st_sup["frac"].shape), r_sup.model.live(r_sup.params))
+    np.testing.assert_allclose(np.asarray(env_sup["moisture"])[:, 0, 1, 0], vals["forclim"], rtol=1e-6)
 
     with pytest.raises(ValueError, match="unknown forclim_draw"):
         runner("bins", g, forclim_draw="nonsense")
 
 
 def test_forclim_draw_reaches_tile_ground(monkeypatch):
+    from weald.bench.common import runner
     from weald.ground import tiles
 
     tas = monthly_tas(np.full((2, 2), 10.0), np.full((2, 2), 6.5))
@@ -212,5 +239,19 @@ def test_forclim_draw_reaches_tile_ground(monkeypatch):
     assert np.all(vals["stabilize"][..., 2] > vals["forclim"][..., 2] + 0.10)
     np.testing.assert_array_equal(vals["stabilize"][..., 1], vals["forclim"][..., 1])
     assert np.all(vals["full_access"][..., 1] > vals["forclim"][..., 1] + 0.05)
+
+    # Tracked water on a default TileGround also honours cfg.forclim_draw on shallow soil.
+    tg = tiles.TileGround("unused", (0, 0, 2000, 2000))
+    assert "aet_pet_tm" in tg.forcing(range(1))
+    tracked = {}
+    for rule in ("forclim", "stabilize"):
+        r = runner("bins", tg, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
+        rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
+        st = r.init_state()
+        env = r.model._env(rf, st, np.zeros(st["frac"].shape), r.model.live(r.params))
+        tracked[rule] = np.asarray(env["moisture"])[..., 0]
+    assert np.all(tracked["stabilize"][..., 2] > tracked["forclim"][..., 2] + 0.10)
+    np.testing.assert_allclose(tracked["stabilize"][..., 1], tracked["forclim"][..., 1], rtol=1e-6)
+
     with pytest.raises(ValueError, match="unknown forclim_draw"):
         tiles.TileGround("unused", (0, 0, 2000, 2000), forclim_draw="nonsense")

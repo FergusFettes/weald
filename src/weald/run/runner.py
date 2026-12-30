@@ -126,10 +126,10 @@ class Runner:
         if self.cfg.water == "tracked":
             keep |= {"pr", "pet"}
         elif self.cfg.drivers == "degree_day_soil_water":
-            keep |= {"swc_top", "swc_sub", "pet", "pr"}
+            keep |= {"swc_top", "swc_sub", "pet", "pr", "aet_pet_tm"}
         if self.cfg.wet_rule in ("limits", "graded") or self.cfg.seedling_wet is not None:
             keep.add("water_depth")
-        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
+        keep |= {"gdd55", "tas", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")
