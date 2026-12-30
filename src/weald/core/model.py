@@ -195,8 +195,10 @@ class Config:
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     flood_entry: bool = False  # use flood_entry_min from standing-water trials for entry only
+    flood_downy_share: float | None = None  # downy fraction of birch offers before the flood test
+    oak_flood_band: bool = False  # taper oak entry across FNR Class 4
     flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
-    flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check)
+    flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check) | fnr_willow (also use goat willow’s own score)
     wet_adults: bool = True
     wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
@@ -212,8 +214,9 @@ class Config:
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
     wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months, flood_square squares only the flood fraction), when wet all season (season), or at twice the limit (double)
+    wet_years: int = 1  # consecutive years over the wet/flood limit before adult flood_hazard applies (limits only; 1 = immediate, default)
     # trial_entry raises direct saturation limits for entry only where seedlings survived standing water.
-    wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where seen over repeated seasons, else the wl_tol score (direct); any sourced sat_lim, one-season tests too (direct_any); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
+    wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where seen over repeated seasons, else the wl_tol score (direct); any sourced sat_lim, one-season tests too (direct_any); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); at least flood_lim (score_or_flood); or repeated-season sat_lim and at least flood_lim (direct_or_flood)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
     # yearly death chance after SLOW_YEARS slow years: rates.STRESS_P_MEASURED (beech's measured excess, borrowed by
     # every taxon) | None: ForClim's STRESS_P 0.368, read through stress_as
@@ -526,15 +529,20 @@ class Model:
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], traits.get("kg_peak_obs", np.full(len(taxa), np.nan)))
         if cfg.forclim_draw not in water.DRAW_RULES:
             raise ValueError(f"unknown forclim_draw {cfg.forclim_draw!r}; choose from {water.DRAW_RULES}")
-        if cfg.flood_limits not in ("library", "fnr_checked"):
+        if cfg.flood_limits not in ("library", "fnr_checked", "fnr_willow"):
             raise ValueError(f"unknown flood_limits: {cfg.flood_limits!r}")
         if cfg.flood_limits != "library" and cfg.wet_rule != "limits":
             raise ValueError("flood_limits needs wet_rule limits")
-        if cfg.flood_limits == "fnr_checked":
+        if cfg.flood_limits in ("fnr_checked", "fnr_willow"):
             traits = dict(traits) | {"flood_lim": np.array(traits["flood_lim"], float)}
             for t, v in rates.FLOOD_LIM_FNR_CHECKED.items():
                 if t in taxa:
                     traits["flood_lim"][list(taxa).index(t)] = v
+            if cfg.flood_limits == "fnr_willow":
+                if "willow" not in taxa:
+                    raise ValueError("fnr_willow needs goat willow")
+                i = list(taxa).index("willow")
+                traits["flood_lim"][i] = float(rates.wet_limit_sat(traits["wl_tol"][i]))
         counted = cfg.establishment in ("counted_seed", "counted_young")
         if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and not counted):
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
@@ -583,14 +591,29 @@ class Model:
             raise ValueError(f"wet_slope: None, kind, hard, hard_mean, hard_shared or planted, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
-        if cfg.wet_days not in ("direct", "direct_any", "trial_entry", "score", "score_or_flood"):
+        if cfg.wet_days not in ("direct", "direct_any", "direct_or_flood", "trial_entry", "score", "score_or_flood"):
             raise ValueError(f"unknown wet_days: {cfg.wet_days!r}")
+        if cfg.wet_days == "direct_or_flood" and cfg.wet_rule != "limits":
+            raise ValueError("direct_or_flood needs wet_rule limits")
         if cfg.wet_ramp not in ("months", "season", "double", "flood_square"):
             raise ValueError(f"unknown wet_ramp: {cfg.wet_ramp!r}")
+        if isinstance(cfg.wet_years, bool) or not isinstance(cfg.wet_years, int) or cfg.wet_years < 1:
+            raise ValueError(f"wet_years must be an integer >= 1, not {cfg.wet_years!r}")
+        if cfg.wet_years > 1 and (cfg.wet_rule != "limits" or not cfg.wet_adults or cfg.wet_slope is not None):
+            raise ValueError("wet_years > 1 needs wet_rule limits, wet_adults and no wet_slope override")
+        if cfg.wet_years > 1 and "flood_stress" not in cfg.mortality:
+            raise ValueError("wet_years > 1 needs flood_stress in mortality")
         if cfg.wet_ramp == "flood_square" and (cfg.wet_rule != "limits" or not cfg.wet_adults):
             raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
             raise ValueError("trial_entry needs wet_rule limits, wet_seedlings and no wet_slope override")
+        if cfg.flood_downy_share is not None:
+            if not 0 <= cfg.flood_downy_share <= 1 or "birch" not in taxa or cfg.flood_limits == "library":
+                raise ValueError("flood_downy_share needs a fraction in [0, 1], birch and fnr_checked or fnr_willow")
+            if not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor:
+                raise ValueError("flood_downy_share needs wet_seedlings without flood_entry or flood_floor")
+        if cfg.oak_flood_band and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor or "oak" not in taxa):
+            raise ValueError("oak_flood_band needs oak and wet_seedlings under limits, without flood_entry or flood_floor")
         if cfg.flood_entry and (cfg.wet_rule != "limits" or not cfg.wet_seedlings):
             raise ValueError("flood_entry needs wet_rule limits and wet_seedlings")
         if not 0 <= cfg.flood_floor <= 365 or (cfg.flood_floor and cfg.wet_rule != "limits"):
@@ -960,7 +983,8 @@ class Model:
             st = st | {"d": z} if self.mean_bins else st
             st = st | ({"dd_bar": z.astype(jnp.float32), "dd_n": z.astype(jnp.float32)} if self.cfg.growth_mean else {})
             return (st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
-                    | ({"sdl": jnp.zeros(lead + (C, T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {}))
+                    | ({"sdl": jnp.zeros(lead + (C, T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
+                    | ({"wet_streak": jnp.zeros(lead + (C, T), jnp.int32)} if self.cfg.wet_years > 1 else {}))
         M = self.cfg.slots if slots is None else slots
         st = {
             "h": jnp.zeros(lead + (C, M)),
@@ -974,6 +998,7 @@ class Model:
         mean = {k: jnp.zeros(lead + (C, M), jnp.float32) for k, on in (("dd_bar", self.cfg.growth_mean), ("dd_bar5", self.cfg.young_slow or self.cfg.slow_mean)) if on}
         mean = mean | ({"dd_n": jnp.zeros(lead + (C, M), jnp.int8)} if mean else {})
         st = st | ({"sdl": jnp.zeros(lead + (C, self.T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
+        st = st | ({"wet_streak": jnp.zeros(lead + (C, self.T), jnp.int32)} if self.cfg.wet_years > 1 else {})
         st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
                 | mean | self._gl_init(lead))
@@ -1581,13 +1606,33 @@ class Model:
             out["tx_flower"] = cell(f["tx_flower"])
         return out
 
+    def _wet_gate(self, wd, fd, p, dtype):
+        cfg = self.cfg
+        args = (cfg.wet_depth, p, cfg.wet_ramp, cfg.wet_days, cfg.flood_floor, cfg.flood_entry)
+        over, beyond = rates.wet_stress(wd, fd, *args)
+        gate = ((over <= 1) | (not cfg.wet_seedlings)).astype(dtype)
+        if cfg.oak_flood_band or cfg.flood_downy_share is not None:
+            # Keep the saturation veto even when flood entry is partial.
+            sat, _ = rates.wet_stress(wd, jnp.zeros_like(fd), *args)
+        if cfg.flood_downy_share is not None:
+            silver, downy = rates.BIRCH_FLOOD_LIMITS
+            share = jnp.where(fd <= silver, 1, jnp.where(fd <= downy, cfg.flood_downy_share, 0))
+            birch = jnp.asarray([name == "birch" for name in self.taxa])
+            gate = jnp.where(birch, (sat <= 1) * share[..., None].astype(dtype), gate)
+        if cfg.oak_flood_band:
+            lo, hi = rates.OAK_FLOOD_BAND
+            share = jnp.clip((hi - fd[..., None]) / (hi - lo), 0, 1)
+            oak = jnp.asarray([name == "oak" for name in self.taxa])
+            gate = jnp.where(oak, (sat <= 1) * share.astype(dtype), gate)
+        return gate, beyond
+
     def _wet(self, f, p, cls, full, dtype, drv, base=None):
         stand = full[:-1]  # the stands' shape, as state["frac"]
         wd = f.get("water_depth")
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
-        s, beyond = rates.wet_stress(wd, fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor, self.cfg.flood_entry)
-        out = {"est_ok": drv["est_ok"] * ((s <= 1) | (not self.cfg.wet_seedlings)).astype(dtype), "f_flood": jnp.ones(full, dtype),
+        gate, beyond = self._wet_gate(wd, fd, p, dtype)
+        out = {"est_ok": drv["est_ok"] * gate, "f_flood": jnp.ones(full, dtype),
                "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
         if self.cfg.wet_growth == "sourced":
             g = rates.wet_growth(wd, self.cfg.wet_depth, p)
@@ -1626,8 +1671,7 @@ class Model:
                 d_mayoct if mean_entry else d_late, rates.WET_SLOPE_ENTRY["birch_hard"]
             )
         grown = rates.wet_slope_hazard(d_season) * (end == "hard")
-        s_f, beyond_f = rates.wet_stress(jnp.full_like(wd, 99.0), fd, self.cfg.wet_depth, p, self.cfg.wet_ramp, self.cfg.wet_days, self.cfg.flood_floor, self.cfg.flood_entry)  # floods alone
-        flood_ok = (s_f <= 1) | (not self.cfg.wet_seedlings)
+        flood_ok, beyond_f = self._wet_gate(jnp.full_like(wd, 99.0), fd, p, dtype)
         flood_h = rates.WET_HAZARD * beyond_f * self.cfg.wet_adults
         is_ = lambda k: jnp.asarray([n == k for n in names])  # noqa: E731
         other = jnp.asarray([n not in ("pine", "birch", "alder") for n in names]) & (end == "kind")
@@ -1660,7 +1704,18 @@ class Model:
         full = state["frac"].shape + (self.T,)
         drv = {k: jnp.broadcast_to(v, full).astype(state["frac"].dtype) for k, v in drv.items()}
         if cfg.wet_rule == "limits":
-            drv = drv | self._wet(f, p, cls, full, state["frac"].dtype, drv, env.get("base_status"))
+            wet = self._wet(f, p, cls, full, state["frac"].dtype, drv, env.get("base_status"))
+            if cfg.wet_years > 1:
+                if "wet_streak" not in state:
+                    raise ValueError("wet_years > 1: state lacks wet_streak")
+                streak = jnp.where(wet["flood_hazard"] > 0, jnp.minimum(state["wet_streak"] + 1, cfg.wet_years), 0)
+                if cls is None:
+                    on = (state["frac"] > 0) * (1 - self.treeless)
+                    streak = jnp.where(on[..., None], streak, 0)
+                streak = streak.astype(state["wet_streak"].dtype)
+                wet = wet | {"flood_hazard": jnp.where(streak >= cfg.wet_years, wet["flood_hazard"], 0.0).astype(state["frac"].dtype),
+                             "_wet_streak": streak}
+            drv = drv | wet
         elif cfg.wet_rule == "graded":
             wd = f.get("water_depth")
             wd = jnp.full(full[:-1] + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, full[:-1] + (12,))
@@ -1696,7 +1751,7 @@ class Model:
                 drv = drv | {k: jnp.broadcast_to(f[k], full).astype(state["frac"].dtype)}
         if "browse_h" in f and ("browsed" in f or "browse_lost" in f):
             drv = drv | {"browse_h": jnp.broadcast_to(f["browse_h"][..., None], full).astype(state["frac"].dtype)}
-        drv_e = {k: gather(v) for k, v in drv.items()}
+        drv_e = {k: gather(v) for k, v in drv.items() if k != "_wet_streak"}
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
         if cfg.stress_p is not None:
@@ -1748,12 +1803,14 @@ class Model:
     def _need(self, f):
         """Settings that are on and read a ground field the forcing lacks raise, rather than run as if it were nought."""
         cfg, miss = self.cfg, []
-        if cfg.wet_days == "trial_entry" and "water_depth" not in f:
-            miss.append("trial_entry reads the ground's water_depth")
+        if cfg.wet_days in ("trial_entry", "direct_or_flood") and "water_depth" not in f:
+            miss.append(f"{cfg.wet_days} reads the ground's water_depth")
+        if cfg.wet_years > 1 and "flood_days" not in f and "water_depth" not in f:
+            miss.append("wet_years > 1 reads the ground's flood_days or water_depth")
         if cfg.wet_ramp == "flood_square" and "flood_days" not in f:
             miss.append("flood_square reads the ground's flood_days")
-        if (cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
-            miss.append("flood_floor, flood_entry or flood_limits reads the ground's flood_days")
+        if (cfg.oak_flood_band or cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
+            miss.append("oak_flood_band, flood_floor, flood_entry or flood_limits reads the ground's flood_days")
         if "storm" in cfg.disturbance and "gust" not in f:
             miss.append("disturbance with storm reads the ground's gust")
         if "fire" in cfg.disturbance and "burned" not in f:
@@ -1784,6 +1841,8 @@ class Model:
             burnt = burnt + blown
             causes["felled"] = blown
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
+        if cfg.wet_years > 1:
+            state = state | {"wet_streak": drv.pop("_wet_streak")}
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         could = get("seed", "per_crown_area").fn(h, drv_e | {"seed_ok": jnp.ones_like(drv_e["seed_ok"])}, pe) * n
         if cfg.mortality_size:

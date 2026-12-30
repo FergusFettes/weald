@@ -46,7 +46,7 @@ class VariableBanks(Banks):
 
 
 def make_regime_series(n_years: int, seed: int = 2021) -> tuple[list[str], np.ndarray]:
-    """Generate paired steady and gamma-variable annual flood-day series matching FNR Table 1 means and 30-yr maxima.
+    """Generate paired steady and gamma-variable annual flood-day series approximately tuned to FNR Table 1 means and 30-yr maxima.
     Returns (column_labels, series[n_years, n_cols])."""
     rng = np.random.default_rng(seed)
     labels, cols = [], []

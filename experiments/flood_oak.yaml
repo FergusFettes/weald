@@ -1,0 +1,44 @@
+status: building
+commit: 6fa93d1
+run: uv run python experiments/flood_oak.py > oak.csv
+question: Does a gradual fall across the annual expert class remove the loss of all oak entry at 98 days?
+design: |
+  Roeder et al. (2021) §4.3 and Tables 4–5 put pedunculate oak in Class 4,
+  90–150 annual flood days. Assume a uniform distribution of entry limits
+  across this interval. Compare its surviving fraction of offers with the
+  current 97-day cutoff. Adult hazards and the direct saturation test stay fixed.
+  Cross with both library and fnr_checked because elm competes with oak.
+  Synthetic 1 ha banks, 16 kinds from bare ground, seed rain 1, no disturbance
+  or scour, 100 identical years of forcing, 750 mm rain, water table at 0.5 m
+  except for the first 0, 1, 3 or 6 growing months at 0.1 m. Same cells within
+  each pair. Days in different columns have different random draws.
+smoke: |
+  --small at 20 years, seed 1, fnr_checked, drained. At 98 days oak rose
+  from zero to 45.7% of trunk area. At 97 it fell from 55.2 to 47.2%.
+results: |
+  Year 100, on minus off by seed (1, 2, 3). Each row gives stems/ha,
+  trunk area m²/ha and percentage point changes in shares of trunk area
+  for oak, white willow, alder and elm. All other kinds have unchanged
+  shares in the rows below. Only drained rows differ. All recorded outputs
+  match at 0, 12, 40, 90, 149, 150 and 181 days and throughout the three
+  saturated rows. At 149 days a small positive offer need not leave a tree.
+drained:
+  library:
+    days_97: [[23.0, -0.41, -4.87, 0.31, 0.91, 3.66], [7.0, -0.06, -0.81, 0.01, 0.32, 0.49], [19.0, 0.23, -2.52, 0.52, 0.25, 1.76]]
+    days_98: [[-35.0, -0.1, 21.65, -2.72, -2.68, -16.25], [-178.0, 2.15, 26.46, -4.18, -5.63, -16.64], [-112.0, 2.54, 29.55, -5.23, -6.96, -17.36]]
+    days_105: [[-127.0, 1.0, 14.23, -2.29, -4.73, -7.21], [-38.0, -1.1, 11.8, -1.47, -1.09, -9.25], [11.0, 0.43, 14.07, -2.63, -2.18, -9.26]]
+    days_120: [[-2.0, -0.18, 0.42, -0.09, -0.33, 0.01], [5.0, -1.68, 5.09, -0.33, -0.79, -3.97], [31.0, 0.13, 1.6, 1.5, -1.07, -2.03]]
+    days_121: [[26.0, -0.6, 7.75, -4.93, -2.82, 0.0], [26.0, -0.43, 7.12, -4.58, -2.54, 0.0], [23.0, -2.68, 2.31, -4.8, 2.49, 0.0]]
+    days_135: [[8.0, -0.39, 0.38, -0.17, -0.21, 0.0], [5.0, -0.43, 0.21, -0.36, 0.16, 0.0], [5.0, -0.68, 0.49, 0.67, -1.16, 0.0]]
+  fnr_checked:
+    days_97: [[113.0, -1.94, -6.12, 3.0, 3.12, 0.0], [3.0, -0.88, -2.12, 1.08, 1.04, 0.0], [15.0, -1.48, -3.66, 1.73, 1.93, 0.0]]
+    days_98: [[98.0, 8.33, 51.3, -28.75, -22.55, 0.0], [96.0, 7.98, 54.93, -29.14, -25.79, 0.0], [96.0, 9.71, 55.95, -29.91, -26.04, 0.0]]
+    days_105: [[88.0, 1.67, 38.38, -22.85, -15.53, 0.0], [82.0, 2.35, 34.65, -19.34, -15.32, 0.0], [85.0, 3.89, 39.03, -20.04, -18.99, 0.0]]
+    days_120: [[19.0, -0.21, 2.96, -1.67, -1.29, 0.0], [28.0, 0.36, 13.39, -10.6, -2.79, 0.0], [31.0, -0.84, 8.79, -6.39, -2.4, 0.0]]
+    days_121: [[26.0, -0.6, 7.75, -4.93, -2.82, 0.0], [26.0, -0.43, 7.12, -4.58, -2.54, 0.0], [23.0, -2.68, 2.31, -4.8, 2.49, 0.0]]
+    days_135: [[8.0, -0.39, 0.38, -0.17, -0.21, 0.0], [5.0, -0.43, 0.21, -0.36, 0.16, 0.0], [5.0, -0.68, 0.49, 0.67, -1.16, 0.0]]
+decision: |
+  Keep off. At 98 days the taper adds 96–98 stems/ha with fnr_checked
+  and loses 35–178 with library. Adult mortality still starts above 97 days.
+  Class membership cannot establish the entry curve or tell us how a single
+  growing-season flood compares with the same annual total in winter.
