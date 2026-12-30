@@ -1,4 +1,5 @@
 status: building
+commit: a3ecd7b
 issue: 11
 question: How far does borrowing 37 annual flood days change goat willow abundance?
 run: uv run python experiments/flood_willow.py > willow.csv
@@ -19,7 +20,7 @@ design: |
   for one and seven years after 20 or 100 dry years. Verify identical grown
   starts within pairs. Cross 0, 1, 3, 6 saturated months from April with
   0, 12, 25, 26, 30, 37, 38, 60, 98 and 191 annual flood days. Pair
-  within cells only. CSV gives stems/ha, trunk area m²/ha and each
+  within cells only. The script outputs a CSV giving stems/ha, trunk area m²/ha and each
   kind's fraction of area (undefined where no trees).
 # fnr_willow minus fnr_checked by seed 1, 2, 3. Area shares in percentage points.
 steady_30_days_no_saturated_months:

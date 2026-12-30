@@ -1466,21 +1466,23 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     flood_square: as months, but square the flood fraction before comparing with saturation.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
-    least the selected flood_lim (including fnr_checked). The experimental floor raises only the flood limit, never the saturation limit.
+    least the selected flood_lim (including fnr_checked); direct_or_flood: repeated-season sat_lim (keeping alder's
+    183 d on permanently saturated peat) and at least the selected flood_lim. The experimental floor raises only the
+    flood limit, never the saturation limit.
     flood_entry uses seedling trials for over only. trial_entry does the same for saturation. Adult ramps keep the original limits."""
     a, b = WET_SEASON
-    if days not in ("direct", "direct_any", "trial_entry", "score", "score_or_flood"):
+    if days not in ("direct", "direct_any", "direct_or_flood", "trial_entry", "score", "score_or_flood"):
         raise ValueError(f"unknown wet_days: {days!r}")
     if ramp not in ("months", "season", "double", "flood_square"):
         raise ValueError(f"unknown wet_ramp: {ramp!r}")
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
-    if days in ("direct", "trial_entry"):  # a taxon's own evidence over repeated seasons outranks the score table
+    if days in ("direct", "direct_or_flood", "trial_entry"):  # a taxon's own evidence over repeated seasons outranks the score table
         ls = jnp.where(jnp.isnan(p["sat_lim"]) | ~(p["sat_lim_repeated"] == 1), ls, p["sat_lim"])
     if days == "direct_any":
         ls = jnp.where(jnp.isnan(p["sat_lim"]), ls, p["sat_lim"])
-    if days == "score_or_flood":  # saturation is milder than standing water: at least the flood-day limit
+    if days in ("score_or_flood", "direct_or_flood"):  # saturation is milder than standing water: at least the flood-day limit
         ls = jnp.maximum(ls, lf)
     lf = jnp.maximum(lf, flood_floor)
     entry = lf
