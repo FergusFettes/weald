@@ -54,6 +54,12 @@ Numbered as in `methods.md`.
   at entry only (`wet_days="trial_entry"`). Applying it to adults too gave 29–31 points.
   At three months the same comparison gave under one point against 26–28. The larger
   gains depend on assuming adult tolerance from seedling survival.
+- **Building** (`experiments/flood_adults.yaml`). After a century on drained banks,
+  seven years at 98 flood days per year left 4.90–7.64 m²/ha more trunk area
+  when adult flood hazard rose quadratically (`wet_ramp="flood_square"`) with
+  excess days. With three saturated months the gain fell to 0.17–0.79 and
+  with six it vanished. Both curves share the same full-stress alder calibration.
+  The intermediate shape remains a prior.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**

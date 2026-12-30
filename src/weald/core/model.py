@@ -210,7 +210,7 @@ class Config:
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
-    wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months), when wet all season (season), or at twice the limit (double)
+    wet_ramp: str = "months"  # adult hazard reaches WET_HAZARD WET_RAMP_DAYS past the limit (months, flood_square squares only the flood fraction), when wet all season (season), or at twice the limit (double)
     # trial_entry raises direct saturation limits for entry only where seedlings survived standing water.
     wet_days: str = "direct"  # saturated days a taxon stands: its sat_lim where seen over repeated seasons, else the wl_tol score (direct); any sourced sat_lim, one-season tests too (direct_any); the score alone (score; unsourced, Frye 1992 has 18/19 oaks through 120 d); or at least flood_lim (score_or_flood)
     stress_as: str = "probability"  # ForClim's 0.368: probability (hazard 0.459) | hazard (0.368 used as a hazard)
@@ -570,6 +570,12 @@ class Model:
             raise ValueError(f"wet_slope: None, kind, hard, hard_mean, hard_shared or planted, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
+        if cfg.wet_days not in ("direct", "direct_any", "trial_entry", "score", "score_or_flood"):
+            raise ValueError(f"unknown wet_days: {cfg.wet_days!r}")
+        if cfg.wet_ramp not in ("months", "season", "double", "flood_square"):
+            raise ValueError(f"unknown wet_ramp: {cfg.wet_ramp!r}")
+        if cfg.wet_ramp == "flood_square" and (cfg.wet_rule != "limits" or not cfg.wet_adults):
+            raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
             raise ValueError("trial_entry needs wet_rule limits, wet_seedlings and no wet_slope override")
         if cfg.flood_entry and (cfg.wet_rule != "limits" or not cfg.wet_seedlings):
@@ -1726,6 +1732,8 @@ class Model:
         cfg, miss = self.cfg, []
         if cfg.wet_days == "trial_entry" and "water_depth" not in f:
             miss.append("trial_entry reads the ground's water_depth")
+        if cfg.wet_ramp == "flood_square" and "flood_days" not in f:
+            miss.append("flood_square reads the ground's flood_days")
         if (cfg.flood_floor or cfg.flood_entry) and "flood_days" not in f:
             miss.append("flood_floor or flood_entry reads the ground's flood_days")
         if "storm" in cfg.disturbance and "gust" not in f:

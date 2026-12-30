@@ -1448,6 +1448,7 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
     double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
+    flood_square: as months, but square the flood fraction before comparing with saturation.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
     least flood_lim. The experimental floor raises only the flood limit, never the saturation limit.
@@ -1473,6 +1474,9 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
         trial = p["flood_entry_min"]
         sat_entry = jnp.where(jnp.isnan(trial), ls, jnp.maximum(ls, trial))
     over = jnp.maximum(sat / sat_entry, fd / entry)
+    if ramp == "flood_square":
+        flood = jnp.clip((fd - lf) / WET_RAMP_DAYS, 0, 1)
+        return over, jnp.maximum(jnp.clip((sat - ls) / WET_RAMP_DAYS, 0, 1), flood * flood)
     if ramp == "months":
         return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
     if ramp == "double":
