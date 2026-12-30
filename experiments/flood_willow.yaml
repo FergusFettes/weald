@@ -1,0 +1,58 @@
+status: building
+issue: 11
+question: How far does borrowing 37 annual flood days change goat willow abundance?
+run: uv run python experiments/flood_willow.py > willow.csv
+Cost: 720 stands, 55 s CPU host, peak 678136 KiB, seeds 1, 2, 3
+prior: |
+  FNR Tables 4–5 omit Salix caprea. As for wych elm, try its own
+  waterlogging score (Niinemets & Valladares 2006, british15 wl_tol
+  0.46). At 2.84, log interpolation gives 10.5*(30/10.5)^0.84 =
+  25.36 days. Using growing-season saturation tolerance as annual
+  flood tolerance for entry and adult harm is a prior. Expect fewer
+  young willows at 26–37 days. White willow keeps its own limit.
+smoke: |
+  --small at 20 years, seed 1, no saturated months. At 30 days goat
+  willow fell from 9.74% to zero. The dry pair agreed.
+design: |
+  As flood_adults, synthetic 1 ha banks, 16 kinds, no scour. Compare
+  steady exposure from bare ground at years 20 and 100 with exposure
+  for one and seven years after 20 or 100 dry years. Verify identical grown
+  starts within pairs. Cross 0, 1, 3, 6 saturated months from April with
+  0, 12, 25, 26, 30, 37, 38, 60, 98 and 191 annual flood days. Pair
+  within cells only. CSV gives stems/ha, trunk area m²/ha and each
+  kind's fraction of area (undefined where no trees).
+# fnr_willow minus fnr_checked by seed 1, 2, 3. Area shares in percentage points.
+steady_30_days_no_saturated_months:
+  year_20:
+    stems: [-48, -52, -52]
+    area: [-0.477, -0.370, -0.482]
+    willow: [-11.566, -9.577, -10.995]
+    white_willow: [1.051, 0.843, 1.362]
+  year_100:
+    stems: [-15, -29, -13]
+    area: [-0.203, -0.386, -0.018]
+    willow: [-0.952, -2.050, -1.076]
+    white_willow: [0.239, 0.360, 0.088]
+seven_flooded_years_30_days_no_saturated_months:
+  start_20:
+    stems: [-27, -25, -29]
+    area: [-0.015, -0.018, -0.045]
+    willow: [-0.097, -0.113, -0.267]
+  start_100:
+    stems: [0, 0, 0]
+    area: [0, 0, 0]
+    willow: [0, 0, 0]
+results: |
+  From bare ground only the drained 26, 30 and 37 day pairs changed.
+  At 20 years goat willow lost 9.58–12.99 points across these pairs.
+  At 100 years it lost 0.95–2.05. One saturated month already bars
+  goat willow. Before flooding, goat willow held 2.12–6.43% of area at
+  age 20 and 0.018–0.70% at age 100. Seven years later the largest
+  absolute changes across all pairs were 34 stems/ha, 0.263 m²/ha and
+  2.875 points for the younger starts, against 2, 0.039 and 0.232 for
+  the older ones. These include changes to entry. At 60 days both
+  rules bar entry, yet the younger drained starts lost 4, 4 and 2
+  stems/ha through the change to adult harm and its consequences.
+decision: |
+  Keep off. The young wood is sensitive, but the runs cannot choose
+  between the priors. Annual evidence requested in FergusFettes/swarm#41.

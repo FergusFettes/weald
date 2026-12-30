@@ -198,7 +198,7 @@ class Config:
     flood_downy_share: float | None = None  # downy fraction of birch offers before the flood test
     oak_flood_band: bool = False  # taper oak entry across FNR Class 4
     flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
-    flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check)
+    flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check) | fnr_willow (also use goat willow’s own score)
     wet_adults: bool = True
     wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
@@ -525,15 +525,20 @@ class Model:
             traits["seed_m2"][i] *= m["female"]
             traits["maturity_yr"][i] = m["maturity_yr"]
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], traits.get("kg_peak_obs", np.full(len(taxa), np.nan)))
-        if cfg.flood_limits not in ("library", "fnr_checked"):
+        if cfg.flood_limits not in ("library", "fnr_checked", "fnr_willow"):
             raise ValueError(f"unknown flood_limits: {cfg.flood_limits!r}")
         if cfg.flood_limits != "library" and cfg.wet_rule != "limits":
             raise ValueError("flood_limits needs wet_rule limits")
-        if cfg.flood_limits == "fnr_checked":
+        if cfg.flood_limits in ("fnr_checked", "fnr_willow"):
             traits = dict(traits) | {"flood_lim": np.array(traits["flood_lim"], float)}
             for t, v in rates.FLOOD_LIM_FNR_CHECKED.items():
                 if t in taxa:
                     traits["flood_lim"][list(taxa).index(t)] = v
+            if cfg.flood_limits == "fnr_willow":
+                if "willow" not in taxa:
+                    raise ValueError("fnr_willow needs goat willow")
+                i = list(taxa).index("willow")
+                traits["flood_lim"][i] = float(rates.wet_limit_sat(traits["wl_tol"][i]))
         counted = cfg.establishment in ("counted_seed", "counted_young")
         if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and not counted):
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
@@ -591,8 +596,8 @@ class Model:
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
             raise ValueError("trial_entry needs wet_rule limits, wet_seedlings and no wet_slope override")
         if cfg.flood_downy_share is not None:
-            if not 0 <= cfg.flood_downy_share <= 1 or "birch" not in taxa or cfg.flood_limits != "fnr_checked":
-                raise ValueError("flood_downy_share needs a fraction in [0, 1], birch and fnr_checked")
+            if not 0 <= cfg.flood_downy_share <= 1 or "birch" not in taxa or cfg.flood_limits == "library":
+                raise ValueError("flood_downy_share needs a fraction in [0, 1], birch and fnr_checked or fnr_willow")
             if not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor:
                 raise ValueError("flood_downy_share needs wet_seedlings without flood_entry or flood_floor")
         if cfg.oak_flood_band and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor or "oak" not in taxa):
