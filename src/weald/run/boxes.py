@@ -32,7 +32,11 @@ HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_
 
 def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, changes=None, disease=None, **open_):
     """Settings for a box run and its one-line name. changes: settings the preset holds, changed on purpose and named. disease: low |
-    high for a run from today on, elm disease and ash dieback both; None for a run of the past."""
+    high for a run from today on, elm disease and ash dieback both; None for a run of the past.
+
+    Treat storm losses as exploratory. The default gales misses the 1987 stand mark
+    (43.3 points against 13.9), as does changes={"storm_rule": "gales_interior"}
+    (22.2 points). See paper/gaps.md, gap 19, before drawing conclusions about disturbance."""
     ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
     for k, v in ends.items():
         if v not in ENDS[k]:

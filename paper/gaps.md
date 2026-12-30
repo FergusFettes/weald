@@ -292,9 +292,53 @@ These are building comparisons. The original box runs and the earlier growth exp
   - `rates.GB_FALL = 0.9` (fitted in `[0.0, 1.2]`)
   - `rates.GROWTH_DEATH_SCALE = 1.0` (kept as counted; the fit's best was `0.5`)
   - `rates.GROWTH_DEATH_SIZE = 0.0` (fitted in `[0.0, 1.2]`)
-  All four carry this note in `src/weald/provenance/records.yaml` and `paper/tables/`. The rejected `bench_box/jfit` runs also used the doubled form. The old `gales` rule failed the 1987 stand-height check in `checks/c4_5b_felling.py` with a mean error of 19.2 points of area against a mark of 13.9 (`9c95b9e`). No parameter was fitted to this check. It has not been rerun since the correction. Lothar remains shut.
+  All four carry this note in `src/weald/provenance/records.yaml` and `paper/tables/`. The rejected `bench_box/jfit` runs also used the doubled form. The old `gales` rule failed the 1987 stand-height check in `checks/c4_5b_felling.py` with a mean error of 19.2 points of area against a mark of 13.9 (`9c95b9e`). No parameter was fitted to this check. See the rerun below. Lothar remains shut.
 - **Fitted numbers NOT set with gales on (unaffected):** `rates.STORM_LIFT_H50` (9.55) and `rates.STORM_LIFT_SIGMA` (0.345, Carron 1968 least squares, `storm_rule="lift"` only), `lime.tw_seed` (16.5 °C, Pigott fertile-year ramp), `sitka.h_max` (60 m) and `sitka.kg_peak_obs` (1.05 cm/yr, `bench_box/sitka_fit.py` runs `disturbance="none"`), `rates.SEEDLING_WET["birch_paired"]` (0.34 at 0 m, curve fit in `experiments/planting_positions.py` with no stand run), `rates.DROUGHT_LINE_SETS` (tree-ring fits), `rates.TOP_HEIGHT_*`, `rates.CROWN_ASH_HEMERY`, `rates.K_LIGHT`, `rates.YOUNG_K_LOW`, `rates.PHI_POLY`, and `browse.*`.
-- **Settle:** Refit `closed-stand-today` (`GB_SCALE`, `GB_FALL`, `GROWTH_DEATH_SCALE`, `GROWTH_DEATH_SIZE`) under the corrected `lam / 2` gales if `growth_table` or `light_budget` calibration is reopened; rerun `c4_5b_felling.py` on the open 1987 stand heights before opening Lothar.
+- **Settle:** Refit `closed-stand-today` (`GB_SCALE`, `GB_FALL`, `GROWTH_DEATH_SCALE`, `GROWTH_DEATH_SIZE`) under the corrected `lam / 2` gales if `growth_table` or `light_budget` calibration is reopened. Keep Lothar shut.
+
+### 30 December 2026, building (#89)
+
+**Do not infer storm losses from the boxes preset.** With shelter and corrected
+frontal area, the default misses the 1987 mark of 13.9 points by 29.4 points.
+The opt-in `changes={"storm_rule": "gales_interior"}` also misses it.
+Run `uv run python checks/c4_5b_felling.py` at dd206d2 for the stand checks
+alone. These are deterministic comparisons of stem fall probability with
+area blown, using the card's stand dimensions and winds.
+
+| 1987 pine, mean absolute error in points | 41/1.8 | 45/1.7 | 51/1.6 |
+|---|---:|---:|---:|
+| Same observed mean for every class | 26.1 | 26.1 | 26.1 |
+| gales | 43.5 | 43.3 | 38.0 |
+| gales_interior | 34.0 | 22.2 | 24.0 |
+
+| Top height (m) | Area blown (%) | gales (%) | gales_interior (%) |
+|---:|---:|---:|---:|
+| 5.9 | 9.9 | 0.0 | 0.0 |
+| 9.8 | 22.6 | 0.0 | 0.0 |
+| 13.3 | 28.8 | 0.0 | 21.1 |
+| 16.3 | 34.6 | 0.6 | 49.5 |
+| 18.9 | 71.0 | 0.4 | 43.9 |
+| 20.9 | 94.3 | 0.5 | 43.2 |
+
+Removing shelter alone gives 43.1 points at the middle wind. Instead, hold
+shelter, wind height, gust conversion and anchorage fixed and replace only
+the ForestGALES 2.5 equation 6 base term with
+[fgr's interior ratio](https://github.com/tom-locatelli/fgr/blob/0636e245/R/edge_gap_gust_factor.R)
+at nine heights, with no gap. For the tallest class the peak load rises
+from 2.62 to 4.81 times the mean. This explains much of the low fall
+probability but still gives the wrong slope above 16 m.
+
+Carron spruce at 38 m/s mean, sheltered, from 5.25 to 11.25 m in 1.5 m
+steps, gives 0, 0, 37.7, 46.2, 66.6% by default and 0, 0.2, 98.1, 99.4,
+99.9% with the interior factor. Both clear the height step. The latter
+greatly exceeds the 37–70% area blown across soils in the upper three classes.
+
+The stand check omits the open crown limit and shared storm draw in boxes.
+In `test_interior_gust_reaches_box_stems` the same 45 m/s gust on planted
+15 m pines felled 0, 0, 0 stems by default and 0, 80, 0 with the interior
+factor (paired seeds 1–3). This checks that the setting reaches trees.
+It cannot establish long-run losses or revise earlier Highland shares.
+
 
 ## Where code and documents disagree
 

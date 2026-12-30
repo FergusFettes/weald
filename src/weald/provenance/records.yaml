@@ -394,6 +394,14 @@ rules:
     read: source
     how: 'lam = breadth x depth x CD / spacing^2 is twice the rhomboid frontal area per ground (capped at 0.6), so displacement uses sqrt(cd1 x lam) while friction uses sqrt(cs + cr x lam / 2) (0.305 at the cap, matching fgr gammasolved_fun.R); shelter: the log profile over a closed canopy (Raupach at its cap, same lam / 2) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand'
     numbers: {1024: 'the live pool sized in whole 1,024s, so a run compiles for few sizes', 0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+  storm, interior gust:
+    code: [processes.rates._interior_gust]
+    equation: 'gales_interior replaces the gust factor alone by peak / mean bending moment at nine tree heights inside the stand'
+    status: adapted
+    cite: 'tom-locatelli/fgr 0636e245, R/edge_gap_gust_factor.R, R/fg_rou.R and R/sysdata.rda'
+    read: source
+    how: 'No new edge or upwind gap. Use tree height as stand height as in stand_moment. Keep the ForestGALES 2.5 wind profile and the open crown limit.'
+    numbers: {0.075: minimum spacing/height, 0.45: maximum spacing/height, 9: interior distance in heights, 2.7193: peak, 0.061: peak, 0.9701: peak, 1.273: peak, 1.1127: peak, 0.0311: peak, 0.68: mean, 0.0385: mean, 0.4785: mean, 1.7239: mean, 0.0316: mean}
   stems felled or burnt:
     code: [core.model.Model._blow, core.model.Model.blow, core.model.Model._burn, core.model.Model.burn, run.runner.Runner.blow, run.runner.Runner.burn]
     equation: 'each stem dies with its storm rule''s or fire''s chance: bins take whole stems by the configured draws, individuals by a uniform each'
