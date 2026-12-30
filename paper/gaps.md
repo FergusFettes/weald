@@ -96,7 +96,7 @@ Numbered as in `methods.md`.
 - **Move:** none on other results; a hole in verification.
 
 ## GAP 9. Half the shared bucket is unchecked across the two codes
-- **Unclear:** the ForClim one-layer buckets agree on wold’s synthetic test with one step per month in both codes. With four steps in wold and one in weald the largest index difference is 0.0059. Nothing checks the 0.3 m top layer, the 0.4 open-ground demand or Thornthwaite PET between weald and wold.
+- **Unclear:** the ForClim one-layer buckets agree on wold’s synthetic test with one step per month in both codes. With four steps in wold and one in weald the largest index difference is 0.0059 (FergusFettes/wold#120). Nothing checks the 0.3 m top layer, the 0.4 open-ground demand or Thornthwaite PET between weald and wold.
 - **Matters:** the two-layer drought indices and every tile run rely on weald's copy matching wold's.
 - **Settle:** extend wold's agreement test to the two-layer stores and the PET.
 - **Move:** none if the copies match; unknown otherwise.

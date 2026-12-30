@@ -147,8 +147,8 @@ def thornthwaite(tas, lat, xp=np):
     return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
 
 
-def _forclim_step(w, kbs, available, d, xp, limit=TM_CW, stabilize=False):
-    draw = limit * w / xp.maximum(kbs, 1e-9)
+def _forclim_step(w, kbs, available, d, xp, limit=TM_CW, stabilize=False, full_access=False):
+    draw = limit if full_access else limit * w / xp.maximum(kbs, 1e-9)
     if stabilize:
         # With steady inflow I, draw equals I at W* = I kBS / limit.
         # When limit > kBS the explicit step overshoots W*. Stop there,
@@ -160,13 +160,17 @@ def _forclim_step(w, kbs, available, d, xp, limit=TM_CW, stabilize=False):
     return xp.minimum(available - e, kbs), e
 
 
-def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim", *, steps=1, stabilize=False):
+def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim", *, steps=1, stabilize=False, full_access=False):
     """ForClim's one-layer monthly bucket. pr, pet, tas: (..., years, 12) for the previous and this year;
     kbs: (...) bucket size, mm. Starts full, carries the store and the snow pack across years (Bugmann 1996:
     the previous December's moisture starts the year) and returns this year's 1 - uDrAn as an index:
     sum E / sum D over months with T >= TM_DTT, 1 where there are none.
     Experimental steps split liquid input, demand and maximum draw equally
-    after monthly snow accounting. stabilize limits overshoot in small stores."""
+    after monthly snow accounting. stabilize limits overshoot in small stores.
+    Even then, deeper soils can score lower in cold climates. full_access
+    instead lets roots draw all available water up to the step limit."""
+    if stabilize and full_access:
+        raise ValueError("choose either stabilize or full_access")
     if steps < 1:
         raise ValueError("steps must be positive")
     w = kbs + 0 * pr[..., 0, 0]
@@ -183,13 +187,13 @@ def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim", *, steps=1
             d = xp.maximum(pt - pi, 0.0)
             if steps == 1:
                 available = xp.maximum(w + p - pi - psnow + melted, 0.0)
-                w, e = _forclim_step(w, kbs, available, d, xp, stabilize=stabilize)
+                w, e = _forclim_step(w, kbs, available, d, xp, stabilize=stabilize, full_access=full_access)
             else:
                 inflow = (p - pi - psnow + melted) / steps
                 e = 0
                 supplied = True
                 for _ in range(steps):
-                    w, used = _forclim_step(w, kbs, w + inflow, d / steps, xp, TM_CW / steps, stabilize)
+                    w, used = _forclim_step(w, kbs, w + inflow, d / steps, xp, TM_CW / steps, stabilize, full_access)
                     e = e + used
                     supplied = supplied & (used == d / steps)
                 e = xp.where(supplied, d, xp.minimum(e, d))
