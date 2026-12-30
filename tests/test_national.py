@@ -484,6 +484,47 @@ def test_young_entering_and_capped_leave_water_out():
     np.testing.assert_allclose(got["rec_open"], 2.0, rtol=1e-6)
 
 
+@pytest.mark.parametrize("ahead", [False, True])
+def test_drowned_block_returns_zero_crowns_before_it_emerges(ahead):
+    from weald.bench.common import runner
+    from weald.ground.contract import SITE_CLASSES
+    from weald.ground.synthetic import SyntheticGround
+    from weald.run.national import National
+    from weald.taxa.library import load
+
+    crowns = {year: np.full((2, 2, len(SITE_CLASSES)), np.nan) for year in (4, 9)}
+    lib = load("british15").subset(["birch", "oak"])
+
+    class Part(SyntheticGround):
+        block = 5
+        seed_near = None
+
+        def forcing(self, years):
+            if years.start >= self.block:
+                assert np.isfinite(crowns[4]).all(axis=-1).sum() == 4
+            return super().forcing(years)
+
+        def accept(self, year, fields):
+            cover = fields["crown_cover"]
+            assert cover.shape == self.site_fraction.shape
+            crowns[year][self.row] = cover
+
+    def make(b):
+        ground = Part.sites([{}], patches=2, cell_m=1000.0)
+        ground.row = slice(b.y0, b.y0 + 1)
+        if b.y0 == 1:
+            water = np.zeros_like(ground.site_fraction)
+            water[..., SITE_CLASSES.index("water")] = 1
+            ground.fraction_schedule = lambda year: water if year < 5 else ground.site_fraction
+        return runner("bins", ground, lib=lib, chunk=5, observe="stand", dtype="float32", dispersal="two_dt", support_m=3000.0)
+
+    nat = National(make, 2, 2, 1, 2, np.ones((2, 2), bool), ahead=ahead)
+    nat.run(range(10), 5, lambda year, frame: None)
+    assert (crowns[4][1] == 0).all()
+    assert np.isfinite(crowns[9]).all()
+    assert nat.bl[1].state is not None
+
+
 def _counted_run(ahead, drowned=False, bird=None, **how):
     from dataclasses import replace
 
