@@ -51,20 +51,57 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_seedlings.yaml`). Under `seedling_stage=True` (used by
+  `boxes`), seedlings sit in `state["sdl"]` for 3–12 years (lowland) or 9–56 years (hill)
+  taking zero flood or saturation mortality (`seedling_flood="none"`, default). After a single
+  dry year followed by 24 consecutive years of 200 flood days and six saturated months,
+  `none` still recruits 4,811–4,900 stems/ha (500–544 beech/ha) and keeps 356–456 stems/ha
+  (1.88–2.32 m²/ha) alive at year 24. The opt-in `seedling_flood="hazard"` applies immediate
+  annual `exp(-WET_HAZARD * beyond)` to `sdl` (even when `wet_years > 1` holds back adult
+  deaths), cutting 150–200 d + 6-month recruitment by 88–89% (to 533–611/ha, beech 0–33/ha);
+  `seedling_flood="gate"` multiplies `sdl` by the annual wet/flood entry gate, cutting 200 d
+  + 6-month recruitment to 0.0 on all three seeds (and 150 d + 6-month to 11.1–22.2/ha alder
+  alone). Across 100-year rank-matched FNR variable floodplains (`individuals`, lowland,
+  `fnr_checked`, `direct_or_flood`, paired over 3 tree seeds × 3 histories): `gate` vs `none`
+  under independent floods on drained lower hardwood cuts pine by 66.4–73.7 points and beech by 3.6–8.2, lifting oak
+  +65.5–69.4 and alder +10.8–14.7 points (trunk area −9.70 to −21.91 m²/ha, stems −22 to
+  −237/ha); under variable tercile saturation it cuts pine by 28.3–34.5 and beech by 5.9–9.5
+  points, lifting oak +35.6–42.5 and alder +4.0–11.5 (trunk area +1.79 to +5.52 m²/ha, stems
+  −30 to −359/ha); on softwood banks it removes oak (−25.3 to −36.8 drained, −11.4 to −18.8
+  variably saturated), leaving 100% alder. On a 1% lower hardwood riparian strip (annual
+  scour 0.03) fed by a 99% upland wood via 2Dt dispersal, `none` lets upland pine take
+  92.3–98.8% of the strip; `gate` cuts riparian pine by 92.4–98.8 points to 0% and lifts oak
+  by 90.7–98.0 points (stems −1,893 to −2,091/ha, area −19.32 to −25.34 m²/ha) with bit-identical
+  upland stands. On drained middle hardwood banks with independent floods, pine changes
+  by −3.68, −3.10 and +3.79 points in seed order.
+
+  A flood beyond 37.5 days clears the 10-year ash seedling bank under `gate`. At year 100,
+  ash has zero trunk area on variably saturated hardwood banks under both independent floods
+  and wet spells. On drained lower hardwood banks its shares are 0%, 0% and 1.38% under
+  independent floods and 0.15%, 0.50% and 0.53% under wet spells (seeds 1–3). Frye & Grosse's
+  120-day entry rule (`flood_entry=True`) adds 7.5–29.4 points of ash and 6.4–16.9 of lime
+  under independent floods there. On variably saturated lower hardwood banks, `hazard` gives
+  ash 12.89%, 6.85% and 3.58% under independent floods (+12.39, +2.38 and +3.47 points
+  against `none`) and 0.21%, 6.33% and 1.33% under wet spells. It cuts beech
+  (−6.1 to −11.0 pts middle, −0.1 to −5.4 lower independent, −7.3 to −8.5 lower spells) but
+  leaves upland pine at 92.1–98.6% on the strip because adult `WET_HAZARD/WET_RAMP_DAYS` is
+  shallow at 20–40 d. Longer hill residence (`seedling_end="hill"`) amplifies both modes, and
+  `bins` matches `individuals` in direction and scale. Both modes are priors; species-specific
+  seedling submergence survival awaits FergusFettes/swarm#24 and #41.
 - **Building** (`experiments/flood_wet_persist.yaml`). Under `wet_days="score_or_flood"`, skipping
   `sat_lim_repeated` leaves alder at 180 d, barring it completely at six saturated months (183 d:
   0.0% alder, 22.1–23.4 m²/ha). The optional `wet_days="direct_or_flood"` keeps alder's 183 d
   repeated-season limit (restoring alder to 47.1–48.3%, +5.82–7.70 m²/ha, matching `direct`
   exactly at 0 and 4–6 months) while raising saturation tolerance to at least the selected
   `flood_lim`. Paired with `flood_limits="fnr_checked"`, this restores oak (+24.9–36.5 points)
-  and ash (+31.3–49.7 points; area +12.8–19.3 m²/ha) at one saturated month (0–35 flood days)
+  and ash (+31.3–49.7 points; area +12.8–19.3 m²/ha, stems −106 to −268/ha) at one saturated month (0–35 flood days)
   and oak (+56.4–64.2 points) at 1–3 saturated months (40–60 d) with zero wych elm (against
   45–55% elm under `library` at one saturated month and 40 d,
   70–74% at three months and 98 d), and lifts oak from 0% to 64.9–73.7% on the 1% riparian
   strip (`rare_class`, 300 yr, annual scour 0.03) with 1–2 saturated months (+1.47–3.75 m²/ha). Adding multi-year
   adult persistence (`wet_years=3` vs 1) retains +6.64–14.83 m²/ha at year 2 and
-  +2.58–7.46 m²/ha at year 7 of grown-wood 98–120 d shocks with 0–1 saturated months (confirmed in `individuals`,
-  +1.55–16.79 m²/ha at year 2). Across rank-matched 100-year FNR regimes (3 tree seeds × 3
+  +2.58–7.46 m²/ha at year 7 of grown-wood 98–120 d shocks with 0–1 saturated months (in `individuals`,
+  confirmed at year 2 at +1.55–16.79 m²/ha, while year 7 spans −0.18 to +5.94 at 120 d and −0.15 to +13.86 at 98 d). Across rank-matched 100-year FNR regimes (3 tree seeds × 3
   histories), both flood orders use the same cells and annual values. Under `direct_or_flood`
   with saturation following flood terciles, wet spells reduce ash on the middle hardwood
   bank by 0.85–4.45 points with `wet_years=1` and 5.05–7.19 with `wet_years=3`. On the lower

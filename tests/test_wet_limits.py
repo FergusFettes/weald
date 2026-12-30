@@ -506,3 +506,113 @@ def test_wet_years_compact_matches_dense_and_fails_closed():
     st_plain = runner("bins", base_g, lib=lib).init_state()
     with pytest.raises(ValueError, match="wet_streak"):
         r_dense.run(range(1), seed=1, state=st_plain)
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_seedling_flood_kills_submerged_seedling_bank_and_respects_rules(rep):
+    from weald.core.model import RAW
+    lib = load("british15").subset(["beech", "oak", "alder"])
+    base_g = SyntheticGround.sites(SITES, patches=10)
+    # Year 0 dry (all enter sdl), years 1..14 flooded at 150 d and 0 m water_depth (alder 180/183 d safe; beech 5 d and oak 97 d exceeded).
+    seq = [0.0] + [150.0] * 14
+    class _DryThenWet(_FloodSeries):
+        def forcing(self, years):
+            f = super().forcing(years)
+            ys = np.asarray(list(years), int)
+            wd = np.where(ys == 0, 99.0, 0.0).reshape((-1,) + (1,) * (f["water_depth"].ndim - 1))
+            return f | {"water_depth": np.broadcast_to(wd, f["water_depth"].shape).copy()}
+    g = _DryThenWet(base_g, seq)
+    common = dict(lib=lib, seed_rain=50.0, seedling_stage=True, seedling_end="lowland",
+                  establishment="counted_young", entry_cap="none", young_end="low", count_once=True,
+                  disturbance="none", number="mean" if rep == "bins" else "whole")
+    if rep == "individuals":
+        common |= {"patch_m2": 900.0, "slots": 1536}
+    r_none = runner(rep, g, seedling_flood="none", **common)
+    r_haz = runner(rep, g, seedling_flood="hazard", **common)
+    r_gate = runner(rep, g, seedling_flood="gate", **common)
+    st_n, raw_n, _ = r_none.run(range(15), seed=1)
+    st_h, raw_h, _ = r_haz.run(range(15), seed=1)
+    st_g, raw_g, _ = r_gate.run(range(15), seed=1)
+    rec_i = RAW.index("recruits")
+    rec_n = np.asarray(raw_n)[..., rec_i].sum(axis=(0, 1, 2, 3))
+    rec_h = np.asarray(raw_h)[..., rec_i].sum(axis=(0, 1, 2, 3))
+    rec_g = np.asarray(raw_g)[..., rec_i].sum(axis=(0, 1, 2, 3))
+    # Default "none" lets beech and oak emerge through 14 straight flooded years!
+    assert rec_n[0] > 0.0 and rec_n[1] > 0.0 and rec_n[2] > 0.0
+    # "gate" wipes beech and oak in year 1 (zero recruitment!) while alder stays intact.
+    assert rec_g[0] == 0.0 and rec_g[1] == 0.0
+    assert float(np.asarray(st_g["sdl"])[..., [0, 1], :].sum()) == 0.0
+    assert rec_g[2] > 0.0
+    # "hazard" sharply cuts beech recruitment relative to "none" while alder (within limits) matches.
+    assert rec_h[0] < 0.35 * rec_n[0]
+    assert rec_h[2] > 0.0
+    # Exact analytical year-1 check for "hazard" (even with wet_years=3 delaying adult deaths!):
+    r_haz_wy3 = runner(rep, g, seedling_flood="hazard", wet_years=3, **common)
+    s0_n, _, _ = r_none.run(range(2), seed=1)
+    s0_h, _, _ = r_haz.run(range(2), seed=1)
+    s0_wy, _, _ = r_haz_wy3.run(range(2), seed=1)
+    sdl_n = np.asarray(s0_n["sdl"]).sum(axis=-1)
+    sdl_h = np.asarray(s0_h["sdl"]).sum(axis=-1)
+    sdl_wy = np.asarray(s0_wy["sdl"]).sum(axis=-1)
+    # In year 1 (150 d, 6 sat months = 183 d): beyond for beech (sat_lim=3.15) = (183-3.15)/183, oak (sat_lim=5.75) = (183-5.75)/183, alder = 0.
+    p = r_none.params
+    _, beyond = rates.wet_stress(jnp.zeros((1, 12)), jnp.array([150.0]), r_none.cfg.wet_depth, p, r_none.cfg.wet_ramp, r_none.cfg.wet_days)
+    expected_ratio = np.exp(-rates.WET_HAZARD * np.asarray(beyond[0]))
+    active = np.asarray(s0_n["frac"]) > 0
+    for j in range(3):
+        ratio_h = sdl_h[active][..., j] / sdl_n[active][..., j]
+        ratio_wy = sdl_wy[active][..., j] / sdl_n[active][..., j]
+        np.testing.assert_allclose(ratio_h, expected_ratio[j], rtol=1e-5)
+        np.testing.assert_allclose(ratio_wy, expected_ratio[j], rtol=1e-5)
+
+
+def test_seedling_flood_gate_interactions_compact_resume_and_guards():
+    lib = load("british15").subset(["beech", "oak", "alder"])
+    base_g = SyntheticGround.sites(SITES, patches=10)
+    # Drained: year 0 dry, year 1 at 120 flood days (oak midpoint of 90..150 under oak_flood_band; inside 120 d flood_entry).
+    g = _FloodSeries(base_g, [0.0, 120.0, 120.0], depth=5.0)
+    common = dict(lib=lib, seed_rain=50.0, seed_rain_years=1, seedling_stage=True, seedling_end="lowland",
+                  establishment="counted_young", entry_cap="none", young_end="low", count_once=True,
+                  disturbance="none", number="whole")
+    # oak_flood_band at 120 d scales oak sdl by 0.5 while wiping beech (0) and sparing alder (1).
+    s_none, _, _ = runner("bins", g, seedling_flood="none", oak_flood_band=True, **common).run(range(2), seed=1)
+    s_band, _, _ = runner("bins", g, seedling_flood="gate", oak_flood_band=True, **common).run(range(2), seed=1)
+    active = np.asarray(s_none["frac"]) > 0
+    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 0, :].sum(-1), 0.0)
+    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 1, :].sum(-1),
+                               0.5 * np.asarray(s_none["sdl"])[active][..., 1, :].sum(-1), rtol=1e-6)
+    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 2, :].sum(-1),
+                               np.asarray(s_none["sdl"])[active][..., 2, :].sum(-1), rtol=1e-6)
+    # flood_entry=True at 120 d spares oak (flood_entry_min=120) while wiping beech.
+    s_fe, _, _ = runner("bins", g, seedling_flood="gate", flood_entry=True, **common).run(range(2), seed=1)
+    np.testing.assert_allclose(np.asarray(s_fe["sdl"])[active][..., 0, :].sum(-1), 0.0)
+    np.testing.assert_allclose(np.asarray(s_fe["sdl"])[active][..., 1, :].sum(-1),
+                               np.asarray(s_none["sdl"])[active][..., 1, :].sum(-1), rtol=1e-6)
+    # Compact matches dense & save/resume matches continuous for both hazard and gate.
+    for mode in ("hazard", "gate"):
+        r_d = runner("bins", g, seedling_flood=mode, compact=False, **common)
+        r_c = runner("bins", g, seedling_flood=mode, compact=True, **common)
+        sd, od, _ = r_d.run(range(3), seed=1)
+        sc, oc, _ = r_c.run(range(3), seed=1)
+        np.testing.assert_allclose(np.asarray(od), np.asarray(oc), rtol=1e-12)
+        np.testing.assert_allclose(np.asarray(sd["sdl"]), np.asarray(sc["sdl"]), rtol=1e-12)
+        sm, oa, _ = r_d.run(range(1), seed=1)
+        se, ob, _ = r_d.run(range(1, 3), seed=1, state=sm)
+        np.testing.assert_allclose(np.concatenate([np.asarray(oa), np.asarray(ob)], 0), np.asarray(od), rtol=1e-12)
+        np.testing.assert_allclose(np.asarray(se["sdl"]), np.asarray(sd["sdl"]), rtol=1e-12)
+    # Fail-closed guards.
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=True, seedling_flood="bogus")
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=False, seedling_flood="hazard")
+    for opts in ({"wet_rule": "weald"}, {"wet_rule": "graded"}, {"wet_slope": "hard"}):
+        with pytest.raises(ValueError, match="seedling_flood"):
+            runner("bins", base_g, seedling_stage=True, seedling_flood="gate", **opts)
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=True, seedling_flood="hazard", wet_adults=False)
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=True, seedling_flood="hazard", mortality=("background_max_age",))
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=True, seedling_flood="gate", wet_seedlings=False)
+    with pytest.raises(ValueError, match="seedling_flood"):
+        runner("bins", base_g, seedling_stage=True, seedling_flood="gate").model._need({})

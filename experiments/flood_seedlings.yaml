@@ -1,0 +1,139 @@
+status: building
+issue: 11
+question: |
+  Under seedling_stage=True (used by the boxes preset), seedlings sit in state["sdl"] for
+  3–12 years (lowland) or 9–56 years (hill) completely immune to flooding and saturation.
+  How far do two opt-in fixes — seedling_flood="hazard" (annual exp(-WET_HAZARD * beyond),
+  immediate even under wet_years > 1) and seedling_flood="gate" (annual wet/flood entry gate
+  multiplying sdl) — change post-dry-year flood shocks, variable FNR floodplains, interactions
+  with flood_entry/trial_entry and wet_years=3, and upland invasion of a 1% riparian strip?
+run: PYTHONPATH=experiments uv run python experiments/flood_seedlings.py <out_dir>
+Cost: 3,447 synthetic stands (135 shock + 2,448 regimes + 864 strip), 3m12s CPU host, peak 779 MB RSS, seeds 1, 2, 3
+cheap_check: |
+  --small (16 yr shock, 25 yr indep regimes, 25 yr 3x3 strip, seed 1, 88 s, 726 MB RSS,
+  zero NaNs, zero slot_cap_hit). At 150 flood days + 6 saturated months, hazard cut post-dry
+  recruitment 85% (3,967 to 611 stems/ha) and gate cut it to alder alone (11.1/ha; beech and
+  oak 0.0). On var_sat lower_hw, gate cut pine 58.9% -> 0.0% and beech 3.5% -> 0.0%, lifting
+  oak 12.2% -> 81.8% and alder 3.1% -> 18.2%, while also dropping ash to 0.0% across its
+  10-yr seedling bank.
+design: |
+  All runs use british15 (15 taxa), 9 C, 750 mm, seedling_stage=True, count_once=True,
+  establishment="counted_young", entry_cap="none", young_end="low", flood_limits="fnr_checked",
+  disturbance="none", paired tree seeds 1, 2, 3, and individuals (patch_m2=900, slots=1536,
+  asserting slot_cap_hit=False on every run) unless noted.
+  1. shock: 1 ha RIPARIAN without scour, seed_rain=50 for year 0 only (dry: 0 d, 0.5 m depth),
+     then years 1..24 flooded across (0, 1, 6) saturated months x (12, 40, 98, 150, 200) flood
+     days, lowland pace, wet_days="direct_or_flood", none vs hazard vs gate.
+  2. regimes: 100 yr bare start on rank-matched FNR Table 1 floodplains (upper_hw 4.5 d,
+     mid_hw 9 d, lower_hw 20 d, softwood 100 d; 3 independent + 3 AR(1) wet-spell histories
+     replayed on identical cell IDs via SpatioTemporalBanks, 0mo drained vs var_sat tercile
+     0/1/2 saturated months), seed_rain=10, no scour. All three seedling_flood rules (none, hazard, gate)
+     ran with lowland direct_or_flood, lowland direct and hill direct_or_flood. Hill direct
+     was omitted. Lowland direct_or_flood also ran all three rules separately with wet_years=3
+     and in bins. Lowland gate with flood_entry=True ran with direct_or_flood and trial_entry.
+  3. strip: 4x4 1 ha cells (99% UPLAND + 1% RIPARIAN with annual scour 0.03), 2Dt dispersal
+     (support 300 m, wrapped), seed_rain=10 for years 0..4, 100 yr, RIPARIAN driven by the
+     three independent lower_hw histories with tercile var_sat, lowland direct_or_flood,
+     none vs hazard vs gate.
+# All lists are in tree-seed order [1, 2, 3]. Regimes and strip average paired differences over
+# the 3 histories per tree seed. Stems in /ha, ba in m²/ha, taxon shares in percentage points.
+shock_yr1_to_24_values:
+  mo0_d40:
+    none:   {rec_tot: [4633.3, 4544.4, 4555.6], rec_beech: [388.9, 355.6, 377.8], rec_oak: [33.3, 55.6, 33.3], st_end: [2700.0, 2677.8, 2411.1], ba_end: [20.77, 21.96, 18.55]}
+    hazard: {rec_tot: [3022.2, 3022.2, 2966.7], rec_beech: [188.9, 177.8, 177.8], rec_oak: [33.3, 55.6, 33.3], st_end: [1644.4, 1733.3, 1677.8], ba_end: [16.50, 18.14, 18.46]}
+    gate:   {rec_tot: [55.6, 55.6, 55.6], rec_beech: [0.0, 0.0, 0.0], rec_oak: [33.3, 55.6, 33.3], st_end: [55.6, 55.6, 55.6], ba_end: [1.37, 1.75, 1.37]}
+  mo0_d150:
+    none:   {rec_tot: [4855.6, 4844.4, 4866.7], rec_beech: [522.2, 522.2, 533.3], rec_oak: [66.7, 44.4, 66.7], st_end: [666.7, 800.0, 700.0], ba_end: [4.25, 4.83, 3.43]}
+    hazard: {rec_tot: [888.9, 900.0, 877.8], rec_beech: [22.2, 33.3, 22.2], rec_oak: [33.3, 11.1, 44.4], st_end: [55.6, 88.9, 77.8], ba_end: [0.85, 1.12, 1.27]}
+    gate:   {rec_tot: [0.0, 22.2, 11.1], rec_beech: [0.0, 0.0, 0.0], rec_oak: [0.0, 0.0, 0.0], rec_alder: [0.0, 22.2, 11.1], st_end: [0.0, 22.2, 11.1], ba_end: [0.00, 0.25, 0.25]}
+  mo6_d150:
+    none:   {rec_tot: [4855.6, 4788.9, 4855.6], rec_beech: [511.1, 544.4, 500.0], rec_oak: [33.3, 44.4, 22.2], rec_alder: [11.1, 33.3, 22.2], st_end: [444.4, 544.4, 555.6], ba_end: [2.12, 2.01, 3.12]}
+    hazard: {rec_tot: [577.8, 611.1, 588.9], rec_beech: [11.1, 0.0, 0.0], rec_oak: [0.0, 22.2, 0.0], rec_alder: [11.1, 33.3, 22.2], st_end: [44.4, 55.6, 33.3], ba_end: [0.57, 0.47, 0.35]}
+    gate:   {rec_tot: [11.1, 22.2, 22.2], rec_beech: [0.0, 0.0, 0.0], rec_oak: [0.0, 0.0, 0.0], rec_alder: [11.1, 22.2, 22.2], st_end: [11.1, 22.2, 22.2], ba_end: [0.25, 0.25, 0.25]}
+  mo6_d200:
+    none:   {rec_tot: [4811.1, 4900.0, 4877.8], rec_beech: [522.2, 544.4, 500.0], rec_oak: [33.3, 44.4, 44.4], rec_alder: [11.1, 11.1, 11.1], st_end: [455.6, 444.4, 355.6], ba_end: [2.19, 1.88, 2.32]}
+    hazard: {rec_tot: [533.3, 588.9, 566.7], rec_beech: [22.2, 33.3, 0.0], rec_oak: [0.0, 11.1, 22.2], rec_alder: [11.1, 11.1, 11.1], st_end: [11.1, 0.0, 0.0], ba_end: [0.66, 0.00, 0.00]}
+    gate:   {rec_tot: [0.0, 0.0, 0.0], rec_beech: [0.0, 0.0, 0.0], rec_oak: [0.0, 0.0, 0.0], rec_alder: [0.0, 0.0, 0.0], st_end: [0.0, 0.0, 0.0], ba_end: [0.00, 0.00, 0.00]}
+# Year 100, individuals, lowland direct_or_flood, flood_entry=False, wet_years=1.
+# Mean of three history shares per seed (% of trunk area). Differences below use unrounded shares.
+regimes_lowland_dof_ash_percent:
+  indep_0mo_lower_hw: {none: [0.02, 5.43, 0.83], hazard: [0.77, 3.38, 0.40], gate: [0.00, 0.00, 1.38]}
+  indep_0mo_mid_hw: {none: [0.97, 0.84, 1.81], hazard: [0.99, 0.88, 1.68], gate: [1.44, 1.35, 0.86]}
+  indep_0mo_upper_hw: {none: [0.77, 0.41, 1.57], hazard: [0.68, 0.89, 1.16], gate: [0.85, 0.76, 1.22]}
+  indep_var_sat_lower_hw: {none: [0.50, 4.47, 0.11], hazard: [12.89, 6.85, 3.58], gate: [0.00, 0.00, 0.00]}
+  indep_var_sat_mid_hw: {none: [1.72, 7.19, 2.15], hazard: [4.39, 8.79, 4.42], gate: [0.00, 0.00, 0.00]}
+  indep_var_sat_upper_hw: {none: [6.39, 5.18, 1.51], hazard: [0.72, 5.86, 3.52], gate: [0.00, 0.00, 0.00]}
+  spells_0mo_lower_hw: {none: [1.86, 6.79, 0.46], hazard: [1.74, 3.94, 0.00], gate: [0.15, 0.50, 0.53]}
+  spells_0mo_mid_hw: {none: [2.14, 1.24, 0.96], hazard: [2.25, 0.87, 1.26], gate: [1.71, 4.12, 2.29]}
+  spells_0mo_upper_hw: {none: [1.35, 0.56, 1.77], hazard: [1.43, 0.92, 2.07], gate: [1.65, 1.22, 1.94]}
+  spells_var_sat_lower_hw: {none: [3.74, 6.48, 4.58], hazard: [0.21, 6.33, 1.33], gate: [0.00, 0.00, 0.00]}
+  spells_var_sat_mid_hw: {none: [4.02, 1.61, 5.90], hazard: [1.08, 3.29, 0.89], gate: [0.00, 0.00, 0.00]}
+  spells_var_sat_upper_hw: {none: [5.35, 6.43, 4.13], hazard: [2.87, 7.28, 3.64], gate: [0.00, 0.00, 0.00]}
+regimes_lowland_dof_gate_minus_none:
+  indep_0mo_mid_hw: {stems: [-340.74, -174.07, -422.22], ba: [-8.09, -3.48, 2.49], pine: [-3.68, -3.10, 3.79], oak: [5.57, 6.49, 4.66], alder: [1.67, 2.11, 0.84], beech: [-2.91, -5.40, -7.00]}
+  indep_0mo_lower_hw: {stems: [-237.04, -129.63, -22.22], ba: [-9.70, -10.90, -21.91], pine: [-66.43, -70.86, -73.72], oak: [65.55, 69.45, 69.18], alder: [10.80, 12.15, 14.71], ash: [-0.02, -5.43, 0.55], beech: [-6.51, -3.58, -8.21], hazel: [-2.39, -1.27, -1.28]}
+  indep_0mo_softwood: {stems: [381.48, 1337.04, 1548.15], ba: [-0.77, -2.03, -4.04], oak: [-25.32, -35.29, -36.83], alder: [25.32, 35.29, 36.83]}
+  indep_var_sat_upper_hw: {stems: [-125.93, -274.07, -140.74], ba: [-3.85, 0.24, -10.55], pine: [-29.26, -28.50, -46.05], oak: [44.59, 39.77, 50.03], alder: [7.13, 8.25, 6.52], ash: [-6.39, -5.18, -1.51], beech: [-12.77, -8.59, -6.36], hazel: [-1.89, -2.47, -1.52]}
+  indep_var_sat_mid_hw: {stems: [-222.22, -137.04, -192.59], ba: [1.40, -2.11, 0.54], pine: [-23.66, -28.58, -27.57], oak: [32.27, 40.26, 33.67], alder: [8.83, 12.06, 9.29], ash: [-1.72, -7.19, -2.15], beech: [-8.98, -13.50, -10.12], hazel: [-2.25, -3.12, -1.81]}
+  indep_var_sat_lower_hw: {stems: [-203.70, -29.63, -359.26], ba: [1.79, 3.27, 5.52], pine: [-31.24, -34.45, -28.34], oak: [35.60, 41.47, 42.47], alder: [7.93, 11.55, 4.03], ash: [-0.50, -4.47, -0.11], beech: [-5.87, -8.88, -9.50], lime: [-2.34, -2.05, -2.66], hazel: [-3.52, -2.59, -4.94]}
+  indep_var_sat_softwood: {stems: [1007.41, 566.67, 1666.67], ba: [-4.39, -1.01, -2.75], oak: [-18.80, -12.09, -11.39], alder: [18.80, 12.44, 11.44]}
+  spells_0mo_mid_hw: {stems: [-525.93, -511.11, -525.93], ba: [-20.75, -18.39, -15.91], pine: [-41.63, -40.66, -40.33], oak: [45.20, 39.75, 42.08], alder: [1.33, 2.58, 0.95], beech: [-3.64, -3.97, -3.15]}
+  spells_0mo_lower_hw: {stems: [129.63, 218.52, 196.30], ba: [-9.92, -7.55, -12.65], pine: [-48.29, -47.54, -50.84], oak: [41.21, 43.21, 41.84], alder: [13.90, 13.18, 16.05], ash: [-1.71, -6.29, 0.07], beech: [-5.28, -4.16, -5.87]}
+  spells_var_sat_lower_hw: {stems: [325.93, 396.30, 122.22], ba: [2.65, 3.33, -1.40], pine: [-24.52, -27.42, -31.35], oak: [25.98, 31.67, 38.53], alder: [18.56, 20.89, 8.46], ash: [-3.74, -6.48, -4.58], beech: [-12.18, -10.83, -8.68]}
+  spells_var_sat_softwood: {stems: [-511.11, -896.30, -177.78], ba: [2.30, 1.07, 0.49], oak: [-24.77, -11.02, -18.18], alder: [24.77, 11.03, 18.18]}
+regimes_lowland_dof_hazard_minus_none:
+  indep_0mo_softwood: {stems: [103.70, 48.15, 103.70], ba: [-0.24, -0.58, -0.56], oak: [-3.25, -4.81, -6.56], alder: [2.99, 4.81, 6.56]}
+  indep_var_sat_mid_hw: {stems: [-151.85, -162.96, -137.04], ba: [0.92, -3.23, 2.93], pine: [0.75, -4.29, 5.58], oak: [4.69, 11.13, -2.04], ash: [2.67, 1.59, 2.28], beech: [-6.15, -10.97, -7.19]}
+  indep_var_sat_lower_hw: {stems: [-155.56, -133.33, -162.96], ba: [-5.45, -1.47, 1.73], pine: [-17.05, -7.08, 2.31], oak: [1.99, 8.84, -0.92], alder: [2.90, 2.01, 0.93], ash: [12.39, 2.38, 3.47], beech: [-0.08, -5.39, -3.84]}
+  spells_var_sat_lower_hw: {stems: [7.41, -66.67, -62.96], ba: [-0.09, 2.28, 0.89], oak: [4.19, 14.19, 7.92], alder: [2.46, 1.81, 0.76], ash: [-3.53, -0.14, -3.24], beech: [-7.30, -8.53, -8.01]}
+regimes_lowland_direct_gate_minus_none:
+  indep_var_sat_upper_hw: {stems: [470.37, 755.56, 1203.70], ba: [-0.09, -3.38, -1.68], pine: [-48.31, -48.79, -44.19], oak: [-1.16, -2.60, 0.00], alder: [88.04, 92.72, 92.33], beech: [-21.74, -20.61, -22.40], hazel: [-9.57, -6.40, -9.23]}
+  indep_var_sat_mid_hw: {stems: [607.41, 622.22, 855.56], ba: [-0.18, 1.62, 3.41], pine: [-46.65, -54.82, -47.28], alder: [88.58, 91.30, 90.12], beech: [-22.37, -18.82, -25.46], hazel: [-8.48, -9.44, -9.07]}
+  indep_var_sat_lower_hw: {stems: [685.19, 1000.00, 2129.63], ba: [4.22, 6.28, 1.08], pine: [-50.44, -46.89, -56.35], oak: [-0.53, 0.00, -1.91], alder: [84.64, 87.20, 93.39], beech: [-21.07, -22.90, -18.01], hazel: [-6.79, -5.74, -9.29]}
+regimes_hill_dof:
+  gate_minus_none_indep_0mo_lower_hw: {stems: [-211.11, -100.00, -88.89], ba: [-36.48, -33.17, -42.67], pine: [-88.68, -98.08, -98.41], oak: [45.73, 34.09, 41.65], alder: [43.68, 65.08, 57.51]}
+  gate_minus_none_indep_0mo_softwood: {stems: [-1122.22, -1033.33, -1025.93], ba: [-16.46, -14.75, -16.31], oak: [-41.07, -29.11, -47.82], alder: [41.07, 29.11, 47.82]}
+  gate_minus_none_indep_var_sat_mid_hw: {stems: [-1600.00, -1688.89, -1925.93], ba: [-16.64, -14.62, -19.40], pine: [-85.99, -85.09, -86.83], oak: [57.35, 64.62, 71.32], alder: [36.77, 28.79, 22.79], hazel: [-6.58, -6.14, -6.25]}
+  gate_minus_none_indep_var_sat_lower_hw: {stems: [-607.41, -1103.70, -877.78], ba: [-14.15, -19.19, -22.76], pine: [-85.50, -85.73, -88.33], oak: [44.65, 57.05, 40.42], alder: [46.78, 34.70, 53.10], hazel: [-4.69, -4.77, -4.29]}
+  haz_minus_none_indep_0mo_softwood: {stems: [144.44, 85.19, -148.15], ba: [-2.57, -1.64, -4.82], oak: [-27.56, -13.87, -14.68], alder: [27.56, 13.87, 14.68]}
+  haz_minus_none_indep_var_sat_mid_hw: {stems: [-1740.74, -1796.30, -1785.19], ba: [-4.23, -3.81, -7.50], oak: [2.37, 2.29, 4.19], alder: [1.54, 1.21, 1.43], hazel: [-4.42, -4.58, -4.24]}
+  haz_minus_none_indep_var_sat_lower_hw: {stems: [-959.26, -962.96, -955.56], ba: [-3.25, -5.08, -1.12], oak: [3.21, 2.95, 1.88], alder: [2.22, 2.36, 0.80], hazel: [-3.50, -3.27, -3.04]}
+regimes_interactions_lowland:
+  gate_fe_minus_gate_indep_0mo_lower_hw: {stems: [-200.00, -333.33, -277.78], ba: [-0.42, 0.06, -0.45], oak: [-10.16, -22.90, -17.12], alder: [-7.91, -11.65, -10.17], ash: [9.11, 29.41, 7.54], lime: [8.12, 6.42, 16.90]}
+  gate_fe_minus_gate_spells_0mo_lower_hw: {stems: [-351.85, -385.19, -381.48], ba: [1.74, -3.75, -2.16], pine: [-4.58, -10.84, -5.89], alder: [-12.89, -10.45, -12.72], ash: [8.26, 26.26, 7.05], lime: [8.53, 9.87, 10.06]}
+  gate_fe_minus_gate_indep_var_sat_lower_hw: {stems: [3.70, 3.70, -14.81], ba: [0.04, 0.01, 0.00]}
+  te_gate_fe_minus_dof_gate_indep_var_sat_mid_hw: {stems: [800.00, 659.26, 803.70], ba: [-13.18, -15.80, -13.34], oak: [-72.66, -79.58, -77.02], alder: [16.46, 9.74, 9.74], ash: [12.76, 20.65, 11.24], lime: [37.85, 41.92, 51.48], rowan: [5.35, 5.38, 4.53]}
+  te_gate_fe_minus_dof_gate_indep_var_sat_lower_hw: {stems: [674.07, 548.15, 277.78], ba: [-20.99, -18.73, -18.46], oak: [-79.01, -74.80, -75.12], alder: [21.95, 22.22, 6.49], ash: [5.33, 10.54, 1.13], lime: [42.56, 34.65, 54.48], rowan: [6.35, 6.66, 7.31]}
+  gate_wy3_minus_none_wy3_indep_0mo_lower_hw: {stems: [-240.74, -129.63, -181.48], ba: [-26.21, -25.50, -36.44], pine: [-80.10, -82.08, -80.99], oak: [75.73, 75.42, 76.12], alder: [9.82, 12.59, 8.02], beech: [-3.74, -3.33, -3.00]}
+  gate_wy3_minus_none_wy3_indep_0mo_softwood: {stems: [955.56, 1755.56, 2303.70], ba: [-5.48, -4.45, -6.27], oak: [-54.70, -59.83, -54.65], alder: [54.70, 59.83, 54.65]}
+  gate_wy3_minus_none_wy3_indep_var_sat_lower_hw: {stems: [81.48, 170.37, -174.07], ba: [-7.33, -12.83, -12.99], pine: [-46.36, -52.54, -61.36], oak: [55.50, 59.37, 73.07], alder: [10.18, 12.70, 4.96], ash: [-5.25, -3.13, -3.26], beech: [-10.06, -14.29, -9.63]}
+  gate_wy3_minus_none_wy3_indep_var_sat_softwood: {stems: [1255.56, 1037.04, 2025.93], ba: [-6.63, -4.63, -8.43], oak: [-49.90, -53.13, -50.42], alder: [49.90, 56.03, 50.42]}
+regimes_bins_crosscheck_dof_gate_minus_none:
+  indep_0mo_lower_hw: {stems: [-241.67, -249.33, -205.33], ba: [-9.43, -6.84, -6.03], pine: [-59.67, -57.70, -55.47], oak: [58.57, 58.75, 55.05], alder: [15.77, 15.95, 17.01], ash: [-2.44, -3.11, -3.41], beech: [-9.88, -10.79, -10.31]}
+  indep_var_sat_lower_hw: {stems: [-186.33, -248.67, -233.33], ba: [5.54, 4.05, 4.51], pine: [-23.56, -23.89, -23.34], oak: [29.95, 31.89, 32.34], alder: [13.64, 11.53, 10.55], ash: [-2.57, -3.56, -2.33], beech: [-11.59, -11.58, -12.53]}
+  indep_var_sat_softwood: {stems: [417.67, 418.67, 402.33], ba: [-2.28, -1.73, -3.42], oak: [-19.88, -21.11, -24.77], alder: [19.93, 21.12, 24.78]}
+strip_1pct_lower_hw_var_sat:
+  upland_all_arms_identical: {stems: [604.9, 602.1, 604.2], ba: [80.06, 77.94, 78.18], pine: [83.7, 83.7, 83.7], beech: [8.2, 8.5, 8.9], oak: [6.1, 5.9, 5.6]}
+  riparian_none:   {stems: [1922.5, 2122.5, 2064.8], ba: [20.66, 26.15, 28.54], pine: [98.8, 92.3, 95.2], oak: [0.5, 4.7, 3.0]}
+  riparian_hazard: {stems: [1586.3, 1796.3, 1734.5], ba: [19.25, 25.16, 27.03], pine: [98.6, 92.1, 94.2], oak: [0.7, 5.7, 3.6]}
+  riparian_gate:   {stems: [29.6, 31.0, 29.9], ba: [1.35, 2.73, 3.20], oak: [98.5, 95.4, 99.1], birch: [1.5, 4.6, 0.9]}
+  riparian_hazard_minus_none: {stems: [-336.1, -326.2, -330.3], ba: [-1.41, -0.99, -1.52]}
+  riparian_gate_minus_none: {stems: [-1892.8, -2091.4, -2035.0], ba: [-19.32, -23.42, -25.34], pine: [-98.82, -92.35, -95.20], oak: [97.97, 90.71, 96.12], birch: [1.35, 4.29, 0.68], ash: [-0.23, -1.15, -0.32]}
+finding: |
+  Under seedling_stage=True (used by boxes), ignoring flood/saturation mortality in state["sdl"]
+  lets flood-intolerant species (beech, pine, hazel) cross 3–56 yr seedling banks unharmed during
+  floods, even recruiting 4,811–4,900 stems/ha (500–544 beech/ha) across 24 consecutive 200-day
+  floods + 6 saturated months, and letting upland pine take 92.3–98.8% of a 1% lower hardwood
+  riparian strip. On that strip gate cuts pine by 92.4–98.8 points and lifts oak by
+  90.7–98.0 points. In lowland direct_or_flood with independent floods, gate cuts pine by
+  66.4–73.7 points on drained lower hardwood banks but changes it by −3.68, −3.10 and +3.79
+  points on drained middle hardwood banks. It removes oak on the independent softwood banks.
+  With gate, ash has zero trunk area on variably saturated hardwood banks in both histories
+  (independent and spells). On drained lower hardwood banks it remains in seed 3 under
+  independent floods and all three seeds under spells. With hazard, ash takes 12.89%, 6.85%
+  and 3.58% on independent, variably saturated lower hardwood banks. Hazard cuts recruitment
+  by 88–89% in the 150-day shock with six saturated months
+  and reduces beech on variably saturated hardwood banks while keeping ash, but is gentle at
+  moderate flood durations (20–40 d) because adult WET_HAZARD/WET_RAMP_DAYS is shallow. Neither
+  option is promoted to default; species-specific seedling submergence survival awaits Glenz 2006
+  Fig. 2 (FergusFettes/swarm#24) and annual Salix caprea limits (FergusFettes/swarm#41).
