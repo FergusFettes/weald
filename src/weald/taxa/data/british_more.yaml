@@ -575,7 +575,7 @@ taxa:
       flood_lim:
         value: 3.5
         unit: flood days a year
-        src: 'prior: as the least tolerant of dister1983 (wild cherry lost 52% in the 1999 Rhine flood, FOWARA Tab. C-6)'
+        src: 'prior: as the least tolerant of dister1983 (roeder2021auwald FNR Bestell-Nr. 1.146 Tabs. 4-5 pp. 34, 37 rates Prunus avium Class 1 2-8 d, mid 5 under flood_limits fnr_checked)'
         method: prior
       ntol:
         value: 2
@@ -819,7 +819,7 @@ taxa:
       flood_lim:
         value: 3.5
         unit: flood days a year
-        src: 'prior: as the least tolerant of dister1983'
+        src: 'prior: as the least tolerant of dister1983 (roeder2021auwald FNR Bestell-Nr. 1.146 Tabs. 4-5 pp. 34, 37 rates Malus sylvestris agg. Class 3 15-60 d, mid 37.5 under flood_limits fnr_checked)'
         method: prior
       ntol:
         value: 2

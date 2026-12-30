@@ -1,0 +1,153 @@
+status: building
+issue: 11
+question: |
+  Does reading the primary FNR Auwald guide (Roeder et al. 2021, FNR Bestell-Nr. 1.146)
+  resolve elm's species identity and duration units, and how much does correcting the
+  misassigned wych elm (Ulmus glabra) and combined birch flood limits move steady banks,
+  grown-wood shocks, realistic variable floodplain regimes and the 1% riparian strip bench?
+run: uv run python experiments/flood_fnr.py <out_dir>
+Cost: 1,568 synthetic bank runs + 4x3 8x8 riparian-strip runs, 3m18s CPU host, peak 867 MB RSS, seeds 1, 2, 3
+cheap_check: |
+  --small (10 yr steady/adults/regimes, 30 yr 4x4 rare_class, seed 1, 86 s).
+  At 40 flood days with 0 saturated months, fnr_checked dropped elm from 35.3% to 0.0%
+  and lifted oak from 31.8% to 49.2%; at 25 days it admitted birch (0.0% to 7.7%).
+primary_source: |
+  Roeder, M., Unseld, R., Reif, A. & Egger, G. (2021). Leitfaden zur Auwaldbewirtschaftung,
+  FNR Bestell-Nr. 1.146, §4.3 (p. 29) and Tables 4-5 (pp. 33-38).
+  Units: summed flood days over the whole year ("summierten Überflutungstage über das ganze Jahr"),
+  five rough expert classes: 1 (2-8 d), 2 (7-40 d), 3 (15-60 d), 4 (90-150 d), 5 (>=180 d).
+  Key findings:
+  - Ulmus glabra (wych elm, modelled by british15) is ABSENT from FNR Tables 4-5. Class 4
+    (90-150 d, mid 120 d) belongs exclusively to U. laevis and U. minor ag.
+  - Under flood_limits="fnr_checked", elm takes its own Niinemets & Valladares (2006) score
+    limit wet_limit_sat(0.26) = 11.0 d (U. glabra 2.03). Sensitivity bounds: 3.5 d (Dister
+    intolerant broadleaf floor) and 23.5 d (FNR Class 2 midpoint).
+  - Birch: FNR rates B. pendula Class 2 (7-40 d, mid 23.5) and B. pubescens* Class 3
+    (15-60 d, mid 37.5); fnr_checked uses their mean 30.5 d to match british15's wl_tol/sat_lim.
+  - Footnote * ("nicht in Stromaue, sondern vernässter Standort", waterlogged site rather than
+    river floodplain) applies to Alnus glutinosa* (>=180 d), Betula pubescens*, Pinus sylvestris*
+    (Class 2, 23.5 d) and Populus tremula* (Class 3, 37.5 d).
+  - In british_more, Malus sylvestris agg. (crab_apple) is FNR Class 3 (15-60 d, mid 37.5 d,
+    native hardwood floodplain tree) and Prunus avium (cherry) is Class 1 (2-8 d, mid 5.0 d).
+design: |
+  All parts use british15+riparian (16 taxa), bins, 1 ha cells, 9 C, 750 mm, paired seeds 1, 2, 3.
+  1. steady: 100 yr bare start, RIPARIAN without scour, 0/1/3/6 saturated months x 11 flood
+     durations (0..191 d). Arms: library, fnr_checked, elm_only (11 d), birch_only (30.5 d),
+     elm_low (3.5 d), elm_high (23.5 d), lib_entry and fnr_entry (flood_entry=True).
+  2. adults: 100 yr dry start (identical initial state checked per seed) + 7 yr flooding across
+     0/1/3/6 saturated months x 7 durations (0..181 d), crossing library/fnr_checked x months/flood_square.
+  3. regimes: 100 yr bare start comparing steady means vs Gamma-variable annual series matched to
+     FNR Table 1 (p. 11) floodplain means and 30-yr maxima: upper_hw (mean 4.5, max 60.9 d),
+     mid_hw (9.0, max 67.7), lower_hw (20.0, max 104.3) and softwood (100.0, max 287.2), at 0 and 1
+     saturated months across library, fnr_checked, elm_low and elm_high.
+  4. rare_class: built-in agreement.rare_class bench (8x8 1 ha cells, 1% riparian strip at 40 flood
+     days, 2Dt dispersal, founders only, 300 yr) comparing library vs fnr_checked.
+# Paired differences in seed order 1, 2, 3. Stems/ha, trunk area m²/ha, share shifts in percentage points.
+steady_fnr_minus_library_0mo:
+  days_12:
+    area: [0.14, -1.34, 0.35]
+    stems: [121, 162, 126]
+    elm: [-30.89, -31.67, -30.80]
+    ash: [9.02, 8.64, 6.28]
+    oak: [3.78, 6.89, 7.40]
+  days_25:
+    area: [-0.94, -2.10, -0.10]
+    stems: [132, 162, 100]
+    elm: [-38.33, -37.37, -34.90]
+    birch: [4.18, 4.06, 3.30]
+    ash: [11.37, 11.29, 8.94]
+    oak: [8.01, 8.36, 8.43]
+  days_40:
+    area: [-7.82, -5.88, -5.91]
+    stems: [317, 305, 271]
+    elm: [-54.00, -51.62, -49.36]
+    oak: [28.41, 31.88, 28.20]
+    alder: [13.63, 10.73, 11.77]
+    white_willow: [11.97, 9.00, 9.39]
+  days_60:
+    area: [-5.56, -6.45, -5.82]
+    stems: [256, 251, 326]
+    elm: [-46.15, -48.68, -50.08]
+    oak: [25.39, 28.37, 29.23]
+    alder: [11.63, 11.13, 11.41]
+    white_willow: [9.13, 9.18, 9.44]
+  days_98:
+    area: [-13.73, -16.12, -16.13]
+    stems: [76, 139, 134]
+    elm: [-67.54, -72.09, -69.31]
+    alder: [30.86, 31.56, 30.63]
+    white_willow: [36.68, 40.53, 38.68]
+  days_120:
+    area: [-15.42, -14.92, -16.59]
+    stems: [51, 62, 105]
+    elm: [-71.91, -68.24, -72.04]
+    alder: [32.45, 27.74, 30.18]
+    white_willow: [39.46, 40.50, 41.86]
+steady_saturation_and_factorial: |
+  At 1, 3 and 6 saturated months, fnr_checked minus library is identically zero for stems,
+  area and all shares across every duration and seed (wl_tol saturation already bars elm,
+  birch, pine and aspen). At 0 months, elm_only minus library equals fnr_checked minus library
+  identically at 12, 40, 60, 98 and 120 d; birch's shift (23 -> 30.5 d) acts only at 25 and 30 d
+  (birch +2.82 to +4.41 pts, area +0.24 to +0.83 m²/ha). Lowering elm to 3.5 d moves only 5 d
+  (elm -25.40 to -29.65 pts); raising elm to 23.5 d moves only 12 d (elm +30.89 to +31.67 pts).
+steady_flood_entry_interaction_0mo:
+  days_40_fnr_entry_minus_fnr_checked:
+    area: [3.12, -1.31, 1.13]
+    ash: [41.51, 29.70, 36.70]
+    oak: [-29.99, -27.47, -25.60]
+    elm: [5.83, 4.20, 2.63]
+  days_98_fnr_entry_minus_fnr_checked:
+    area: [7.89, 9.44, 11.42]
+    stems: [182, 192, 131]
+    oak: [54.23, 58.12, 57.87]
+    alder: [-25.21, -24.95, -25.53]
+    white_willow: [-30.13, -33.98, -32.85]
+adults_year7:
+  fnr_months_minus_lib_months_0mo:
+    days_40: {area: [-3.50, -2.52, -1.76], stems: [-11, -11, -7], elm: [-7.75, -5.25, -3.82]}
+    days_98: {area: [-5.35, -6.79, -6.52], stems: [-24, -33, -27], elm: [-12.13, -13.27, -16.59], oak: [4.58, 3.76, 6.73]}
+    days_120: {area: [-7.37, -10.52, -6.31], stems: [-37, -46, -40], elm: [-18.42, -26.11, -16.85], oak: [3.13, 6.55, 6.69]}
+  fnr_months_minus_lib_months_1mo:
+    days_98: {area: [-4.91, -3.90, -2.54], stems: [-19, -11, -8], elm: [-14.12, -10.83, -7.08]}
+    days_120: {area: [-5.64, -6.67, -5.48], stems: [-15, -21, -17], elm: [-17.99, -19.25, -14.40]}
+  fnr_months_minus_lib_months_3mo:
+    days_120: {area: [-2.27, -0.86, -1.66], stems: [-7, -5, -5], elm: [-8.08, -3.45, -8.47]}
+    days_181: {area: [-3.22, -3.44, -4.79], stems: [-8, -15, -12], elm: [-13.62, -13.98, -18.03]}
+  fnr_square_minus_fnr_months_0mo:
+    days_98: {area: [9.94, 6.67, 8.78], stems: [25, 31, 30]}
+    days_120: {area: [10.01, 11.51, 6.25], stems: [35, 32, 43]}
+  fnr_square_minus_fnr_months_1mo:
+    days_98: {area: [9.85, 8.89, 7.37], stems: [40, 14, 21]}
+    days_120: {area: [8.33, 10.13, 9.57], stems: [28, 22, 17]}
+regimes_0mo:
+  fnr_checked_minus_library:
+    mid_hw_steady: {area: [0, 0, 0], elm: [0, 0, 0]}
+    mid_hw_var: {area: [-0.73, -0.96, -0.23], stems: [77, 81, 62], elm: [-12.58, -15.77, -13.98], oak: [2.95, 2.90, 4.46]}
+    lower_hw_steady: {area: [-1.37, -1.56, 0.28], stems: [136, 219, 125], elm: [-31.22, -35.33, -32.35], ash: [6.75, 12.81, 8.81]}
+    lower_hw_var: {area: [-3.07, -4.62, -2.05], stems: [265, 336, 302], elm: [-35.64, -35.00, -34.72], oak: [11.52, 10.35, 8.45], ash: [6.66, 6.38, 6.33]}
+    softwood_var: {area: [-4.71, -4.58, -3.29], stems: [-123, -132, -115], elm: [-39.24, -37.90, -31.99], alder: [18.22, 11.55, 11.46], white_willow: [14.96, 17.56, 14.67]}
+  fnr_checked_var_minus_steady:
+    mid_hw: {area: [0.46, -3.33, -1.78], elm: [-10.00, -12.95, -13.65], beech: [9.25, 8.16, 7.52], lime: [2.75, 4.32, 6.75]}
+    lower_hw: {area: [-2.20, -3.33, -4.55], stems: [228, 136, 253], ash: [-3.67, -14.88, -18.35], oak: [-1.00, 9.63, 12.09]}
+    softwood: {area: [-5.46, -7.09, -5.00], stems: [-69, -60, -41], oak: [13.04, 19.66, 11.26], alder: [-1.84, -11.26, -8.64], white_willow: [-11.20, -8.40, -2.62]}
+rare_class_300yr_strip_0_01:
+  library_rip_ba: [11.10, 7.88, 7.81]
+  fnr_checked_minus_library:
+    ww_persist: [0.0469, 0.0156, 0.0156]
+    taxa_per_cell: [0.0469, 0.0156, 0.0312]
+    rip_ba: [-2.73, -2.18, -2.40]
+    rip_stems: [-78.1, -65.6, -45.3]
+    oak: [24.28, 28.29, 33.00]
+    elm: [-36.31, -44.04, -48.95]
+    alder: [1.68, 0.00, 3.43]
+    white_willow: [10.35, 15.75, 12.51]
+decision: |
+  Keep flood_limits="library" as the pinned release default (default changes require
+  two-commit forecast and release approval), and keep flood_limits="fnr_checked" available
+  for integration and wet-place reruns. The primary FNR (2021) check confirms elm's default
+  120 d limit was misassigned from U. laevis/U. minor to U. glabra; correcting it removes
+  spurious elm dominance across hardwood floodplains, grown-wood shocks, variable regimes
+  and the built-in riparian strip bench. Remaining blockers for #11: Glenz (2006) Fig. 2
+  single-flood extraction (FergusFettes/swarm#24), Dister (1983) bibliography overlap check
+  (FergusFettes/swarm#27) and field wet-place reruns once wold's river forcing clears
+  (FergusFettes/wold#11, #109).

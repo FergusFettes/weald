@@ -106,7 +106,7 @@ taxa:
       flood_lim:
         value: 23
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class 7-40 (silver birch) d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 33, 36; summed annual flood days) Class 2 7-40 d for B. pendula (mid 23.5, rounded 23); B. pubescens* is Class 3 15-60 d (combined mean 30.5 under flood_limits fnr_checked)'
         method: prior
       flood_entry_min:
         value: 120
@@ -381,7 +381,7 @@ taxa:
       flood_lim:
         value: 23
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class 7-40 d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 34, 37; summed annual flood days) Class 2 7-40 d (mid 23.5, rounded 23); footnote * = waterlogged site, not river floodplain'
         method: prior
       ntol:
         value: 1
@@ -1167,7 +1167,7 @@ taxa:
       flood_lim:
         value: 120
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class 90-150 d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 35, 38; summed annual flood days) Class 4 90-150 d (mid 120) belongs to U. laevis and U. minor ag.; U. glabra is absent from FNR (replaced by wet_limit_sat 11.0 d under flood_limits fnr_checked)'
         method: prior
       flood_entry_min:
         value: 120
@@ -1442,7 +1442,7 @@ taxa:
       flood_lim:
         value: 180
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class >= 180 d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 33, 36; summed annual flood days) Class 5 >= 180 d; footnote * = waterlogged site, not river floodplain'
         method: prior
       sat_lim:
         value: 183
@@ -2254,7 +2254,7 @@ taxa:
       flood_lim:
         value: 5
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class 2-8 d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 33, 36; summed annual flood days) Class 1 2-8 d, mid 5'
         method: prior
       ntol:
         value: 1
@@ -2508,7 +2508,7 @@ taxa:
       flood_lim:
         value: 37
         unit: flood days a year
-        src: 'prior: as downy birch and aspen (FNR 15-60); Salix caprea not listed'
+        src: 'prior: Salix caprea absent from roeder2021auwald (FNR Bestell-Nr. 1.146); borrows Class 3 15-60 d (as B. pubescens* and P. tremula*, rounded 37)'
         method: prior
       ntol:
         value: 3
@@ -3023,7 +3023,7 @@ taxa:
       flood_lim:
         value: 37
         unit: flood days a year
-        src: 'prior: FNR Auwald guide expert class 15-60 d, mid taken (secondhand, read by the wold search agent)'
+        src: 'prior: roeder2021auwald (FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 34, 37; summed annual flood days) Class 3 15-60 d (mid 37.5, rounded 37); footnote * = waterlogged site, not river floodplain'
         method: prior
       ntol:
         value: 1

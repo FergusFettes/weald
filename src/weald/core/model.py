@@ -196,6 +196,7 @@ class Config:
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     flood_entry: bool = False  # use flood_entry_min from standing-water trials for entry only
     flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
+    flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check)
     wet_adults: bool = True
     wet_growth: str = "table"  # table: f_wet for all (default); sourced: a taxon's sat_growth at sat_lim saturated days replaces the wetness-table f_wet
     wet_seedlings: bool = True  # over the limit bars establishment
@@ -522,6 +523,15 @@ class Model:
             traits["seed_m2"][i] *= m["female"]
             traits["maturity_yr"][i] = m["maturity_yr"]
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], traits.get("kg_peak_obs", np.full(len(taxa), np.nan)))
+        if cfg.flood_limits not in ("library", "fnr_checked"):
+            raise ValueError(f"unknown flood_limits: {cfg.flood_limits!r}")
+        if cfg.flood_limits != "library" and cfg.wet_rule != "limits":
+            raise ValueError("flood_limits needs wet_rule limits")
+        if cfg.flood_limits == "fnr_checked":
+            traits = dict(traits) | {"flood_lim": np.array(traits["flood_lim"], float)}
+            for t, v in rates.FLOOD_LIM_FNR_CHECKED.items():
+                if t in taxa:
+                    traits["flood_lim"][list(taxa).index(t)] = v
         counted = cfg.establishment in ("counted_seed", "counted_young")
         if cfg.seeds_end not in (None, "low", "high") or (cfg.seeds_end and not counted):
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
@@ -1734,8 +1744,8 @@ class Model:
             miss.append("trial_entry reads the ground's water_depth")
         if cfg.wet_ramp == "flood_square" and "flood_days" not in f:
             miss.append("flood_square reads the ground's flood_days")
-        if (cfg.flood_floor or cfg.flood_entry) and "flood_days" not in f:
-            miss.append("flood_floor or flood_entry reads the ground's flood_days")
+        if (cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
+            miss.append("flood_floor, flood_entry or flood_limits reads the ground's flood_days")
         if "storm" in cfg.disturbance and "gust" not in f:
             miss.append("disturbance with storm reads the ground's gust")
         if "fire" in cfg.disturbance and "burned" not in f:

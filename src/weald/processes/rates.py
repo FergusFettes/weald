@@ -64,6 +64,11 @@ WET_WINTER = 0.25  # weight of an October-March month's drowned roots against a 
 WET_DAYS = 30.5  # days a month counted as saturated when its mean water depth is within wet_depth
 WET_HAZARD = 0.24  # hazard a year at full wet stress: boczon2009 alder under beaver ponds, 81% dead in 7 years; ramp prior
 WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slope for every taxon (alder past its 180 flood days to a flooded year)
+# Primary FNR Auwald guide check (roeder2021auwald, FNR Bestell-Nr. 1.146, §4.3 p. 29 & Tabs. 4-5 pp. 33-38; summed flood days/yr):
+# U. glabra is absent from FNR (Class 4 90-150 d belongs to U. laevis and U. minor ag.); use its wet_limit_sat(0.26) = 11.0 d
+# from niinemets2006tolerance (2.03). Birch averages B. pendula (Class 2: 7-40 d, mid 23.5) and B. pubescens* (Class 3: 15-60 d, mid 37.5).
+# Pine* (Class 2), aspen* (Class 3), crab_apple (Class 3) and cherry (Class 1: 2-8 d) take exact class midpoints.
+FLOOD_LIM_FNR_CHECKED = {"elm": 11.0, "birch": 30.5, "pine": 23.5, "aspen": 37.5, "crab_apple": 37.5, "cherry": 5.0}
 # bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
 N_K1 = (-0.016, -0.022, -0.016)
 N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr
@@ -1451,9 +1456,13 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     flood_square: as months, but square the flood fraction before comparing with saturation.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
-    least flood_lim. The experimental floor raises only the flood limit, never the saturation limit.
+    least the selected flood_lim (including fnr_checked). The experimental floor raises only the flood limit, never the saturation limit.
     flood_entry uses seedling trials for over only. trial_entry does the same for saturation. Adult ramps keep the original limits."""
     a, b = WET_SEASON
+    if days not in ("direct", "direct_any", "trial_entry", "score", "score_or_flood"):
+        raise ValueError(f"unknown wet_days: {days!r}")
+    if ramp not in ("months", "season", "double", "flood_square"):
+        raise ValueError(f"unknown wet_ramp: {ramp!r}")
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
     ls, lf = wet_limit_sat(p["wl_tol"]), p["flood_lim"]
