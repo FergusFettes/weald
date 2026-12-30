@@ -10,8 +10,8 @@ DEPTHS = ("4", "5", "10", "35")
 STOCKS = ["pine", "birch", "rowan", "stems", "area"]
 
 
-def check_stocks(df):
-    if not df.peak.between(0, 3072, inclusive="left").all():
+def check_stocks(df, *, slots=3072):
+    if not df.peak.between(0, slots, inclusive="left").all():
         raise ValueError("invalid peak or full patch")
     empty = df.area.eq(0)
     if (
