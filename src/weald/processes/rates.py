@@ -1456,7 +1456,7 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
     flood_square: as months, but square the flood fraction before comparing with saturation.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
-    least flood_lim. The experimental floor raises only the flood limit, never the saturation limit.
+    least the selected flood_lim (including fnr_checked). The experimental floor raises only the flood limit, never the saturation limit.
     flood_entry uses seedling trials for over only. trial_entry does the same for saturation. Adult ramps keep the original limits."""
     a, b = WET_SEASON
     if days not in ("direct", "direct_any", "trial_entry", "score", "score_or_flood"):

@@ -298,3 +298,17 @@ def test_flood_limits_fnr_checked_replaces_misassigned_elm_and_fnr_classes():
     assert float(over_old[1, elm]) <= 1.0 and float(over_new[1, elm]) > 1.0
     assert float(over_old[0, birch]) > 1.0 and float(over_new[0, birch]) <= 1.0
     assert float(rates.wet_limit_sat(jnp.asarray(lib.taxa["elm"]["wl_tol"]["value"]))) == pytest.approx(11.0, abs=0.05)
+
+
+def test_score_or_flood_uses_selected_elm_limit_even_without_flooding():
+    lib = load("british15")
+    elm = lib.names.index("elm")
+    g = SyntheticGround.sites(SITES)
+    wd = jnp.full((1, 12), 5.0).at[:, 4].set(0.0)
+    for days in ("direct", "score_or_flood"):
+        for limits in ("library", "fnr_checked"):
+            p = runner("bins", g, lib=lib, wet_days=days, flood_limits=limits).params
+            over, hazard = rates.wet_stress(wd, jnp.zeros(1), 0.3, p, "months", days)
+            admitted = days == "score_or_flood" and limits == "library"
+            assert (float(over[0, elm]) <= 1.0) == admitted
+            assert (float(hazard[0, elm]) == 0.0) == admitted

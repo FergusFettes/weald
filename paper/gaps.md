@@ -75,16 +75,16 @@ Numbered as in `methods.md`.
   without saturated months, removing elm lifts oak by 25–32 points at 40–60 flood days
   (trunk area −5.6 to −7.8 m²/ha) and shifts 98–120 d to alder (+28–32 points) and white
   willow (+37–42 points; area −13.7 to −16.6 m²/ha), with `flood_entry=True` at 98 d now
-  raising oak by 54–58 points (+7.9–11.4 m²/ha). One or more saturated months mask the
+  raising oak by 54–58 points (+7.9–11.4 m²/ha). With the default `wet_days="direct"`, one or more saturated months mask the
   change from bare ground, but on grown stands hit by 7 yr of 98–120 flood days `fnr_checked`
   still costs 5.4–10.5 m²/ha at 0 months and 2.5–6.7 m²/ha at 1 month, while `flood_square`
-  retains 6.7–11.5 m²/ha. Under Gamma-variable annual series matched to FNR Table 1 means and
+  retains 6.25–11.51 m²/ha at 0 months. Under Gamma-variable annual series matched to FNR Table 1 means and
   30-yr maxima, `fnr_checked` cuts elm by 13–16 points even in the middle hardwood floodplain
   (mean 9 d/yr, zero difference under steady 9 d/yr) and 35–36 points in the lower hardwood
   floodplain (mean 20 d/yr). On the built-in 1% riparian strip bench (`agreement.rare_class`,
   40 d, 300 yr), `fnr_checked` removes elm (36–49% to 0%), lifting oak (+24–33 points), white
   willow share (+10–16 points) and white willow cell persistence (+1.6–4.7 points on all
-  three seeds) while lowering riparian trunk area by 2.2–2.7 m²/ha.
+  three seeds). Taxa per cell rise by 0.0156–0.0469 while riparian trunk area falls by 2.2–2.7 m²/ha.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**
