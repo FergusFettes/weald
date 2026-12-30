@@ -62,6 +62,13 @@ def test_lake_pairs_refuse_capped_duplicate_or_crossed_runs(monkeypatch):
              double_slope=profile == "integration", pet_form="runs" if profile == "release" else "sun")
         for seed in (1, 2, 3) for profile in ("release", "sun_only", "integration")
     ]
+    with pytest.raises(ValueError, match="river lines"):
+        paired([r | {"site": "breckland"} for r in rows])
+    current = [r | {"river_file": "britain-recorded-3f8ee24f.npz", "site": "breckland"} for r in rows]
+    with pytest.raises(ValueError, match="crossed"):
+        paired(current)
+    with pytest.raises(ValueError, match="mixed site"):
+        paired([current[0] | {"site": "lakes"}, *current[1:]])
     with pytest.raises(ValueError, match="one run"):
         paired(rows + rows[:1])
     with pytest.raises(ValueError, match="one run"):

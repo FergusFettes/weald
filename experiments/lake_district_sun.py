@@ -141,7 +141,7 @@ class BoxGround:
             "water_depth": f["water_depth"].mean((0, -1)),
             "wetness": f["wetness"].mean(0),
             "moisture": f["moisture"].mean(0),
-            "aet_pet_tm": f["aet_pet_tm"].mean(0),
+            "aet_pet_tm": f["aet_pet_tm"],
         }
         return f | {
             "dams": np.broadcast_to(self.dams, sh).copy(),
@@ -286,9 +286,14 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     a0 = np.asarray(area[-1]) * land_cls
     wd = np.mean(diag_acc["water_depth"], axis=0)
     wet = np.mean(diag_acc["wetness"], axis=0)
-    ap = np.mean(diag_acc["aet_pet_tm"], axis=0)
+    # Apply the hard line to annual indices before averaging. Ground area is
+    # fixed through the tree years. This counts land-years, including bare land.
+    annual = np.concatenate(diag_acc["aet_pet_tm"])
+    ap = annual.mean(0)
+    beech = float(run.params["dl_b"][kinds.index("beech")])
+    stopped = (beech * (1 - annual) >= 1).mean(0)
     pet_yr = float(np.mean(diag_acc["pet_yr"]))
-    g_diag = {"pet_mm_yr": round(pet_yr, 1), "min_aet_pet_block": round(float(np.min(diag_acc["aet_pet_tm"])), 4)}
+    g_diag = {"pet_mm_yr": round(pet_yr, 1), "min_aet_pet_block": round(float(min(a.mean(0).min() for a in diag_acc["aet_pet_tm"])), 4)}
     for key, m in (("bog", bog_mask), ("off_bog", ~bog_mask)):
         w = a0 * m
         tw = float(w.sum())
@@ -301,6 +306,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
             "water_depth_med_m": round(float(np.median(wd[active])), 3),
             "shallow_pct": round(float(100.0 * (w * (wd <= 0.3)).sum() / tw), 2),
             "wetness": round(float((wet * w).sum() / tw), 3),
+            "beech_zero_pct": round(float(100 * (stopped * w).sum() / tw), 3),
             "aet_pet_tm": round(float((ap * w).sum() / tw), 4),
         }
 

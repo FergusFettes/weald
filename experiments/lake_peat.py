@@ -97,6 +97,9 @@ def paired(rows, year=200):
     # The original nine rows predate river_file. Never mix them with a new run.
     if any("site" in r or "river_file" in r for r in rows) and {r.get("river_file") for r in rows} != {"britain-recorded-3f8ee24f.npz"}:
         raise ValueError("missing or mismatched river lines")
+    for key in ("site", "young_end", "years", "bog", "slots"):
+        if len({r.get(key) for r in rows}) != 1:
+            raise ValueError(f"mixed {key}")
     for (profile, _), r in by.items():
         if r["hit_slot_cap"] or not r["grown_bog"] or r["double_slope"] != (profile == "integration"):
             raise ValueError("capped run or wrong ground")
@@ -107,6 +110,11 @@ def paired(rows, year=200):
             raise ValueError("crossed evaporation")
     for zone in ("all", "bog", "off_bog"):
         print(zone, year, "release mean | sun only - release | integration - release | integration - sun only")
+
+        if any(r["at"][str(year)][zone]["area_ha"] == 0 for r in rows):
+            print("no paired shares, area (ha) by profile and seed",
+                  [[by[p, s]["at"][str(year)][zone]["area_ha"] for s in seeds] for p in profiles])
+            continue
 
         def values(profile, seed, zone=zone):
             z = by[profile, seed]["at"][str(year)][zone]
@@ -122,4 +130,7 @@ if __name__ == "__main__":
     import sys
 
     with open(sys.argv[1]) as f:
-        paired([json.loads(line) for line in f])
+        runs = [json.loads(line) for line in f]
+    for end in sorted({r["young_end"] for r in runs}):
+        print("young end", end)
+        paired([r for r in runs if r["young_end"] == end])
