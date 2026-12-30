@@ -47,6 +47,28 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_wet_persist.yaml`). Under `wet_days="score_or_flood"`, skipping
+  `sat_lim_repeated` leaves alder at 180 d, barring it completely at six saturated months (183 d:
+  0.0% alder, 22.1–23.4 m²/ha). The optional `wet_days="direct_or_flood"` keeps alder's 183 d
+  repeated-season limit (restoring alder to 47.1–48.3%, +5.82–7.70 m²/ha, matching `direct`
+  exactly at 0 and 4–6 months) while raising saturation tolerance to at least the selected
+  `flood_lim`. Paired with `flood_limits="fnr_checked"`, this restores oak (+24.9–36.5 points)
+  and ash (+31.3–49.7 points; area +12.8–19.3 m²/ha) at one saturated month (0–35 flood days)
+  and oak (+56.4–64.2 points) at 1–3 saturated months (40–60 d) with zero wych elm (against
+  45–55% elm under `library` at one saturated month and 40 d,
+  70–74% at three months and 98 d), and lifts oak from 0% to 64.9–73.7% on the 1% riparian
+  strip (`rare_class`, 300 yr, annual scour 0.03) with 1–2 saturated months (+1.47–3.75 m²/ha). Adding multi-year
+  adult persistence (`wet_years=3` vs 1) retains +6.64–14.83 m²/ha at year 2 and
+  +2.58–7.46 m²/ha at year 7 of grown-wood 98–120 d shocks with 0–1 saturated months (confirmed in `individuals`,
+  +1.55–16.79 m²/ha at year 2). Across rank-matched 100-year FNR regimes (3 tree seeds × 3
+  histories), both flood orders use the same cells and annual values. Under `direct_or_flood`
+  with saturation following flood terciles, wet spells reduce ash on the middle hardwood
+  bank by 0.85–4.45 points with `wet_years=1` and 5.05–7.19 with `wet_years=3`. On the lower
+  hardwood bank the corresponding changes are −2.27 to +0.93 and −9.42 to −6.40 points.
+  With three-year persistence, oak gains 5.34–10.63 points across these two banks but loses
+  11.03–12.54 on drained softwood banks. Each range spans three tree seeds after averaging
+  paired differences over histories. Persistence length remains a prior. Single-flood and annual
+  limits await FergusFettes/swarm#24, #27 and #41.
 - **Building** (`experiments/flood_willow.yaml`). Under `fnr_willow`, goat willow’s
   waterlogging score gives 25.36 days in place of the 37 borrowed under
   `fnr_checked`. On drained banks at 30 flood days this cost goat willow

@@ -1,0 +1,256 @@
+status: building
+commit: fa68a20
+revision: |
+  Shocks in bins and the strip retain the results from 4738b31 (unchanged code).
+  Reran regimes (114 s CPU), individuals (14 s CPU) and steady banks (48 s CPU) at fa68a20.
+  Discard the earlier regime contrasts at 5784576 because the two orderings used different
+  demographic random draws.
+issue: 11
+question: |
+  1. Does wet_days="direct_or_flood" fix score_or_flood's alder exclusion on permanently
+     waterlogged ground (6 saturated months = 183 d > 180 d) while restoring seasonally wet
+     hardwood floodplains (1-3 saturated months) without re-introducing misassigned wych elm?
+  2. Does requiring consecutive excess years before adult wet/flood mortality (wet_years=2, 3
+     vs 1, docs/parked.md) separate isolated single-year flood peaks from multi-year wet spells
+     at identical marginal flood distributions?
+run: uv run python experiments/flood_wet_persist.py <out_dir>
+Cost: Original run, 3,246 synthetic stands + 12x3 8x8 riparian-strip runs, 5m21s CPU host, peak 970 MB RSS, seeds 1, 2, 3
+cheap_check: |
+  --small (15 yr steady/shocks/individuals, 20 yr regimes, 30 yr 4x4 rare_class, seed 1, 87 s).
+  At 6 saturated months (0 d), sof_fnr dropped alder to 0.0% (35 stems/ha, 0.33 m²/ha) while
+  dof_fnr restored alder to 41.8% (72 stems/ha, 0.57 m²/ha), matching direct_fnr exactly.
+  At 1 and 3 saturated months (40 d), dof_fnr raised oak from 0.0% to 52.5% and 58.7%.
+  In grown 98 d shocks, wet_years=3 skipped years 1-2 adult mortality in both bins (+0.81 m²/ha
+  at year 7) and individuals (+1.11 m²/ha at year 7).
+design: |
+  All parts use british15+riparian (16 taxa), 9 C, 750 mm and paired seeds 1, 2, 3.
+  Parts 1–4 have no scour. The strip in part 5 keeps RIPARIAN annual scour of 0.03.
+  1. steady (bins, 1 ha, 100 yr bare start): 7 saturation levels (0..6 Apr-Sep months) x
+     10 annual flood durations (0..181 d) across direct_fnr, sof_fnr (score_or_flood + fnr_checked),
+     dof_fnr (direct_or_flood + fnr_checked), dof_lib (direct_or_flood + library), and dof_willow
+     (direct_or_flood + fnr_willow). 1,050 stands.
+  2. shocks (bins, 1 ha, 100 yr dry start verified identical per seed + 7 yr continuous wet shock):
+     4 saturation levels (0, 1, 3, 6 mo) x 5 flood durations (0, 40, 98, 120, 181 d) across
+     direct and direct_or_flood x wet_years in (1, 2, 3) plus wet_ramp="flood_square" at wet_years=1.
+     420 stands (2,520 logged rows across years 0, 1, 2, 3, 5, 7).
+  3. regimes (bins, 1 ha, 100 yr bare start): 4 FNR Table 1 regimes (upper_hw 4.5 d, mid_hw 9 d,
+     lower_hw 20 d, softwood 100 d) x 3 flood-history seeds (101, 202, 303) x 2 rank-matched
+     temporal structures (indep lag-1 r ~ 0 vs AR(1) wet spells lag-1 r ~ 0.44-0.58 sharing the
+     exact same 100 annual flood values) x 4 saturation rows (0mo, 1mo, 2mo, var_sat where 0/1/2
+     saturated months follow annual flood terciles) x 6 arms (direct/direct_or_flood x wet_years 1,2,3).
+     1,728 stands. Replay each ordering on the same 4 x 12 grid, with rows for saturation
+     and columns for (regime, history seed). For each tree seed, average the three paired
+     differences across histories. In var_sat the saturation sequence moves with the floods.
+  4. individuals (single trees, patch_m2=833, slots=1024, slot_cap_hit false throughout, 80 yr
+     dry start verified identical per seed + 7 yr shock): 2 saturation levels (0, 1 mo) x 4 flood
+     durations (0, 40, 98, 120 d) comparing dof_y1 vs dof_y3. 48 stands.
+  5. rare_class (built-in agreement.rare_class 8x8 1 ha cells, 1% riparian strip at 40 flood days,
+     2Dt dispersal, founders only, 300 yr): 0, 1 and 2 saturated months on the riparian strip
+     (upland always drained), comparing direct vs direct_or_flood under fnr_checked. 36 runs.
+# All paired differences in seed order 1, 2, 3. Stems/ha, trunk area m²/ha, shares in percentage points.
+steady_alder_bug_fix_6mo:
+  dof_fnr_minus_sof_fnr_0d:
+    area: [6.71, 7.70, 5.82]
+    stems: [328.0, 333.0, 325.0]
+    alder: [48.31, 47.14, 47.88]
+    white_willow: [-48.31, -47.14, -47.88]
+  absolute_6mo_0d:
+    sof_fnr_alder_pct: [0.0, 0.0, 0.0]
+    sof_fnr_area: [22.88, 22.06, 23.44]
+    dof_fnr_alder_pct: [48.31, 47.14, 47.88]
+    dof_fnr_area: [29.60, 29.76, 29.26]
+  invariance: |
+    dof_fnr matches sof_fnr to 0.00e+00 across months=0..5 (all durations and seeds) and matches
+    direct_fnr to 0.00e+00 across months=0, 4, 5, 6 (all durations and seeds).
+steady_hardwood_floodplain_dof_minus_direct_fnr:
+  mo1_d0:
+    area: [13.53, 14.13, 17.65]
+    stems: [-196.0, -106.0, -261.0]
+    oak: [27.51, 29.74, 27.72]
+    ash: [41.20, 36.34, 45.42]
+    elm: [0.0, 0.0, 0.0]
+    alder: [-35.20, -37.76, -38.23]
+    white_willow: [-44.29, -41.03, -44.86]
+  mo1_d5:
+    area: [17.01, 19.33, 15.93]
+    stems: [-159.0, -225.0, -259.0]
+    oak: [29.37, 32.63, 24.94]
+    ash: [37.99, 37.73, 49.68]
+    elm: [0.0, 0.0, 0.0]
+  mo1_d12:
+    area: [12.91, 17.47, 18.32]
+    stems: [-183.0, -200.0, -229.0]
+    oak: [36.48, 28.64, 27.49]
+    ash: [31.30, 41.75, 45.84]
+    elm: [0.0, 0.0, 0.0]
+  mo1_d25:
+    area: [17.33, 17.62, 18.06]
+    stems: [-240.0, -114.0, -219.0]
+    oak: [34.67, 25.97, 32.37]
+    ash: [38.19, 37.97, 38.09]
+    elm: [0.0, 0.0, 0.0]
+  mo1_d35:
+    area: [12.82, 17.59, 16.15]
+    stems: [-244.0, -268.0, -189.0]
+    oak: [33.84, 29.94, 32.73]
+    ash: [36.27, 44.01, 38.05]
+    elm: [0.0, 0.0, 0.0]
+  mo1_d0_to_35_per_seed_minmax:
+    area_min: [12.82, 14.13, 15.93]
+    area_max: [17.33, 19.33, 18.32]
+    stems_min: [-244.0, -268.0, -261.0]
+    stems_max: [-159.0, -106.0, -189.0]
+    oak_min: [27.51, 25.97, 24.94]
+    oak_max: [36.48, 32.63, 32.73]
+    ash_min: [31.30, 36.34, 38.05]
+    ash_max: [41.20, 44.01, 49.68]
+    elm_minmax: [0.0, 0.0]
+  mo1_d40:
+    area: [6.15, 11.71, 12.82]
+    stems: [151.0, 88.0, 77.0]
+    oak: [56.36, 60.68, 60.18]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo1_d60:
+    area: [11.04, 10.53, 10.66]
+    stems: [110.0, 91.0, 60.0]
+    oak: [57.34, 58.35, 59.67]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo2_d40:
+    area: [9.44, 10.05, 11.40]
+    stems: [62.0, 103.0, 18.0]
+    oak: [61.84, 60.17, 62.87]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo2_d60:
+    area: [11.45, 8.99, 10.31]
+    stems: [26.0, 65.0, 104.0]
+    oak: [60.20, 59.82, 61.10]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo3_d40:
+    area: [11.15, 12.81, 9.28]
+    stems: [105.0, 77.0, 101.0]
+    oak: [60.10, 62.04, 57.52]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo3_d60:
+    area: [12.61, 11.44, 11.15]
+    stems: [8.0, 73.0, 98.0]
+    oak: [60.77, 64.24, 59.81]
+    ash: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+  mo1_to_3_d40_to_60_per_seed_minmax:
+    area_min: [6.15, 8.99, 9.28]
+    area_max: [12.61, 12.81, 12.82]
+    stems_min: [8.0, 65.0, 18.0]
+    stems_max: [151.0, 103.0, 104.0]
+    oak_min: [56.36, 58.35, 57.52]
+    oak_max: [61.84, 64.24, 62.87]
+    ash_minmax: [0.0, 0.0]
+    elm_minmax: [0.0, 0.0]
+steady_elm_and_willow_under_dof:
+  dof_fnr_minus_dof_lib_mo1_d40:
+    area: [-6.91, -4.80, -6.82]
+    stems: [339.0, 312.0, 386.0]
+    elm: [-53.96, -45.00, -55.49]
+    oak: [30.89, 24.29, 32.12]
+    alder: [11.59, 11.48, 12.27]
+  dof_fnr_minus_dof_lib_mo3_d98:
+    area: [-17.07, -16.49, -13.95]
+    elm: [-74.22, -72.02, -69.80]
+    alder: [34.00, 36.25, 28.62]
+  dof_willow_minus_dof_fnr_mo1_d0:
+    area: [-0.22, -0.38, -0.38]
+    stems: [-35.0, -40.0, -16.0]
+    willow: [-1.85, -2.28, -1.19]
+shocks_grown_wood_bins:
+  dof_y3_minus_dof_y1_yr2:
+    mo0_d98: {area: [6.64, 7.03, 10.45], stems: [46.0, 36.0, 40.0], oak: [-3.06, -2.32, -3.25], elm: [6.76, 0.67, 3.76]}
+    mo0_d120: {area: [11.88, 10.74, 8.50], stems: [52.0, 54.0, 48.0], oak: [-1.57, -3.16, -2.76], elm: [6.75, 2.41, -1.56]}
+    mo1_d98: {area: [7.18, 7.57, 11.54], stems: [43.0, 41.0, 41.0], oak: [-2.61, -3.79, -4.17], elm: [1.44, 0.28, 2.91]}
+    mo1_d120: {area: [13.97, 14.83, 11.40], stems: [52.0, 52.0, 43.0], oak: [-4.61, -3.64, -3.73], elm: [3.16, 5.78, -0.41]}
+  dof_y3_minus_dof_y1_yr7:
+    mo0_d98: {area: [2.66, 2.68, 6.53], stems: [3.0, 15.0, -11.0], oak: [-3.26, -3.11, -3.71], elm: [1.85, 0.99, 3.19]}
+    mo0_d120: {area: [4.93, 5.67, 2.58], stems: [7.0, 3.0, 2.0], oak: [-1.35, -3.43, -2.62], elm: [2.01, 3.62, -0.42]}
+    mo1_d98: {area: [3.73, 6.75, 7.46], stems: [0.0, 15.0, -14.0], oak: [-3.87, -7.50, -4.66], elm: [4.05, 1.19, 4.74]}
+    mo1_d120: {area: [6.73, 4.69, 7.13], stems: [-2.0, -1.0, -3.0], oak: [-6.00, -2.50, -5.58], elm: [2.48, 8.79, -1.85]}
+  dir_sq_minus_dir_y1_yr2_and_yr7:
+    yr2_mo0_d98: {area: [2.76, 3.25, 4.37], stems: [28.0, 19.0, 19.0]}
+    yr7_mo0_d98: {area: [7.32, 11.65, 6.71], stems: [41.0, 41.0, 12.0]}
+    yr7_mo1_d98: {area: [11.49, 9.66, 8.32], stems: [36.0, 29.0, 16.0]}
+  dof_y1_minus_dir_y1_yr7:
+    mo1_d0: {area: [3.42, 4.61, 2.76], oak: [3.18, 6.26, 0.14]}
+    mo3_d0: {area: [6.21, 3.55, 5.24], oak: [12.15, 8.78, 13.39]}
+    mo3_d98: {area: [2.64, 5.47, 2.79], oak: [6.88, 16.53, 9.14]}
+shocks_grown_wood_individuals_dof_y3_minus_dof_y1:
+  slot_cap_hit_any: false
+  yr2_mo0_d98: {area: [3.19, 16.79, 3.81], stems: [48.02, 108.04, 72.03]}
+  yr2_mo0_d120: {area: [6.81, 4.44, 7.20], stems: [144.06, 96.04, 84.03]}
+  yr2_mo1_d98: {area: [1.90, 8.07, 1.55], stems: [60.02, 72.03, 60.02]}
+  yr2_mo1_d120: {area: [2.88, 8.51, 10.30], stems: [96.04, 84.03, 132.05]}
+  yr7_mo0_d98: {area: [-0.15, 13.86, 1.63], stems: [0.0, -12.0, 36.01]}
+  yr7_mo0_d120: {area: [3.27, 4.04, 5.94], stems: [24.01, 48.02, 0.0]}
+  yr7_mo1_d98: {area: [-0.06, 3.39, 0.45], stems: [12.0, 24.01, 12.0]}
+  yr7_mo1_d120: {area: [-0.18, 3.28, 5.41], stems: [12.0, 0.0, 36.01]}
+regimes_rank_matched_per_seed_means_over_3_histories:
+  series_stats: |
+    Exact marginal match between indep and spells per history (means over 3 histories):
+    mid_hw mean 9.0 d, p90 26.59 d, max 77.47 d (n>11 d: 26.00 yr both; 3-yr runs 1.00 -> 7.00;
+    n>37.5 d: 5.00 yr both; 3-yr runs 0.00 -> 0.33; lag-1 r -0.04 vs 0.44).
+    lower_hw mean 20.0 d, p90 47.24 d, max 142.60 d (n>11 d: 52.33 yr both; 3-yr runs 10.67 -> 29.00;
+    n>37.5 d: 16.33 yr both; 3-yr runs 0.00 -> 4.33; lag-1 r -0.04 vs 0.58).
+    softwood mean 100.0 d, p90 158.02 d, max 238.36 d (n>97 d: 47.67 yr both;
+    3-yr runs 11.00 -> 22.67; lag-1 r 0.04 vs 0.54).
+    Softwood histories 101, 202, 303 exceed 97 days in 46, 53, 44 years in either order.
+    Counting overlapping three-year windows gives 8, 12, 13 independent and 17, 27, 24 in spells.
+  dof_y1_minus_dir_y1_var_sat:
+    mid_hw_indep: {area: [10.48, 11.64, 9.7], stems: [-232.0, -211.67, -201.33], oak: [38.79, 43.69, 39.84], ash: [5.53, -0.65, 9.64], elm: [-2.89, -2.0, -3.17], beech: [-0.42, -0.81, -1.19], alder: [-18.11, -18.23, -18.29]}
+    mid_hw_spells: {area: [11.03, 11.17, 11.14], stems: [-304.0, -298.67, -288.0], oak: [43.75, 44.41, 42.2], ash: [3.19, 2.76, 7.43], elm: [-3.05, -4.17, -0.84], beech: [-2.28, -1.71, -3.43], alder: [-17.41, -17.35, -19.66]}
+    lower_hw_indep: {area: [8.17, 8.05, 8.83], stems: [-14.67, 112.67, -73.33], oak: [36.74, 35.78, 39.01], ash: [4.63, 7.87, 5.11], elm: [-1.5, -1.48, -1.61], beech: [-0.61, -1.74, -1.85], alder: [-17.27, -19.0, -18.35]}
+    lower_hw_spells: {area: [8.15, 8.82, 7.59], stems: [-119.33, -136.0, -114.0], oak: [38.77, 37.7, 39.12], ash: [5.15, 3.87, 5.47], elm: [-3.72, -2.71, -3.47], beech: [-1.12, -0.4, -0.6], alder: [-18.78, -19.04, -17.01]}
+  dof_y3_minus_dof_y1:
+    0mo_lower_hw_indep: {area: [4.42, 4.71, 5.26], stems: [-233.0, -283.33, -264.67], oak: [-6.39, -6.2, -6.0], ash: [5.0, 3.9, 3.26], elm: [7.53, 11.27, 8.43], beech: [0.78, 0.49, 1.73], alder: [-4.67, -5.84, -5.98]}
+    0mo_lower_hw_spells: {area: [2.69, 3.06, 4.53], stems: [-67.0, -52.33, -66.67], oak: [-1.21, -1.88, -4.1], ash: [1.48, 2.36, 4.52], elm: [2.02, 1.74, 3.88], beech: [1.24, 0.19, -0.59], alder: [-1.74, -2.23, -2.29]}
+    var_sat_mid_hw_indep: {area: [4.35, 4.71, 3.42], stems: [-254.67, -285.0, -213.33], oak: [-12.87, -13.98, -10.83], ash: [9.74, 13.06, 6.54], elm: [2.97, 3.36, 4.01], beech: [4.18, 3.76, 4.5], alder: [-5.82, -5.57, -5.33]}
+    var_sat_mid_hw_spells: {area: [2.25, 2.84, 1.82], stems: [-106.67, -149.33, -132.33], oak: [-5.29, -5.71, -6.0], ash: [5.33, 6.72, 5.93], elm: [1.64, 1.68, 1.23], beech: [0.74, 1.73, 1.06], alder: [-2.71, -3.02, -2.49]}
+    var_sat_lower_hw_indep: {area: [5.27, 6.55, 4.93], stems: [-402.0, -392.0, -336.0], oak: [-10.95, -10.57, -8.91], ash: [15.5, 11.36, 12.98], elm: [1.77, 2.76, 2.68], beech: [2.82, 1.16, 0.87], alder: [-6.31, -5.79, -6.44]}
+    var_sat_lower_hw_spells: {area: [3.2, 2.89, 4.14], stems: [-191.0, -111.0, -190.33], oak: [-3.36, -5.22, -4.01], ash: [5.14, 5.07, 7.0], elm: [0.09, 3.56, 1.07], beech: [1.39, 0.33, 1.02], alder: [-3.27, -3.42, -3.54]}
+    0mo_softwood_indep: {area: [5.87, 6.66, 5.48], stems: [56.33, 51.33, 54.33], oak: [19.44, 24.4, 20.83], ash: [0.06, -0.05, 0.07], elm: [0.0, 0.0, 0.0], beech: [0.0, 0.0, 0.0], alder: [-10.15, -9.92, -7.95]}
+    0mo_softwood_spells: {area: [4.22, 3.9, 4.11], stems: [72.0, 76.67, 74.67], oak: [12.75, 8.24, 9.37], ash: [-0.0, 0.0, 0.1], elm: [0.0, 0.0, 0.0], beech: [0.0, 0.0, 0.0], alder: [-6.24, -2.45, -0.99]}
+  spells_minus_indep_same_cells:
+    dof_y1_0mo_lower_hw: {area: [-1.48, -2.43, -3.29], stems: [-114.0, -173.67, -153.0], oak: [-0.16, 1.76, 3.13], ash: [3.44, -1.34, -2.18], elm: [1.37, 2.02, 1.38], beech: [-2.22, -0.28, 0.18], alder: [-0.33, -0.57, -0.98]}
+    dof_y3_0mo_lower_hw: {area: [-3.22, -4.08, -4.02], stems: [52.0, 57.33, 45.0], oak: [5.02, 6.08, 5.03], ash: [-0.08, -2.89, -0.92], elm: [-4.14, -7.51, -3.16], beech: [-1.76, -0.59, -2.14], alder: [2.61, 3.04, 2.71]}
+    dof_y1_var_sat_mid_hw: {area: [0.44, 1.4, 1.59], stems: [-73.67, -74.67, -91.0], oak: [3.05, -0.01, 2.83], ash: [-2.11, -0.85, -4.45], elm: [-0.59, 0.08, 1.74], beech: [-0.28, 0.28, 1.98], alder: [-0.48, -0.9, -0.71]}
+    dof_y3_var_sat_mid_hw: {area: [-1.66, -0.48, -0.0], stems: [74.33, 61.0, -10.0], oak: [10.63, 8.26, 7.66], ash: [-6.53, -7.19, -5.05], elm: [-1.92, -1.6, -1.04], beech: [-3.72, -1.75, -1.46], alder: [2.63, 1.65, 2.14]}
+    dof_y1_var_sat_lower_hw: {area: [-0.96, 1.41, -1.09], stems: [-80.0, -224.67, -2.0], oak: [1.05, 2.11, 0.44], ash: [0.93, -2.27, -0.43], elm: [-0.3, -0.07, 0.74], beech: [-0.89, -0.3, -0.82], alder: [0.35, 0.04, 0.65]}
+    dof_y3_var_sat_lower_hw: {area: [-3.04, -2.25, -1.87], stems: [131.0, 56.33, 143.67], oak: [8.64, 7.46, 5.34], ash: [-9.42, -8.56, -6.4], elm: [-1.99, 0.72, -0.88], beech: [-2.31, -1.13, -0.67], alder: [3.38, 2.41, 3.55]}
+    dof_y1_0mo_softwood: {area: [-2.4, -1.62, -2.68], stems: [-53.33, -62.33, -58.33], oak: [-5.84, 4.67, 0.43], ash: [-0.08, -0.11, -0.02], elm: [0.0, 0.0, 0.0], beech: [0.0, 0.0, 0.0], alder: [2.75, -1.75, -0.18]}
+    dof_y3_0mo_softwood: {area: [-4.05, -4.38, -4.05], stems: [-37.67, -37.0, -38.0], oak: [-12.54, -11.5, -11.03], ash: [-0.14, -0.06, 0.01], elm: [0.0, 0.0, 0.0], beech: [0.0, 0.0, 0.0], alder: [6.66, 5.72, 6.78]}
+rare_class_300yr_strip_0_01_dof_minus_direct:
+  rip_months_0: {ww_persist: [0.0, 0.0, 0.0], rip_ba: [0.0, 0.0, 0.0], oak: [0.0, 0.0, 0.0]}
+  rip_months_1:
+    ww_persist_cells_of_64: [-1.0, 0.0, -1.0]
+    taxa_per_cell: [-0.25, -0.25, -0.05]
+    rip_ba: [3.72, 1.50, 1.96]
+    rip_stems: [57.81, 42.19, 75.00]
+    oak: [68.21, 64.88, 72.03]
+    alder: [-23.63, -43.71, -6.96]
+    white_willow: [-44.58, -21.17, -65.07]
+  rip_months_2:
+    ww_persist_cells_of_64: [-1.0, 0.0, -1.0]
+    rip_ba: [3.75, 1.47, 1.84]
+    rip_stems: [59.38, 40.62, 71.88]
+    oak: [67.94, 64.88, 73.69]
+    alder: [-23.26, -44.14, -9.17]
+    white_willow: [-44.69, -20.73, -64.52]
+  upland_only_invariance: "max |diff| = 0.0 across all seeds and rip_months"
+decision: |
+  Keep release defaults pinned (wet_days="direct", wet_years=1, flood_limits="library").
+  wet_days="direct_or_flood" fixes score_or_flood's alder exclusion at 6 saturated months while
+  enabling seasonally wet oak-ash hardwood floodplains when paired with flood_limits="fnr_checked".
+  wet_years > 1 remains a prior without multi-year adult survival data across species (boczon2009
+  gives 7-year beaver-pond mortality for alder only; Glenz 2006 single-event extraction remains
+  open in FergusFettes/swarm#24, Dister/Rhine bibliography check in FergusFettes/swarm#27,
+  Salix caprea annual limit in FergusFettes/swarm#41, and river forcing in FergusFettes/wold#11/#109).
