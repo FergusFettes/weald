@@ -235,7 +235,7 @@ rules:
     status: adapted
     cite: huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from the previous December)
     read: source
-    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. Earlier runs could overcount evaporation where kBS < kCw. Known fault: deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET), AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m.'
+    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. Earlier runs could overcount evaporation where kBS < kCw. Known fault: deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET), AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m. Experimental equal steps divide liquid input, D and kCw by the step count. With stabilize=True and kBS below the step limit L, replace kCw W / kBS by min(L, W + I (1 - kBS / L)) for liquid input I. Derived by stopping at the steady store I kBS / L instead of crossing it. See experiments/forclim_steps.yaml.'
   water.annual_supply_index:
     code: [processes.water.annual_supply_index]
     equation: sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C
