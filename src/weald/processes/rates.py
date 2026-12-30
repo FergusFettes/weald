@@ -738,7 +738,15 @@ def _drag_pow(u, n):
     return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
 
 
-def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0):
+def _interior_gust(ratio):
+    """Peak / mean moment in fgr's roughness model, nine heights in, no upwind gap."""
+    x = jnp.clip(ratio, 0.075, 0.45)
+    peak = 2.7193 * x - 0.061 + (0.9701 - 1.273 * x) * (1.1127 * x + 0.0311) ** 9
+    mean = 0.68 * x - 0.0385 + (0.4785 - 0.68 * x) * (1.7239 * x + 0.0316) ** 9
+    return peak / mean
+
+
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0, interior=False):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
@@ -759,7 +767,7 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
         u = u10 * psi / ref
     d = h * (1 + jnp.expm1(-q) / q)
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
-    gust = jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
+    gust = _interior_gust(spacing / h) if interior else jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
 
 

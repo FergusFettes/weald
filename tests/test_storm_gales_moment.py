@@ -94,3 +94,13 @@ def test_winter_drag_halves_open_load_but_stand_roughness_can_saturate():
     assert sparse[0] == sparse[1] > sparse[2] > 0
     dense = rates.stand_moment(20.0, 1.0, 1.0, 6.0, 20.0, drag_scale=scale)
     assert dense[0] == dense[2]
+
+
+def test_interior_gust_matches_fgr_and_clamps_spacing():
+    # R edge_gap_gust_factor_fun(s, 1, 9, 0, fgr_constants), fgr 0636e245.
+    x = jnp.array([0.01, 0.075, 0.2, 0.45, 0.8])
+    expected = [11.435771981, 11.435771981, 4.949806518, 3.977705414, 3.977705414]
+    np.testing.assert_allclose(rates._interior_gust(x), expected, rtol=1e-6)
+    args = (20.0, 4.0, 4.0, 6.0, 25.0)
+    ratio = rates.stand_moment(*args, interior=True) / rates.stand_moment(*args)
+    np.testing.assert_allclose(ratio, expected[2] / (1.0611 * np.log(0.2) + 4.2), rtol=1e-6)

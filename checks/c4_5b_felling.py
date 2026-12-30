@@ -61,34 +61,38 @@ PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
-def _gales(data):
+def _stand_scores(file, *, interior=False):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     out = {}
-    st = list(csv.DictReader(open(data.file("storm1987_pine_stands.csv"))))
+    st = list(csv.DictReader(open(file("storm1987_pine_stands.csv"))))
     h, n, dbh = (np.array([float(r[k]) for r in st]) for k in ("top_height_m", "trees_ha", "mean_dbh_cm"))
     seen = np.array([float(r["area_blown_pct"]) for r in st])
+    out["constant_mean"] = float(np.mean(np.abs(seen - seen.mean())))
     D = np.sqrt(1e4 / n)
-    for name, u in (("lo", BAND[0] / 1.8), ("mid", GUST / 1.7), ("hi", BAND[1] / 1.6)):
-        pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, u, "pine"), rates.anchorage(h, dbh, rates.CREG_A["pine"]))
-        out[f"stands_{name}"] = float(np.mean(np.abs(100 * np.asarray(pk) - seen)))
-        if name == "mid":
-            out["stands_pct"] = [round(100 * float(x), 1) for x in pk]
-    ca = list(csv.DictReader(open(data.file("carron1968_stands.csv"))))
-    ca_all = list(csv.DictReader(open(data.file("carron1968.csv"))))
+    anchor = rates.anchorage(h, dbh, rates.CREG_A["pine"])
+    winds = (("lo", BAND[0] / 1.8), ("mid", GUST / rates.GUST_MEAN), ("hi", BAND[1] / 1.6))
+    for key, share in (("stands", 1.0), ("stands_shelter", rates.shelter(h, float(np.mean(h))))):
+        for name, u in winds:
+            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior)
+            pct = 100 * np.asarray(rates.gales_fall(moment, anchor))
+            out[f"{key}_{name}"] = float(np.mean(np.abs(pct - seen)))
+            if name == "mid":
+                out[f"{key}_pct"] = [round(float(x), 1) for x in pct]
+
+    ca = list(csv.DictReader(open(file("carron1968_stands.csv"))))
+    ca_all = list(csv.DictReader(open(file("carron1968.csv"))))
     h, n, dbh = (np.array([float(r[k]) for r in ca]) for k in ("height_mid_m", "trees_ha", "mean_dbh_cm"))
     D = np.sqrt(1e4 / n)
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce"), rates.anchorage(h, dbh, rates.CREG_REF))
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
     out["carron_pct"] = [round(100 * float(x), 1) for x in pk]
     nb = float(np.mean([(float(r["height_lo_m"]) + float(r["height_hi_m"])) / 2 for r in ca_all]))
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce"), rates.anchorage(h, dbh, rates.CREG_REF))
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
     out["carron_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
-    h7, n7, d7 = (np.array([float(r[k]) for r in st]) for k in ("top_height_m", "trees_ha", "mean_dbh_cm"))
-    D7, nb7 = np.sqrt(1e4 / n7), float(np.mean(h7))
-    for name, u in (("lo", BAND[0] / 1.8), ("mid", GUST / 1.7), ("hi", BAND[1] / 1.6)):
-        pk = rates.gales_fall(rates.stand_moment(h7, D7, D7, h7 / 3, u * rates.shelter(h7, nb7), "pine"), rates.anchorage(h7, d7, rates.CREG_A["pine"]))
-        out[f"stands_shelter_{name}"] = float(np.mean(np.abs(100 * np.asarray(pk) - seen)))
-        if name == "mid":
-            out["stands_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
+    return out
+
+
+def _gales(data):
+    out = _stand_scores(data.file)
     out["park36_pct"] = {}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
@@ -100,3 +104,14 @@ def _gales(data):
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
         out["park_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, GUST, tx), rates.anchorage(hh, d, cr))), 1)
     return out
+
+
+if __name__ == "__main__":
+    # Stand checks alone. The card's main score is for lift and also reads parkland.
+    import json
+    from pathlib import Path
+
+    directory = Path(__file__).parent / "data"
+    for rule in ("gales", "gales_interior"):
+        scores = _stand_scores(directory.joinpath, interior=rule == "gales_interior")
+        print(rule, json.dumps(scores))

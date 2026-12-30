@@ -86,3 +86,20 @@ def test_winter_gale_spares_birch_with_same_anchorage_and_pine_losses():
     pine, birch = (r.lib.names.index(k) for k in ("pine", "birch"))
     np.testing.assert_array_equal(losses["gales"][:, pine], losses["gales_winter"][:, pine])
     assert losses["gales"][:, birch].sum() > losses["gales_winter"][:, birch].sum()
+
+
+def test_interior_gust_reaches_box_stems():
+    import numpy as np
+
+    from weald.bench.common import boxes_runner, taxa
+
+    g = _ground()
+    losses = {}
+    for rule in ("gales", "gales_interior"):
+        r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin",
+                         drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
+        st = r.init_state(0)
+        st, _ = r.plant(st, "pine", 80 * (np.asarray(st["frac"]) > 0), 15.0, seed=1, year=0)
+        losses[rule] = np.array([np.asarray(r.blow(st, 45.0, seed=i)[1]).sum() for i in (1, 2, 3)])
+    delta = losses["gales_interior"] - losses["gales"]
+    assert np.all(delta >= 0) and np.any(delta > 0)
