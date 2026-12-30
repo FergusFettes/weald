@@ -1,0 +1,12 @@
+issue: 82
+stage: building
+base: b0390b3
+forecast: |
+  Splitting net inflow, demand and the 120 mm draw equally across four
+  steps should reduce the 0.4 m advantage over 0.8 m from 0.019 at
+  240 mm/year and 7 C amplitude. Test 1, 4 and 12 steps. Reject as a
+  complete fix if any adjacent depth loses more than 1e-14 in the
+  test_forclim_bucket dry grid or if wet controls fall below 1.
+  Report deep changes and 600 to 2000 mm/year by 100 at 6.5 C amplitude.
+  Two repeated years, 10 C mean, 52 N, even precipitation, deterministic.
+  Keep the monthly default.
