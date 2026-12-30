@@ -1,0 +1,40 @@
+issue: 82
+status: building
+code: f7273a6
+run: uv run python experiments/forclim_season.py
+inputs: >
+  Deterministic synthetic weather, two identical years at 52 degrees north,
+  Thornthwaite PET, even rain. Depth 1 through 150 cm by 1.
+  Dry grid 100 through 400 mm/year by 10, amplitude 0 through 10 C by 1.
+  Count adjacent falls exceeding 1e-14 in 50809 pairs per mean.
+  Deep change is maximum absolute difference from monthly at 80 cm and deeper.
+arms: [monthly, stabilize, stabilize_count_all_months_with_original_thaw, full_access]
+dry:
+  - mean_C: 5
+    falls: [7818, 3082, 115, 0]
+    deep_change: [0, 0, 0.862358, 0.181316]
+    pair_190mm_amp10_80_81cm:
+      - [0.23858418, 0.23854238]
+      - [0.23858418, 0.23854238]
+      - [0.26858189, 0.26858189]
+      - [0.23501264, 0.23501264]
+  - mean_C: 8
+    falls: [8231, 465, 0, 0]
+    deep_change: [0, 0, 0.078068, 0.095544]
+  - mean_C: 10
+    falls: [8105, 0, 0, 0]
+    deep_change: [0, 0, 0.048039, 0.032703]
+wet:
+  inputs: 600 through 2000 mm/year by 100, mean 10 C, amplitude 6.5 C
+  max_change_all_depths: [0, 0.325534, 0.325534, 0.327660]
+  minimum_from_1500mm: [1, 1, 1, 1]
+reading: >
+  Counting cold months removes the fall on the deep pair but leaves others.
+  Changing TM_DTT alone also changes thaw and falsely gave zero falls at 5 C.
+  With full access the same demand and inflow give E = min(A, D, L)
+  and closing water min(kBS, max(A - min(D, L), 0)). Both increase or
+  stay level with available water A, and closing water also with capacity.
+  Starting full therefore preserves depth order through every month and
+  any fixed season. This assumes no reduction of draw as soil dries.
+  No default changed. Keeping both deep scores precludes universal order.
+  Decision requested in FergusFettes/swarm#40.
