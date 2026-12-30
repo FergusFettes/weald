@@ -584,7 +584,7 @@ class National:
             self.water.save(water, year)
         with open(tmp, "wb") as fh:  # packed, and swapped in whole, so a crash mid-write leaves the last state
             pickle.dump({"year": year, "P": self.P, "Pn": self.Pn, "states": [self._packed(b.state) for b in self.bl],
-                         "seed": self.seed, "hist": [b.runner.hist() for b in self.bl],
+                         "seed": self.seed, "grass": self.grass, "hist": [b.runner.hist() for b in self.bl],
                          "water": None if water is None else water.name}, fh, protocol=5)
         os.replace(tmp, path)
         if water is not None:
@@ -601,6 +601,11 @@ class National:
             raise ValueError(f"{path}: saved for another layout or seed")
         if "hist" not in d:
             raise ValueError(f"{path}: saved without the weather's running means (before 2026-12-25); rerun it from the start")
+        if "grass" not in d:  # older runs also used seed zero inside each block
+            if self.bl[0].runner.cfg.browse != "off":
+                raise ValueError(f"{path}: saved without grass for browsing; rerun it from the start")
+            if self.seed != 0:
+                raise ValueError(f"{path}: blocks ran with seed zero; rerun it from the start")
         for b, h in zip(self.bl, d["hist"]):
             b.runner.take_hist(h)
         if (d.get("water") is None) != (self.water is None):
@@ -609,6 +614,7 @@ class National:
             got = self.water.load(Path(path).parent / d["water"])
             if got != d["year"]:
                 raise ValueError(f"{path}: the trees stand at {d['year']}, the water at {got}")
+        self.grass = d.get("grass")
         self.P, self.Pn = d["P"], d.get("Pn", d["P"])
         for b, st in zip(self.bl, d["states"]):
             b.state = st if self.state_copy in ("compact", "kept") else unpack(st)
@@ -683,7 +689,7 @@ class National:
                     self._tick("far founders planted", t)
                     self.timing["far founders planted"] -= self.timing.get("ground forcing", 0.0) - f0
                 t, f0 = time.perf_counter(), self.timing.get("ground forcing", 0.0)
-                st, raw, st_area = r.run(yrs, state=st, continuing=b.continued, **({"fields": cut} if self._ahead else {}))
+                st, raw, st_area = r.run(yrs, seed=self.seed, state=st, continuing=b.continued, **({"fields": cut} if self._ahead else {}))
                 b.continued = True
                 st = jax.block_until_ready(st)
                 if "tx" in st:  # single trees: how many stands have no free place, of how many

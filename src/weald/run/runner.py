@@ -624,7 +624,7 @@ class Runner:
             areas.append(area)
             self.ground.accept(yrs[-1], self.export(raw[-1], area[-1]) if self.cfg.observe == "stand" else {})
             if checkpoint is not None:
-                save(_resize_slots(state, cap) if fit else state, Path(checkpoint) / f"state_{yrs.stop}.npz", self._geometry())
+                self.save(_resize_slots(state, cap) if fit else state, Path(checkpoint) / f"state_{yrs.stop}.npz")
         if fit:
             state = _resize_slots(state, cap)
         self._finish_slot_cap(state)
