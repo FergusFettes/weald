@@ -17,7 +17,14 @@ import numpy as np
 
 from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
-from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
+from ..ground.contract import (
+    SITE_CLASSES,
+    Ground,
+    Ownership,
+    check_ground,
+    classes_of,
+    tracked_draw,
+)
 from ..observe import table as obs
 from ..processes import ground_layer, rates
 from ..taxa.library import Library
@@ -120,11 +127,17 @@ class Runner:
         stop = years.stop  # under hold the chunk's first year stands for all of it
         if self.hold:
             years = range(years.start, years.start + 1)
-        f = self.ground.forcing(years)
+        override = (self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
+                    and self.cfg.forclim_draw != "forclim")
+        token = tracked_draw.set(self.cfg.forclim_draw if override else None)
+        try:
+            f = self.ground.forcing(years)
+        finally:
+            tracked_draw.reset(token)
         f = f | {k: np.broadcast_to(v, (len(years),) + np.shape(v)) for k, v in self.near.items()}
         keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":
-            keep |= {"pr", "pet"}
+            keep |= {"pr", "pet", "tracked_aet_pet_tm"}
         elif self.cfg.drivers == "degree_day_soil_water":
             keep |= {"swc_top", "swc_sub", "pet", "pr"}
         if self.cfg.wet_rule in ("limits", "graded") or self.cfg.seedling_wet is not None:
@@ -396,7 +409,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "tracked_aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
     STAND = SLOT_FIELDS + ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last", "sdl", "wet_streak")
 

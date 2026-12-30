@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from ..processes import water
-from .contract import Fields, Grid, SiteClass
+from .contract import Fields, Grid, SiteClass, tracked_draw
 from .synthetic import MONTH_DAYS, drivers_from_monthly
 
 FORMAT = "wold-tiles/2"
@@ -79,8 +79,11 @@ class TileGround:
     habitats: str = "mosaic"
     fallbacks: dict = field(default_factory=dict)
     soil_maturity: float = 1000.0
+    forclim_draw: str = "forclim"
 
     def __post_init__(self):
+        if self.forclim_draw not in water.DRAW_RULES:
+            raise ValueError(f"unknown forclim_draw {self.forclim_draw!r}; choose from {water.DRAW_RULES}")
         if self.wetness not in WETNESS:
             raise ValueError(f"wetness must be one of {list(WETNESS)}")
         if self.habitats not in ("mosaic", "tile"):
@@ -148,24 +151,38 @@ class TileGround:
         return {"elevation": self.f["elevation"], "soil_depth": d,
                 "awc": water.AWC_PER_M * np.minimum(d, 1.5), "base_status": self.f["base_status"]}
 
-    def _year(self) -> Fields:
-        if hasattr(self, "_cache"):
-            return self._cache
+    def _year(self, draw: str | None = None) -> Fields:
+        if draw is None:
+            draw = self.forclim_draw
+        # Keep edits to the supplied index (Humber riverbanks) across draw changes.
+        if not hasattr(self, "_cache"):
+            self._cache = {}
+        if draw in self._cache:
+            return self._cache[draw]
         tas, pr, pet = self.f["tas"], self.f["pr"], self.f["pet"]
         d = drivers_from_monthly(tas, pr, pet, self.static()["awc"])
         d["gdd55"] = (np.maximum(tas - water.TM_DTT, 0.0) * MONTH_DAYS).sum(-1)
         depth = self.per["soil_depth"]
         w1, w2 = water.two_layer(pr[..., None, :], pet[..., None, :], depth)
         two = [np.stack([a, a], -2)[..., None, :, :] for a in (tas, pr, pet)]
-        d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], water.AWC_PER_M * depth)
+        d["aet_pet_tm"] = water.forclim_bucket(
+            two[1], two[2], two[0], water.AWC_PER_M * depth, draw=draw
+        )
         d |= self.per | {"swc_top": w1, "swc_sub": w2, "tas": tas, "pr": pr, "pet": pet,
                          "site_fraction": self.frac, "soil_maturity": np.full(self.grid.shape, self.soil_maturity),
                          "canopy_loss": np.zeros(self.grid.shape)}
-        self._cache = {k: np.asarray(v, float) for k, v in d.items()}
-        return self._cache
+        self._cache[draw] = {k: np.asarray(v, float) for k, v in d.items()}
+        return self._cache[draw]
 
     def forcing(self, years: range) -> Fields:
-        return {k: np.broadcast_to(v, (len(years),) + v.shape).copy() for k, v in self._year().items()}
+        draw = tracked_draw.get()
+        fields = self.forcing_with_draw(years, draw or self.forclim_draw)
+        if draw is not None:
+            fields["tracked_aet_pet_tm"] = fields.pop("aet_pet_tm")
+        return fields
+
+    def forcing_with_draw(self, years: range, draw: str) -> Fields:
+        return {k: np.broadcast_to(v, (len(years),) + v.shape).copy() for k, v in self._year(draw).items()}
 
     def accept(self, year: int, fields: Fields) -> None:
         pass
