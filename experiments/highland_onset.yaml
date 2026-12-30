@@ -51,16 +51,86 @@ pilot: >
   Moving onset from 10 to 17 cm changes pine by -0.46, -0.46, -0.26
   points and total stems/ha by -267, -277, -272 on seeds 1–3. This
   verifies that the scan uses the change. Planted adults still dominate.
-next: >
-  Compute box unreachable (swarm #39). Expect later recovery to cost
-  pine most near 20 cm at 400 years. Compare each onset and birch alone
-  against preset at 15, 20, 25 and 30 cm, 400 and 1000 years. Both
-  counts, all starts, three seeds, original entry (shared coincides),
-  3072 slots, 768 stands per batch. Drop a single ranking if changing
-  trial reverses it. Check pilot agreement and peak slots before scaling.
-commands_after_reconnect: |
+batch_code: 39d6f31
+expect: >
+  Later recovery should cost pine most near 20 cm at 400 years.
+  Drop a single ranking if changing trial reverses it.
+batch_run: |
   swarm jobs submit -p weald --mem 32 --gpus 1 onset-trial -- bash experiments/highland_map.sh onset_trial
-  # Use the returned id, compare onset_cpu.csv and onset_trial.csv after pulling.
   timeout 3600 swarm jobs wait "$id" && swarm jobs pull "$id" out/onset-trial
+  cmp out/onset-trial/summary/onset_{cpu,trial}.csv
+  cp out/onset-trial/summary/onset_trial.csv experiments/highland_onset_trial.csv
   swarm jobs submit -p weald --mem 32 --gpus 1 onset -- bash experiments/highland_map.sh onset
   timeout 3600 swarm jobs wait "$full_id" && swarm jobs pull "$full_id" out/onset
+  cp out/onset/summary/onset.csv experiments/highland_onset.csv
+  # At 00dc656, repeat high count after hitting capacity.
+  swarm jobs submit -p weald --mem 32 --gpus 1 onset-high -- bash experiments/highland_map.sh onset_high
+  timeout 3600 swarm jobs wait "$high_id" && swarm jobs pull "$high_id" out/onset-high
+  cp out/onset-high/summary/onset_high.csv experiments/highland_onset_high.csv
+  uv run python experiments/highland_onset.py
+batch_pilot: >
+  15 and 20 cm, low count, all starts, 384 stands per fit for 50 years.
+  Warm scans for 10, 13 and 17 cm onsets took 1.620, 1.622, 1.624 s on
+  CudaDevice (11852, 11836, 11822 stand-years/s) and 11.059, 10.874,
+  10.770 s on CpuDevice with 16 cores (1736, 1766, 1783). Byte-identical
+  CSVs. All three means differ. Peak 142 of 3072 slots, 1.625 GB on GPU.
+  Cost: 203 s wall including warmup and CPU, peak host memory 3400 MB.
+batch_design: >
+  Synthetic whole+bog as in highland_map.yaml. Water fixed 15, 20, 25
+  or 30 cm below the surface (prior grid), original entry, both counts,
+  two or four birch and one or four rowan source cells, seeds 1–3.
+  Each of five arms uses the same 96 woods of 16 stands. Change only
+  birch growth or only pine growth below 1.3 m against the preset.
+  Each depth has 24 woods, eight per seed. Shares are percentages of
+  trunk area at all diameters. Count a majority strictly above 50%.
+capacity: >
+  At 3072 slots, 12 high-count birch woods filled by year 400 (seed 3,
+  all starts at 20, 25 and 30 cm). Keep highland_onset.csv for diagnosis.
+  Use only its low count (peak 1267). Repeat every high-count arm with
+  6144 slots so that all within-count comparisons share the draw layout.
+  Cost: first batch 982 s on one GPU, peak host memory 6220 MB, three seeds.
+repeat: >
+  At 00dc656 the high count reached 3345 of 6144 slots. All retained
+  stocks finite. Cost: 837 s on one GPU, peak host memory 5249 MB,
+  three seeds. Both batches used 16 CPU threads and one CudaDevice.
+# Equal weight per wood. Stems/ha and trunk area in m²/ha.
+map_columns: [year, change, pine_pct, birch_pct, rowan_pct, stems_ha, area_ha, pine_majorities_of_96]
+map:
+  - [400, preset, 75.61, 24.39, 0, 7300, 39.92, 96]
+  - [400, birch, 35.53, 64.47, 0, 10387, 37.87, 24]
+  - [400, pine10, 86.60, 13.40, 0, 5725, 39.67, 96]
+  - [400, pine13, 82.36, 17.64, 0, 6274, 39.53, 96]
+  - [400, pine17, 75.04, 24.96, 0, 7121, 39.50, 84]
+  - [1000, preset, 48.20, 51.80, 0, 8763, 36.39, 24]
+  - [1000, birch, 19.20, 80.80, 0, 11276, 35.23, 0]
+  - [1000, pine10, 56.03, 43.97, 0, 8095, 36.60, 50]
+  - [1000, pine13, 53.35, 46.65, 0, 8280, 36.47, 44]
+  - [1000, pine17, 51.20, 48.80, 0, 8643, 36.44, 38]
+# Each seed averages 32 paired differences from preset before rounding.
+interior_columns: [year, change, pine_points_seeds_1_2_3, pine_m2_ha_seeds_1_2_3]
+interior:
+  - [400, birch, [-40.28, -38.55, -41.43], [-17.03, -15.78, -17.37]]
+  - [400, pine10, [10.90, 10.54, 11.54], [4.61, 3.59, 4.27]]
+  - [400, pine13, [6.68, 6.47, 7.11], [2.64, 1.85, 2.56]]
+  - [400, pine17, [-0.98, -0.21, -0.52], [-0.45, -0.46, -0.64]]
+  - [1000, birch, [-31.17, -28.51, -27.32], [-11.61, -10.43, -9.98]]
+  - [1000, pine10, [8.45, 4.99, 10.06], [3.39, 1.83, 3.87]]
+  - [1000, pine13, [5.58, 2.84, 7.04], [2.18, 0.98, 2.74]]
+  - [1000, pine17, [2.48, 1.95, 4.59], [1.04, 0.69, 1.80]]
+decision: >
+  Keep birch first for reducing mean pine share over these depths.
+  Within every depth, count and seed, averaging the four starts leaves
+  at least 6.03 points less pine with birch than with any pine fit at
+  400 years and 4.15 less at 1000. Drop a universal ordering for single
+  woods. At year 1000, high count, 30 cm, four cells each of birch and
+  rowan, seed 3, pine10 leaves 19.44% against birch's 19.77% and pine17's
+  22.11%. This is the only reversal in 192 wood-year comparisons.
+where: >
+  The largest trial difference at 400 is at 15 cm. Moving recovery
+  from 10 to 17 cm costs pine 36.40, 32.49 and 37.50 points there
+  against 11.28, 10.24 and 9.97 at 20 cm. Only at 15 cm does any pine
+  fit remove a majority at 400 (12 of 24 with pine17). Birch leaves
+  six majorities per depth at 400 and none at 1000. No rowan trunk
+  area remains at either reading. These starts cannot explain the late
+  rowan at Rannoch. Park the synthetic ranking here. Retain defaults
+  pending evidence for transfer from prepared peat to native seedlings.
