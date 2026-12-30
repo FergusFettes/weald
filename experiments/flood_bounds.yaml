@@ -1,0 +1,108 @@
+status: building
+commit: 8bc7214
+run: uv run python experiments/flood_bounds.py > bounds.csv
+question: How much of the effect of correcting elm follows from a mean and a 30-year peak?
+design: |
+  As in flood_fnr.yaml regimes, from bare ground with 16 kinds. Use the same cells
+  for each comparison, 90 years in three 30-year blocks. Hold neighbours at
+  fnr_checked and vary elm alone. Compare 11 d (inferred) with 120 d (misassigned).
+  Also repeat at the earlier sensitivity ends 3.5 and 23.5 d. No field observations.
+  Annual mean and peak scenarios from flood_fnr.REGIMES (Roeder et al. 2021,
+  Table 1), in days: upper 4.5/30, middle 9/47, lower 20/72, softwood 100/195.
+  Steady uses only the mean. Spread fixes one peak and shares remaining days
+  evenly. Packed fills years to the peak until the budget runs out. These bound
+  summed positive excess before clipping because max(days - limit, 0) is convex.
+  They do not bound forest outcomes. Both shapes are invented. Random permutations
+  1/2/3 each cross tree seeds 1/2/3. Steady has no permutations.
+  Smoke before isolating elm (30 years, history and seed 1, middle, drained):
+  fnr_checked minus library elm share was -0.56 points spread and -3.06 packed.
+units: |
+  Year 90, zero saturated months. Each triple is a paired difference by tree seed
+  1/2/3 averaged over permutations. Stems/ha, trunk area m²/ha, share in points.
+  Elm ranges span individual pairs before averaging, in order 3.5, 11, 23.5
+  days minus 120. CSV includes shares of every kind.
+drained:
+  upper_hw_steady:
+    stems: [0.0, 0.0, 0.0]
+    area: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+    oak: [0.0, 0.0, 0.0]
+    elm_ranges: [[-28.65, -20.08], [0.0, 0.0], [0.0, 0.0]]
+  upper_hw_spread:
+    stems: [19.33, 11.0, 7.33]
+    area: [0.18, 0.11, -0.18]
+    elm: [-3.76, -2.0, -1.44]
+    oak: [0.21, 0.16, 0.18]
+    elm_ranges: [[-30.37, -20.42], [-6.63, -0.57], [-5.08, -0.0]]
+  upper_hw_packed:
+    stems: [36.0, 29.33, 30.67]
+    area: [-0.85, -1.33, -0.73]
+    elm: [-8.03, -6.22, -5.87]
+    oak: [1.05, 1.21, 0.68]
+    elm_ranges: [[-10.97, -5.68], [-9.91, -4.61], [-6.61, -1.58]]
+  mid_hw_steady:
+    stems: [0.0, 0.0, 0.0]
+    area: [0.0, 0.0, 0.0]
+    elm: [0.0, 0.0, 0.0]
+    oak: [0.0, 0.0, 0.0]
+    elm_ranges: [[-30.94, -26.94], [0.0, 0.0], [0.0, 0.0]]
+  mid_hw_spread:
+    stems: [14.33, 10.67, 18.33]
+    area: [0.43, -0.37, -0.31]
+    elm: [-2.01, -2.47, -3.21]
+    oak: [0.11, 0.45, 0.55]
+    elm_ranges: [[-32.8, -27.39], [-3.83, -1.41], [-2.32, -0.79]]
+  mid_hw_packed:
+    stems: [163.67, 143.67, 119.67]
+    area: [-1.35, -1.32, -1.01]
+    elm: [-14.51, -15.98, -14.18]
+    oak: [2.74, 2.6, 2.33]
+    elm_ranges: [[-19.75, -14.0], [-17.91, -12.65], [-13.73, -7.98]]
+  lower_hw_steady:
+    stems: [148.0, 201.0, 175.0]
+    area: [-1.06, -1.04, 0.94]
+    elm: [-28.62, -28.88, -28.78]
+    oak: [3.52, 5.78, 5.71]
+    elm_ranges: [[-28.88, -28.62], [-28.88, -28.62], [0.0, 0.0]]
+  lower_hw_spread:
+    stems: [206.0, 226.0, 192.0]
+    area: [-0.94, -0.91, 0.18]
+    elm: [-31.23, -30.14, -30.28]
+    oak: [3.83, 5.43, 7.12]
+    elm_ranges: [[-31.43, -29.63], [-31.43, -29.63], [-6.36, -1.82]]
+  lower_hw_packed:
+    stems: [480.67, 361.33, 436.0]
+    area: [-5.19, -3.74, -4.83]
+    elm: [-30.81, -30.1, -28.92]
+    oak: [8.18, 8.6, 8.71]
+    elm_ranges: [[-34.1, -29.56], [-33.23, -26.52], [-29.61, -24.64]]
+  softwood_steady:
+    stems: [-97.0, -154.0, -112.0]
+    area: [-16.69, -16.76, -16.78]
+    elm: [-66.68, -69.78, -67.59]
+    oak: [0.0, 0.0, 0.0]
+    elm_ranges: [[-69.78, -66.68], [-69.78, -66.68], [-69.78, -66.68]]
+  softwood_spread:
+    stems: [24.67, -107.67, -20.0]
+    area: [-7.61, -7.76, -6.56]
+    elm: [-46.9, -49.25, -44.74]
+    oak: [25.62, 26.06, 23.73]
+    elm_ranges: [[-51.64, -43.44], [-51.64, -43.44], [-51.64, -43.44]]
+  softwood_packed:
+    stems: [-19.67, -22.33, -16.33]
+    area: [-0.35, -0.08, 0.06]
+    elm: [-12.85, -5.68, -9.21]
+    oak: [2.76, -0.05, -0.03]
+    elm_ranges: [[-18.38, -4.41], [-18.38, -4.41], [-18.18, -4.41]]
+saturated: |
+  With 1, 3 or 6 saturated growing months each year all four elm settings
+  agreed exactly on end stems, area and all shares, including any undefined
+  shares. Saturation already blocks elm entry.
+interpretation: |
+  At 9 days the spread pattern exceeds 11 once per block (36 excess days).
+  Packed exceeds it six times (204 excess days). Neither reaches 120.
+  At 100 days spread leaves 96.72 days in 29 years, just inside oak's 97-day
+  entry gate. Packed exceeds even the old elm limit in 15 years per block.
+  A single inferred annual limit cannot recover these responses from mean
+  flood days. Keep the default pinned. For field comparisons retain annual
+  sequences and saturation together. See swarm issues 24 and 27 for sources.
