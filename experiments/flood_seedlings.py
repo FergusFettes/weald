@@ -3,8 +3,8 @@
 floodplain regeneration across:
   1. Dry-year-then-flood shocks (year 0 dry, years 1..24 flooded across durations and saturation)
   2. Rank-matched variable FNR Table 1 floodplains (independent vs AR(1) wet spells on matched
-     cell IDs; drained vs variable saturation; lowland vs hill seedling pace; direct vs
-     direct_or_flood; plus flood_entry=True, wet_years=3, and bins cross-check)
+     cell IDs; drained vs variable saturation; lowland direct and direct_or_flood, hill
+     direct_or_flood only; plus flood_entry=True, wet_years=3, and bins cross-check)
   3. A 1% variable-flood riparian strip receiving upland seed via 2Dt dispersal.
 
 uv run python experiments/flood_seedlings.py <out_dir> [--small]
@@ -114,7 +114,7 @@ def _depth_series(series: np.ndarray, sat_rows: tuple[str, ...]) -> np.ndarray:
 
 
 def run_regimes(out: Path, small: bool, lib):
-    """Variable FNR Table 1 floodplains: factorial over seedling_flood x seedling_end x wet_days + interactions."""
+    """Variable FNR Table 1 floodplains: compare all three seedling flood rules in three settings."""
     years = 25 if small else 100
     hseeds = (101,) if small else (101, 202, 303)
     seeds = [1] if small else [1, 2, 3]

@@ -59,7 +59,7 @@ Numbered as in `methods.md`.
   + 6-month recruitment to 0.0 on all three seeds (and 150 d + 6-month to 11.1–22.2/ha alder
   alone). Across 100-year rank-matched FNR variable floodplains (`individuals`, lowland,
   `fnr_checked`, `direct_or_flood`, paired over 3 tree seeds × 3 histories): `gate` vs `none`
-  on drained lower hardwood cuts pine by 66.4–73.7 points and beech by 3.6–8.2, lifting oak
+  under independent floods on drained lower hardwood cuts pine by 66.4–73.7 points and beech by 3.6–8.2, lifting oak
   +65.5–69.4 and alder +10.8–14.7 points (trunk area −9.70 to −21.91 m²/ha, stems −22 to
   −237/ha); under variable tercile saturation it cuts pine by 28.3–34.5 and beech by 5.9–9.5
   points, lifting oak +35.6–42.5 and alder +4.0–11.5 (trunk area +1.79 to +5.52 m²/ha, stems
@@ -68,10 +68,17 @@ Numbered as in `methods.md`.
   scour 0.03) fed by a 99% upland wood via 2Dt dispersal, `none` lets upland pine take
   92.3–98.8% of the strip; `gate` cuts riparian pine by 92.4–98.8 points to 0% and lifts oak
   by 90.7–98.0 points (stems −1,893 to −2,091/ha, area −19.32 to −25.34 m²/ha) with bit-identical
-  upland stands. Because `gate` wipes an entire 10-year ash seedling bank whenever one year
-  exceeds 37.5 d, ash falls to 0% on variable hardwood banks unless Frye & Grosse's 120 d
-  entry rule (`flood_entry=True`) spares seedlings on drained banks (+7.5–29.4 pts ash,
-  +6.4–16.9 pts lime); `hazard` keeps ash (5.9–7.8% under variable saturation) and cuts beech
+  upland stands. On drained middle hardwood banks with independent floods, pine changes
+  by −3.68, −3.10 and +3.79 points in seed order.
+
+  A flood beyond 37.5 days clears the 10-year ash seedling bank under `gate`. At year 100,
+  ash has zero trunk area on variably saturated hardwood banks under both independent floods
+  and wet spells. On drained lower hardwood banks its shares are 0%, 0% and 1.38% under
+  independent floods and 0.15%, 0.50% and 0.53% under wet spells (seeds 1–3). Frye & Grosse's
+  120-day entry rule (`flood_entry=True`) adds 7.5–29.4 points of ash and 6.4–16.9 of lime
+  under independent floods there. On variably saturated lower hardwood banks, `hazard` gives
+  ash 12.89%, 6.85% and 3.58% under independent floods (+12.39, +2.38 and +3.47 points
+  against `none`) and 0.21%, 6.33% and 1.33% under wet spells. It cuts beech
   (−6.1 to −11.0 pts middle, −0.1 to −5.4 lower independent, −7.3 to −8.5 lower spells) but
   leaves upland pine at 92.1–98.6% on the strip because adult `WET_HAZARD/WET_RAMP_DAYS` is
   shallow at 20–40 d. Longer hill residence (`seedling_end="hill"`) amplifies both modes, and

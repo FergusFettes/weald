@@ -27,10 +27,10 @@ design: |
   2. regimes: 100 yr bare start on rank-matched FNR Table 1 floodplains (upper_hw 4.5 d,
      mid_hw 9 d, lower_hw 20 d, softwood 100 d; 3 independent + 3 AR(1) wet-spell histories
      replayed on identical cell IDs via SpatioTemporalBanks, 0mo drained vs var_sat tercile
-     0/1/2 saturated months), seed_rain=10, no scour. Factorial across seedling_flood (none,
-     hazard, gate) x wet_days (direct_or_flood, direct) x seedling_end (lowland, hill), plus
-     interactions on lowland direct_or_flood with flood_entry=True (and wet_days="trial_entry"),
-     wet_years=3, and a bins cross-check.
+     0/1/2 saturated months), seed_rain=10, no scour. All three seedling_flood rules (none, hazard, gate)
+     ran with lowland direct_or_flood, lowland direct and hill direct_or_flood. Hill direct
+     was omitted. Lowland direct_or_flood also ran all three rules separately with wet_years=3
+     and in bins. Lowland gate with flood_entry=True ran with direct_or_flood and trial_entry.
   3. strip: 4x4 1 ha cells (99% UPLAND + 1% RIPARIAN with annual scour 0.03), 2Dt dispersal
      (support 300 m, wrapped), seed_rain=10 for years 0..4, 100 yr, RIPARIAN driven by the
      three independent lower_hw histories with tercile var_sat, lowland direct_or_flood,
@@ -54,6 +54,21 @@ shock_yr1_to_24_values:
     none:   {rec_tot: [4811.1, 4900.0, 4877.8], rec_beech: [522.2, 544.4, 500.0], rec_oak: [33.3, 44.4, 44.4], rec_alder: [11.1, 11.1, 11.1], st_end: [455.6, 444.4, 355.6], ba_end: [2.19, 1.88, 2.32]}
     hazard: {rec_tot: [533.3, 588.9, 566.7], rec_beech: [22.2, 33.3, 0.0], rec_oak: [0.0, 11.1, 22.2], rec_alder: [11.1, 11.1, 11.1], st_end: [11.1, 0.0, 0.0], ba_end: [0.66, 0.00, 0.00]}
     gate:   {rec_tot: [0.0, 0.0, 0.0], rec_beech: [0.0, 0.0, 0.0], rec_oak: [0.0, 0.0, 0.0], rec_alder: [0.0, 0.0, 0.0], st_end: [0.0, 0.0, 0.0], ba_end: [0.00, 0.00, 0.00]}
+# Year 100, individuals, lowland direct_or_flood, flood_entry=False, wet_years=1.
+# Mean of three history shares per seed (% of trunk area). Differences below use unrounded shares.
+regimes_lowland_dof_ash_percent:
+  indep_0mo_lower_hw: {none: [0.02, 5.43, 0.83], hazard: [0.77, 3.38, 0.40], gate: [0.00, 0.00, 1.38]}
+  indep_0mo_mid_hw: {none: [0.97, 0.84, 1.81], hazard: [0.99, 0.88, 1.68], gate: [1.44, 1.35, 0.86]}
+  indep_0mo_upper_hw: {none: [0.77, 0.41, 1.57], hazard: [0.68, 0.89, 1.16], gate: [0.85, 0.76, 1.22]}
+  indep_var_sat_lower_hw: {none: [0.50, 4.47, 0.11], hazard: [12.89, 6.85, 3.58], gate: [0.00, 0.00, 0.00]}
+  indep_var_sat_mid_hw: {none: [1.72, 7.19, 2.15], hazard: [4.39, 8.79, 4.42], gate: [0.00, 0.00, 0.00]}
+  indep_var_sat_upper_hw: {none: [6.39, 5.18, 1.51], hazard: [0.72, 5.86, 3.52], gate: [0.00, 0.00, 0.00]}
+  spells_0mo_lower_hw: {none: [1.86, 6.79, 0.46], hazard: [1.74, 3.94, 0.00], gate: [0.15, 0.50, 0.53]}
+  spells_0mo_mid_hw: {none: [2.14, 1.24, 0.96], hazard: [2.25, 0.87, 1.26], gate: [1.71, 4.12, 2.29]}
+  spells_0mo_upper_hw: {none: [1.35, 0.56, 1.77], hazard: [1.43, 0.92, 2.07], gate: [1.65, 1.22, 1.94]}
+  spells_var_sat_lower_hw: {none: [3.74, 6.48, 4.58], hazard: [0.21, 6.33, 1.33], gate: [0.00, 0.00, 0.00]}
+  spells_var_sat_mid_hw: {none: [4.02, 1.61, 5.90], hazard: [1.08, 3.29, 0.89], gate: [0.00, 0.00, 0.00]}
+  spells_var_sat_upper_hw: {none: [5.35, 6.43, 4.13], hazard: [2.87, 7.28, 3.64], gate: [0.00, 0.00, 0.00]}
 regimes_lowland_dof_gate_minus_none:
   indep_0mo_mid_hw: {stems: [-340.74, -174.07, -422.22], ba: [-8.09, -3.48, 2.49], pine: [-3.68, -3.10, 3.79], oak: [5.57, 6.49, 4.66], alder: [1.67, 2.11, 0.84], beech: [-2.91, -5.40, -7.00]}
   indep_0mo_lower_hw: {stems: [-237.04, -129.63, -22.22], ba: [-9.70, -10.90, -21.91], pine: [-66.43, -70.86, -73.72], oak: [65.55, 69.45, 69.18], alder: [10.80, 12.15, 14.71], ash: [-0.02, -5.43, 0.55], beech: [-6.51, -3.58, -8.21], hazel: [-2.39, -1.27, -1.28]}
@@ -109,11 +124,15 @@ finding: |
   lets flood-intolerant species (beech, pine, hazel) cross 3–56 yr seedling banks unharmed during
   floods, even recruiting 4,811–4,900 stems/ha (500–544 beech/ha) across 24 consecutive 200-day
   floods + 6 saturated months, and letting upland pine take 92.3–98.8% of a 1% lower hardwood
-  riparian strip. seedling_flood="gate" removes beech/pine on hardwood floodplains and oak on
-  softwood banks (and cuts riparian-strip pine by 92.4–98.8 points, lifting oak 90.7–98.0 points),
-  but as a hard single-year guillotine across a 10-yr seedling bank it also removes ash (37.5 d
-  limit) from variable hardwood banks unless Frye & Grosse's 120 d shallow-water survival
-  (flood_entry=True) spares seedlings. seedling_flood="hazard" cuts severe-shock recruitment 88–89%
+  riparian strip. On that strip gate cuts pine by 92.4–98.8 points and lifts oak by
+  90.7–98.0 points. In lowland direct_or_flood with independent floods, gate cuts pine by
+  66.4–73.7 points on drained lower hardwood banks but changes it by −3.68, −3.10 and +3.79
+  points on drained middle hardwood banks. It removes oak on the independent softwood banks.
+  With gate, ash has zero trunk area on variably saturated hardwood banks in both histories
+  (independent and spells). On drained lower hardwood banks it remains in seed 3 under
+  independent floods and all three seeds under spells. With hazard, ash takes 12.89%, 6.85%
+  and 3.58% on independent, variably saturated lower hardwood banks. Hazard cuts recruitment
+  by 88–89% in the 150-day shock with six saturated months
   and reduces beech on variably saturated hardwood banks while keeping ash, but is gentle at
   moderate flood durations (20–40 d) because adult WET_HAZARD/WET_RAMP_DAYS is shallow. Neither
   option is promoted to default; species-specific seedling submergence survival awaits Glenz 2006
