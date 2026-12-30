@@ -1,6 +1,6 @@
 """A ripe pine wood beside open ground (orch 0f0cca80 mark 1): cells of 50 m, two rows wrapped across, 30 columns of wood
 (pine planted at 18 m to full crown) then 32 of bare ground; Rannoch-like synthetic weather (7.0 C mean, 1,800 mm), wold's Rannoch
-gusts (g50 41.5 m/s) under gales with storm_spread 0.25; single trees on 900 m2 patches; palimpsest's today rules; no deer.
+gusts (g50 41.5 m/s) under gales with the boxes storm spread; single trees on 900 m2 patches; palimpsest's today rules; no deer.
 Reads stems past 1.3 m a ha in the open at 0-50, 100-150, 300-350 and 1,000-1,050 m from the wood's edge.
 args: kind(pine|birch) seed   env ENTRY=today|low|high (today: forclim1994_seeded; low|high: entry by seed, count_once)
 READ=10,20,40 GUSTS=<npz> K=pine (the wood's kind)"""
@@ -10,6 +10,7 @@ import jax.numpy as jnp
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
+from weald.run.boxes import BOXES
 from weald.taxa.library import load
 
 kind, seed = sys.argv[1], int(sys.argv[2])
@@ -35,7 +36,7 @@ TODAY = dict(crowns="crowded", young_light="counted", young_p0=0.05, young_m=10.
              drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes=g.pet_form)
 ENT = {} if ENTRY == "today" else dict(establishment="counted_young", entry_cap="none", young_end=ENTRY, count_once=True)
 r = runner("individuals", g2, lib=load("british15").subset(sorted({kind, "pine"})), patch_m2=900.0, slots=1536, vigour_sd=0.1,
-           dispersal="two_dt", support_m=1500.0, edges="wrapped_y", disturbance="storm", storm_rule="gales", storm_spread=0.25,
+           dispersal="two_dt", support_m=1500.0, edges="wrapped_y", disturbance="storm", storm_rule="gales", storm_spread=BOXES["storm_spread"],
            seed_rain=0.0, **TODAY, **ENT)
 m = r.model
 st = r.init_state(0)

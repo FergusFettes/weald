@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from weald.bench.common import runner
+from weald.core.model import Config
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
 from weald.run.runner import RAW
@@ -27,6 +28,12 @@ class _Gusty:
 
     def accept(self, year, fields):
         pass
+
+
+@pytest.mark.parametrize("spread", [-0.01, rates.GALES_SIGMA, rates.GALES_SIGMA + 0.01, np.nan])
+def test_storm_spread_must_leave_tree_variance(spread):
+    with pytest.raises(ValueError, match="storm_spread.*GALES_SIGMA"):
+        Config(storm_spread=spread)
 
 
 def test_fall_curve():
