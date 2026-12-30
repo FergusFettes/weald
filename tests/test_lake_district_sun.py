@@ -10,7 +10,7 @@ import pytest
     [
         ("warmth", "runs", "runs"),
         ("sun", "sun", "sun"),
-        ("sun", None, "sun"),  # wold before #79
+        ("sun", None, None),
         ("warmth", "sun", None),
         ("sun", "runs", None),
         ("warmth", None, None),
@@ -92,3 +92,17 @@ def test_lake_peat_requires_recorded_river_lines(monkeypatch, tmp_path):
     recorded = folder / "britain-recorded-3f8ee24f.npz"
     recorded.touch()
     assert river_lines(tmp_path, True) == recorded
+
+
+def test_river_lines_alone_require_southern_low_ground(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.lake_peat import lowland_distance
+
+    squares = np.array([947]), np.array([587])
+    lines = np.array([300.])
+    assert lowland_distance(squares, np.array([46.]), lines) is lines
+    for row, high in [(679, 46.), (947, 201.), (947, np.nan)]:
+        with pytest.raises(ValueError, match="southern"):
+            lowland_distance((np.array([row]), squares[1]), np.array([high]), lines)
+    with pytest.raises(ValueError, match="missing"):
+        lowland_distance(squares, np.array([46.]), np.array([np.nan]))
