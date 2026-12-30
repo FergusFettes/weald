@@ -335,3 +335,32 @@ def test_oak_flood_band_preserves_saturation_other_kinds_and_adult_hazard():
     for opts in ({"wet_rule": "graded"}, {"wet_seedlings": False}, {"flood_entry": True}, {"flood_floor": 20}):
         with pytest.raises(ValueError, match="oak_flood_band"):
             runner("bins", g, lib=lib, oak_flood_band=True, **opts)
+
+
+@pytest.mark.parametrize("share", [0., .5, 1.])
+def test_birch_flood_entry_pools_after_testing_each_species(share):
+    lib = load("british15+riparian")
+    g = SyntheticGround.sites(SITES)
+    birch = lib.names.index("birch")
+    fd = jnp.array([23.5, 24., 30.5, 31., 37.5, 38., 31.])
+    wd = jnp.ones((len(fd), 12)).at[-1].set(0.)
+    gates, hazards = [], []
+    for mix in (None, share):
+        r = runner("bins", g, lib=lib, flood_limits="fnr_checked", flood_downy_share=mix)
+        gate, hazard = r.model._wet_gate(wd, fd, r.params, jnp.float32)
+        gates.append(gate)
+        hazards.append(hazard)
+    np.testing.assert_array_equal(*hazards)
+    np.testing.assert_array_equal(*(np.delete(x, birch, axis=1) for x in gates))
+    np.testing.assert_array_equal(gates[0][:, birch], [1, 1, 1, 0, 0, 0, 0])
+    np.testing.assert_array_equal(gates[1][:, birch], [1, share, share, share, share, 0, 0])
+    with pytest.raises(ValueError, match="flood_days"):
+        r.model._need({})
+
+
+def test_birch_flood_entry_refuses_conflicting_settings():
+    g = SyntheticGround.sites(SITES)
+    for opts in ({"flood_limits": "library"}, {"wet_seedlings": False}, {"flood_entry": True},
+                 {"flood_floor": 20}, {"flood_downy_share": -0.1}, {"flood_downy_share": 1.1}):
+        with pytest.raises(ValueError, match="flood_downy_share"):
+            runner("bins", g, **({"flood_limits": "fnr_checked", "flood_downy_share": 0.5} | opts))
