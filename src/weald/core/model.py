@@ -195,6 +195,7 @@ class Config:
     wet_rule: str = "limits"
     wet_depth: float = 0.3  # m: water within this depth counts as saturated; prior
     flood_entry: bool = False  # use flood_entry_min from standing-water trials for entry only
+    flood_downy_share: float | None = None  # downy fraction of birch offers before the flood test
     oak_flood_band: bool = False  # taper oak entry across FNR Class 4
     flood_floor: float = 0.0  # minimum annual flood limit in days, limits only (GAP 4 sensitivity)
     flood_limits: str = "library"  # library (trait table as-is) | fnr_checked (rates.FLOOD_LIM_FNR_CHECKED from primary FNR 2021 check)
@@ -589,6 +590,11 @@ class Model:
             raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
             raise ValueError("trial_entry needs wet_rule limits, wet_seedlings and no wet_slope override")
+        if cfg.flood_downy_share is not None:
+            if not 0 <= cfg.flood_downy_share <= 1 or "birch" not in taxa or cfg.flood_limits != "fnr_checked":
+                raise ValueError("flood_downy_share needs a fraction in [0, 1], birch and fnr_checked")
+            if not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor:
+                raise ValueError("flood_downy_share needs wet_seedlings without flood_entry or flood_floor")
         if cfg.oak_flood_band and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.flood_entry or cfg.flood_floor or "oak" not in taxa):
             raise ValueError("oak_flood_band needs oak and wet_seedlings under limits, without flood_entry or flood_floor")
         if cfg.flood_entry and (cfg.wet_rule != "limits" or not cfg.wet_seedlings):
@@ -1582,9 +1588,15 @@ class Model:
         args = (cfg.wet_depth, p, cfg.wet_ramp, cfg.wet_days, cfg.flood_floor, cfg.flood_entry)
         over, beyond = rates.wet_stress(wd, fd, *args)
         gate = ((over <= 1) | (not cfg.wet_seedlings)).astype(dtype)
-        if cfg.oak_flood_band:
+        if cfg.oak_flood_band or cfg.flood_downy_share is not None:
             # Keep the saturation veto even when flood entry is partial.
             sat, _ = rates.wet_stress(wd, jnp.zeros_like(fd), *args)
+        if cfg.flood_downy_share is not None:
+            silver, downy = rates.BIRCH_FLOOD_LIMITS
+            share = jnp.where(fd <= silver, 1, jnp.where(fd <= downy, cfg.flood_downy_share, 0))
+            birch = jnp.asarray([name == "birch" for name in self.taxa])
+            gate = jnp.where(birch, (sat <= 1) * share[..., None].astype(dtype), gate)
+        if cfg.oak_flood_band:
             lo, hi = rates.OAK_FLOOD_BAND
             share = jnp.clip((hi - fd[..., None]) / (hi - lo), 0, 1)
             oak = jnp.asarray([name == "oak" for name in self.taxa])

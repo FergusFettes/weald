@@ -68,8 +68,9 @@ WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slop
 # U. glabra is absent from FNR (Class 4 90-150 d belongs to U. laevis and U. minor ag.); use its wet_limit_sat(0.26) = 11.0 d
 # from niinemets2006tolerance (2.03). Birch averages B. pendula (Class 2: 7-40 d, mid 23.5) and B. pubescens* (Class 3: 15-60 d, mid 37.5).
 # Pine* (Class 2), aspen* (Class 3), crab_apple (Class 3) and cherry (Class 1: 2-8 d) take exact class midpoints.
-OAK_FLOOD_BAND = (90.0, 150.0)  # pedunculate oak, Class 4 annual days
 FLOOD_LIM_FNR_CHECKED = {"elm": 11.0, "birch": 30.5, "pine": 23.5, "aspen": 37.5, "crab_apple": 37.5, "cherry": 5.0}
+OAK_FLOOD_BAND = (90.0, 150.0)  # pedunculate oak, Class 4 annual days
+BIRCH_FLOOD_LIMITS = (23.5, 37.5)  # silver and downy, FNR Class 2 and 3 midpoints
 # bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
 N_K1 = (-0.016, -0.022, -0.016)
 N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr

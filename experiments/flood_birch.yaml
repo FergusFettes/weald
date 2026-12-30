@@ -1,0 +1,42 @@
+status: building
+commit: 5bb2f4b
+run: |
+  uv run python experiments/flood_birch.py > birch.csv
+  uv run python experiments/flood_birch.py --paired < birch.csv > experiments/flood_birch.csv
+question: Does averaging two annual limits before testing birch entry hide a change in the wood?
+design: |
+  Roeder et al. (2021) Tables 4–5 give silver birch Class 2 (7–40 annual
+  flood days) and downy Class 3 (15–60, waterlogged sites). Compare pooled
+  admission through 30.5 days with separate admission through 23.5 and
+  37.5, varying the assumed downy fraction of incoming birch. All arms use
+  fnr_checked, including its pooled adult birch limit. Compare within
+  each saturation rule. Direct uses the score for birch. Trial_entry
+  admits birch through 120 saturated days on single-season evidence.
+  Start bare. Each hectare has all 16 kinds available, seed rain 1,
+  rain 750 mm, no scour or disturbance, identical forcing for 100 years.
+  Water depth 0.5 m except 0.1 m in the first 0, 1, 3 or 6 growing months.
+  Flood days 0, 12, every integer 23–38 and 60. Pair within cells, since
+  different columns have different random draws.
+smoke: |
+  --small, year 20, one seed, direct, drained. Equal offers moved birch
+  from 9.28% to 3.78% at 30 days and from 0 to 3.48% at 31.
+table: |
+  flood_birch.csv gives split minus pooled at year 100, averaged within
+  seed over seven consecutive durations starting on first_day. Stems/ha,
+  trunk area (ba, m²/ha), then percentage points of trunk area by kind.
+  Equal weight for each duration is a diagnostic, not a flood frequency.
+results: |
+  With equal offers on drained banks, birch lost 1.79–1.90 points at
+  24–30 days and gained 0.94–1.50 at 31–37 days. At 31–37 days total
+  stems rose by 4.71–7.57/ha and area by 0.12–0.27 m²/ha. All downy
+  gave 2.18–2.63 points there. All silver gave no change there.
+  Direct barred birch at one saturated month. With trial_entry and
+  equal offers at one month, stems fell by 11.7–14.6/ha at 24–30 days
+  and rose by 13.0–16.4 at 31–37. At three months the birch changes
+  averaged under 0.1 point in each interval for every seed at equal offers.
+  Every output matched at six months and outside days 24–37.
+decision: |
+  Leave off. These are expert classes, and the downy class comes from
+  waterlogged ground. Neither the mix of offers nor the use of class
+  midpoints as entry limits has been measured. The two kinds share all
+  subsequent growth and mortality. This cannot judge adult flood deaths.
