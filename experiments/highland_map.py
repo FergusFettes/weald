@@ -80,6 +80,9 @@ def batch(r, states, cases, stop, writer, labels, trial):
         peak = np.maximum(peak, used.round())
         if not finite.all() or (area < 0).any():
             raise ValueError((labels, years, peak, area))
+        if not start and labels[0] == "high" and stop == 1000:
+            print(labels, "first 50 years", elapsed, "peak", peak.max(),
+                  "memory", jax.devices()[0].memory_stats(), flush=True)
         if years.stop in (400, stop):
             for case, n, a, k in zip(cases, stems, area, peak):
                 pct = (
@@ -142,7 +145,7 @@ def onset_batch(end, trial, writer, *, small=False):
 
 
 def run(mode):
-    if mode not in ("onset", "onset_small_cpu", "onset_trial", "onset_cpu", "sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
+    if mode not in ("onset", "onset_high", "onset_small_cpu", "onset_trial", "onset_cpu", "sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
         raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
@@ -151,6 +154,9 @@ def run(mode):
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
+        if mode == "onset_high":
+            onset_batch("high", False, writer)
+            return
         if mode.startswith("onset"):
             for end in (("low",) if trial else ("low", "high")):
                 onset_batch(end, trial, writer, small=mode == "onset_small_cpu")
