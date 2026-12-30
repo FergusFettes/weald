@@ -52,9 +52,9 @@ Numbered as in `methods.md`.
   0.0% alder, 22.1–23.4 m²/ha). The optional `wet_days="direct_or_flood"` keeps alder's 183 d
   repeated-season limit (restoring alder to 47.1–48.3%, +5.82–7.70 m²/ha, matching `direct`
   exactly at 0 and 4–6 months) while raising saturation tolerance to at least the selected
-  `flood_lim`. Paired with `flood_limits="fnr_checked"`, this restores oak (+26.0–36.5 points)
-  and ash (+31.3–45.8 points; area +12.8–18.3 m²/ha) at one saturated month (0–35 flood days)
-  and oak (+55.8–64.6 points) at 1–3 saturated months (40–60 d) with zero wych elm (against
+  `flood_lim`. Paired with `flood_limits="fnr_checked"`, this restores oak (+24.9–36.5 points)
+  and ash (+31.3–49.7 points; area +12.8–19.3 m²/ha) at one saturated month (0–35 flood days)
+  and oak (+56.4–64.2 points) at 1–3 saturated months (40–60 d) with zero wych elm (against
   45–55% elm under `library` at one saturated month and 40 d,
   70–74% at three months and 98 d), and lifts oak from 0% to 64.9–73.7% on the 1% riparian
   strip (`rare_class`, 300 yr, annual scour 0.03) with 1–2 saturated months (+1.47–3.75 m²/ha). Adding multi-year
