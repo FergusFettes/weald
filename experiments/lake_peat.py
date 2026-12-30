@@ -106,7 +106,8 @@ def paired(rows, year=200):
         expected = "runs" if profile == "release" else "sun"
         # Before wold #79 the wrapper supplied sun for its own labelled weather.
         reported = r["wold_mapground_pet_form"]
-        if r["pet_form"] != expected or (reported != expected and not ("site" not in r and expected == "sun" and reported is None)):
+        historical_sun = "river_file" not in r and "site" not in r and expected == "sun" and reported is None
+        if r["pet_form"] != expected or (reported != expected and not historical_sun):
             raise ValueError("crossed evaporation")
     for zone in ("all", "bog", "off_bog"):
         print(zone, year, "release mean | sun only - release | integration - release | integration - sun only")
@@ -122,7 +123,12 @@ def paired(rows, year=200):
 
         for k in values("release", 1):
             release, sun, integration = np.array([[values(p, s)[k] for s in seeds] for p in profiles])
-            print(k, round(release.mean(), 3), *(np.round(d, 3) for d in (sun - release, integration - release, integration - sun)))
+            delta = integration - release
+            print(k, round(release.mean(), 3), *(np.round(d, 3) for d in (sun - release, delta, integration - sun)))
+            if zone == "all" and rows[0].get("site") == "breckland" and k in ("beech", "oak", "pine"):
+                spread = np.ptp(release)
+                clear = delta.min() > spread or delta.max() < -spread
+                print("  release range", round(spread, 3), "integration clear of seed range", bool(clear))
 
 
 if __name__ == "__main__":

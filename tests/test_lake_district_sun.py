@@ -113,3 +113,26 @@ def test_river_lines_alone_require_southern_low_ground(monkeypatch):
             lowland_distance((np.array([row]), squares[1]), np.array([high]), lines)
     with pytest.raises(ValueError, match="missing"):
         lowland_distance(squares, np.array([46.]), np.array([np.nan]))
+
+
+def test_breckland_pairs_keep_empty_bog_and_reject_capped_batch(monkeypatch, capsys):
+    import json
+
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root))
+    from experiments.lake_peat import paired
+
+    def runs(name):
+        return [json.loads(line) for line in (root / "experiments" / name).read_text().splitlines()]
+
+    with pytest.raises(ValueError, match="capped"):
+        paired(runs("breckland_capped.jsonl"))
+    rows = runs("breckland_sun.jsonl")
+    assert len(rows) == 18
+    for end in ("low", "high"):
+        paired([r for r in rows if r["young_end"] == end])
+        assert "no paired shares" in capsys.readouterr().out
+    for r in rows:
+        assert r["site"] == "breckland"
+        assert r["at"]["200"]["all"] == r["at"]["200"]["off_bog"]
+        assert r["ground_diag"]["bog"] is None

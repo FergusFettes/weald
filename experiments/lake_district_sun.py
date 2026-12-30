@@ -1,8 +1,9 @@
-"""Building. Paired Lake District 10 km box comparison on wold's release (warmth/runs) vs integration (sun/FAO-56) ground (issue #37).
+"""Building. Paired Lake District or Breckland 10 km box comparison on wold's release (warmth/runs) vs integration (sun/FAO-56) ground (issue #37).
 
 uv run --with 'git+https://github.com/FergusFettes/wold.git' python experiments/lake_district_sun.py \
     --wold-data ~/data/wold --out summary.jsonl --years 200 --seeds 1,2,3 --bog thin --young low --slots 3072
 
+For the dry lowland run use --site breckland (see breckland_sun.md). The defaults below describe the Lakes.
 Uses wold's precomputed national store (natural/), river lines (rivers/), and out/in.npz (k_pet for warmth/release,
 k_sun for HadUK-Grid FAO-56 Penman-Monteith/integration) on the open 10 km Lake District building box
 (327000..337000 E, 507000..517000 N; right-sized.md). Detrended 1971-2010 TerraClimate anomalies at the box centre
