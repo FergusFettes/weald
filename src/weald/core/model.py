@@ -361,6 +361,7 @@ class Config:
     seedling_end: str = "hill"  # under seedling_stage: hill (rates.SEEDLING_YEARS_HILL: Kirkton and Iceland, Kirkton had sheep inside some years, so perhaps too slow; pine may lead by its source: Hagglund's curve against birch's two field figures, no pine beside birch on one hill) | lowland (rates.SEEDLING_YEARS); no judge for either
     seedling_pace: str | None = None  # under seedling_stage, pine's pace by height (rates.SEEDLING_PACE_PINE, Rao 2017): None (even) | hold | open
     seedling_stage: bool = False  # kinds in rates.SEEDLING_YEARS enter as seedlings in 0.1 m classes and grow to H0 year by year (R with light out, times the seedling shade curve, times 1 - the ground's seedling_bitten); state sdl (..., C, T, S) stems a stand
+    seedling_flood: str = "none"  # under seedling_stage and wet_rule limits: none (sdl ignores floods/saturation, default) | hazard (annual flood/saturation hazard exp(-WET_HAZARD * beyond), immediate even if wet_years > 1) | gate (annual wet/flood entry gate multiplies sdl)
     seedling_wet: str | None = None  # under seedling_stage: pine's and birch's height growth to H0 by water depth (rates.SEEDLING_WET, measured) in place of f_wet, which stays for trees: None (f_wet) | birch (only birch on the paired curve) | pine (only pine, birch keeps f_wet) | hard (birch on pine's curve) | kind (birch by its own field trial) | paired (the same, its share at the surface fitted to birch and pine planted side by side) | steady (pine on constant water, birch as paired) | sown (pine on scalped peat, birch as paired) | sown_pine (same pine, birch keeps f_wet)
     split_follow: bool = False  # with height_growth split: a stem's diameter growth no more than its height growth over Huber's light allometry f_h (more height per cm in shade)
     split_room: bool = False  # with height_growth split: height growth the yield table's pace times the stand's stems a ha over rates.ROOM_STEMS (to 1) plus the open-grown curve's (rates.h_open at the new diameter) times the rest, so a tree with room is shorter and thicker
@@ -600,6 +601,15 @@ class Model:
             raise ValueError("wet_years > 1 needs wet_rule limits, wet_adults and no wet_slope override")
         if cfg.wet_years > 1 and "flood_stress" not in cfg.mortality:
             raise ValueError("wet_years > 1 needs flood_stress in mortality")
+        if cfg.seedling_flood not in ("none", "hazard", "gate"):
+            raise ValueError(f"unknown seedling_flood: {cfg.seedling_flood!r}")
+        if cfg.seedling_flood != "none":
+            if not cfg.seedling_stage or cfg.wet_rule != "limits" or cfg.wet_slope is not None:
+                raise ValueError("seedling_flood needs seedling_stage, wet_rule limits and no wet_slope override")
+            if cfg.seedling_flood == "hazard" and (not cfg.wet_adults or "flood_stress" not in cfg.mortality):
+                raise ValueError("seedling_flood='hazard' needs wet_adults and flood_stress in mortality")
+            if cfg.seedling_flood == "gate" and not cfg.wet_seedlings:
+                raise ValueError("seedling_flood='gate' needs wet_seedlings")
         if cfg.wet_ramp == "flood_square" and (cfg.wet_rule != "limits" or not cfg.wet_adults):
             raise ValueError("flood_square needs wet_rule limits and wet_adults")
         if cfg.wet_days == "trial_entry" and (cfg.wet_rule != "limits" or not cfg.wet_seedlings or cfg.wet_slope is not None):
@@ -1625,8 +1635,9 @@ class Model:
         wd = jnp.full(stand + (12,), 99.0) if wd is None else jnp.broadcast_to(wd, stand + (12,))
         fd = jnp.broadcast_to(f.get("flood_days", jnp.zeros(stand)), stand)
         gate, beyond = self._wet_gate(wd, fd, p, dtype)
+        hz = (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)
         out = {"est_ok": drv["est_ok"] * gate, "f_flood": jnp.ones(full, dtype),
-               "flood_hazard": (rates.WET_HAZARD * beyond * self.cfg.wet_adults).astype(dtype)}
+               "flood_hazard": hz, "_wet_gate": gate, "_wet_hazard_raw": hz}
         if self.cfg.wet_growth == "sourced":
             g = rates.wet_growth(wd, self.cfg.wet_depth, p)
             out["f_wet"] = jnp.where(jnp.isnan(g), drv["f_wet"], g).astype(dtype)
@@ -1744,7 +1755,7 @@ class Model:
                 drv = drv | {k: jnp.broadcast_to(f[k], full).astype(state["frac"].dtype)}
         if "browse_h" in f and ("browsed" in f or "browse_lost" in f):
             drv = drv | {"browse_h": jnp.broadcast_to(f["browse_h"][..., None], full).astype(state["frac"].dtype)}
-        drv_e = {k: gather(v) for k, v in drv.items() if k != "_wet_streak"}
+        drv_e = {k: gather(v) for k, v in drv.items() if not k.startswith("_")}
         if cfg.establishment.startswith("huber2019"):
             drv = drv | rates.huber_flags(env, p, full, state["frac"].dtype)
         if cfg.stress_p is not None:
@@ -1800,6 +1811,8 @@ class Model:
             miss.append(f"{cfg.wet_days} reads the ground's water_depth")
         if cfg.wet_years > 1 and "flood_days" not in f and "water_depth" not in f:
             miss.append("wet_years > 1 reads the ground's flood_days or water_depth")
+        if cfg.seedling_flood != "none" and "flood_days" not in f and "water_depth" not in f:
+            miss.append("seedling_flood reads the ground's flood_days or water_depth")
         if cfg.wet_ramp == "flood_square" and "flood_days" not in f:
             miss.append("flood_square reads the ground's flood_days")
         if (cfg.oak_flood_band or cfg.flood_floor or cfg.flood_entry or cfg.flood_limits != "library") and "flood_days" not in f:
@@ -2316,6 +2329,10 @@ class Model:
         else:
             bg = 0.0 if cfg.count_once is True else self._seedling_death * (1 - pace)
         lost = bg + jnp.clip(f.get("seedling_killed", 0.0), 0.0, 1.0)
+        if cfg.seedling_flood == "hazard":
+            lost = 1.0 - jnp.clip(1.0 - lost, 0.0, 1.0) * jnp.exp(-drv["_wet_hazard_raw"][..., None])
+        elif cfg.seedling_flood == "gate":
+            lost = 1.0 - jnp.clip(1.0 - lost, 0.0, 1.0) * drv["_wet_gate"][..., None]
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
         sdl = sdl.at[..., 0].add(exp_n)
         return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}
