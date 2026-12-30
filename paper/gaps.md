@@ -78,13 +78,22 @@ Numbered as in `methods.md`.
   raising oak by 54–58 points (+7.9–11.4 m²/ha). With the default `wet_days="direct"`, one or more saturated months mask the
   change from bare ground, but on grown stands hit by 7 yr of 98–120 flood days `fnr_checked`
   still costs 5.4–10.5 m²/ha at 0 months and 2.5–6.7 m²/ha at 1 month, while `flood_square`
-  retains 6.25–11.51 m²/ha at 0 months. Under Gamma-variable annual series matched to FNR Table 1 means and
-  30-yr maxima, `fnr_checked` cuts elm by 13–16 points even in the middle hardwood floodplain
+  retains 6.25–11.51 m²/ha at 0 months. Under one set of Gamma histories (seed 2021), scaled to FNR Table 1 means and
+  approximately tuned to its 30-year peaks (upper and middle 100-year maxima 60.9 and
+  67.7 d against 30 and 47 d), `fnr_checked` cuts elm by 13–16 points even in the middle hardwood floodplain
   (mean 9 d/yr, zero difference under steady 9 d/yr) and 35–36 points in the lower hardwood
   floodplain (mean 20 d/yr). On the built-in 1% riparian strip bench (`agreement.rare_class`,
   40 d, 300 yr), `fnr_checked` removes elm (36–49% to 0%), lifting oak (+24–33 points), white
-  willow share (+10–16 points) and white willow cell persistence (+1.6–4.7 points on all
-  three seeds). Taxa per cell rise by 0.0156–0.0469 while riparian trunk area falls by 2.2–2.7 m²/ha.
+  willow share (+10–16 points) and white willow cell persistence (1–3 extra cells of 64
+  across three seeds). Taxa per cell rise by 0.0156–0.0469 while riparian trunk area falls by 2.2–2.7 m²/ha.
+- **Building** (`experiments/flood_bounds.yaml`). A mean and a peak leave the size
+  of the elm effect uncertain. At 9 days/year with a maximum of 47 days per 30-year block,
+  we changed only elm (120 to 11 days) on drained banks. After 90 years elm lost
+  1.4–3.8 points across nine pairs when the remaining days were spread evenly,
+  and 12.6–17.9 when packed into five more years. With steady 9 days it lost
+  nothing. At 100 days/year and a 195-day peak, spreading cost 43–52 points
+  and packing cost 4–18. Here even the old limit is exceeded in half the packed
+  years. Neither pattern estimates how often real banks flood.
 - **Matters:** this, with wold's class values, decides riparian woodland. In a wold trial on Newark's bank, basal area
   went from 56 m²/ha at 0 flood days to 18 at 12 (a 100-year wold trial on the bank at Newark).
 - **Settle:**

@@ -36,8 +36,9 @@ design: |
      elm_low (3.5 d), elm_high (23.5 d), lib_entry and fnr_entry (flood_entry=True).
   2. adults: 100 yr dry start (identical initial state checked per seed) + 7 yr flooding across
      0/1/3/6 saturated months x 7 durations (0..181 d), crossing library/fnr_checked x months/flood_square.
-  3. regimes: 100 yr bare start comparing steady means vs Gamma-variable annual series matched to
-     FNR Table 1 (p. 11) floodplain means and 30-yr maxima: upper_hw (mean 4.5, max 60.9 d),
+  3. regimes: 100 yr bare start comparing steady means vs one set of Gamma series (seed 2021)
+     scaled to FNR Table 1 (p. 11) means and approximately tuned to 30-yr maxima
+     of 30/47/72/195 days. Realised 100-year figures: upper_hw (mean 4.5, max 60.9 d),
      mid_hw (9.0, max 67.7), lower_hw (20.0, max 104.3) and softwood (100.0, max 287.2), at 0 and 1
      saturated months across library, fnr_checked, elm_low and elm_high.
   4. rare_class: built-in agreement.rare_class bench (8x8 1 ha cells, 1% riparian strip at 40 flood
@@ -151,3 +152,10 @@ decision: |
   single-flood extraction (FergusFettes/swarm#24), Dister (1983) bibliography overlap check
   (FergusFettes/swarm#27) and field wet-place reruns once wold's river forcing clears
   (FergusFettes/wold#11, #109).
+review_addendum_from_pr_97:
+  days_98_library_entry_minus_library_0mo_ranges:
+    area: [0.78, 2.88]
+    oak_points: [27.2, 33.6]
+  rare_class_fnr_checked_strip_final_percent_ranges:
+    oak: [64.9, 72.0]
+    white_willow: [24.2, 35.1]
