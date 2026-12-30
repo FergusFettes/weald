@@ -37,5 +37,31 @@ def run(small):
                         w.writerow([wet, share, seed, m, d, stems.sum(), ba.sum(), *shares])
 
 
+def paired():
+    """Mean paired changes across each seven-day interval. Keep every seed and kind."""
+    rows = csv.reader(sys.stdin)
+    fields = next(rows)[5:]
+    data = {(wet, share, int(seed), int(m), int(d)): np.array(x, float)
+            for wet, share, seed, m, d, *x in rows}
+    assert len(data) == 2 * 4 * 3 * 4 * 19
+    for (wet, _share, seed, m, d), x in data.items():
+        if d <= 23 or d > 37 or m == 6 or (wet == "direct" and m):
+            np.testing.assert_array_equal(x, data[wet, "", seed, m, d])
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(["wet_days", "downy", "months", "first_day", "seed", *fields])
+    for wet in ("direct", "trial_entry"):
+        for share in ("0.0", "0.5", "1.0"):
+            for m in ([0] if wet == "direct" else [0, 1, 3]):
+                for start in (24, 31):
+                    for seed in (1, 2, 3):
+                        delta = np.mean([data[wet, share, seed, m, d] - data[wet, "", seed, m, d]
+                                         for d in range(start, start + 7)], axis=0)
+                        delta[2:] *= 100
+                        writer.writerow([wet, share, m, start, seed, *delta.round(3)])
+
+
 if __name__ == "__main__":
-    run("--small" in sys.argv)
+    if "--paired" in sys.argv:
+        paired()
+    else:
+        run("--small" in sys.argv)

@@ -47,6 +47,11 @@ Numbered as in `methods.md`.
   (2–8 d). Glenz (2006) Fig. 2 concerns individual floods as shares of a growing season; its
   extraction remains open in FergusFettes/swarm#24 (Dister/Rhine bibliography overlap check in
   FergusFettes/swarm#27). Those single-flood shares alone cannot give annual hazards.
+- **Building** (`experiments/flood_birch.yaml`). Applying the two birch class
+  midpoints separately to equal seed offers under `fnr_checked` cost birch
+  1.79–1.90 points of trunk area averaged over 24–30 flood days and added
+  0.94–1.50 over 31–37 after 100 years on drained banks. One saturated
+  month erased both changes under `direct`. The mix of offers is unknown.
 - **Building** (`experiments/flood_oak.yaml`). Tapering oak entry over Class 4 instead of
   cutting it off above 97 days raised oak’s share of trunk area at 98 days by 51–56 points
   with `fnr_checked` and 22–30 with library limits after 100 years on drained banks.
