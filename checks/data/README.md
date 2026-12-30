@@ -54,6 +54,7 @@ weald's code is under Apache-2.0 (`LICENSE`). The data below are not: each keeps
 - **Synthetic birch growth.** `experiments/highland_birch_only.csv` holds the birch-only runs and repeated controls from `experiments/highland_map.py` at `acfcbaa`, seeds 1–3.
 - **Synthetic sown pine.** `experiments/highland_sown.csv` and `experiments/highland_sown_trial.csv` hold the full runs and 50-year pilot from `experiments/highland_map.py` at `8e4927d`, seeds 1–3.
 - **Synthetic bog woods.** `experiments/planted_entry.csv` records stem counts, trunk area and species shares after 400 years for 240 woods under the hard and planted entry rules. See `experiments/planted_entry.yaml` for the commands run at `36b9b64` with seeds 1–3.
+- **Synthetic birch flood entry.** `experiments/flood_birch.csv` holds paired changes in stem counts, trunk area and species shares after 100 years across 1,824 synthetic riverbank stands comparing split and pooled birch flood entry limits from `experiments/flood_birch.py` at `5bb2f4b` with seeds 1–3. See `experiments/flood_birch.yaml` for the design and commands.
 - **Made-up cases for a test:** `tests/data/browse_cases.npz`, from the author's package wights.
 
 ## Values taken into the trait files
