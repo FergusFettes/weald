@@ -206,6 +206,33 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
         runner("bins", g, forclim_draw="nonsense")
 
 
+@pytest.mark.parametrize("wrapper", ["patched", "parted"])
+def test_tracked_draw_keeps_seed_and_patch_areas(wrapper):
+    from weald.bench.common import runner
+    from weald.ground.parts import PartedGround
+    from weald.ground.patched import Patched
+    from weald.ground.synthetic import SyntheticGround
+
+    class Seeded(SyntheticGround):
+        def forcing(self, years):
+            f = super().forcing(years)
+            f["seed_in"] = np.ones((len(years), *self.grid.shape, 1))
+            return f
+
+    sites = [{"t_mean": 10., "precip": 850., "soil_depth": 0.1}]
+    g = Seeded.sites(sites)
+    years = range(2)
+    expected = SyntheticGround.sites(sites, forclim_draw="stabilize").forcing(years)
+    patches = (Patched if wrapper == "patched" else PartedGround)(g, 2)
+    r = runner("bins", patches, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}},
+               forclim_draw="stabilize")
+    f = r.forcing(years)
+    np.testing.assert_array_equal(f["seed_in"], g.forcing(years)["seed_in"])
+    np.testing.assert_allclose(f["site_fraction"], np.repeat(expected["site_fraction"], 2, -1) / 2)
+    np.testing.assert_allclose(f["tracked_aet_pet_tm"], np.repeat(expected["aet_pet_tm"], 2, -1))
+    assert "aet_pet_tm" in g.forcing(years)
+
+
 def test_tracked_draw_keeps_previous_dry_year():
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
@@ -260,6 +287,13 @@ def test_forclim_draw_reaches_tile_ground(monkeypatch):
     assert np.all(vals["stabilize"][..., 2] > vals["forclim"][..., 2] + 0.10)
     np.testing.assert_array_equal(vals["stabilize"][..., 1], vals["forclim"][..., 1])
     assert np.all(vals["full_access"][..., 1] > vals["forclim"][..., 1] + 0.05)
+
+    # Humber changes the cached riverbank index before asking for forcing.
+    edited = tiles.TileGround("unused", (0, 0, 2000, 2000), forclim_draw="stabilize")
+    np.testing.assert_array_equal(edited._year()["aet_pet_tm"], vals["stabilize"])
+    edited._year()["aet_pet_tm"][..., 2] = 0.25
+    edited.forcing_with_draw(range(1), "full_access")
+    np.testing.assert_array_equal(edited.forcing(range(2))["aet_pet_tm"][..., 2], 0.25)
 
     # Tracked water on a default TileGround also honours cfg.forclim_draw on shallow soil.
     tg = tiles.TileGround("unused", (0, 0, 2000, 2000))

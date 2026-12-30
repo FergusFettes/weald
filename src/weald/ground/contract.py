@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -48,6 +49,10 @@ def classes_of(ground) -> tuple[SiteClass, ...]:
     return tuple(getattr(ground, "classes", None) or DEFAULT_CLASSES)
 
 Fields = dict[str, np.ndarray]
+
+# Scope the runner's request to one forcing call, including wrappers and their locks.
+# A ground that can honour it returns the two-year index under a distinct key.
+tracked_draw: ContextVar[str | None] = ContextVar("tracked_draw", default=None)
 
 
 @dataclass(frozen=True)

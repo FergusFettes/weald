@@ -13,7 +13,14 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ..processes import water
-from .contract import CLASS_FIELDS, DEFAULT_CLASSES, Fields, Grid, SiteClass
+from .contract import (
+    CLASS_FIELDS,
+    DEFAULT_CLASSES,
+    Fields,
+    Grid,
+    SiteClass,
+    tracked_draw,
+)
 
 MONTH_DAYS = 365.25 / 12
 LAPSE = -0.0065  # degC per m
@@ -128,7 +135,11 @@ class SyntheticGround:
         return tas, pr, pet
 
     def forcing(self, years: range) -> Fields:
-        return self.forcing_with_draw(years, self.forclim_draw)
+        draw = tracked_draw.get()
+        fields = self.forcing_with_draw(years, draw or self.forclim_draw)
+        if draw is not None:
+            fields["tracked_aet_pet_tm"] = fields.pop("aet_pet_tm")
+        return fields
 
     def forcing_with_draw(self, years: range, draw: str) -> Fields:
         out: dict[str, list] = {}

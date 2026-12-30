@@ -17,7 +17,14 @@ import numpy as np
 
 from ..core.model import RAW, Config, Layout, Model
 from ..core.spatial import tile, untile
-from ..ground.contract import SITE_CLASSES, Ground, Ownership, check_ground, classes_of
+from ..ground.contract import (
+    SITE_CLASSES,
+    Ground,
+    Ownership,
+    check_ground,
+    classes_of,
+    tracked_draw,
+)
 from ..observe import table as obs
 from ..processes import ground_layer, rates
 from ..taxa.library import Library
@@ -120,14 +127,13 @@ class Runner:
         stop = years.stop  # under hold the chunk's first year stands for all of it
         if self.hold:
             years = range(years.start, years.start + 1)
-        # Keep the ground's previous December when changing the tracked draw.
-        # Distinguish this index from an ordinary ground index of unknown draw.
-        if (self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
-                and self.cfg.forclim_draw != "forclim" and hasattr(self.ground, "forcing_with_draw")):
-            f = self.ground.forcing_with_draw(years, self.cfg.forclim_draw)
-            f["tracked_aet_pet_tm"] = f.pop("aet_pet_tm")
-        else:
+        override = (self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
+                    and self.cfg.forclim_draw != "forclim")
+        token = tracked_draw.set(self.cfg.forclim_draw if override else None)
+        try:
             f = self.ground.forcing(years)
+        finally:
+            tracked_draw.reset(token)
         f = f | {k: np.broadcast_to(v, (len(years),) + np.shape(v)) for k, v in self.near.items()}
         keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":

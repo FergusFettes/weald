@@ -13,6 +13,8 @@ AREAS = ("site_fraction",)  # split among the parts; every other class field is 
 
 
 def _class_axis(name: str) -> bool:
+    if name == "tracked_aet_pet_tm":
+        name = "aet_pet_tm"
     for key in (name, f"{name}[class]"):
         if key in FIELDS and FIELDS[key][2].startswith("class"):
             return True
