@@ -148,9 +148,7 @@ def thornthwaite(tas, lat, xp=np):
 
 
 def _forclim_step(w, kbs, available, d, xp):
-    # Draw from the opening store. Drawing more than w can alternate empty and
-    # refilling months on shallow soils even when total water is conserved.
-    draw = xp.minimum(w, TM_CW * w / xp.maximum(kbs, 1e-9))
+    draw = TM_CW * w / xp.maximum(kbs, 1e-9)
     e = xp.minimum(draw, xp.minimum(d, available))
     return xp.minimum(available - e, kbs), e
 

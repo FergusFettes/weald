@@ -231,11 +231,11 @@ rules:
     numbers: {0.01792: constant of a, 0.49239: constant of a, 1.514: exponent of the heat index, 16.0: 'mm a month at the reference', 6.75e-07: constant of a, 7.71e-05: constant of a}
   water.forclim_bucket:
     code: [processes.water.forclim_bucket, processes.water._forclim_step]
-    equation: A = max(W + P - Pi - Psnow + melt, 0); D = max(PET - Pi, 0); E = min(kCw W / kBS, W, D, A); W' = min(A - E, kBS); index = sum E / sum D over months with T >= 5.5 C
+    equation: A = max(W + P - Pi - Psnow + melt, 0); D = max(PET - Pi, 0); E = min(kCw W / kBS, D, A); W' = min(A - E, kBS); index = sum E / sum D over months with T >= 5.5 C
     status: adapted
     cite: huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from the previous December)
     read: source
-    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. We also limit draw to the opening store so rain and melt replenish it for next month. Earlier runs could overcount evaporation where kBS < kCw.'
+    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. Earlier runs could overcount evaporation where kBS < kCw.'
   water.annual_supply_index:
     code: [processes.water.annual_supply_index]
     equation: sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C

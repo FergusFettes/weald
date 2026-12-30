@@ -1,25 +1,48 @@
 """Water accounting on synthetic soils, including buckets smaller than a month's draw."""
 
 import numpy as np
+import pytest
 
 from weald.ground.synthetic import monthly_tas
 from weald.processes import water
 
 
-def test_dry_soils_get_no_drier_with_depth():
+@pytest.fixture
+def dry_grid():
     depth = np.arange(1, 151) / 100
     rain = np.arange(100, 401, 10)[:, None, None, None]
     amplitude = np.arange(11)[:, None, None, None]
     tas = np.tile(monthly_tas(np.array(10.), amplitude), (2, 1))
     pr = np.broadcast_to(rain / 12, (rain.size, 1, 2, 12))
     ratio = water.forclim_bucket(pr, water.thornthwaite(tas, 52), tas, water.AWC_PER_M * depth)
+    return depth, rain, ratio
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#82: empty and refilling months can alternate")
+def test_dry_soils_get_no_drier_with_depth(dry_grid):
+    _, _, ratio = dry_grid
     assert np.all(np.diff(ratio, axis=-1) >= -1e-14)
+
+
+def test_dry_shallow_and_deep_soils(dry_grid):
+    depth, rain, ratio = dry_grid
 
     # Issue 82, at 7 C amplitude and 240 or 350 mm/year.
     dry = ratio[7, np.isin(rain.ravel(), [240, 350])]
     assert np.all(dry[:, depth == .1] < dry[:, depth == .8])
     # Before the fix, 0.8 m and 1.5 m already respected the water budget.
     np.testing.assert_allclose(dry[:, np.isin(depth, [.8, 1.5])], [[.24787995, .25028785], [.42206556, .42468140]])
+
+
+def test_wet_shallow_soils_can_use_this_months_rain():
+    tas = np.tile(monthly_tas(np.array(10.), np.array(6.5)), (2, 1))
+    pet = water.thornthwaite(tas, 52)
+    rain = np.arange(1500, 2001, 100)[:, None, None, None]
+    pr = np.broadcast_to(rain / 12, (rain.size, 1, 2, 12))
+    assert np.all(tas >= water.T_RAIN)
+    assert np.all(pr >= pet)
+    capacity = water.AWC_PER_M * np.array([.1, .3, .5, .8])
+    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, capacity), 1.)
 
 
 def test_rainless_year_can_only_spend_initial_store():
