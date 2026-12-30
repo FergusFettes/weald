@@ -104,13 +104,14 @@ def test_four_steps_scale_draw_and_use_current_rain():
     np.testing.assert_allclose(ratio * 120, 30 + 18.5 + 12.75 + 9.875)
 
 
+@pytest.mark.parametrize("steps", [1, 4])
 @pytest.mark.parametrize("mean", [5., 8., 10.])
-def test_full_access_preserves_depth_order(mean):
+def test_full_access_preserves_depth_order(mean, steps):
     tas = np.tile(monthly_tas(np.array(mean), np.arange(11)[:, None, None, None]), (2, 1))
     rain = np.arange(100, 401, 10)[:, None, None, None]
     pr = np.broadcast_to(rain / 12, (rain.size, 1, 2, 12))
     capacity = water.AWC_PER_M * np.arange(1, 151) / 100
-    ratio = water.forclim_bucket(pr, water.thornthwaite(tas, 52), tas, capacity, full_access=True)
+    ratio = water.forclim_bucket(pr, water.thornthwaite(tas, 52), tas, capacity, steps=steps, full_access=True)
     assert np.all(np.diff(ratio, axis=-1) >= -1e-14)
 
 
@@ -126,3 +127,90 @@ def test_draw_options_in_four_steps():
         np.testing.assert_allclose(ratio * 200, 15 + 28 - remaining)
     with pytest.raises(ValueError, match="choose either"):
         water.forclim_bucket(*args, years=1, stabilize=True, full_access=True)
+
+
+def test_draw_name_matches_flags_and_rejects_bad_combinations():
+    tas = np.tile(monthly_tas(np.array(10.), np.array(6.5)), (2, 1))
+    pr = np.full((2, 12), 600. / 12)
+    pet = water.thornthwaite(tas, 52)
+    kbs = water.AWC_PER_M * np.array([0.1, 0.3, 1.0])
+    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, kbs, draw="forclim"),
+                                  water.forclim_bucket(pr, pet, tas, kbs))
+    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, kbs, draw="stabilize"),
+                                  water.forclim_bucket(pr, pet, tas, kbs, stabilize=True))
+    np.testing.assert_array_equal(water.forclim_bucket(pr, pet, tas, kbs, draw="full_access"),
+                                  water.forclim_bucket(pr, pet, tas, kbs, full_access=True))
+    with pytest.raises(ValueError, match="unknown draw rule"):
+        water.forclim_bucket(pr, pet, tas, kbs, draw="nonsense")
+    with pytest.raises(ValueError, match="not both"):
+        water.forclim_bucket(pr, pet, tas, kbs, draw="stabilize", stabilize=True)
+
+
+def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    sites = [{"t_mean": 10.0, "precip": 850.0, "soil_depth": 0.1},
+             {"t_mean": 10.0, "precip": 650.0, "soil_depth": 1.0}]
+    vals = {rule: SyntheticGround.sites(sites, patches=1, forclim_draw=rule).forcing(range(1))["aet_pet_tm"][0, :, 0, 1]
+            for rule in water.DRAW_RULES}
+    assert vals["stabilize"][0] > vals["forclim"][0] + 0.15
+    np.testing.assert_array_equal(vals["stabilize"][1], vals["forclim"][1])
+    assert vals["full_access"][1] > vals["forclim"][1] + 0.05
+
+    with pytest.raises(ValueError, match="unknown forclim_draw"):
+        SyntheticGround.sites(sites, patches=1, forclim_draw="nonsense")
+
+    # Tracked water path in Model._env computes aet_pet_tm with cfg.forclim_draw.
+    g = SyntheticGround.sites(sites, patches=1)
+    f = {k: v[0] for k, v in g.forcing(range(1)).items() if k != "aet_pet_tm"}
+    tracked = {}
+    for rule in water.DRAW_RULES:
+        r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
+        st = r.init_state()
+        p = r.model.live(r.params)
+        env = r.model._env(f, st, np.zeros(st["frac"].shape), p)
+        tracked[rule] = np.asarray(env["moisture"])[:, 0, 1, 0]
+    assert tracked["stabilize"][0] > tracked["forclim"][0] + 0.15
+    np.testing.assert_allclose(tracked["stabilize"][1], tracked["forclim"][1], rtol=1e-6)
+    assert tracked["full_access"][1] > tracked["forclim"][1] + 0.05
+
+    with pytest.raises(ValueError, match="unknown forclim_draw"):
+        runner("bins", g, forclim_draw="nonsense")
+
+
+def test_forclim_draw_reaches_tile_ground(monkeypatch):
+    from weald.ground import tiles
+
+    tas = monthly_tas(np.full((2, 2), 10.0), np.full((2, 2), 6.5))
+    pet = water.thornthwaite(tas, np.full((2, 2), 52.0))
+    pr = np.full((2, 2, 12), 700.0 / 12.0)
+    frac = np.broadcast_to(np.array([0.0, 0.5, 0.5]), (2, 2, 3)).copy()
+    depth = np.broadcast_to(np.array([0.0, 1.0, 0.1]), (2, 2, 3)).copy()
+    fields = {
+        "elevation": np.zeros((2, 2)), "land_fraction": np.ones((2, 2)),
+        "soil_depth": np.ones((2, 2)), "base_status": np.full((2, 2), 0.5),
+        "tas": tas, "pr": pr, "pet": pet,
+        "site_fraction[class]": frac, "soil_depth[class]": depth,
+        "base_status[class]": np.full((2, 2, 3), 0.5),
+    }
+    classes = [
+        {"name": "water", "wetness": 1.0, "treeless": True, "flood_days": 365.0, "soil_depth": None, "scour": 0.0},
+        {"name": "deep", "wetness": 0.1, "treeless": False, "flood_days": 0.0, "soil_depth": None, "scour": 0.0},
+        {"name": "shallow", "wetness": 0.1, "treeless": False, "flood_days": 0.0, "soil_depth": None, "scour": 0.0},
+    ]
+    manifest = {
+        "res": 1000.0,
+        "box": {"y0": 0, "x0": 0, "NY": 2, "NX": 2},
+        "fields": {k: {"status": "present"} for k in fields},
+        "classes": classes,
+    }
+    monkeypatch.setattr(tiles, "read_box", lambda *a, **kw: (fields, manifest))
+
+    vals = {rule: tiles.TileGround("unused", (0, 0, 2000, 2000), forclim_draw=rule).forcing(range(1))["aet_pet_tm"][0]
+            for rule in water.DRAW_RULES}
+    assert np.all(vals["stabilize"][..., 2] > vals["forclim"][..., 2] + 0.10)
+    np.testing.assert_array_equal(vals["stabilize"][..., 1], vals["forclim"][..., 1])
+    assert np.all(vals["full_access"][..., 1] > vals["forclim"][..., 1] + 0.05)
+    with pytest.raises(ValueError, match="unknown forclim_draw"):
+        tiles.TileGround("unused", (0, 0, 2000, 2000), forclim_draw="nonsense")

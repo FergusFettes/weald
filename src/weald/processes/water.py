@@ -147,6 +147,9 @@ def thornthwaite(tas, lat, xp=np):
     return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
 
 
+DRAW_RULES = ("forclim", "stabilize", "full_access")
+
+
 def _forclim_step(w, kbs, available, d, xp, limit=TM_CW, stabilize=False, full_access=False):
     draw = limit if full_access else limit * w / xp.maximum(kbs, 1e-9)
     if stabilize:
@@ -160,16 +163,24 @@ def _forclim_step(w, kbs, available, d, xp, limit=TM_CW, stabilize=False, full_a
     return xp.minimum(available - e, kbs), e
 
 
-def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim", *, steps=1, stabilize=False, full_access=False):
+def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim", *, steps=1, stabilize=False, full_access=False, draw=None):
     """ForClim's one-layer monthly bucket. pr, pet, tas: (..., years, 12) for the previous and this year;
     kbs: (...) bucket size, mm. Starts full, carries the store and the snow pack across years (Bugmann 1996:
     the previous December's moisture starts the year) and returns this year's 1 - uDrAn as an index:
     sum E / sum D over months with T >= TM_DTT, 1 where there are none.
     Experimental steps split liquid input, demand and maximum draw equally
-    after monthly snow accounting. stabilize limits overshoot in small stores.
-    Even then, deeper soils can score lower in cold climates. full_access
-    instead lets roots draw all available water up to the step limit."""
-    if stabilize and full_access:
+    after monthly snow accounting. draw selects one of DRAW_RULES (forclim,
+    stabilize, full_access) as an alternative to the boolean flags. stabilize
+    limits overshoot in small stores; even then, deeper soils can score lower
+    in cold climates. full_access instead lets roots draw all available water
+    up to the step limit."""
+    if draw is not None:
+        if draw not in DRAW_RULES:
+            raise ValueError(f"unknown draw rule {draw!r}; choose from {DRAW_RULES}")
+        if stabilize or full_access:
+            raise ValueError("pass draw or stabilize/full_access, not both")
+        stabilize, full_access = draw == "stabilize", draw == "full_access"
+    elif stabilize and full_access:
         raise ValueError("choose either stabilize or full_access")
     if steps < 1:
         raise ValueError("steps must be positive")

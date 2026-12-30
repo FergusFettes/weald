@@ -247,6 +247,7 @@ class Config:
     # storm+reset (gales, and reset_besides_wind for what is not wind, so wind is not counted twice)
     disturbance: str = "reset"
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
+    forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
     # boxes (single trees, one stand a cell): 0.25, all to the stand; split between stand and tree unsourced, picked of three (0, 0.18, 0.25) by the trunk-area marks
@@ -523,6 +524,8 @@ class Model:
             traits["seed_m2"][i] *= m["female"]
             traits["maturity_yr"][i] = m["maturity_yr"]
             traits["kg_peak_obs"] = np.where(np.arange(len(taxa)) == i, m["kg_peak"], traits.get("kg_peak_obs", np.full(len(taxa), np.nan)))
+        if cfg.forclim_draw not in water.DRAW_RULES:
+            raise ValueError(f"unknown forclim_draw {cfg.forclim_draw!r}; choose from {water.DRAW_RULES}")
         if cfg.flood_limits not in ("library", "fnr_checked"):
             raise ValueError(f"unknown flood_limits: {cfg.flood_limits!r}")
         if cfg.flood_limits != "library" and cfg.wet_rule != "limits":
@@ -1533,7 +1536,9 @@ class Model:
                     tm = f["aet_pet_tm"]
                 else:  # tracked water: this year alone, from a full bucket
                     two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]
-                    tm = water.forclim_bucket(*two, water.AWC_PER_M * depth, years=1, xp=jnp, melt=self.cfg.melt)
+                    tm = water.forclim_bucket(
+                        *two, water.AWC_PER_M * depth, years=1, xp=jnp, melt=self.cfg.melt, draw=self.cfg.forclim_draw
+                    )
                 swi = jnp.broadcast_to(tm[..., None], depth.shape + (self.T,))
             else:
                 raise ValueError(f"unknown drought_index {di!r}")

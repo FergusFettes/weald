@@ -79,8 +79,11 @@ class TileGround:
     habitats: str = "mosaic"
     fallbacks: dict = field(default_factory=dict)
     soil_maturity: float = 1000.0
+    forclim_draw: str = "forclim"
 
     def __post_init__(self):
+        if self.forclim_draw not in water.DRAW_RULES:
+            raise ValueError(f"unknown forclim_draw {self.forclim_draw!r}; choose from {water.DRAW_RULES}")
         if self.wetness not in WETNESS:
             raise ValueError(f"wetness must be one of {list(WETNESS)}")
         if self.habitats not in ("mosaic", "tile"):
@@ -157,7 +160,9 @@ class TileGround:
         depth = self.per["soil_depth"]
         w1, w2 = water.two_layer(pr[..., None, :], pet[..., None, :], depth)
         two = [np.stack([a, a], -2)[..., None, :, :] for a in (tas, pr, pet)]
-        d["aet_pet_tm"] = water.forclim_bucket(two[1], two[2], two[0], water.AWC_PER_M * depth)
+        d["aet_pet_tm"] = water.forclim_bucket(
+            two[1], two[2], two[0], water.AWC_PER_M * depth, draw=self.forclim_draw
+        )
         d |= self.per | {"swc_top": w1, "swc_sub": w2, "tas": tas, "pr": pr, "pet": pet,
                          "site_fraction": self.frac, "soil_maturity": np.full(self.grid.shape, self.soil_maturity),
                          "canopy_loss": np.zeros(self.grid.shape)}
