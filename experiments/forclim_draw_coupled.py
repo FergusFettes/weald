@@ -184,7 +184,7 @@ def run_britain_boxes(pilot: bool = False) -> dict:
         ba = np.zeros((len(seeds), len(sites)))
         stems = np.zeros((len(seeds), len(sites)))
         shares = np.zeros((len(seeds), len(sites), len(lib.names)))
-        peak_slots = 0
+        sampled_max_slots = 0
         for s_i, seed in enumerate(seeds):
             st, y0 = r.init_state(seed), 0
             acc_ba = np.zeros((len(sites), len(lib.names)))
@@ -193,7 +193,7 @@ def run_britain_boxes(pilot: bool = False) -> dict:
                 st, _, _ = r.run(range(y0, y), seed=seed, state=st)
                 y0 = y
                 used = int((np.asarray(st["n"]) > 0).sum(axis=-1).max())
-                peak_slots = max(peak_slots, used)
+                sampled_max_slots = max(sampled_max_slots, used)
                 h, n, q, _ = r.model._elements(st, p)
                 d = np.asarray(rates.stem_dbh(h, q))
                 n_arr = np.broadcast_to(np.asarray(n), d.shape)
@@ -209,7 +209,7 @@ def run_britain_boxes(pilot: bool = False) -> dict:
             shares[s_i] = np.where(tot_ba[:, None] > 0, acc_ba / np.maximum(tot_ba[:, None], 1e-12), 0.0)
         out["arms"][rule] = {
             "aet_pet_tm": aet_pet,
-            "peak_slots": peak_slots,
+            "sampled_max_slots": sampled_max_slots,
             "ba": ba.tolist(),
             "stems": stems.tolist(),
             "shares": shares.tolist(),
@@ -374,7 +374,6 @@ def run_reserves_bins(pilot: bool = False) -> dict:
                         "share20": float(arr[2]),
                         "ba_by_taxon": [float(x) for x in arr[3:]],
                         "ba_total": float(arr[3:].sum()),
-                        "peak_slots": 0,
                     })
     return {"plots": _plot_meta(build_plots), "rows": rows, "runtime_s": round(time.perf_counter() - t0, 2)}
 
@@ -476,12 +475,12 @@ def run_reserves_boxes(pilot: bool = False, depths: tuple[str, ...] = ("1.0m", "
                             _swap_ground(run, g)
                         m, p = run.model, run.model.live(run.params)
                         st, y0 = run.init_state(), 0
-                        peak_slots = 0
+                        sampled_max_slots = 0
                         acc = []
                         for y in years:
                             st, _, _ = run.run(range(y0, y), seed=seed, state=st)
                             y0 = y
-                            peak_slots = max(peak_slots, int((np.asarray(st["n"]) > 0).sum(axis=-1).max()))
+                            sampled_max_slots = max(sampled_max_slots, int((np.asarray(st["n"]) > 0).sum(axis=-1).max()))
                             h, n, q, _ = m._elements(st, p)
                             d = np.asarray(rates.stem_dbh(h, q))
                             n_arr = np.broadcast_to(np.asarray(n), d.shape)
@@ -503,7 +502,7 @@ def run_reserves_boxes(pilot: bool = False, depths: tuple[str, ...] = ("1.0m", "
                             "share20": float(arr[2]),
                             "ba_by_taxon": [float(x) for x in arr[3:]],
                             "ba_total": float(arr[3:].sum()),
-                            "peak_slots": peak_slots,
+                            "sampled_max_slots": sampled_max_slots,
                         }
                         cache[ckey] = rec
                         rows.append(rec)
@@ -539,6 +538,11 @@ def _fmt(arr, nd=2):
     return [round(float(x), nd) for x in arr]
 
 
+def _sampled_slots(row):
+    # Original runs used peak_slots for the same observation-year sample.
+    return row["sampled_max_slots"] if "sampled_max_slots" in row else row["peak_slots"]
+
+
 def tell(path: str):
     from c2_6_sdi import sdi
 
@@ -550,8 +554,8 @@ def tell(path: str):
         d = data[label]
         sites, taxa = d["sites"], d["taxa"]
         print(f"\n================ {label.upper()} ({d['runtime_s']}s) ================")
-        if "peak_slots" in d["arms"]["forclim"]:
-            print("peak slots:", {r: d["arms"][r]["peak_slots"] for r in RULES}, "of", d["slots"])
+        if {"sampled_max_slots", "peak_slots"} & d["arms"]["forclim"].keys():
+            print("sampled maximum slots:", {r: _sampled_slots(d["arms"][r]) for r in RULES}, "of", d["slots"])
         base = d["arms"]["forclim"]
         base_ba = np.array(base["ba"])
         base_st = np.array(base["stems"])
@@ -646,8 +650,8 @@ def tell(path: str):
         for depth_label in depths_present:
             print(f"\n  --- {mode} @ {depth_label} ---")
             if mode == "boxes":
-                peaks = {r: max(by[depth_label, r, s, *k]["peak_slots"] for s in seeds for k in keys) for r in RULES}
-                print("  peak slots:", peaks, "of 3072")
+                sampled = {r: max(_sampled_slots(by[depth_label, r, s, *k]) for s in seeds for k in keys) for r in RULES}
+                print("  sampled maximum slots:", sampled, "of 3072")
             ref_err = {}
             ref_w = {}
             for rule in RULES:

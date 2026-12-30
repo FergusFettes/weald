@@ -16,7 +16,7 @@ cheap_check: >
   4 stands (850 & 1000 mm at 0.1 m; 650 & 696 mm at 1.0 m), bins, 1 seed, 200 yr (18.4 s):
   forclim gave BA=0.0 at 850 mm / 0.1 m vs 36.1 (stabilize) and 34.2 (full_access); stabilize
   matched forclim bit-for-bit at 1.0 m while full_access flipped 650 mm / 1.0 m from oak to beech.
-  50-yr pilot across all four benches (385 s) confirmed zero NaNs and peak boxes slots <= 661 / 3072.
+  50-yr pilot across all four benches (385 s) confirmed zero NaNs and sampled maximum boxes slots <= 661 / 3072.
 cost: >
   Local 2-core CPU (compute box unreachable): britain_bins 128 s, britain_boxes 130 s,
   reserves_bins 175 s, gradient 552 s, reserves_boxes_1m 708 s; peak < 1.5 GB RAM; 3 paired seeds (1, 2, 3).
@@ -41,7 +41,7 @@ britain_bins:
 
 britain_boxes:
   design: 24 sites (550-1000 mm x 0.1-1.0 m, 10 C, amp 6.5 C), boxes@25ba8cbe (low/lowland, bog=none, drought_form=line, no storms/dispersal, seed_in=SEED_HALF), 4 patches, 300 yr (mean 200-300), seeds 1-3
-  peak_slots: {forclim: 345, stabilize: 345, full_access: 385, cap: 2048}
+  sampled_max_slots: {forclim: 345, stabilize: 345, full_access: 385, cap: 2048}
   mean_ba_shallow_lt_0.8m: {forclim: 37.33, stabilize: 40.44, full_access: 40.92}
   mean_ba_deep_ge_0.8m:    {forclim: 42.60, stabilize: 42.60, full_access: 42.99}
   paired_vs_forclim:
@@ -93,7 +93,7 @@ hulsmann_build_reserves:
     stabilize:   {paired_dErr: {"2.1": [-0.2331, -0.1951, -0.2135], "2.2": [-0.0773, -0.0610, -0.0902], "2.6": [-0.0010, -0.0040, -0.0115], ba: [-0.0146, -0.0219, -0.0141]}, max_abs_dBA: 5.558}
     full_access: {paired_dErr: {"2.1": [-0.4487, -0.2793, -0.3712], "2.2": [-0.2132, -0.2128, -0.2226], "2.6": [-0.1252, -0.1266, -0.0894], ba: [-0.0786, -0.0932, -0.1724]}, max_abs_dBA: 33.385}
   boxes_1.0m:
-    peak_slots: {forclim: 757, stabilize: 757, full_access: 757, cap: 3072}
+    sampled_max_slots: {forclim: 757, stabilize: 757, full_access: 757, cap: 3072}
     forclim:     {err_2_1: [0.477, 0.433, 0.453], err_2_2: [0.271, 0.257, 0.246], err_2_6: [0.203, 0.203, 0.235], err_ba: [0.159, 0.174, 0.167], beech_ratio: [1.065, 1.057, 1.100]}
     stabilize:   {paired_dErr_all: [0.0, 0.0, 0.0], max_abs_dBA: 0.000}
     full_access:
@@ -116,7 +116,15 @@ reading: >
   dry deep British stands (550 mm / 0.8-1.0 m) from pine/lime to beech.
   Evidence favours adopting stabilize (not full_access) behind a pre-registered default change once
   FergusFettes/swarm#40 is settled, retiring universal cold-dry depth order as intrinsic to ForClim's
-  fractional-draw physics. No default changed here.
+  fractional-draw physics.
+scope: |
+  These pairs vary the ground draw. They do not test compatibility of tracked water.
+  In cb5fc50 tracked water lost the previous December when a ground supplied its index.
+  The dry-year regression in test_forclim_bucket.py checks the restored default separately.
+  At 120 mm/year, 10 C and 1 m depth the two-year index is 0.117086. Restarting full gives 0.347148.
+  Slot counts are maxima at observation years only. Britain sampled years 200 to 300
+  every 25 years and reserves 300 to 500 every 25 years. The pilot sampled Britain
+  at 25 and 50 and reserves at 50. Earlier and intervening peaks could be higher.
 limits: >
   Building evidence only (synthetic weather and Hülsmann build reserves with unmeasured soil depth
   and wind stand-ins). Reserve boxes at 0.3 m were not run on the 2-core host and should be run on
