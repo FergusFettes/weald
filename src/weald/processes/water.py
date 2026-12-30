@@ -147,6 +147,14 @@ def thornthwaite(tas, lat, xp=np):
     return xp.where(I > 0, 16.0 * sunlight(lat, xp) * (10 * t / xp.maximum(I, 1e-9)) ** a, 0.0)
 
 
+def _forclim_step(w, kbs, available, d, xp):
+    # Draw from the opening store. Drawing more than w can alternate empty and
+    # refilling months on shallow soils even when total water is conserved.
+    draw = xp.minimum(w, TM_CW * w / xp.maximum(kbs, 1e-9))
+    e = xp.minimum(draw, xp.minimum(d, available))
+    return xp.minimum(available - e, kbs), e
+
+
 def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim"):
     """ForClim's one-layer monthly bucket. pr, pet, tas: (..., years, 12) for the previous and this year;
     kbs: (...) bucket size, mm. Starts full, carries the store and the snow pack across years (Bugmann 1996:
@@ -164,8 +172,8 @@ def forclim_bucket(pr, pet, tas, kbs, years=2, xp=np, melt="forclim"):
             melted = xp.minimum(thaw(t, 0.0, melt, xp), snow)
             snow = snow + psnow - melted
             d = xp.maximum(pt - pi, 0.0)
-            e = xp.minimum(TM_CW * w / xp.maximum(kbs, 1e-9), d)
-            w = xp.clip(w + p - pi - psnow + melted - e, 0.0, kbs)
+            available = xp.maximum(w + p - pi - psnow + melted, 0.0)
+            w, e = _forclim_step(w, kbs, available, d, xp)
             on = t >= TM_DTT
             e_sum, d_sum = e_sum + e * on, d_sum + d * on
     return xp.where(d_sum > 0, e_sum / xp.maximum(d_sum, 1e-9), 1.0)
