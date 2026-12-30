@@ -71,7 +71,7 @@ def ranking():
         [(400, 1000), INTERIOR, ("high", "low"), (2, 4), (1, 4), (1, 2, 3), rules],
         names=keys,
     )
-    indexed = rows.set_index(keys, verify_integrity=True).sort_index()
+    indexed = rows.set_index(keys).sort_index()
     pd.testing.assert_index_equal(indexed.index, expected.sort_values())
     if not rows.entry.eq("hard").all() or rows.area.eq(0).any():
         raise ValueError("expected original entry and occupied woods")
