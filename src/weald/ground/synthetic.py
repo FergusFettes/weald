@@ -128,6 +128,9 @@ class SyntheticGround:
         return tas, pr, pet
 
     def forcing(self, years: range) -> Fields:
+        return self.forcing_with_draw(years, self.forclim_draw)
+
+    def forcing_with_draw(self, years: range, draw: str) -> Fields:
         out: dict[str, list] = {}
         awc = self.static()["awc"]
         for y in years:
@@ -141,7 +144,7 @@ class SyntheticGround:
             prev = self._climate(y - 1)
             two = [np.stack([a, b], -2)[..., None, :, :] for a, b in zip(prev, (tas, pr, pet))]  # (..., 1, 2, 12)
             d["aet_pet_tm"] = water.forclim_bucket(
-                two[1], two[2], two[0], water.AWC_PER_M * cf["soil_depth"], melt=self.melt, draw=self.forclim_draw
+                two[1], two[2], two[0], water.AWC_PER_M * cf["soil_depth"], melt=self.melt, draw=draw
             )
             d |= {
                 "tas": tas,

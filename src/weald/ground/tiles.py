@@ -151,8 +151,8 @@ class TileGround:
         return {"elevation": self.f["elevation"], "soil_depth": d,
                 "awc": water.AWC_PER_M * np.minimum(d, 1.5), "base_status": self.f["base_status"]}
 
-    def _year(self) -> Fields:
-        if hasattr(self, "_cache"):
+    def _year(self, draw: str) -> Fields:
+        if getattr(self, "_cached_draw", None) == draw:
             return self._cache
         tas, pr, pet = self.f["tas"], self.f["pr"], self.f["pet"]
         d = drivers_from_monthly(tas, pr, pet, self.static()["awc"])
@@ -161,16 +161,20 @@ class TileGround:
         w1, w2 = water.two_layer(pr[..., None, :], pet[..., None, :], depth)
         two = [np.stack([a, a], -2)[..., None, :, :] for a in (tas, pr, pet)]
         d["aet_pet_tm"] = water.forclim_bucket(
-            two[1], two[2], two[0], water.AWC_PER_M * depth, draw=self.forclim_draw
+            two[1], two[2], two[0], water.AWC_PER_M * depth, draw=draw
         )
         d |= self.per | {"swc_top": w1, "swc_sub": w2, "tas": tas, "pr": pr, "pet": pet,
                          "site_fraction": self.frac, "soil_maturity": np.full(self.grid.shape, self.soil_maturity),
                          "canopy_loss": np.zeros(self.grid.shape)}
+        self._cached_draw = draw
         self._cache = {k: np.asarray(v, float) for k, v in d.items()}
         return self._cache
 
     def forcing(self, years: range) -> Fields:
-        return {k: np.broadcast_to(v, (len(years),) + v.shape).copy() for k, v in self._year().items()}
+        return self.forcing_with_draw(years, self.forclim_draw)
+
+    def forcing_with_draw(self, years: range, draw: str) -> Fields:
+        return {k: np.broadcast_to(v, (len(years),) + v.shape).copy() for k, v in self._year(draw).items()}
 
     def accept(self, year: int, fields: Fields) -> None:
         pass

@@ -120,16 +120,23 @@ class Runner:
         stop = years.stop  # under hold the chunk's first year stands for all of it
         if self.hold:
             years = range(years.start, years.start + 1)
-        f = self.ground.forcing(years)
+        # Keep the ground's previous December when changing the tracked draw.
+        # Distinguish this index from an ordinary ground index of unknown draw.
+        if (self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
+                and self.cfg.forclim_draw != "forclim" and hasattr(self.ground, "forcing_with_draw")):
+            f = self.ground.forcing_with_draw(years, self.cfg.forclim_draw)
+            f["tracked_aet_pet_tm"] = f.pop("aet_pet_tm")
+        else:
+            f = self.ground.forcing(years)
         f = f | {k: np.broadcast_to(v, (len(years),) + np.shape(v)) for k, v in self.near.items()}
         keep = set(CELL_FIELDS) | set(CLASS_FIELDS) | {"site_fraction"}
         if self.cfg.water == "tracked":
-            keep |= {"pr", "pet"}
+            keep |= {"pr", "pet", "tracked_aet_pet_tm"}
         elif self.cfg.drivers == "degree_day_soil_water":
-            keep |= {"swc_top", "swc_sub", "pet", "pr", "aet_pet_tm"}
+            keep |= {"swc_top", "swc_sub", "pet", "pr"}
         if self.cfg.wet_rule in ("limits", "graded") or self.cfg.seedling_wet is not None:
             keep.add("water_depth")
-        keep |= {"gdd55", "tas", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
+        keep |= {"aet_pet_tm", "gdd55", "tas", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "seed_in", "seed_near", "seed_near_rook", "rsds"}
         if self.cfg.browse != "off":
             if "deer" not in f:
                 raise ValueError("browse needs deer (per km2 of land) from the ground")
@@ -396,7 +403,7 @@ class Runner:
 
     # ---- compact stepping -------------------------------------------------------------------------
 
-    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
+    CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "tracked_aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
     STAND = SLOT_FIELDS + ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
              "gl_floor", "gl_est", "d", "rec_last", "sdl")
 

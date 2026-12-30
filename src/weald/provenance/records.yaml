@@ -735,7 +735,7 @@ rules:
     read: source
     how: LPJ-GUESS's running mean of the coldest month; weald runs the warmest month the same way for lime's seed warmth
   synthetic climate:
-    code: [ground.synthetic.monthly_tas, ground.synthetic.SyntheticGround._climate, ground.synthetic.SyntheticGround._year_noise, ground.synthetic.SyntheticGround.forcing, ground.synthetic.SyntheticGround.static]
+    code: [ground.synthetic.monthly_tas, ground.synthetic.SyntheticGround._climate, ground.synthetic.SyntheticGround._year_noise, ground.synthetic.SyntheticGround.forcing, ground.synthetic.SyntheticGround.forcing_with_draw, ground.synthetic.SyntheticGround.static]
     equation: 'T_m = t_mean - t_amp cos(2 pi (m + 0.5) / 12) + noise; rain spread evenly over months, times a lognormal factor; PET Thornthwaite at lat (or degree); stores from water.two_layer and the ForClim bucket'
     status: assumed
     cite: ''
@@ -884,6 +884,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - ground.tiles.TileGround._field
   - ground.tiles.TileGround.accept
   - ground.tiles.TileGround.forcing
+  - ground.tiles.TileGround.forcing_with_draw
   - ground.tiles.read_box
   - processes.ground_layer.init
   - processes.ground_layer.load

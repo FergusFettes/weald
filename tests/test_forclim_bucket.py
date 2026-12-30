@@ -169,7 +169,8 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
     for rule in water.DRAW_RULES:
         r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
         rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
-        assert "aet_pet_tm" not in rf
+        index = "aet_pet_tm" if rule == "forclim" else "tracked_aet_pet_tm"
+        np.testing.assert_array_equal(rf[index][:, 0, 1], vals[rule].astype(rf[index].dtype))
         st = r.init_state()
         p = r.model.live(r.params)
         env = r.model._env(rf, st, np.zeros(st["frac"].shape), p)
@@ -203,6 +204,26 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
 
     with pytest.raises(ValueError, match="unknown forclim_draw"):
         runner("bins", g, forclim_draw="nonsense")
+
+
+def test_tracked_draw_keeps_previous_dry_year():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    sites = [{"t_mean": 10., "precip": 120., "soil_depth": 1.}]
+    g = SyntheticGround.sites(sites, patches=1)
+    f = g.forcing(range(1))
+    weather = [f[k][0, 0, 0][None, :] for k in ("pr", "pet", "tas")]
+    reset = water.forclim_bucket(*weather, water.AWC_PER_M, years=1)
+    previous = f["aet_pet_tm"][0, 0, 0, 1]
+    assert reset > previous + 0.1  # A full January bucket would mask last year's drought.
+    for options in ({}, {"forclim_draw": "stabilize"}):
+        r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, **options)
+        rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
+        st = r.init_state()
+        env = r.model._env(rf, st, np.zeros(st["frac"].shape), r.model.live(r.params))
+        moisture = np.asarray(env["moisture"])[0, 0, 1]
+        np.testing.assert_array_equal(moisture, np.full_like(moisture, previous))
 
 
 def test_forclim_draw_reaches_tile_ground(monkeypatch):
