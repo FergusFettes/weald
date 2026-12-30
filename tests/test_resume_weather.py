@@ -32,13 +32,17 @@ def test_a_yearly_run_cut_and_taken_up_in_a_new_process_equals_the_unbroken_one(
     np.testing.assert_array_equal(np.load(cut + ".out.npy"), np.load(whole))
 
 
-def test_a_yearly_state_saved_without_the_means_is_refused(tmp_path):
+def test_yearly_checkpoints_carry_the_means_and_old_states_are_refused(tmp_path):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
     from weald.run.runner import save
     g = SyntheticGround.landform("flat", n=4, cell_m=250., t_sea=4., t_sd=2., p_cv=.2, seed=42)
     r = runner("bins", g, climate="yearly", seed_rain=1., disturbance="none")
-    st = r.run(range(2), seed=5)[0]
+    st = r.run(range(2), seed=5, checkpoint=tmp_path)[0]
+    again = runner("bins", g, climate="yearly", seed_rain=1., disturbance="none")
+    again.load(tmp_path / "state_2.npz")
+    assert r.hist()
+    np.testing.assert_equal(again.hist(), r.hist())
     save(st, tmp_path / "old.npz", r._geometry())
     with pytest.raises(ValueError, match="running means"):
         r.load(tmp_path / "old.npz")

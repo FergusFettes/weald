@@ -143,17 +143,16 @@ def test_frames_carry_deaths_by_cause_and_light():
     assert np.allclose(fr["lost_sp"].sum(-1), fr["lost"][[CAUSES.index(c) for c in BY_SPECIES]], rtol=1e-4)
 
 
-def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
+def _browsing_run(seed, seen, **settings):
     from dataclasses import replace
 
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
-    from weald.run.national import National, grass_round
+    from weald.run.national import National
     from weald.taxa.library import load
 
     lib = load("british15").subset(["birch", "oak", "rowan"])
     g = SyntheticGround.sites([{"t_mean": 9.0, "precip": 900}] * 4, patches=4)
-    seen = []
 
     class Part:
         def __init__(self, b):
@@ -173,9 +172,26 @@ def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
             n = (len(years),) + self.grid.shape
             return f | {"deer": np.full(n, 5.0)} | {k: np.broadcast_to(v, n).copy() for k, v in self.add_fields.items()}
 
-    frames = []
-    make = lambda b: runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0, browse="middle")  # noqa: E731
-    nat = National(make, 4, 4, 2, 2, np.ones((4, 4), bool))
+    def make(b):
+        return runner("bins", Part(b), lib=lib, seed_rain=1.0, dispersal="two_dt", support_m=300.0, browse="middle", **settings)
+
+    return National(make, 4, 4, 2, 2, np.ones((4, 4), bool), seed=seed, far=False)
+
+
+def test_block_stems_depend_on_the_national_seed_without_far_founders():
+    stems = []
+    for seed in (1, 2, 999):
+        nat = _browsing_run(seed, [], number="whole", disturbance="reset", disturbance_interval=30.0)
+        nat.run(range(20), 20, on_frame=lambda y, fr: stems.append(fr["stems"]))
+    for other in stems[1:]:
+        assert not np.array_equal(stems[0], other)
+
+
+def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
+    from weald.run.national import grass_round
+
+    seen, frames = [], []
+    nat = _browsing_run(0, seen)
     nat.run(range(0, 40), 20, on_frame=lambda y, fr: frames.append(dict(fr)))
     assert any(seen) and not all(seen)  # the first period has no round yet; the second is told it
     fr = frames[-1]
@@ -183,6 +199,49 @@ def test_browsing_runs_in_blocks_with_grass_round_from_the_whole_map():
     assert fr["bitten"].shape == (4, 4, 3) and ((fr["bitten"] >= 0) & (fr["bitten"] <= 1)).all()
     np.testing.assert_allclose(fr["grass_round"], grass_round(frames[0]["grass"], np.ones((4, 4)), 1000.0), rtol=1e-6)
     assert fr["browse_known"].dtype == bool
+
+
+@pytest.mark.parametrize("seed", [1, 2, 999])
+def test_browsing_resumes_with_the_previous_periods_grass(tmp_path, seed):
+    frames = []
+    path = tmp_path / "half"
+    nat = _browsing_run(seed, [])
+
+    def record(year, frame):
+        if year == 20:
+            nat.save(path, year)
+        else:
+            frames.append(frame)
+
+    nat.run(range(40), 20, on_frame=record)
+    again = _browsing_run(seed, [])
+    start = again.load(path)
+    again.run(range(start, 40), 20, on_frame=lambda y, fr: frames.append(fr))
+    for key, expected in frames[0].items():
+        assert frames[1][key].tobytes() == expected.tobytes(), key
+    for original, resumed in zip(nat.bl, again.bl):
+        for key, expected in original.state.items():
+            assert resumed.state[key].tobytes() == expected.tobytes(), key
+
+
+def test_old_checkpoints_need_seed_zero_and_browsing_off(tmp_path):
+    import pickle
+
+    for nat, reason in [(_browsing_run(0, []), "without grass"), (_counted_run(False, seed=1), "seed zero"),
+                        (_counted_run(False), None)]:
+        path = tmp_path / "old"
+        nat.save(path, 0)
+        saved = pickle.loads(path.read_bytes())
+        del saved["grass"]
+        path.write_bytes(pickle.dumps(saved))
+        if reason:
+            with pytest.raises(ValueError, match=reason):
+                nat.load(path)
+        else:
+            assert nat.load(path) == 0
+            # Old wold_national saved zero even when the arm set its blocks to 1.
+            with pytest.raises(ValueError, match="another layout or seed"):
+                _counted_run(False, seed=1).load(path)
 
 
 def test_grass_round_is_the_land_weighted_five_by_five_mean():
