@@ -16,3 +16,6 @@ forecast, oak's share of trunk at 600 %, lowland:
 forecast, lakes: "falls in all eight, each share about half the lowland's"
 forecast, the lowest number that keeps 5 % at 600: "with gaps 0.017 lowland and 0.03 lakes; without, 0.008 and 0.015"
 wrong if: "oak holds or rises at 0.006 anywhere: then it is not the count that loses it."
+
+# ---- third step, written after the 48 runs above and before its own ----
+third step runs: "oak fell in all 16, so the lowest number keeping 5 % at 600 is sought by steps of 1.5: with gaps 0.026, 0.039 (and 0.058 in the Lakes); without, 0.011 in the Lakes and 0.009 in the lowland. The guesses above stand"
