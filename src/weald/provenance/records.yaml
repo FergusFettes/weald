@@ -111,7 +111,14 @@ rules:
     status: adapted
     cite: 'marcais2017 (Baltic Forestry 23:159), klesse2021 (10.3389/ffgc.2021.645920), coker2019 (10.1002/ppp3.11)'
     read: source
-    how: 'off by default (Config.disease). Split by size from France, Belgium and Switzerland, since no British count by size was found that is open to weald; British counts of all sizes together lie between the ends. Each tree keeps its draw for life and does not pass it on, so ash never grows more tolerant. Marcais''s rates take in the few deaths of other causes'
+    how: 'off by default (Config.disease). Split by size from France, Belgium and Switzerland, since no British count by size was found that is open to weald; British counts of all sizes together lie between the ends. Each tree keeps its draw for life and does not pass it on unless Config.ash_inherit is set. Marcais''s rates take in the few deaths of other causes'
+  mortality/ash_inherit:
+    code: [processes.rates.spared_line, processes.rates.ash_seed_pools, processes.rates.ash_from_pools, core.model.Model._unselected, core.model.Model._ash_parents, core.model.Model._ash_landing]
+    equation: 'score A + E of variance 1, A of variance h2; spared over the line that spares the starting share at mean A 0. Seedling A = half of each parent + a draw of variance h2 / 2'
+    status: assumed
+    cite: 'the threshold model of a trait with two outcomes; reviewed for weald #115 by a geneticist persona. Heritability of crown damage in trials 0.4 to 0.5, swarm #42'
+    read: secondhand
+    how: 'off by default (Config.ash_inherit). Mothers by seed landing, fathers by ripe crown over the whole grid. Three pools (home, outside pollen, outside seed), each a number, sum of A and sum of A squared, drawn as a normal: within 0.2 points of a million single trees over 4 generations, one pool for all up to 2 out. Left out, too slow a rise: no dieback under 1.3 m, sick ash seed in full. Left out, too fast: inbreeding, separate sexes, any cost of tolerance, damage scored as a bounded share. Outside ash is unselected for ever'
   seed/per_crown_area:
     code: [processes.rates.per_crown_area]
     equation: seeds per stem = seed_m2 x crown area, once h >= height at maturity_yr
@@ -1086,6 +1093,9 @@ tables:     # lookup tables and names in the modules
   processes.rates.GB_CONIFERS: {status: published, cite: 'weald: which kinds take pine''s figure', read: source, what: 'conifers'}
   processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
+  core.model.P_ASH_POOL: {status: assumed, cite: 'distinct unused process key', read: none, what: 'draw of the pool a new ash comes from'}
+  core.model.P_ASH_PASSED: {status: assumed, cite: 'distinct unused process key', read: none, what: 'draw of what a new ash has from its parents'}
+  processes.rates.ASH_POOLS: {status: assumed, cite: 'weald #115', read: none, what: 'where ash seed comes from, in the order of its pools'}
   core.model.P_INFECTION: {status: assumed, cite: 'distinct unused process keys', read: none, what: 'cell draws for elm and ash infection'}
   processes.rates.DISEASE_REACH: {status: assumed, cite: 'issue 113, pending swarm 44', read: none, what: 'near radius in km per year for elm (3, 6, 10) and ash (30, 50, 70)'}
   processes.rates.ELM_DISEASE: {status: adapted, cite: 'greig1983 (Greig and Gibbs, Forestry Commission Bulletin 60, pp. 14-15): six Scottish plots without control 1 to 3 % dead, 1977 to 1980; one rural plot in north-west England 2 to 65 %', read: source, what: 'yearly share of elms killed, low and high end'}

@@ -39,6 +39,7 @@ P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM,
 P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
 P_LUMP, P_GAIN, P_TOLERANT = 16, 17, 18
 P_INFECTION = (19, 20)  # rates.DISEASES order
+P_ASH_POOL, P_ASH_PASSED = 21, 22
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -168,6 +169,9 @@ class Config:
     disease: str | None = None
     # First hazard year, local (row, column) cells, and near radius band for the enabled diseases.
     disease_arrival: tuple[int, tuple[tuple[int, int], ...], str] | None = None
+    # ash's tolerance of dieback passed on by seed (rates.spared_line): (heritability of the hidden score, share spared at the start or
+    # None for ASH_TOLERANT's, share of pollen from outside, share of seed from outside). Ash outside is unselected. None: not passed on
+    ash_inherit: tuple[float, float | None, float, float] | None = None
     # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
     # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
     # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
@@ -590,6 +594,14 @@ class Model:
                 raise ValueError("disease_arrival needs disease, a nonnegative year, cells and slow | middle | fast")
             if cfg.tiles or cfg.representation != "individuals":
                 raise ValueError("disease_arrival needs one untiled grid of individuals")
+        if cfg.ash_inherit is not None:
+            h2, spared, pollen, seed = cfg.ash_inherit
+            if "ash_dieback" not in cfg.mortality or "ash" not in taxa:
+                raise ValueError("ash_inherit needs ash and mortality ash_dieback")
+            if not (0 <= h2 < 1 and (spared is None or 0 < spared < 1) and 0 <= pollen <= 1 and 0 <= seed <= 1):
+                raise ValueError(f"ash_inherit: heritability under 1, a share spared between 0 and 1 or None, and two shares, not {cfg.ash_inherit!r}")
+            if cfg.resprout != "none":
+                raise ValueError("ash_inherit: a sprout is its stump's own tree, not a seedling; leave resprout off")
         if cfg.disease not in (None, *rates.ELM_DISEASE):
             raise ValueError(f"disease: None | {' | '.join(rates.ELM_DISEASE)}, not {cfg.disease!r}")
         if (cfg.disease is not None) != bool(set(rates.DISEASES) & set(cfg.mortality)):
@@ -740,7 +752,7 @@ class Model:
                              "dl_keep": jnp.asarray([float(t in cfg.drought_keep) for t in names]),
                              "dl_young": jnp.full(len(names), float(cfg.drought_young))}
         if cfg.disease:
-            self.params0 |= rates.disease_params(list(self.taxa), cfg.disease)
+            self.params0 |= rates.disease_params(list(self.taxa), cfg.disease, cfg.ash_inherit and cfg.ash_inherit[1])
         if cfg.beech_cold not in (None, *rates.BEECH_COLD):
             raise ValueError(f"beech_cold: None | {' | '.join(rates.BEECH_COLD)}, not {cfg.beech_cold!r}")
         self.params0["bc_f"] = jnp.asarray([rates.BEECH_COLD[cfg.beech_cold] if cfg.beech_cold and t == "beech" else 1.0 for t in self.taxa])
@@ -1061,6 +1073,7 @@ class Model:
         st = st | ({"sdl": jnp.zeros(lead + (C, self.T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
         st = st | ({"wet_streak": jnp.zeros(lead + (C, self.T), jnp.int32)} if self.cfg.wet_years > 1 else {})
         st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
+        st = self._unselected(st, 0.0) if self.cfg.ash_inherit is not None else st
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
                 | mean | wood | self._gl_init(lead))
 
@@ -1108,7 +1121,36 @@ class Model:
     def draw_tolerance(self, state, gcell, seed, year):
         """The state of a wood grown without ash dieback, each tree given the draw that says whether the disease spares it."""
         u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), state["n"].shape[-1:], None, slots=True))
-        return state | {"tol": u.astype(jnp.float32)}
+        state = state | {"tol": u.astype(jnp.float32)}
+        if self.cfg.ash_inherit is not None:
+            v = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_ASH_PASSED), state["n"].shape[-1:], None, slots=True))
+            state = self._unselected(state, self.cfg.ash_inherit[0] ** 0.5 * _normal(v))
+        return state
+
+    def _unselected(self, state, a):
+        """The state with each tree's a (rates.spared_line), and its waiting ash seedlings as a pool from unselected parents."""
+        state = state | {"ash_a": jnp.broadcast_to(a, state["n"].shape).astype(jnp.float32)}
+        if "sdl" in state:
+            w = state["sdl"][..., list(self.taxa).index("ash"), :]
+            z = jnp.zeros_like(w)
+            state = state | {"ash_young": jnp.stack([z, z, z, z, z, z, w, z, w * self.cfg.ash_inherit[0]], -2)}  # the last of rates.ASH_POOLS
+        return state
+
+    def _ash_parents(self, state, seeds, could):
+        """Sums of 1, a and a^2 over ash: by seed set on each stand (..., C, 3), and by ripe crown over the whole grid (3,)."""
+        a = state["ash_a"]
+        on = (state["tx"] == list(self.taxa).index("ash"))[..., None] * jnp.stack([jnp.ones_like(a), a, a * a], -1)
+        per = self.speaks(state["frac"])[..., None]
+        return {"mothers": (seeds[..., None] * on).sum(-2) * per, "fathers": ((could[..., None] * on).sum(-2) * per).reshape(-1, 3).sum(0)}
+
+    def _ash_landing(self, parents, home, dens, area, lay=None):
+        """rates.ash_seed_pools of the ash seed landing on each stand; home: seeds a m2 from the wood's own trees, of dens in all."""
+        h2, _, pollen, seed = self.cfg.ash_inherit
+        t = list(self.taxa).index("ash")
+        sums, K = parents["mothers"], None if self.cfg.dispersal == "none" else np.stack([np.asarray(self.K[t])] * 3)
+        landed = self.seed_density(sums if lay is None else lay(sums), area, tiled=self.cfg.tiles, K=K)
+        landed = landed if lay is None else lay.gather(landed)
+        return rates.ash_seed_pools(home[..., t], landed, parents["fathers"], jnp.maximum(dens - home, 0.0)[..., t], h2, pollen, seed)
 
     def _elements(self, state, p):
         """(h, n, per-taxon params broadcast to elements, taxon-gather function)."""
@@ -1613,6 +1655,10 @@ class Model:
                 gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
                 ch = rng.cell_hash(rng.cell_hash(gc, seed, year, P_TOLERANT), taxon, 0, P_TOLERANT)
                 new = new | {"tol": jnp.where(put, rng.uniform(rng.element_hash(ch, new["n"].shape[-2:])), new["tol"]).astype(new["tol"].dtype)}
+                if "ash_a" in new:
+                    v = rng.uniform(rng.element_hash(rng.cell_hash(ch, seed, year, P_ASH_PASSED), new["n"].shape[-2:]))
+                    a = self.cfg.ash_inherit[0] ** 0.5 * _normal(v) * (self.taxa[taxon] == "ash")
+                    new = new | {"ash_a": jnp.where(put, a, new["ash_a"]).astype(new["ash_a"].dtype)}
         return new, self._per_taxon(new, new["n"]) - before
 
     # ---- class change ----------------------------------------------------------------------------
@@ -2013,6 +2059,8 @@ class Model:
             state = state | {"wet_streak": drv.pop("_wet_streak")}
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
         could = get("seed", "per_crown_area").fn(h, drv_e | {"seed_ok": jnp.ones_like(drv_e["seed_ok"])}, pe) * n
+        if cfg.ash_inherit is not None:
+            state = state | {"_ash": self._ash_parents(state, seeds, could)}
         if cfg.mortality_size:
             a, k = rates.SIZE_MORT
             d_ref = pe["d_age"] if cfg.mortality_form == "size_at_age" else pe["d_max"]
@@ -2105,6 +2153,10 @@ class Model:
             if "tol" not in state:
                 raise ValueError("ash_dieback: these trees grew without the disease; give them draw_tolerance first")
             drv_e = drv_e | {"tol": state["tol"]}
+            if cfg.ash_inherit is not None:
+                if "ash_a" not in state:
+                    raise ValueError("ash_inherit: these trees grew without it; give them draw_tolerance first")
+                drv_e = drv_e | {"spared_line": rates.spared_line(state["ash_a"], cfg.ash_inherit[0], pe["dis_spared"])}
         counted_from = rates.GROWTH_DEATH_SIZES[0] if "growth_size" in cfg.mortality else rates.GROWTH_DEATH_D if "growth_table" in cfg.mortality else None
         slow_on = jnp.ones_like(d_e, bool) if counted_from is None else d_e < counted_from  # the counts hold every cause: no slow death on top (shade_young ends at YOUNG_D)
         if cfg.young_slow:
@@ -2330,15 +2382,15 @@ class Model:
             n = stay + arrive
         return (n, slow) if q is None else (n, slow, q)
 
-    def seed_density(self, seeds_t, area, tiled=None):
-        """Seeds per m2 arriving at each stand, (..., C, T)."""
+    def seed_density(self, seeds_t, area, tiled=None, K=None):
+        """Seeds per m2 arriving at each stand, (..., C, T). K: kernels in place of the kinds' own."""
         cfg = self.cfg
         if cfg.dispersal == "none":  # seed stays in its cell, shared by the cell's stands
             cell = seeds_t.sum(-2, keepdims=True) / jnp.maximum(area.sum(-1), 1e-9)[..., None, None]
             dens = jnp.broadcast_to(cell, seeds_t.shape)
         else:
             P = seeds_t.sum(-2)  # (..., ny, nx, T) seeds leaving each cell
-            K = self.K
+            K = self.K if K is None else K
             if tiled is None:
                 landed = disperse(P, K, cfg.edges, cfg.disperse_method)
             else:
@@ -2416,6 +2468,8 @@ class Model:
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
         if cfg.seedling_stage:
             exp_n, state = self._seedlings(state, exp_n, floor, drv, f, p)
+        ash_new = state.get("_ash")
+        state = {k: v for k, v in state.items() if k != "_ash"}
         if cfg.observe_due:  # young expected before the draw, beside the recruits placed
             state = state | {"_due": exp_n}
         hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
@@ -2478,6 +2532,10 @@ class Model:
             if "tol" in state:  # a new tree draws once whether ash dieback spares it, and keeps the draw for life
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), state["n"].shape[-1:], cls, slots=True))
                 state = state | {"tol": jnp.where(was_free, u, state["tol"]).astype(state["tol"].dtype)}
+            if ash_new is not None:
+                u, v = (rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, k), state["n"].shape[-1:], cls, slots=True)) for k in (P_ASH_POOL, P_ASH_PASSED))
+                a = rates.ash_from_pools(ash_new, u, _normal(v)) * (state["tx"] == list(self.taxa).index("ash"))
+                state = state | {"ash_a": jnp.where(was_free, a, state["ash_a"]).astype(state["ash_a"].dtype)}
             if cfg.sapling_dbh_sd > 0 and "d0" in state and not cfg.cohort_sizes:
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_SAPLING_DBH), state["n"].shape[-1:], cls, slots=True))
                 z = _normal(u)
@@ -2491,7 +2549,8 @@ class Model:
         return state, rec
 
     def _seedlings(self, state, exp_n, floor, drv, f, p):
-        """A year of the seedling stage: the year's young (exp_n) enter the lowest class, those past H0 leave as recruits."""
+        """A year of the seedling stage: the year's young (exp_n) enter the lowest class, those past H0 leave as recruits.
+        The ash pools in state["_ash"] (rates.ash_seed_pools) move with the ash seedlings, and come out as those that leave."""
         cfg = self.cfg
         full = exp_n.shape
         grow = get("growth", "optimum_times_reduction").fn
@@ -2515,6 +2574,14 @@ class Model:
         elif cfg.seedling_flood == "gate":
             lost = 1.0 - jnp.clip(1.0 - lost, 0.0, 1.0) * drv["_wet_gate"][..., None]
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
+        if "_ash" in state:  # the pools move as the ash seedlings they are the sums of
+            ash_new = state["_ash"]
+            t = list(self.taxa).index("ash")
+            of = lambda x: jnp.broadcast_to(x, state["sdl"].shape)[..., t, None, :]  # noqa: E731
+            young, ash_out = rates.seedling_step(state["ash_young"], of(dh), of(lost))
+            enter = (exp_n[..., t, None, None] * ash_new).reshape(young.shape[:-1])
+            state = state | {"ash_young": young.at[..., 0].add(enter).astype(state["ash_young"].dtype)}
+            state = state | {"_ash": ash_out.reshape(ash_new.shape)}
         sdl = sdl.at[..., 0].add(exp_n)
         return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}
 
@@ -2771,6 +2838,7 @@ class Model:
         dens = self.seed_density(seeds_t if sp is None else seeds_t * sp[..., None], area if sp is None else area * sp, tiled=self.cfg.tiles)
         if self.K is not None and self.K_rook is not None:  # rooks bury in the open
             dens = dens + self.rook_density(seeds_t if sp is None else seeds_t * sp[..., None]) * floor[..., None]
+        home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
@@ -2781,6 +2849,8 @@ class Model:
             dens = dens + f["seed_near"][..., None, :] * drv["seed_ok"]
         if "seed_near_rook" in f:  # and what neighbour blocks' rooks bury, in the open
             dens = dens + f["seed_near_rook"][..., None, :] * drv["seed_ok"] * floor[..., None]
+        if self.cfg.ash_inherit is not None:
+            state = state | {"_ash": self._ash_landing(state["_ash"], home, dens, area if sp is None else area * sp)}
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, gcell, area, est=est)
         capped, due, entry = state.get("_capped"), state.get("_due"), state.get("_entry")
         state = {k: v for k, v in state.items() if k not in ("_capped", "_due", "_entry")}
@@ -2903,6 +2973,7 @@ class Model:
         dens = lay.gather(self.seed_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]), lay.area, tiled=self.cfg.tiles))
         if self.K is not None and self.K_rook is not None:
             dens = dens + lay.gather(self.rook_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]))) * floor[..., None]
+        home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
             rain = rain * (year < self.cfg.seed_rain_years)
@@ -2913,6 +2984,8 @@ class Model:
             dens = dens + f["seed_near"][:, None, :] * drv["seed_ok"]
         if "seed_near_rook" in f:
             dens = dens + f["seed_near_rook"][:, None, :] * drv["seed_ok"] * floor[..., None]
+        if self.cfg.ash_inherit is not None:
+            state = state | {"_ash": self._ash_landing(state["_ash"], home, dens, lay.area, lay)}
         state, rec = self.phase_b(state, dens, floor, drv, f, p, year, seed, lay.gcell, area, cls, est=est)
         capped, due, entry = state.get("_capped"), state.get("_due"), state.get("_entry")
         state = {k: v for k, v in state.items() if k not in ("_capped", "_due", "_entry")}
