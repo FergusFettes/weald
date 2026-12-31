@@ -59,3 +59,4 @@ skin_arm: >
   Half a needle's whole skin is about 1.5 times its projected area. If weald's
   pine leaf means the former, eq. 4 must be raised by 1.5 before use. Expected,
   seed 1: the same thicket, pine at 150 years under 35 m2/ha; Finnish gain 8.2 to 9.
+skin_result: {pine_100yr: 42.6, pine_150yr: 16.4, all_stems_150yr: 51100, finn_gain: 8.7}  # seed 1: the same thicket
