@@ -342,6 +342,14 @@ rules:
     read: secondhand
     how: 'mortality growth_size in place of growth_table, off by default; slow_growth_forclim then acts only under 7 cm; a cell missing or from under three reserves takes the pooled row'
     numbers: {}
+  light swapped between stands:
+    code: [processes.rates.swap_light, processes.rates._leaf_spread, core.model.Model._light, core.model.Model._near]
+    equation: 'top layer down: I_i += x / 8 sum_j s_j k_ij (I_j - I_i) over the stands of the eight cells round, x = 1 - exp(-SIDE_B LAYER_M / W); then I_i *= exp(-t_i)'
+    status: assumed
+    cite: 'experiments/gap_light.py and experiments/side_shade.yaml (rays through leaf, checked against exact cases; no measured wood)'
+    read: none
+    how: 'Config.side_light swap, off by default; needs patch_m2. t is each layer''s leaf spread over the top SIDE_CROWN of a tree that tall, W the stand''s width, s a stand''s share of its cell, k = SIDE_GROUND between treeless ground and the rest. Light = layered_beer_lambert''s times (swapped / alone), both on spread leaf, so equal stands do not change; light_budget takes the light caught in the swap. The spread acts inside the swap only: growth still reads the light at the tree''s top. A stand 100 m off stands in for the one next door. It moves closed woods too: from a closed start, year 100, crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 % (a reviewer''s bench). No default without refitting how kinds mix'
+    numbers: {8: 'cells round a cell', 0.5: 'middle of a layer', 1.0e-30: 'guard'}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps, core.model.Model._budget]
     equation: 's = min(1, eps x GB_PAR x rsds x 365 x (1 - floor) x area x w / sum(w) / potential stem volume), w = n x leaf x L; dh and R times s'
@@ -1085,6 +1093,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.ASH_DIEBACK: {status: adapted, cite: 'high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end''s step (35 / 10.5), a guess', read: source, what: 'yearly share of ash killed by trunk size, low and high end'}
   processes.rates.ASH_TOLERANT: {status: adapted, cite: 'high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602', read: source, what: 'share of ash the disease never kills, low and high end'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
+  processes.rates.LEAF_SPREAD: {status: assumed, cite: 'SIDE_CROWN', read: none, what: 'share of the leaf held in each layer that lies in each layer once spread over the top SIDE_CROWN of a tree that tall; used by side_light swap only'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.WOOD_EDGES: {status: assumed, cite: 'prior', read: none, what: 'Diameter boundaries in cm at death for small, medium and large stems. Boundary goes to the larger class.'}
   processes.rates.WOOD_RATES: {status: assumed, cite: 'prior pending swarm #53', read: none, what: 'Annual hazards for standing decay, lying decay and snag fall by kind. Three illustrative durability groups. Assume twice the decay rate in ground contact.'}
@@ -1094,6 +1103,9 @@ constants:
   rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: 'as counted; closed-stand-today (25 building reserves'' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today''s entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry''s stem cap', status: fitted, read: secondhand, range: [0.5, 2.0]}
   rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: fitted, read: secondhand, range: [0.0, 1.2]}
   rates.GROWTH_DEATH_REF: {value: 20.0, cite: 'the table''s middle size, about', status: assumed, read: none}
+  rates.SIDE_B: {value: 2.3, cite: 'fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season''s light by geometry gives 1.9', status: fitted, range: [1.9, 2.9], read: none, what: 'metres light moves sideways per metre down; a fit to physics, not to trees'}
+  rates.SIDE_GROUND: {value: 0.4, cite: 'prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare', status: assumed, range: [0.4, 1.0], read: none, what: 'weight of the swap between treeless ground and the rest; 1 treats the next cell as the stand next door'}
+  rates.SIDE_CROWN: {value: 0.5, cite: 'prior: crowns half the tree deep, inside the swap only', status: assumed, range: [0.33, 0.75], read: none, what: 'share of a tree''s height its leaf is spread over'}
   rates.GB_SCALE: {value: 1.4, cite: 'fitted at the range''s top: closed-stand-today (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine; with gales before the lam / 2 correction); grzeszkiewicz2022, plaga2023 give 1', status: fitted, read: secondhand, range: [0.6, 1.4]}
   rates.GB_FALL: {value: 0.9, cite: 'fitted: closed-stand-today (with gales before the lam / 2 correction), within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer''s sum)', status: fitted, read: secondhand, range: [0.0, 1.2]}
   rates.GROWTH_DEATH_D: {value: 10.0, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table''s trees are from 10 cm', status: published, read: secondhand}

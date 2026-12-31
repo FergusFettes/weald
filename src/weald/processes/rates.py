@@ -1320,6 +1320,43 @@ def layered_beer_lambert(tau):
     return jnp.exp(-(above + 0.5 * tau)), jnp.exp(-tau.sum(-1))
 
 
+SIDE_B = 2.3  # metres light moves sideways per metre down, in the swap between stands: fitted to rays round single openings
+SIDE_GROUND = 0.4  # the swap's weight between treeless ground and the rest: about 60 % of the stands touching a stand share its hectare
+SIDE_CROWN = 0.5  # share of a tree's height its leaf is spread over, inside the swap only
+
+
+def _leaf_spread():
+    """(L, L): where the leaf held in each layer lies when spread over the top SIDE_CROWN of a tree with its top at mid layer."""
+    z, out = np.arange(N_LAYERS) * LAYER_M, []
+    for h in z + 0.5 * LAYER_M:
+        on = np.clip(np.minimum(z + LAYER_M, h) - np.maximum(z, h * (1 - SIDE_CROWN)), 0, None)
+        out.append(on / on.sum())
+    return np.stack(out)
+
+
+LEAF_SPREAD = _leaf_spread()
+
+
+def swap_light(tau, share, bare, width, near, b=SIDE_B, ground=SIDE_GROUND):
+    """Light in stands that swap it sideways with their neighbours, layer by layer from the top. tau: (..., C, L) of spread leaf;
+    share: (..., C) of its cell each stand speaks for; bare: (C,) 1 on treeless ground; width: of a stand, m; near: sums a
+    (..., C) field over each cell's eight neighbours and over C, giving (..., 1). Every pair moves as much one way as the other,
+    so light is kept. Returns (light at the middle of each layer, floor, caught), a m2."""
+    x = -jnp.expm1(-b * LAYER_M / width) / 8
+    kinds = [(1 - bare) * 1.0, bare * 1.0]
+    # weight with which a stand meets each kind of ground
+    meet = [kinds[0] + ground * kinds[1], ground * kinds[0] + kinds[1]]
+    row = sum(m * near(share * k) for m, k in zip(meet, kinds))
+
+    def down(light, t):
+        got = sum(m * near(share * k * light) for m, k in zip(meet, kinds))
+        light = light + x * (got - row * light)
+        return light * jnp.exp(-t), (light * jnp.exp(-0.5 * t), light * -jnp.expm1(-t))
+
+    floor, (mid, caught) = jax.lax.scan(down, jnp.ones_like(tau[..., 0]), jnp.moveaxis(tau, -1, 0)[::-1])
+    return jnp.moveaxis(mid[::-1], 0, -1), floor, caught.sum(0)
+
+
 def layer_of(h):
     return jnp.clip(jnp.floor(h / LAYER_M).astype(jnp.int32), 0, N_LAYERS - 1)
 

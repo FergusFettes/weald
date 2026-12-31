@@ -481,8 +481,12 @@ It cannot establish long-run losses or revise earlier Highland shares.
   should do nothing.
 - **Measured:** two openings, seen after the forecast. Suserup's light along its north–south line agrees in shape (r 0.66–0.74).
   Madingley's tree height is not recorded. `GAP_LIGHT` (0.2) is sky light alone there; all light was about 0.15.
-- **Settle:** a height for the trees round a stand, taken from what the cell holds, and a rule that gives them the light the
-  opening loses; then measured light averaged over whole openings of known width and tree height.
+- **Move:** `side_light="swap"`, off ([record](../experiments/side_shade.yaml), building). Stands swap light layer by layer with
+  those of the eight cells round theirs, so no wall height is needed and light is kept. Of weald's own floors, 144 of 144 and
+  188 of 192 fall within 0.05 of rays. It moves closed woods too: at year 100 from a closed start, crown cover 103–112 to
+  126–132 %, pine 18–21 to 14–15 % of crowns, holly, hazel and rowan up. No default without refitting how kinds mix.
+- **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
+  height differs inside a hectare against between hectares, after storms.
 
 ## Where code and documents disagree
 
