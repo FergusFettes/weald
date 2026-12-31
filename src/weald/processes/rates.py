@@ -926,6 +926,7 @@ GB_FORM = 0.5  # stem volume over basal area x height, assumed
 GB_PAR = 0.5  # usable light over all sunshine (the note: halve for all sunlight)
 GB_SCALE = 1.4  # light use times this, all kinds: fitted under today's entry (closed-stand-today), at the range's top, 0.6-1.4
 GB_FALL = 0.9  # light use falls by this times h/h_max: fitted (closed-stand-today), range 0-1.2 (the source's falls read on h/h_max: pine near 0.6, beech near 1.2)
+GB_FALL_FROM = 0.0  # m: the fall starts at this height, light use whole below it
 RSDS = 9.84  # MJ/m2/day, yearly mean sunshine on Britain's land where the ground gives none (CHELSA 1981-2010, 5 % either way)
 
 
@@ -950,7 +951,7 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None, leaf=None
     pot = n * GB_FORM * jnp.pi / 40000 * (d1 ** 2 * (h + g) - d0 ** 2 * h)  # m3 of stem a year
     w = n * (leaf_area(h, p, p["fol94_a1"], p["fol94_a2"]) if leaf is None else leaf) * L
     caught = lead(GB_PAR * rsds * 365.0 * (1 - floor) * area) * w / jnp.maximum(stand(w), 1e-12)  # MJ
-    eps = p["gb_eps"] * p.get("gb_scale", GB_SCALE) * jnp.clip(1 - p.get("gb_fall", GB_FALL) * h / p["h_max"], 0.0, 1.0)
+    eps = p["gb_eps"] * p.get("gb_scale", GB_SCALE) * jnp.clip(1 - p.get("gb_fall", GB_FALL) * jnp.maximum(h - GB_FALL_FROM, 0.0) / p["h_max"], 0.0, 1.0)
     s = jnp.clip(caught * eps / jnp.maximum(pot, 1e-15), 0.0, 1.0)
     return jnp.where(n > 0, s, 1.0)  # an empty slot's 0 x inf would carry NaN into the cause split
 

@@ -19,6 +19,8 @@ ARMS["skin"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND": {"pine"
 # light use: GB_SCALE and GB_FALL (preset 1.4, 0.9)
 for _name, _set in {"use1": (1.0, 0.9), "source": (1.0, 0.0), "use2": (2.0, 0.9), "use5": (5.0, 0.9), "flat14": (1.4, 0.0)}.items():
     ARMS[_name] = {"RATES": json.dumps(dict(zip(("GB_SCALE", "GB_FALL"), _set)))}
+for _from in (15.0, 20.0):  # the source's own light use up to this height, m, falling beyond it
+    ARMS[f"from{_from:.0f}"] = {"RATES": json.dumps({"GB_SCALE": 1.0, "GB_FALL_FROM": _from})}
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),

@@ -19,3 +19,15 @@ expected:
 proves_it_wrong: >
   Pine over 57 at 100 years under use1 on any seed (light use then explains little);
   Finnish height reaching 19 m under use5 (light use then is the cause).
+fall_from: >
+  Arms from15 and from20: light use 1.0 up to 15 or 20 m of height, falling by
+  0.9 of height share beyond it. The two heights are guesses that stand in for the
+  source stand's height, asked of the librarian. The idea under test (heartwood's): the
+  fall was counted twice, and undoing that mends both the Finnish pines and the
+  excess at 60 to 100 years.
+expected_fall_from: >
+  It mends Finland's trunk gain (10.5 to 11.2) and makes the closed pine worse.
+  At 19 to 21 m the preset uses 0.5 to 0.6 of the source's value and from15
+  uses 0.82 to 0.88. Pine at 100 years: 62 to 72 m2/ha; trunk made at 60 to 100
+  years above the preset's. The idea holds only if pine at 100 years is under 57
+  and the Finnish gain is 9 to 10.5.
