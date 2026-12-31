@@ -150,3 +150,13 @@ decision: |
   sensitivity. Next step after this: a per-kind European bark-thickness source
   (library ask FergusFettes/swarm#50), since bark, not the curve, is where the
   death chance is won and lost (+- 24 pts against <= 3 pts for the curve forms).
+correction: |
+  31 December 2026, in review. The paper's own Table 4, model 1 (read by the
+  librarian, FergusFettes/swarm#50) prints -1.466, 1.910, -0.1775 and -0.000541
+  with bark in cm: the numbers weald and iLand already had. The arm exact_1988
+  converts the inch version of Fire Management Notes, which differs by up to
+  1.2 %. So what_weald_had is wrong to call iLand inexact, the decision to
+  change RR is withdrawn, and base_iland is the 1988 curve. The default does
+  not change. The arms and forecast above stand as run, on the converted
+  numbers. The same answer gives beech bark about a third as thick as the
+  broadleaf row (0.41 cm against 1.15 at a 30 cm trunk), and oak near it.

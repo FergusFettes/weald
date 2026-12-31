@@ -1,0 +1,79 @@
+# Do the trees hold up when wold's water takes its evaporation from the sun and not from warmth? Boxes of 10 km, both ways, each with its own drought line. Asked by Fergus, 31 December 2026
+status: building
+question: "which trees change, where, and are they nearer to or further from what is known? wold's page of the choice is experiments/sun_for_fergus.yaml"
+
+known before:  # nothing in this part is new. Points are points of trunk area
+  on the drought line of today, both ends hard:
+    Breckland, dry, no bog: >
+      breckland_sun.md, 200 years, three seeds, both young ends. Pine 58 to 68 % at the low end and 77 to 83 at the high; birch pays for it, 29 to 21 and 13 to 9.
+      Beech 2.8 to 2.3 and 1.6 to 1.0; oak under 1 % by either. Trunk in all within 2 %. Pine passes the seeds at both ends, beech at the high one only
+    Lakes, today's map: "lake_district_sun.yaml, low end. Pine 40.5 to 38.9, alder 1.7 to 2.6, birch 47.6 to 48.2; trunk in all the same, 51.1 to 50.9 m2/ha"
+    Lakes, peat grown on each evaporation: "lake_peat.yaml. Alder off the bog 2.7 to 4.6; trunk in all 40.1 to 38.4, as bog took 1,206 ha more. That is the choice not advised: there the peat follows the sun"
+  on the older rules, of 25 December, before the drought line:  # commits 55891ba, f5121cc, aeb3307, 258842c
+    alder, oak and pine alone, 300 years: "Wicken, the Fylde and Breckland: nothing past the seeds, but Wicken's oak 6.1 to 5.5 m2/ha. Rannoch: pine 6.4 to 5.1, alder 0.7 to 2.4, oak 2.4 to 3.0"
+    all kinds but rowan, 300 years: "Rannoch: pine 21 to 16 %, birch 7 to 6, elm 0 to 3, alder 4 to 6, oak 3 to 4. Lakes: every kind within 2 points"
+  by habitat: "never told. Every run gave the box whole, or bog and the rest"
+  against what is known of trees: "never asked"
+  guard: "a crossed evaporation is refused, by MapGround's name and by check_sun_ground.py"
+gaps:
+  - "Rannoch, a fen and a northern floodplain have not been run on the drought line of today"
+  - "no run told the wet ground apart, where the sun makes wold's summer water 0.1 to 0.2 m further off"
+  - "no trees have met `peat_evaporation='own'`, which is what the choice needs for any run through the past"
+  - "nothing was set beside measured woods or measured water"
+so the page does not answer it: "three boxes, one more floodplain, and Breckland again by habitat, are to be run"
+
+design:  # written before any tree figure of this experiment was seen. A seed of 99 was run for time and memory alone, its trees not printed
+  run: "sun_boxes.py; the ground as a release run has it, today's map and river lines, HadUK years dealt by seed; both arms of a pair share years, storms and seeds. 200 years from bare ground, all 15 kinds, no people, no deer, bog thin, seedlings hill, edges wrapped, seeds from outside 5 % of the crop, as lake_district_sun.yaml"
+  boxes, south-west corner: "Rannoch 253000 749000; Carlisle 338000 552000, round the measured floodplain; the Fylde 340000 440000; Wicken 550000 265000; Breckland 582000 278000"
+  arms: "warmth with its drought line (`runs`), sun with its own (`sun`). Both young ends, seeds 1 to 3"
+  and on grown peat: "Rannoch, peat grown through time by warmth; warmth, and sun with peat_evaporation='own'. Low end, seeds 1 to 3"
+  the same boxes as before are not the same runs: "breckland_sun.md dealt TerraClimate years and grew its peat; this has HadUK years, the map, and banks that stand at the river's level"
+marks:  # at year 200, share of trunk area
+  past the seeds: "all pairs of one sign, and the smallest of them larger than the range of the warmth runs over seeds; the rule of breckland_sun.md"
+  worth telling: "past the seeds, and 2 points or more in the box or 5 in a habitat of 100 ha or more"
+  something breaks: "at both young ends, past the seeds: trunk in all moves by over a tenth in a box; or a kind with 5 % or more of a box by warmth loses half or doubles; or a kind under 1 % comes to 5 % or more"
+  toward or away, only where something open tells:
+    Rannoch: "pine's part of pine and birch, off the mapped bog, beside the Black Wood's plots, 65 and 77 % (pinewood_shares.yaml), and every other kind there 0. Browsed and felled woods chosen for their pine: a weak judge"
+    floodplain at Carlisle and Rannoch: "wold's summer water is too near the surface there by warmth and nearer by the sun (sun_wet_ground.yaml), so a gain of alder and willow on floodplain is away"
+    floodplain at Wicken: "wold's water is deeper than Godwin's usual year by warmth and deeper by the sun, so a loss of alder and willow there is away; by the wells of 2010 it is neither"
+    Breckland, the Fylde: "nothing open to judge by. Change only"
+forecast:
+  Rannoch: "pine down 3 to 8 points and alder up 1 to 4 in the box; on floodplain alder up 3 to 10. Trunk in all up by under a twentieth. So away on both marks, by little"
+  Carlisle, the Fylde: "within 2 points for every kind in the box; on floodplain alder up 1 to 5"
+  Wicken: "pine up 3 to 8 points and birch down as much, as at Breckland; alder on floodplain down 0 to 4"
+  Breckland: "pine up 5 to 10, birch down, beech down by a third or so. As before"
+  grown peat at Rannoch: "it runs; on bog nothing past the seeds, off it as on the map"
+  breaks: "nothing by the marks"
+
+result:  # year 200, warmth to sun, points of trunk area at the low young end | the high. All those given with figures pass the seeds at both ends
+  something breaks: "nothing, by the marks. Trunk in all moves by under 3 % in every box, no kind with 5 % or more halves or doubles, none comes in. The nearest is birch at Breckland, which loses 43 % of its share at both ends"
+  Breckland: "pine 59.5 to 72.8 | 78.1 to 85.7; birch 28.5 to 16.5 | 12.0 to 6.8; beech 2.6 to 1.8 | 1.6 to 0.7. All on dry slopes: on bank and floodplain nothing passes the seeds"
+  Wicken: "pine 50.6 to 61.2 | 63.4 to 70.1; birch 21.0 to 13.1 | 10.2 to 7.2. On bank and floodplain too, 7,218 ha: pine 41.9 to 48.6 | 53.1 to 59.5. Alder there 24.3 to 24.0 | 24.5 to 23.4, within the seeds"
+  Rannoch: "pine 54.6 to 49.1 | 65.7 to 58.7; birch 37.6 to 43.1 | 29.0 to 35.0; alder 1.3 to 1.5, within the seeds | 1.5 to 2.5"
+  Carlisle: "no kind passes the seeds in the box or on floodplain; alder on 2,813 ha of floodplain 46.3 to 46.4 | 52.9 to 53.9"
+  the Fylde: "no kind of 5 % or more passes the seeds in the box; pine up by 1.5 | 1.6, alder down by 1.2 | 0.5. On floodplain alder falls in all six pairs, by 2 to 6 points, but not past the seeds"
+  grown peat, Rannoch, low end: "it runs, both ways. On 4,872 ha of bog, pine 63.0 to 63.3, trunk 19.6 to 19.6 m2/ha: nothing passes the seeds. Off the bog pine 63.1 to 56.7, birch 29.1 to 34.9, as on the map"
+  drought index, trees' mean, low end: {Breckland: "0.859 to 0.856", Wicken: "0.888 to 0.881", Fylde: "0.972 to 0.983", Carlisle: "0.936 to 0.966", Rannoch: "0.934 to 0.986"}
+toward or away:
+  Rannoch: "away, weakly. Pine of pine and birch off the bog goes 60.3 to 54.4 | 72.1 to 65.4 %, beside 65 and 77 in the Black Wood; 68.5 to 61.9 with grown peat. The other kinds go 7.2 to 7.4 | 5.5 to 6.5, beside 0. At the high end it is still at the edge of the counts, and seventeen woods run 58 to 83 in the mean"
+  floodplain at Rannoch and Carlisle: "alder and willow do not pass the seeds, so neither toward nor away, though the water moves away by 0.1 m"
+  floodplain at Wicken: "the same: summer water 0.12 m deeper, alder within the seeds"
+  Breckland, the Fylde: "nothing open to judge by"
+so far: "wold's worse summer water on wet ground does not reach the trees. What changes is pine against birch: pine up in the dry east, down in the wet north"
+against the forecast:
+  right: "Rannoch's pine, -5.4 | -7.0 for 3 to 8; Carlisle and the Fylde under 2 points; Wicken's alder; nothing breaks; the grown peat"
+  wrong: "Wicken's pine at the low end +10.6, for 8 at most; Breckland's +13.3, for 10 at most; floodplain alder at Rannoch up by 3, not past the seeds, for 3 to 10; Carlisle's floodplain alder by 0 to 1, for 1 to 5"
+limits:
+  - "three seeds, 200 years from bare ground, no people, no deer. Mapped bog here has the water of dry ground, as wold has it today (bog_trees.yaml)"
+  - "exposure and stature follow the Lakes' rule in every box, as in breckland_sun.md; both arms share it"
+  - "the Black Wood's plots were chosen for pine, browsed and felled. No open count of trees judges the other boxes"
+cost: "66 runs, one thread each, five at a time on a Mac that others shared: 42 minutes, 3.4 hours of processor. Fullest stand 1,409 of 3,072 stems at the low end, 4,250 of 6,144 at the high"
+
+why birch gives way in the dry east:  # looked for after the result, so a cause found and not a forecast met
+  run: "the sun arm again with --lent 1.87: every kind whose drought slope was never counted, alder left out, keeps the hard slope lent to it on warmth, where the sun set lends 2.68. Breckland and Wicken, low end, seeds 1 to 3"
+  birch, warmth, sun, sun with the old lent slope: {Breckland: "28.5, 16.5, 31.6", Wicken: "21.0, 13.1, 24.1"}
+  pine, the same: {Breckland: "59.5, 72.8, 57.1", Wicken: "50.6, 61.2, 48.6"}
+  so: >
+    The shift is made by the lent slope, not by wold's water. Birch has no count of its own and is lent beech's, the steepest; the sun set steepens that by 43 %, from 1.87 to 2.68, where pine's own goes from 1.21 to 1.48.
+    With it held, birch even gains 3 points. That is no better number, only the old guess on the new water. What birch's slope is has to be counted
+preset: "boxes@e27d3e5a in all runs here; breckland_sun.md ran on boxes@25ba8cbe, so the two differ by the preset as well"

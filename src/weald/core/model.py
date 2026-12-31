@@ -258,8 +258,10 @@ class Config:
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
-    # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
-    storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
+    # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
+    # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
+    # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
+    storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
@@ -372,10 +374,12 @@ class Config:
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
     open_pace: bool = False  # with height_growth split: diameter pace from White 1998's open-grown ring widths (rates.WHITE_OPEN), the rest at oak's share of Huber's (a guess)
     height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
-    resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
-    # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
+    resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT_STUMPS)
+    # smallest sprouting size: age (open-grown diameter at the source's youngest age) | recruit (any recruit)
     sprout_from: str = "recruit"  # recruit: any stem from D_REC sprouts (no lower limit found: johansson1992 birch of 1.6 cm, oak seedlings) | age: from the open-grown width at the youngest age
     sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
+    top_kill: str = "off"  # off | split | all (upper bound), for annual fire and storm fields with stump sprouting
+    sprout_rates: tuple = ()  # ((taxon, recruits_per_stump), ...): replace the rate and diameter curve for listed taxa (needs resprout="stump")
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
@@ -409,6 +413,7 @@ class Config:
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
     ground_step: str = "year"
+    dead_wood: bool = False  # retain dead stems by kind, diameter and state
 
     def __post_init__(self):
         if not 0 <= self.storm_spread < rates.GALES_SIGMA:
@@ -417,7 +422,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior")
+        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -510,6 +515,8 @@ class Model:
         self.pine = list(taxa).index("pine") if "pine" in taxa else -1
         self.cfg = cfg
         self.taxa = list(taxa)
+        if cfg.dead_wood:
+            self.wood_losses = rates.wood_losses(self.taxa)
         self.T = len(taxa)
         self.classes = tuple(classes)
         self.C = len(self.classes)
@@ -790,11 +797,14 @@ class Model:
             raise ValueError("shade_young needs young_light counted")
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
-        if cfg.storm_rule == "gales_winter":
+        if cfg.storm_rule in ("gales_winter", "gales_pulse_winter"):
             unknown = set(self.taxa) - rates.WINTER_DRAG.keys()
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
+        if cfg.gales and "spruce" in self.taxa:
+            curves = jnp.asarray([rates._drag_curve(t) for t in self.taxa], float)
+            self.params0["drag_c"], self.params0["drag_n"] = curves.T
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.seedling_wet is not None and not cfg.seedling_stage:
             raise ValueError("seedling_wet slows seedlings: it needs seedling_stage")
@@ -860,16 +870,30 @@ class Model:
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
         if cfg.resprout not in ("none", "stump"):
             raise ValueError("resprout: none | stump")
+        if cfg.top_kill not in ("off", "split", "all"):
+            raise ValueError("top_kill: off | split | all")
+        if cfg.top_kill != "off" and cfg.resprout != "stump":
+            raise ValueError("top_kill needs resprout='stump'")
+        if cfg.sprout_rates and cfg.resprout != "stump":
+            raise ValueError("sprout_rates needs resprout='stump'")
         if cfg.resprout == "stump":
             if cfg.growth_state != "diameter" or (cfg.representation == "individuals" and cfg.cohort_sizes):
                 raise ValueError("resprout='stump' needs growth_state='diameter' and no cohort_sizes")
+            if cfg.sprout_table not in ("stumps", "2015"):
+                raise ValueError("sprout_table: stumps | 2015")
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
             hm = np.asarray(p_["h_max"], float)
             g_s = np.broadcast_to(np.asarray(g_s, float), hm.shape).copy()
             ma = np.asarray(traits["max_age"], float)
             table = {"stumps": rates.SPROUT_STUMPS, "2015": rates.SPROUT}[cfg.sprout_table]
-            sp = [table.get(t, (0.0, 0, 0)) for t in self.taxa]
+            rates_override = dict(cfg.sprout_rates)
+            if bad := [k for k, v in rates_override.items() if not (np.isfinite(v) and v >= 0)]:
+                raise ValueError(f"sprout_rates must be finite and >= 0: {bad}")
+            if bad := [k for k, v in rates_override.items() if v > 0 and k not in table]:
+                raise ValueError(f"sprout_rates: {bad} not in sprout_table={cfg.sprout_table!r}")
+            sp = [(float(rates_override[t]), *table[t][1:]) if t in rates_override and t in table else table.get(t, (0.0, 0, 0))
+                  for t in self.taxa]
             a1 = np.array([int(min(s_[2] if s_[2] is not None else m, m)) if s_[0] > 0 else 1 for s_, m in zip(sp, ma)])
             if cfg.height_growth == "top_height":
                 ds = rates.grow_top_height_np(hm, np.asarray(p_["th_b"], float), np.asarray(p_["th_c"], float), g_s,
@@ -889,7 +913,7 @@ class Model:
                 raise ValueError("sprout_from: age | recruit")
             self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
             by_d = rates.SPROUT_BY_D if cfg.sprout_table == "stumps" else {}
-            self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d]
+            self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d and t not in rates_override]
             self.params0["stool_keep"] = jnp.asarray([float(cfg.stool_keep and t in rates.STOOL_D) for t in self.taxa], float)
         if cfg.stool_keep and cfg.resprout != "stump":
             raise ValueError("stool_keep needs resprout='stump'")
@@ -1000,6 +1024,10 @@ class Model:
 
     def init_state(self, lead: tuple[int, ...], frac, soil0=None, slots: int | None = None):
         C, T = self.C, self.T
+        wood = {}
+        if self.cfg.dead_wood:
+            empty = jnp.zeros(lead + (C, T, len(rates.WOOD_EDGES) + 1))
+            wood = dict(standing=empty, lying=empty, decayed=empty)
         frac = jnp.asarray(frac, float)
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
         if self.cfg.representation == "bins":
@@ -1008,7 +1036,7 @@ class Model:
             st = st | {"h": z} if self.dbh_bins else st
             st = st | {"d": z} if self.mean_bins else st
             st = st | ({"dd_bar": z.astype(jnp.float32), "dd_n": z.astype(jnp.float32)} if self.cfg.growth_mean else {})
-            return (st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
+            return (st | wood | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
                     | ({"sdl": jnp.zeros(lead + (C, T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
                     | ({"wet_streak": jnp.zeros(lead + (C, T), jnp.int32)} if self.cfg.wet_years > 1 else {}))
         M = self.cfg.slots if slots is None else slots
@@ -1029,7 +1057,7 @@ class Model:
         st = st | ({"wet_streak": jnp.zeros(lead + (C, self.T), jnp.int32)} if self.cfg.wet_years > 1 else {})
         st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
-                | mean | self._gl_init(lead))
+                | mean | wood | self._gl_init(lead))
 
     def _gl_init(self, lead):
         return ground_layer.init(lead, self.C, len(self.gl_names), self.cfg.ground_fields) if self.cfg.ground_layer != "off" else {}
@@ -1247,6 +1275,37 @@ class Model:
                 new = new | {"d0": jnp.where(gone, 0.0, state["d0"])}
         return new, before - self._per_taxon(new, new["n"])
 
+    def _wood_volume(self, state, gone, h, pe):
+        """Fresh stem m³ per stand, taxon and diameter class before slots are cleared or bins move."""
+        d = rates.stem_dbh(h, pe)
+        v = gone * rates.STEM_FORM * rates.basal_area(h, pe) * h
+        size = sum(d >= edge for edge in rates.WOOD_EDGES)
+        return jnp.stack([self._per_taxon(state, v * (size == i)) for i in range(len(rates.WOOD_EDGES) + 1)], -1)
+
+    def _age_wood(self, state):
+        """Rot each pool in place, then move the surviving fallen share. New deaths enter afterwards."""
+        s, lying_loss, fall = self.wood_losses
+        up, down = state["standing"], state["lying"]
+        left = up * (1 - s)
+        return state | {"standing": left * (1 - fall), "lying": down * (1 - lying_loss) + left * fall,
+                        "decayed": state["decayed"] + up * s + down * lying_loss}
+
+    def _move_wood(self, state, frac_new):
+        """Wood follows the ground, pooled over losses and shared over gains, in cell totals before patch scaling."""
+        old = state["frac"]
+        loss, gain = jnp.maximum(old - frac_new, 0), jnp.maximum(frac_new - old, 0)
+        share = loss / jnp.where(old > 0, old, 1)
+        total = gain.sum(-1, keepdims=True)
+        to = gain / jnp.where(total > 0, total, 1)
+        scale = self.speaks(frac_new)
+        moved = {}
+        for key in ("standing", "lying", "decayed"):
+            v = state[key] * self.speaks(old)[..., None, None]
+            pool = (v * share[..., None, None]).sum(-3, keepdims=True)
+            new = v * (1 - share[..., None, None]) + pool * to[..., None, None]
+            moved[key] = new / jnp.where(scale > 0, scale, 1)[..., None, None]
+        return state | moved
+
     def _burn(self, state, burned, kw, p, gcell, seed, year, cls=None):
         """Fire at the start of a year: each stem dies with burned share (..., C) x its chance at intensity kw
         (...,), whole stems by the configured draws. All-zero fields leave every bit unchanged. Returns (state,
@@ -1270,6 +1329,8 @@ class Model:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
         if self.cfg.ground_layer != "off":
             new = new | ground_layer.burn(new, burned, self.gl)
+        if self.cfg.dead_wood:
+            new = new | {"standing": state["standing"] + self._wood_volume(state, gone, h, pe)}
         return new, self._per_taxon(state, gone)
 
     def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None, f=None):
@@ -1312,6 +1373,8 @@ class Model:
                            "slow": jnp.where(dead, 0.0, state["slow"])}
             if "d0" in state:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
+        if self.cfg.dead_wood:
+            new = new | {"lying": state["lying"] + self._wood_volume(state, gone, h, pe)}
         return new, self._per_taxon(state, gone)
 
     def _canopy(self, h, n):
@@ -1339,11 +1402,13 @@ class Model:
             b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
             depth = rates.CROWN_FRAC * hs
             g = gust * rates.shelter(hs, nb)
-            drag = pe["drag_scale"] if self.cfg.storm_rule == "gales_winter" else 1.0
+            drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
+            curve = (pe["drag_c"], pe["drag_n"]) if "spruce" in self.taxa else "pine"
             m = jnp.minimum(
-                rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
-                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior"),
-                rates.open_moment(hs, b, depth, g, drag_scale=drag),
+                rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, curve,
+                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
+                                   period=rates.PULSE_PERIOD if self.cfg.storm_rule in ("gales_pulse", "gales_pulse_winter") else None),
+                rates.open_moment(hs, b, depth, g, curve, drag_scale=drag),
             )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
             if z is None:
@@ -1517,6 +1582,8 @@ class Model:
         """Bins: stems move with the ground that changes class; densities hold. Single trees: each patch speaks for its class's
         ground, so ground that changes class takes the new class's trees per m2 and the old class's leave the tally."""
         f_old, f_new = state["frac"], frac_new
+        if self.cfg.dead_wood:
+            state = self._move_wood(state, frac_new)
         if self.cfg.representation != "bins":
             return state | {"frac": f_new}
         n = state["n"]
@@ -1880,18 +1947,38 @@ class Model:
         origin[tuple(np.asarray(cells).T)] = True
         return present | ((year == start) & origin) | (draw < -jnp.expm1(-dose))
 
+    def _sprout_rate(self, state, d_now, pe):
+        """Expected recruits per viable stump, using the diameter before the stem was lost."""
+        cfg = self.cfg
+        in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
+        p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
+        for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
+            is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
+            p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
+        return in_w * p_sp
+
     def phase_a(self, state, f, p, year, seed, gcell, cls=None, *, lay=None, grid_cells=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
+        if cfg.dead_wood:
+            state = self._age_wood(state)
         burnt, causes = 0.0, {}
+        before = state
+        losses = {}
+        split = cfg.top_kill != "off"
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
             causes["burnt"] = burnt
+            if split:
+                losses["burn"] = before["n"] - state["n"]
         if "storm" in cfg.disturbance and "gust" in f:
+            standing = state["n"]
             state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
             causes["felled"] = blown
+            if split:
+                losses["blow"] = standing - state["n"]
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         if cfg.wet_years > 1:
             state = state | {"wet_streak": drv.pop("_wet_streak")}
@@ -2092,6 +2179,8 @@ class Model:
                 stumps = stumps + killed * rates.STUMP_LEFT["reset"]
             n = n - killed
 
+        if cfg.dead_wood:
+            state = state | {"standing": state["standing"] + self._wood_volume(state, deaths, h, pe)}
         ks = ()
         if cfg.representation == "bins":
             slow, ks = _ride(state, slow)
@@ -2148,12 +2237,14 @@ class Model:
         deaths_t = deaths_t + burnt
         causes = causes | dict(zip(named, by))
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
-            in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
-            p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
-            for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
-                is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
-                p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
-            state = state | {"sprouts": self._per_taxon(state, stumps * in_w * p_sp)}
+            sprouts = self._per_taxon(state, stumps * self._sprout_rate(state, d_now, pe))
+            if losses:
+                h0, _, pe0, _ = self._elements(before, p)
+                rate = self._sprout_rate(before, rates.stem_dbh(h0, pe0), pe0)
+                for cause, lost in losses.items():
+                    _, _, shoots = rates.disturbance_fates(lost, cause, cfg.top_kill, rate)
+                    sprouts = sprouts + self._per_taxon(before, shoots)
+            state = state | {"sprouts": sprouts}
         return state, seeds_t, floor, drv, {"deaths": deaths_t, "could": could_t} | causes, area
 
     @staticmethod
@@ -2602,23 +2693,44 @@ class Model:
             lost = (self._per_taxon(state, state["n"]) * loss[..., None]).sum(-2) * self.cell_area / self.cfg.patch_m2
             to = gain / jnp.maximum(gain.sum(-1, keepdims=True), 1e-12)
             spk = self.speaks(f_new)
+            if self.cfg.dead_wood:
+                h, n, pe, _ = self._elements(state, p)
+                v = self._wood_volume(state, n, h, pe)
+                pool = (v * self.speaks(loss)[..., None, None]).sum(-3, keepdims=True)
+                drowned = pool * (to / jnp.where(spk > 0, spk, 1.0))[..., None, None]
             gone = lost[..., None, :] * to[..., None] / jnp.where(spk > 0, spk, 1.0)[..., None]
             keep = jnp.where((gain > 0) & (f_new > 0), f_old / jnp.where(f_new > 0, f_new, 1.0), 1.0)
             u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_GAIN), state["n"].shape[-1:], None, slots=True))
             state = state | {"n": jnp.where(u < keep[..., None], state["n"], 0.0)}  # whole trees leave by chance, no slivers
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
-            moved = jnp.any(f["site_fraction"] != state["frac"])
+            old_frac = state["frac"]
+            moved = jnp.any(f["site_fraction"] != old_frac)
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
                                  lambda s: s | {"frac": f["site_fraction"]}, state)
             # no trees on treeless ground or on a class with no area left
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
-            state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
+            retained = state["n"] * keep[(Ellipsis,) + tail]
+            if self.cfg.dead_wood and gone is None:  # patch losses were already charged above
+                h, n, pe, _ = self._elements(state, p)
+                removed = n - retained
+                gone = self._per_taxon(state, removed)
+                drowned = self._wood_volume(state, removed, h, pe)
+                if self.cfg.representation == "individuals":
+                    # Unlike bins, slots stayed in the vanished class. Report them on the gained ground.
+                    gain = jnp.maximum(state["frac"] - old_frac, 0)
+                    total = gain.sum(-1, keepdims=True)
+                    to = gain / jnp.where(total > 0, total, 1)
+                    gone = gone.sum(-2, keepdims=True) * to[..., None]
+                    drowned = drowned.sum(-3, keepdims=True) * to[..., None, None]
+            state = state | {"n": retained}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, f, deer = self._browse(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         if gone is not None:
+            if self.cfg.dead_wood:
+                state = state | {"standing": state["standing"] + drowned}
             deaths = deaths | {"deaths": deaths["deaths"] + gone, "flood": deaths.get("flood", jnp.zeros_like(gone)) + gone}
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":

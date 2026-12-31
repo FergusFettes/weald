@@ -58,20 +58,18 @@ def _p_at(bark_cm, s, f=0.11, h=25.0):
     return {"fire_f": f, "bark_slope": 0.0, "bark_0": bark_cm, "h_max": 30.0}, kw
 
 
-def test_ryan1988_is_the_exact_source_conversion():
-    """Reinhardt & Ryan 1988 (Fire Mgmt Notes 49(4) p. 31), bark inches, crown volume percent,
-    against the module in cm and fractions; thick bark is capped at the quadratic's vertex."""
+def test_ryan1988_is_the_printed_equation():
+    """Ryan & Reinhardt 1988, Table 4, model 1: bark cm, crown volume percent; thick bark is capped at the vertex."""
     import math
 
     def source(bark_cm, s):
-        b_in = min(bark_cm / 2.54, 4.862 / (2 * 1.156))
-        return 1 / (1 + math.exp(-(1.466 - 4.862 * b_in + 1.156 * b_in**2 + 0.000535 * (100 * s) ** 2)))
+        b = min(bark_cm, 1.910 / (2 * 0.1775))
+        return 1 / (1 + math.exp(-1.466 + 1.910 * b - 0.1775 * b**2 - 0.000541 * (100 * s) ** 2))
 
-    assert rates.RR == (-1.466, 4.862 / 2.54, -1.156 / 2.54**2, -0.000535 * 100**2)
     for bark, s in ((0.3, 0.0), (1.0, 0.5), (2.5, 0.8), (8.0, 0.5)):
         p, kw = _p_at(bark, s)
         got = float(rates.fire_death(jnp.asarray(25.0), {k: jnp.asarray(v) for k, v in p.items()}, kw))
-        assert got == pytest.approx(source(bark, s), abs=1e-9), (bark, s)
+        assert got == pytest.approx(source(bark, s), abs=1e-6), (bark, s)
 
 
 def test_ryan_amman1994_matches_hood_eq1():

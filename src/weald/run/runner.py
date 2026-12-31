@@ -294,6 +294,15 @@ class Runner:
             self._last_state = self._track_state(st)
         return st, self._out(killed)
 
+    def dead_wood(self, state):
+        """Fresh-volume equivalents (m³ per stand or representative patch). Stocks and cumulative
+        decay by cell, stand, taxon and diameter at death. Volume and standing fraction per stand."""
+        out = {k: self._out(state[k]) for k in ("standing", "lying", "decayed")}
+        up = out["standing"].sum((-2, -1))
+        volume = up + out["lying"].sum((-2, -1))
+        return out | {"dbh_edges_cm": rates.WOOD_EDGES, "volume": volume,
+                      "fraction_standing": up / np.where(volume > 0, volume, 1)}
+
     def ground_table(self, state):
         """The ground layer's last year by month: {kinds, field: (ny, nx, C, K, 12)} per ha of stand for the fields
         in cfg.ground_fields, and tree floor light (ny, nx, C)."""
@@ -413,7 +422,7 @@ class Runner:
 
     CLASSED = {"site_fraction", "swc_top", "swc_sub", "aet_pet_tm", "tracked_aet_pet_tm", "est_scale", "browsed", "browse_lost", "seedling_bitten", "seedling_killed", "bramble_cover", "water_depth"} | set(CLASS_FIELDS)
     STAND = SLOT_FIELDS + ("gl_live", "gl_dead", "gl_age", "gl_ref", "gl_ref_age", "gl_here", "gl_month",
-             "gl_floor", "gl_est", "d", "rec_last", "sdl", "wet_streak")
+             "gl_floor", "gl_est", "d", "rec_last", "sdl", "wet_streak", "standing", "lying", "decayed")
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""
@@ -450,10 +459,18 @@ class Runner:
     def _expand_state(self, dense, st, lay, f, n_years):
         out = dict(dense)
         out.update({k: st[k] for k in rates.DISEASES if k in st})
+        if self.cfg.dead_wood:
+            # Age wood left on water without stepping trees or observing floor light there.
+            water = np.flatnonzero(self.model.treeless)
+            if water.size:
+                wood = {k: dense[k][..., water, :, :] for k in ("standing", "lying", "decayed")}
+                aged = jax.lax.fori_loop(0, n_years, lambda _, w: self.model._age_wood(w), wood)
+                for k, v in aged.items():
+                    out[k] = dense[k].at[..., water, :, :].set(v)
         for k in list(self.STAND) + ["soil"]:
             if k not in st:
                 continue
-            d = dense[k]
+            d = out[k]
             tail = d.shape[len(lay.lead) + 1 :]
             out[k] = d.reshape((-1,) + tail).at[lay.idx].set(st[k][:, 0]).reshape(d.shape)
         # soil of stands that were not stepped, as step() would have left it
@@ -719,7 +736,8 @@ class Runner:
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{' arrival=' + str(c.disease_arrival) if c.disease_arrival else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
+                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{' arrival=' + str(c.disease_arrival) if c.disease_arrival else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "")
+                + (" dead_wood=True" if c.dead_wood else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step

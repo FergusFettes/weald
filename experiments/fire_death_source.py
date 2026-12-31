@@ -2,7 +2,8 @@
 (2010, SPITFIRE) against weald's borrowed numbers, and how the death chance of a mid-size
 oak and pine moves across every declared range.
 
-Run before the change, this is the forecast: the exact inch/percent -> cm/fraction
+Run before any change, this is the forecast (the arm exact_1988 is the inch version converted,
+not the paper's printed Table 4: see correction in the yaml): the inch/percent -> cm/fraction
 conversion of the 1988 equation moves P by at most 0.008; the authors' own Ryan & Amman
 (1994) revision moves a mid oak/pine by about +0.03; bark thickness is the big lever
 (x0.5 / x2 bark: about +0.25 / -0.23 at low intensity). Arms are computed with the live
@@ -29,9 +30,9 @@ from weald.processes import rates
 from weald.taxa.library import load
 
 LIB = load("british15")
-RR_ILAND = (-1.466, 1.91, -0.1775, -5.41)  # as iLand's docs give it (weald today)
+RR_ILAND = (-1.466, 1.91, -0.1775, -5.41)  # Ryan & Reinhardt 1988 Table 4 as printed, and as iLand gives it (weald)
 # Reinhardt & Ryan 1988, Fire Mgmt Notes 49(4) p. 31: Pm = 1/(1+exp(-(1.466 - 4.862 B
-# + 1.156 B^2 + 0.000535 C^2))), B inches, C % crown volume scorched. Exact conversion:
+# + 1.156 B^2 + 0.000535 C^2))), B inches, C % crown volume scorched. Converted; not the printed Table 4:
 RR_EXACT = (-1.466, 4.862 / 2.54, -1.156 / 2.54**2, -0.000535 * 100**2)
 # Thonicke et al. 2010 Table 1 neighbouring PFT rows: (F, bark par1, par2)
 TNE = (0.1, 0.0367, 0.0592)  # temperate needleleaved evergreen (pine's alternative row)

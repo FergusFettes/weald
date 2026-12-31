@@ -254,7 +254,7 @@ STOOL_D = {"hazel": 17.8}
 # Shares: leonardsson2015 (Sweden, 9 years after cutting) live stumps for hazel 0.95, lime 0.85, beech 0.08, birch 0.08;
 # the rest cantarello2017 Table 1 (New Forest, after Newton 2013), whose 0/1 shares are assumptions. Ages: cantarello2017;
 # lime's not listed, taken to its max_age (assumed). Pine, juniper and yew none; yew disputed (thomas2003 has it sprouting).
-# Aspen and elm sucker from the roots, not listed in either source: none until sourced.
+# Aspen and elm sucker from the roots, not listed in either source; both have rows in SPROUT_STUMPS.
 SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 200), "alder": (1.0, 10, 200),
           "oak": (1.0, 10, 400), "birch": (0.08, 10, 120), "beech": (0.08, 10, 300), "holly": (1.0, 10, 300),
           "rowan": (1.0, 10, 100), "willow": (1.0, 10, 70)}
@@ -262,17 +262,21 @@ SPROUT = {"hazel": (0.95, 10, 80), "lime": (0.85, 10, None), "ash": (1.0, 10, 20
 # (larger trees left; hytonen2019 73-91 % at 10-24 years); aspen 0.24 rydberg2000 (trees left; root suckers not counted);
 # lime 320 of 321 and oak by size matula2012; hazel 199 of 200 neglected stools harmer2004. No lower limit was found:
 # 5 years, the youngest stands tested (rydberg2000), for all. Beech, ash, alder, holly, rowan, willow and the oldest ages
-# as SPROUT. Oak's share by stump diameter (cm), matula2012 Fig. 1a, times 0.62/0.68 for large trees left standing.
+# as SPROUT. Elm: assumed (1.0, 5, None) pending Greig 1994 (swarm#25) and elm sprouting counts (swarm#51); mature British
+# elms killed by Dutch elm disease send up root suckers that grow ~15-20 yr before reinfection (Forest Research; Harwood
+# et al. 2011 via swarm#25), while wych elm mainly coppices from stools (sensitivity 0.5..3.0 shoots/stem and upper size cap).
+# Oak's share by stump diameter (cm), matula2012 Fig. 1a, times 0.62/0.68 for large trees left standing.
 SPROUT_STUMPS = {"hazel": (1.0, 5, 80), "lime": (1.0, 5, None), "ash": (1.0, 5, 200), "alder": (1.0, 5, 200),
                  "oak": (1.0, 5, 400), "birch": (0.87, 5, 120), "beech": (0.08, 5, 300), "holly": (1.0, 5, 300),
-                 "rowan": (1.0, 5, 100), "willow": (1.0, 5, 70), "aspen": (0.24, 5, 100)}
+                 "rowan": (1.0, 5, 100), "willow": (1.0, 5, 70), "aspen": (0.24, 5, 100), "elm": (1.0, 5, None)}
 SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.68, 3) for v in (0.85, 0.78, 0.66, 0.50, 0.36)))}
 # Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
 # and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
-# to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
-# kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
+# to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. With top_kill enabled,
+# assume four burnt tops in five leave viable roots and half of fallen trees snap (the rest uproot).
+# Both are priors. Test against no roots and all roots, before applying cut-stump success by kind and size.
+STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
               "elm_disease": 1.0, "ash_dieback": 0.0, "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -653,15 +657,14 @@ DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  
 # fire scorch and as the gales crown depth.
 CROWN_FRAC = 1 / 3
 FIRE_CURVES = ("ryan1988", "ryan_amman1994")
-# Ryan & Reinhardt 1988 (Can. J. For. Res. 18:1291-1297; equation in Reinhardt & Ryan 1988, Fire Mgmt Notes
-# 49(4) p. 31): P = 1/(1+exp(-(1.466 - 4.862 B + 1.156 B^2 + 0.000535 C^2))) with B bark inches and C percent
-# of crown volume scorched, fitted on seven western North American conifers. Below in weald's form,
-# sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)) with B in cm and s a fraction: b1 = 4.862/2.54, b2 = -1.156/2.54^2,
-# b3 = -0.000535 x 100^2. (iLand's restatement, which weald ran until now, rounds these to 1.91, -0.1775, -5.41.)
-RR = (-1.466, 4.862 / 2.54, -1.156 / 2.54**2, -0.000535 * 100**2)
+# Ryan & Reinhardt 1988 (Can. J. For. Res. 18:1291-1297), Table 4, model 1, as printed: P = 1/(1+exp(-1.466 +
+# 1.910 BT - 0.1775 BT^2 - 0.000541 CK^2)), BT bark in cm, CK percent of crown volume killed, fitted on seven western
+# North American conifers. Here sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)) with s a fraction. The inch version in
+# Reinhardt & Ryan 1988 (Fire Mgmt Notes 49(4) p. 31) differs by up to 1.2 %.
+RR = (-1.466, 1.91, -0.1775, -5.41)
 # Ryan & Amman 1994 eq. 1, the authors' revision: the bark quadratic above turns up for thick
 # bark, so it is replaced by an exponential that saturates. In weald's form,
-# sigmoid(-(c0 + c1 (1 - exp(-c2 B)) + c3 s^2)), B in cm and s a fraction (c3 = -0.000535 x 100^2 as in RR).
+# sigmoid(-(c0 + c1 (1 - exp(-c2 B)) + c3 s^2)), B in cm and s a fraction (c3 = -0.000535 x 100^2).
 RA = (-1.941, 6.316, 0.3937, -5.35)
 
 # Storms: a year's strongest gust (m/s, 10 m, open ground) fells trees above a start gust (Quine et al. 1995, FC Bulletin
@@ -736,8 +739,15 @@ GUST_MEAN = 1.7  # gust / hourly mean wind; FC Bulletin 87 p. 5: 1.6-1.8 in the 
 GALES_H_MIN = 2.0  # m; shorter stems are not felled; assumed
 
 
+def _drag_curve(taxon):
+    """A named curve for single-species checks, or per-slot (C, n) arrays in mixed stands."""
+    if isinstance(taxon, str):
+        return DRAG_CN.get(taxon, DRAG_CN["pine"])
+    return taxon
+
+
 def _drag(u, taxon="pine"):
-    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    c, n = _drag_curve(taxon)
     return c * _drag_pow(jnp.clip(u, 10.0, 25.0), n)
 
 
@@ -748,7 +758,9 @@ PHI_POLY = (0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0
 
 def _drag_pow(u, n):
     """u ** -n; for n 3/4 as one reciprocal square root."""
-    return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
+    if isinstance(n, float):
+        return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
+    return jnp.where(n == 0.75, jax.lax.rsqrt(u * jnp.sqrt(u)), u**-n)
 
 
 def _interior_gust(ratio):
@@ -759,13 +771,30 @@ def _interior_gust(ratio):
     return peak / mean
 
 
-def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0, interior=False):
+PULSE_PERIOD = 3.6  # s, effective period fitted on the two build storms
+
+
+def _pulse_gust(h, spacing, u10, base, period):
+    """Treat the interior peak as a rectangular load lasting one height of travel.
+
+    For an undamped oscillator the step response is 1 - cos(w t). Subtract
+    the delayed step at release to get a free amplitude 2 sin(pi t / T).
+    After half a cycle the first maximum has already occurred. Keep the
+    equation 6 base as a floor for short pulses. At zero wind M is zero.
+    """
+    half = 1 / 2
+    cycles = h / jnp.maximum(period * u10, h / half)
+    return jnp.maximum(base, _interior_gust(spacing / h) * 2 * jnp.sin(math.pi * cycles))
+
+
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0, interior=False, period=None):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
-    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop."""
+    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop.
+    Pulse periods are fixed inputs in seconds, scalar or one per class."""
     r = RAUPACH
-    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    c, n = _drag_curve(taxon)
     a = crown_breadth * crown_depth * (c * drag_scale) / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
     c0 = math.log(r["cw"]) - 1 + 1 / r["cw"]
     top = math.log(10.0) - jnp.log(h)
@@ -781,6 +810,10 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     d = h * (1 + jnp.expm1(-q) / q)
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
     gust = _interior_gust(spacing / h) if interior else jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
+    if period is not None:
+        if interior or np.any(np.asarray(period) <= 0):
+            raise ValueError("pulse needs a positive period and replaces interior")
+        gust = _pulse_gust(h, spacing, u10, gust, period)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
 
 
@@ -816,8 +849,22 @@ def gales_fall(moment, anchor):
     return jax.scipy.stats.norm.cdf(jnp.log(moment / anchor) / GALES_SIGMA)
 
 
+def disturbance_fates(lost, cause, mode, shoots_per_stump):
+    """Expected returning plants, whole deaths and shoots, by kind and pre-event size.
+
+    Apply to probabilities or realised stem losses. Only snapped trees retain roots in wind.
+    A viable stump that fails to sprout counts as a whole death. With a multi-shoot override,
+    assume every viable stump returns once and count its extra shoots separately.
+    """
+    share = {"off": 0.0, "split": STUMP_LEFT[cause], "all": 1.0}[mode]
+    viable = lost * share
+    shoots = viable * shoots_per_stump
+    returning = jnp.minimum(viable, shoots)
+    return returning, lost - returning, shoots
+
+
 def fire_death(h, p, kw, curve="ryan1988"):
-    """Chance that a tree dies of a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
+    """Chance that a tree loses its top in a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
     F kw^0.667 (Thonicke et al. 2010 eq. 16) against a cylindrical crown (eq. 17; the scorched length
     share stands for the crown-volume share Ryan & Reinhardt fitted), bark from dbh (eq. 21), then the
     1988 logistic (RR, bark capped where its quadratic turns up) or its Ryan & Amman 1994 revision (RA)."""
@@ -1880,3 +1927,18 @@ def shared_cap_then_filters(seed, floor_L, drv, soil_mat, p, cap=EST_CAP, off=fr
 @register("disturbance", "patch_reset", src="ForClim / Huber: whole-patch disturbance at a return interval")
 def patch_reset(interval_yr):
     return 1.0 / interval_yr
+
+# Dead stems, priors pending swarm #53. Diameter at death (cm), then annual
+# hazards of standing decay, lying decay and fall. Explicit groups only.
+WOOD_EDGES = (10.0, 30.0)
+WOOD_RATES = {
+    "ash elm beech birch rowan aspen willow white_willow alder lime hazel holly cherry crab_apple hornbeam sycamore": (0.03, 0.06, 0.10),
+    "oak yew": (0.01, 0.02, 0.05),
+    "pine spruce juniper": (0.02, 0.04, 0.08),
+}
+
+
+def wood_losses(taxa):
+    """Annual loss fractions in taxon order, broadcast across diameters."""
+    hazards = {name: row for group, row in WOOD_RATES.items() for name in group.split()}
+    return -np.expm1(-np.asarray([hazards[name] for name in taxa]).T[..., None])

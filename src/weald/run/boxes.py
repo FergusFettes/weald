@@ -22,9 +22,9 @@ BOXES = dict(
     exposure_height=True, esc_climate=True, esc_floor=False,
 )
 REP = "individuals"
-BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.1), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
+BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
 ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
-TRIED = ("pine_local", "seedling_wet", "seedling_death")  # off in the preset; a building run may turn one on under changes
+TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
 OPEN = ("disease_arrival", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
@@ -36,7 +36,8 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
 
     Treat storm losses as exploratory. The default gales misses the 1987 stand mark
     (43.3 points against 13.9), as does changes={"storm_rule": "gales_interior"}
-    (22.2 points). See paper/gaps.md, gap 19, before drawing conclusions about disturbance."""
+    (22.2 points). The fitted gales_pulse reaches 13.3 but leaves too little oak
+    in repeated storms (experiments/storm_pulse.yaml). See paper/gaps.md, gap 19, before drawing conclusions about disturbance."""
     ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
     for k, v in ends.items():
         if v not in ENDS[k]:

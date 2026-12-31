@@ -1,0 +1,40 @@
+issue: 119
+tier: building
+base: 739a24e
+forecast: |
+  The model calls both moment functions without a taxon, so even Sitka
+  spruce uses pine drag. Use the ForestGALES Sitka curve already used
+  by check 4.5b on spruce slots. Keep the preset and all rule names.
+  On Carron's representative stems with shelter and the open crown cap,
+  expect upper-class losses to rise from 15.5/23.1/38.6% (pine drag)
+  to the check's 37.7/46.2/66.6% under the fitted pulse. This compares
+  drag curves on fixed geometry, not a forecast of an unread storm.
+  Require unchanged pine and oak loads, including when mixed with spruce.
+  The 135 pure pine and oak rows in storm_pulse.csv need no new growth
+  run if the code path for libraries without spruce stays identical.
+  Keep Lothar shut. The tunnel question is open in FergusFettes/swarm#56.
+replay: uv run python experiments/storm_spruce.py
+result: |
+  Model._gales, fixed check 4.5b geometry and anchorage, 38 m/s mean,
+  sheltered, open cap, pulse period 3.6 s. Expected percent felled,
+  integrating over the shared draw. No growth or random draws.
+  Height m           5.25  6.75  8.25  9.75  11.25
+  Pine drag           0     0    15.5  23.1   38.6
+  Sitka drag          0     0    37.7  46.2   66.6
+  Change in points    0     0   +22.2 +23.1  +28.0
+  The three upper classes now clear 30% and fall within the overall
+  37–70% range. The stand check itself already used Sitka drag.
+  At 6.75 m both curves miss observed losses of 7–11%.
+  The mixed-slot test failed before the fix at 12 m (0.4 and 16.4%
+  instead of 28.5 and 66.5%). It now matches the named curves exactly,
+  including pine and oak and a 24 m case limited by the open crown.
+  All gales variants with spruce are affected. Revisit earlier spruce
+  storm simulations before relying on them. The height fit in
+  bench_box/sitka_fit.py had disturbance off.
+spread: |
+  Recomputed from storm_pulse.csv, same three seeds and three stand
+  counts, no spruce. For spreads 0/.15/.18/~.25, pulse pine passes
+  the 56.5 m²/ha ceiling 9/9 each. Oak passes 30–41 m²/ha in 2/0/0/2
+  of nine runs. See storm_pulse.yaml for paired changes and bare crowns.
+  These marks cannot select a spread. The 1987 pine error of 13.3 points
+  is a fit. No new evidence for the pulse duration or a default change.

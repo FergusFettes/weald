@@ -104,3 +104,59 @@ def test_interior_gust_matches_fgr_and_clamps_spacing():
     args = (20.0, 4.0, 4.0, 6.0, 25.0)
     ratio = rates.stand_moment(*args, interior=True) / rates.stand_moment(*args)
     np.testing.assert_allclose(ratio, expected[2] / (1.0611 * np.log(0.2) + 4.2), rtol=1e-6)
+
+
+def test_pulse_uses_travel_time_and_stops_at_first_peak():
+    h, spacing, period = 18., 4., rates.PULSE_PERIOD
+    wind = jnp.array([0., 5., 10., 20., 100.])
+    args = (h, spacing, spacing, h / 3, wind)
+    pulse = np.asarray(rates.stand_moment(*args, period=period))
+    interior = np.asarray(rates.stand_moment(*args, interior=True))
+    base = np.asarray(rates.stand_moment(*args))
+    assert pulse[0] == 0
+    np.testing.assert_allclose(pulse[1:4], interior[1:4] * [2, 2, np.sqrt(2)], rtol=1e-6)
+    assert pulse[-1] == base[-1]
+
+
+def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only():
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    ground = SyntheticGround.sites([{"t_mean": 8., "precip": 1400.}], patches=1, cell_m=30.)
+    lib = load("british15+british_more").subset(["pine", "spruce", "oak"])
+    r = runner("individuals", ground, lib=lib, disturbance="storm", storm_rule="gales_pulse")
+    m = r.model
+    # Reverse the first two slots. Both sparse and closed stands see the same wind.
+    tx = jnp.tile(jnp.array([1, 0, 2]), (3, 1))
+    h = jnp.broadcast_to(jnp.array([12., 12., 24.])[:, None], tx.shape)
+    n = jnp.ones_like(h)
+    state = {"tx": tx, "h": h, "n": n, "frac": jnp.array([0.03, 1., 75 / 900])}
+    _, _, pe, _ = m._elements(state, m.live(r.params))
+    # Give the last stand four-metre crowns at five-metre spacing.
+    pe["ca_coef"] = pe["ca_coef"].at[-1].set(4 * jnp.pi / rates.stem_dbh(h, pe)[-1]**1.5)
+    spacing = jnp.sqrt(m.stand_area(state["frac"]) / 3)[:, None]
+    gust = 45.
+    actual = m._gales(state, h, n, pe, gust, {}, lambda x: x[:, None])
+    b = 2 * jnp.sqrt(rates.crown_area(h, pe) / jnp.pi)
+    depth = rates.CROWN_FRAC * h
+    anchor = rates.anchorage(h, rates.stem_dbh(h, pe), pe["creg"] * rates.CREG_REF)
+    for i, taxon in enumerate(("spruce", "pine", "oak")):
+        stand = rates.stand_moment(h, spacing, jnp.minimum(b, spacing), depth,
+                                   gust / rates.GUST_MEAN, taxon, period=rates.PULSE_PERIOD)
+        lone = rates.open_moment(h, b, depth, gust, taxon)
+        if taxon == "spruce":
+            # In the tall stand the open crown limits the load.
+            np.testing.assert_array_equal(stand[:, i] < lone[:, i], [True, True, False])
+        expected = rates.gales_fall(jnp.minimum(stand, lone), anchor)
+        np.testing.assert_array_equal(actual[:, i], expected[:, i])
+
+
+def test_pulse_periods_by_class_match_separate_stems():
+    args = (18., 4., 4., 6., 26.)
+    periods = np.array([2., 3.6, 5.])
+    expected = [rates.stand_moment(*args, period=t) for t in periods]
+    assert expected[0] > expected[1] > expected[2]
+    np.testing.assert_allclose(rates.stand_moment(*args, period=periods), expected, rtol=1e-6)
+    with np.testing.assert_raises(ValueError):
+        rates.stand_moment(*args, period=np.array([2., 0.]))
