@@ -40,4 +40,10 @@ wrong if:
   - "closed 0.45 is not over h2 0 at 300 years in every seed: inheritance does not matter in a wood this size, and luck does"
   - "outside pollen does not lower closed 0.45 at 300 in every seed"
 todays output, to hold the code against: "ash_tolerance.py print at cf6b621, on the machine that wrote this: low 92e27b3c28f558f0, high 4b73f5e3c84d99dc"
+what the runs said, added after they ran (the forecast above is as it was written):
+  year 100, start 3 %, high end: "born: closed 0.45, 4.2 % [3.6, 5.2 over ten seeds], under the 6 to 15 foretold. h2 0.2, 3.4; all pollen from outside, 3.5. Ash's trunk share is within 1.1 points of h2 0 in every arm, as foretold"
+  year 300, start 3 %, high end: "born: closed 0.45, 19.1 [17.6, 20.8], inside the 18 to 45 foretold; h2 0.2, 7.6 (7 to 18); all pollen from outside, 8.2 (7 to 12). Trunk share over h2 0 by 4.0 points closed and 1.5 with outside pollen; ash alive 4,562 against 2,088"
+  why 100 was too high: "a generation here is not 35 years but about 120. Ripe ash are almost all spared by year 40 (mean a 0.60) and wholly by 60, but a newborn's own inheritance only catches up at about year 130 (mean a 0.73 at 140 against 0.97 standing). The brake is the seedling bank: ash waits decades under shade before passing 1.3 m, and those waiting seedlings were set before their parents were chosen. The geneticist's ceiling of about half the hand sum is in the same direction and larger than I allowed"
+  the measures held apart as meant: "born stays at 3.0 % at h2 0 in every seed, while the standing share rises to 61 % by year 100 on sorting alone"
+  no seed lost its spared ash: "the 8 x 8 wood keeps about 1,700 ash and 260 over 25 cm; the geneticist's warning bites under about 150"
 stop: "when born, standing and ash's trunk share at 100 and 300 years are told by heritability, starting share, pollen and seed from outside. No default moves"
