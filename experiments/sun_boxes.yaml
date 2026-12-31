@@ -68,3 +68,12 @@ limits:
   - "exposure and stature follow the Lakes' rule in every box, as in breckland_sun.md; both arms share it"
   - "the Black Wood's plots were chosen for pine, browsed and felled. No open count of trees judges the other boxes"
 cost: "66 runs, one thread each, five at a time on a Mac that others shared: 42 minutes, 3.4 hours of processor. Fullest stand 1,409 of 3,072 stems at the low end, 4,250 of 6,144 at the high"
+
+why birch gives way in the dry east:  # looked for after the result, so a cause found and not a forecast met
+  run: "the sun arm again with --lent 1.87: every kind whose drought slope was never counted, alder left out, keeps the hard slope lent to it on warmth, where the sun set lends 2.68. Breckland and Wicken, low end, seeds 1 to 3"
+  birch, warmth, sun, sun with the old lent slope: {Breckland: "28.5, 16.5, 31.6", Wicken: "21.0, 13.1, 24.1"}
+  pine, the same: {Breckland: "59.5, 72.8, 57.1", Wicken: "50.6, 61.2, 48.6"}
+  so: >
+    The shift is made by the lent slope, not by wold's water. Birch has no count of its own and is lent beech's, the steepest; the sun set steepens that by 43 %, from 1.87 to 2.68, where pine's own goes from 1.21 to 1.48.
+    With it held, birch even gains 3 points. That is no better number, only the old guess on the new water. What birch's slope is has to be counted
+preset: "boxes@e27d3e5a in all runs here; breckland_sun.md ran on boxes@25ba8cbe, so the two differ by the preset as well"
