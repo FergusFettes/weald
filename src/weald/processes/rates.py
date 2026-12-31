@@ -273,9 +273,10 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # Whether a death leaves a live stump that can sprout, by cause; all assumed (no source read). Age and cold kill the top
 # and leave the root; slow growth means the stool's store is run down; flood kills the roots; the reset stands for
 # Huber's kDistP, read as wind throw, which lifts the root plate. A stem killed by browsing is a whole plant that failed
-# to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. Storm and fire
-# kills never sprout (blow, burn).
-STUMP_LEFT = {"background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
+# to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. With top_kill enabled,
+# assume four burnt tops in five leave viable roots and half of fallen trees snap (the rest uproot).
+# Both are priors. Test against no roots and all roots, before applying cut-stump success by kind and size.
+STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
               "elm_disease": 1.0, "ash_dieback": 0.0, "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -809,7 +810,7 @@ def gales_fall(moment, anchor):
 
 
 def fire_death(h, p, kw):
-    """Chance that a tree dies of a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
+    """Chance that a tree loses its top in a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
     F kw^0.667 against the crown, and bark from dbh."""
     crown = CROWN_FRAC * h
     scorched = jnp.clip((p["fire_f"] * kw**0.667 - h + crown) / jnp.maximum(crown, 1e-9), 0.0, 1.0)
