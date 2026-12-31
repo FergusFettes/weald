@@ -58,7 +58,7 @@ def test_boxes_slots_and_storms():
                 fixed[seed] = raw
                 assert raw[..., RAW.index("felled")].sum() > 0
             else:
-                assert np.array_equal(raw, fixed[seed])
+                np.testing.assert_allclose(raw, fixed[seed], rtol=1e-12, atol=0)  # sums over another number of slots round otherwise in the last digit
 
 
 def test_retry_on_a_full_middle_year_in_one_batch_member():
