@@ -252,6 +252,7 @@ class Config:
     # What clears stands: reset (disturbance_interval) | none | fire (fields burned, fire_intensity) | storm | storm+fire |
     # storm+reset (gales, and reset_besides_wind for what is not wind, so wind is not counted twice)
     disturbance: str = "reset"
+    fire_curve: str = "ryan1988"  # fire death logistic: ryan1988 (rates.RR, bark capped where it turns up) | ryan_amman1994 (rates.RA, the authors' saturating revision)
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
@@ -490,6 +491,8 @@ class Model:
             raise ValueError("storm+reset needs reset_besides_wind, the years between clearings by all but wind, by name")
         if cfg.disturbance not in rates.DISTURBANCES:
             raise ValueError(f"disturbance from {rates.DISTURBANCES}")
+        if cfg.fire_curve not in rates.FIRE_CURVES:
+            raise ValueError(f"fire_curve from {rates.FIRE_CURVES}")
         if cfg.ground_layer not in ("off", "simple"):
             raise ValueError("ground_layer: off | simple")
         if cfg.ground_layer != "off" and cfg.drivers != "degree_day_soil_water":
@@ -1311,7 +1314,7 @@ class Model:
         bins = self.cfg.representation == "bins"
         tail = (None, None) if bins else (None,)
         kwe = kw[(Ellipsis, None) + tail]
-        pk = burned[(Ellipsis,) + tail] * rates.fire_death(h, pe, kwe)
+        pk = burned[(Ellipsis,) + tail] * rates.fire_death(h, pe, kwe, self.cfg.fire_curve)
         hh = self._eh(rng.cell_hash(gcell, seed, year, P_FIRE), self._eshape(n)[1:], cls, slots=True)
         if bins:
             gone = self._take(n, pk, hh) if self.cfg.number == "whole" else n * pk
