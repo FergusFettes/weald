@@ -340,8 +340,8 @@ rules:
     status: assumed
     cite: 'experiments/gap_light.py and experiments/side_shade.yaml (rays through leaf, checked against exact cases; no measured wood)'
     read: none
-    how: 'Config.side_light swap, off by default; needs patch_m2. t is each layer''s leaf spread over the top SIDE_CROWN of a tree that tall, W the stand''s width, s a stand''s share of its cell, k = SIDE_GROUND between treeless ground and the rest. Light = layered_beer_lambert''s times (swapped / alone), both on spread leaf, so equal stands do not change; light_budget takes the light caught in the swap. A stand 100 m off stands in for the one next door. It moves closed woods too: from a closed start, year 100, crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 % (a reviewer''s bench). No default without refitting how kinds mix'
-    numbers: {8: 'cells round a cell', 0.5: 'middle of a layer'}
+    how: 'Config.side_light swap, off by default; needs patch_m2. t is each layer''s leaf spread over the top SIDE_CROWN of a tree that tall, W the stand''s width, s a stand''s share of its cell, k = SIDE_GROUND between treeless ground and the rest. Light = layered_beer_lambert''s times (swapped / alone), both on spread leaf, so equal stands do not change; light_budget takes the light caught in the swap. The spread acts inside the swap only: growth still reads the light at the tree''s top. A stand 100 m off stands in for the one next door. It moves closed woods too: from a closed start, year 100, crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 % (a reviewer''s bench). No default without refitting how kinds mix'
+    numbers: {8: 'cells round a cell', 0.5: 'middle of a layer', 1.0e-30: 'guard'}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps, core.model.Model._budget]
     equation: 's = min(1, eps x GB_PAR x rsds x 365 x (1 - floor) x area x w / sum(w) / potential stem volume), w = n x leaf x L; dh and R times s'
@@ -358,6 +358,14 @@ rules:
     read: secondhand
     how: 'Config.leaf_stem forrester2017, off by default. Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more'
     numbers: {10.0: 'cm, first thickness compared', 20.0: 'cm, second thickness compared'}
+  leaf by stem and stand trunk area:
+    code: [processes.rates.leaf_stand_factor, core.model.Model._leaf94]
+    equation: 'pine: one-sided leaf m2 = C exp(a + s B) d^b, B the trunk area of the stand, all kinds, m2/ha, held within LEAF_STAND_HELD'
+    status: published
+    cite: forrester2017 Table A.5 eq. 4 (N 518, via librarian, swarm #7)
+    read: secondhand
+    how: 'Config.leaf_stem forrester2017_stand, off by default. The other kinds keep their own line'
+    numbers: {1.0e-9: 'guard', 1.0e4: 'm2 a ha'}
   leaf of a stool by its crown:
     code: [processes.rates.leaf_area]
     equation: 'where leaf_crown > 0: 2 leaf_crown 1.050 exp(-1.411 + 1.160 ln min(crown, 17)) crown / min(crown, 17), double-sided m2; else foliage_area'
@@ -1050,6 +1058,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
+  processes.rates.LEAF_STAND: {status: published, cite: 'forrester2017 Table A.5 eq. 4 (N 518, via librarian, swarm #7)', read: secondhand, what: '(a, b, C, s) of pine''s leaf by breast-height thickness and stand trunk area'}
+  processes.rates.LEAF_STAND_HELD: {status: assumed, cite: '', read: none, what: 'm2/ha, ends within which stand trunk area moves pine''s leaf; the whole line by default'}
   processes.rates.SOIL_FOOD_MEASURED: {status: adapted, cite: 'reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md', read: secondhand, what: 'rows that replace the guide''s'}
   processes.rates.ESC_LOANS: {status: assumed, cite: '', read: none, what: 'warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew'}
   processes.rates.SOIL_FOOD: {status: published, cite: 'pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv', read: secondhand, what: 'third of the yield range by soil food'}
@@ -1072,6 +1082,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.ASH_DIEBACK: {status: adapted, cite: 'high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end''s step (35 / 10.5), a guess', read: source, what: 'yearly share of ash killed by trunk size, low and high end'}
   processes.rates.ASH_TOLERANT: {status: adapted, cite: 'high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602', read: source, what: 'share of ash the disease never kills, low and high end'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
+  processes.rates.LEAF_SPREAD: {status: assumed, cite: 'SIDE_CROWN', read: none, what: 'share of the leaf held in each layer that lies in each layer once spread over the top SIDE_CROWN of a tree that tall; used by side_light swap only'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.WOOD_EDGES: {status: assumed, cite: 'prior', read: none, what: 'Diameter boundaries in cm at death for small, medium and large stems. Boundary goes to the larger class.'}
   processes.rates.WOOD_RATES: {status: assumed, cite: 'prior pending swarm #53', read: none, what: 'Annual hazards for standing decay, lying decay and snag fall by kind. Three illustrative durability groups. Assume twice the decay rate in ground contact.'}

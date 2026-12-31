@@ -1,9 +1,11 @@
-"""Unthinned pine of southern Finland, thirteen years: the three control plots of the thinning trials at Palomäki, Pollari and Vesijako
+"""Pine of southern Finland, thirteen years: the three control plots of the thinning trials at Palomäki, Pollari and Vesijako
 (Saarinen et al. 2022, Frontiers in Plant Science 13:817792, Tables 1 and 2, CC BY 4.0; means of the three). Planting targets in
 2005-06 (1,336 stems a ha, dbh 15.4 +- 4.6 cm, height 14.7 +- 2.6 m, trunk area 27.6 m2/ha, 45-59 years old), grown 13 years without
 entry or gales on the 'boxes' preset, read against 2018-19: 1,249 stems, 37.1 m2/ha, height 20.2 m, stem wood 224 -> 380 m3/ha.
 Climate: 1,195 degree days over 5 C (Palomäki's value, three-site mean 1,194); the year's swing and rain (650 mm) by hand;
 sheltered, flat ground (DAMS 8, height uncut), guesses. Building evidence: it is already read, and sets no number here.
+Controls, not untouched: about 30 % of stems were cut in the early 1990s (Saarinen 2021). The trials ran 13, 12 and 12 years, so thirteen
+here flatters weald by about 5 %. The stems that died are soft: 87 or 24 a ha by two papers (all four by the librarian).
 args: seed   env DEATHS=<more mortality names> ALSO=<json settings outside the preset> RATES=<json rates constants> YEARS=13 FINN_SLOTS=<optional output .npz>"""
 import json, os, sys
 from statistics import NormalDist
@@ -61,10 +63,19 @@ def read(st):
             "m3": round(float((ba * h).sum() * rates.GB_FORM)), "cover": round(float((n * np.asarray(rates.crown_area(jnp.asarray(h), q))).sum() / 1e4), 2), "floor_light": round(float(np.exp(-lay).mean()), 3)}
 
 
+def light_use(age):
+    """LIGHT_AGE, "times,fall a year,age it is told at": light use set by the stand's age, no fall with height, kept to the source's scale."""
+    if "LIGHT_AGE" in os.environ:
+        times, k, at = map(float, os.environ["LIGHT_AGE"].split(","))
+        one = jnp.ones_like(r.params["h_max"])
+        r.params = {**r.params, "gb_scale": one * times * float(np.exp(-k * (age - at))), "gb_fall": one * 0.0}
+
+
 a = read(st)
 initial = st
 dead = 0.0  # trunk area of the trees that died, at their last size: no entry, so a slot emptied is a death
 for y in range(YEARS):
+    light_use(52 + y)
     n0, d0 = np.asarray(st["n"]), np.asarray(rates.stem_dbh(st["h"], m._elements(st, p)[2]))
     st, _, _ = r.run(range(y, y + 1), state=st, seed=seed)
     gone = (n0 - np.asarray(st["n"])) * np.asarray(m.speaks(st["frac"]))[..., None]
