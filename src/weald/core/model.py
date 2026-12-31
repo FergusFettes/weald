@@ -371,10 +371,11 @@ class Config:
     crowd_diameter: bool = False  # diameter growth of every stem, leaders too, times min(1, crown cover of its stand ^ -rates.CROWD_K); height untouched
     open_pace: bool = False  # with height_growth split: diameter pace from White 1998's open-grown ring widths (rates.WHITE_OPEN), the rest at oak's share of Huber's (a guess)
     height_growth: str = "kg"  # kg | top_height (diameter led by the yield table's top height) | split (individuals: height on the table's top-height curve, diameter at Huber's peak by height group, each its own pace; d0 holds the difference)
-    resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT)
-    # smallest sprouting size: age (open-grown diameter at the source's youngest age, 10 yr) | recruit (any recruit)
+    resprout: str = "none"  # none | stump: dying stems in a taxon's sprouting sizes come back as recruits (rates.SPROUT_STUMPS)
+    # smallest sprouting size: age (open-grown diameter at the source's youngest age) | recruit (any recruit)
     sprout_from: str = "recruit"  # recruit: any stem from D_REC sprouts (no lower limit found: johansson1992 birch of 1.6 cm, oak seedlings) | age: from the open-grown width at the youngest age
     sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
+    sprout_rates: tuple = ()  # ((taxon, recruits_per_stump), ...): override sprout_p for listed taxa (needs resprout="stump")
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
@@ -857,16 +858,26 @@ class Model:
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
         if cfg.resprout not in ("none", "stump"):
             raise ValueError("resprout: none | stump")
+        if cfg.sprout_rates and cfg.resprout != "stump":
+            raise ValueError("sprout_rates needs resprout='stump'")
         if cfg.resprout == "stump":
             if cfg.growth_state != "diameter" or (cfg.representation == "individuals" and cfg.cohort_sizes):
                 raise ValueError("resprout='stump' needs growth_state='diameter' and no cohort_sizes")
+            if cfg.sprout_table not in ("stumps", "2015"):
+                raise ValueError("sprout_table: stumps | 2015")
             p_ = self.live(self.params0) if hasattr(self, "derived") else self.params0
             g_s, kg = self._slope(p_, 1.0)
             hm = np.asarray(p_["h_max"], float)
             g_s = np.broadcast_to(np.asarray(g_s, float), hm.shape).copy()
             ma = np.asarray(traits["max_age"], float)
             table = {"stumps": rates.SPROUT_STUMPS, "2015": rates.SPROUT}[cfg.sprout_table]
-            sp = [table.get(t, (0.0, 0, 0)) for t in self.taxa]
+            rates_override = dict(cfg.sprout_rates)
+            if bad := [k for k, v in rates_override.items() if not (np.isfinite(v) and v >= 0)]:
+                raise ValueError(f"sprout_rates must be finite and >= 0: {bad}")
+            if bad := [k for k, v in rates_override.items() if v > 0 and k not in table]:
+                raise ValueError(f"sprout_rates: {bad} not in sprout_table={cfg.sprout_table!r}")
+            sp = [(float(rates_override[t]), *table[t][1:]) if t in rates_override and t in table else table.get(t, (0.0, 0, 0))
+                  for t in self.taxa]
             a1 = np.array([int(min(s_[2] if s_[2] is not None else m, m)) if s_[0] > 0 else 1 for s_, m in zip(sp, ma)])
             if cfg.height_growth == "top_height":
                 ds = rates.grow_top_height_np(hm, np.asarray(p_["th_b"], float), np.asarray(p_["th_c"], float), g_s,

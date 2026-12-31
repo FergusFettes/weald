@@ -157,3 +157,81 @@ def test_cannot_resume_without_infection_history():
     r, st = _strip((1, ((0, 0),), "slow"))
     with pytest.raises(ValueError, match="infection maps"):
         r.run(range(2, 3), state={k: v for k, v in st.items() if k not in PAIR})
+
+
+@pytest.mark.parametrize("sprout_from", ["recruit", "age"])
+def test_elm_killed_by_disease_suckers_and_reset_does_not(sprout_from):
+    g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
+    kw = dict(lib=taxa(["elm", "oak"]), slots=128, est_cap=0.0, **QUIET)
+
+    def run_case(mortality, disease, resprout, **extra):
+        r = runner("individuals", g, mortality=mortality, disease=disease, resprout=resprout, **(kw | extra))
+        st0, added = r.plant(r.init_state(0), "elm", 40 * (np.asarray(r.init_state(0)["frac"]) > 0), 12.0, dbh=20.0, seed=3, year=0)
+        st1, raw, _ = r.run(range(3), state=st0, seed=3)
+        ei = r.lib.names.index("elm")
+        return (
+            r,
+            st1,
+            float(np.asarray(added)[..., ei].sum()),
+            float(np.asarray(st1["n"]).sum()),
+            float(np.asarray(raw)[..., ei, RAW.index("disease")].sum()),
+            float(np.asarray(raw)[..., ei, RAW.index("reset")].sum()),
+            float(np.asarray(raw)[..., ei, RAW.index("recruits")].sum()),
+        )
+
+    # Without resprout, disease kills elms and zero suckers enter.
+    _, _, n0, n_off, dead_off, _, rec_off = run_case(("elm_disease",), "high", "none")
+    assert dead_off > 0 and rec_off == 0.0 and n_off == pytest.approx(n0 - dead_off)
+
+    # With resprout="stump", every elm killed by elm_disease comes back as a recruit at D_REC.
+    r_on, st_on, n0, n_on, dead_on, _, rec_on = run_case(("elm_disease",), "high", "stump", sprout_from=sprout_from)
+    assert dead_on > 0 and rec_on == pytest.approx(dead_on) and n_on == pytest.approx(n0)
+    h, n, q, _ = r_on.model._elements(st_on, r_on.model.live(r_on.params))
+    d = np.asarray(rates.stem_dbh(h, q))[np.asarray(n) > 0]
+    assert (d < 5.0).sum() >= rec_on * 0.5  # new suckers start at D_REC and stay small after 1-3 years
+
+    # Reset lifts the root plate (STUMP_LEFT["reset"] == 0): elms killed by reset do not sucker.
+    _, _, n0_r, n_r, _, dead_r, rec_r = run_case((), None, "stump", disturbance="reset", disturbance_interval=1.0, sprout_from=sprout_from)
+    assert dead_r == pytest.approx(n0_r) and n_r == 0.0 and rec_r == 0.0
+
+
+def test_elm_sucker_rates_taxa_filter_and_compact_match_dense():
+    g = SyntheticGround.sites([{}] * 4, patches=1, cell_m=30.0)
+    kw = dict(lib=taxa(["elm", "oak"]), slots=256, est_cap=0.0, **QUIET)
+
+    def run_rate(rate, compact=True):
+        r = runner("individuals", g, mortality=("elm_disease",), disease="high", resprout="stump",
+                   sprout_taxa=("elm",), sprout_rates=(("elm", rate),), compact=compact, **kw)
+        st0, _ = r.plant(r.init_state(0), "elm", 40 * (np.asarray(r.init_state(0)["frac"]) > 0), 12.0, dbh=20.0, seed=5, year=0)
+        st1, raw, area = r.run(range(2), state=st0, seed=5)
+        ei = r.lib.names.index("elm")
+        return st1, raw, area, float(np.asarray(raw)[..., ei, RAW.index("disease")].sum()), float(np.asarray(raw)[..., ei, RAW.index("recruits")].sum())
+
+    st_c, raw_c, area_c, dead2, rec2 = run_rate(2.0, compact=True)
+    st_d, raw_d, area_d, _, _ = run_rate(2.0, compact=False)
+    assert dead2 > 0 and rec2 == pytest.approx(2.0 * dead2)
+    assert np.array_equal(raw_c, raw_d) and np.array_equal(area_c, area_d)
+    for k in st_d:
+        assert np.array_equal(st_c[k], st_d[k]), k
+
+    _, _, _, dead_half, rec_half = run_rate(0.5, compact=True)
+    assert dead_half > 0 and 0.25 * dead_half <= rec_half <= 0.75 * dead_half
+
+    # sprout_taxa=("elm",) keeps oak from sprouting while elm sprouts.
+    r_only = runner("individuals", g, resprout="stump", sprout_taxa=("elm",), **kw)
+    np.testing.assert_allclose(np.asarray(r_only.model.params0["sprout_p"]), [1.0, 0.0])
+
+
+def test_sprout_rates_table_validation_and_boxes_changes():
+    g = SyntheticGround.sites([{}])
+    with pytest.raises(ValueError, match="sprout_rates needs resprout"):
+        runner("individuals", g, sprout_rates=(("elm", 1.0),))
+    with pytest.raises(ValueError, match="finite and >= 0"):
+        runner("individuals", g, resprout="stump", sprout_rates=(("elm", -0.5),))
+    with pytest.raises(ValueError, match="not in sprout_table"):
+        runner("individuals", g, resprout="stump", sprout_rates=(("pine", 1.0),))
+    with pytest.raises(ValueError, match="sprout_table"):
+        runner("individuals", g, resprout="stump", sprout_table="unknown")
+    ends = dict(young_end="low", seedling_end="hill", bog="none", drought_slopes="thornthwaite")
+    cfg, name = boxes(**ends, disease="high", changes={"resprout": "stump", "sprout_taxa": ("elm",), "sprout_rates": (("elm", 2.0),)})
+    assert cfg["resprout"] == "stump" and cfg["sprout_rates"] == (("elm", 2.0),) and HASH in name
