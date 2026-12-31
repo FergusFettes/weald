@@ -91,6 +91,9 @@ processes.rates.GB_EPS,"g of stem a MJ caught, wood density, share of the year's
 processes.rates.GB_CONIFERS,conifers,published,weald: which kinds take pine's figure,source,in the code
 processes.rates.STOOL,"dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)",published,pajtik2025 via librarian leaf-area-1.md,secondhand,in the code
 processes.rates.SAPLING_L,the lights of SAPLING_LIGHT,published,librarian sapling-growth-by-light-1.md,secondhand,in the code
+core.model.P_ASH_POOL,draw of the pool a new ash comes from,assumed,distinct unused process key,none,21
+core.model.P_ASH_PASSED,draw of what a new ash has from its parents,assumed,distinct unused process key,none,22
+processes.rates.ASH_POOLS,"where ash seed comes from, in the order of its pools",assumed,weald #115,none,in the code
 core.model.P_INFECTION,cell draws for elm and ash infection,assumed,distinct unused process keys,none,in the code
 processes.rates.DISEASE_REACH,"near radius in km per year for elm (3, 6, 10) and ash (30, 50, 70)",assumed,"issue 113, pending swarm 44",none,in the code
 processes.rates.ELM_DISEASE,"yearly share of elms killed, low and high end",adapted,"greig1983 (Greig and Gibbs, Forestry Commission Bulletin 60, pp. 14-15): six Scottish plots without control 1 to 3 % dead, 1977 to 1980; one rural plot in north-west England 2 to 65 %",source,in the code

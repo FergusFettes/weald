@@ -13,6 +13,7 @@ import jax
 import jax.numpy as jnp
 import jax.scipy.stats
 import numpy as np
+from jax.scipy.special import ndtr, ndtri
 
 from .registry import register
 
@@ -1867,12 +1868,12 @@ ASH_DIEBACK = {"low": (0.053, 0.016, 0.006), "high": (0.35, 0.105, 0.032)}
 ASH_TOLERANT = {"low": 0.40, "high": 0.05}
 
 
-def disease_params(names, end):
+def disease_params(names, end, spared=None):
     """Per taxon: the yearly hazard of elm disease; of ash dieback by size, for trees it can kill; the share it spares. The counted
-    rates are of all ash, so those that can die take 1 / (1 - spared) times as much."""
+    rates are of all ash, so those that can die take 1 / (1 - spared) times as much. spared: in place of ASH_TOLERANT's."""
     elm = np.array([float(t == "elm") for t in names])
     ash = np.array([float(t == "ash") for t in names])
-    spared = ASH_TOLERANT[end]
+    spared = ASH_TOLERANT[end] if spared is None else spared
     out = {"dis_elm": -math.log1p(-ELM_DISEASE[end]) * elm, "dis_spared": spared * ash}
     out |= {f"dis_ash{i}": -math.log1p(-v / (1 - spared)) * ash for i, v in enumerate(ASH_DIEBACK[end])}
     return {k: jnp.asarray(v) for k, v in out.items()}
@@ -1887,7 +1888,46 @@ def elm_disease(R, drv, p):
 def ash_dieback(R, drv, p):
     d, (d1, d2) = drv["dbh"], ASH_DIEBACK_D
     by_size = jnp.where(d < d1, p["dis_ash0"], jnp.where(d <= d2, p["dis_ash1"], p["dis_ash2"]))
-    return by_size * (drv["tol"] >= p["dis_spared"]) + 0 * R
+    return by_size * (drv["tol"] >= drv.get("spared_line", p["dis_spared"])) + 0 * R
+
+
+# Ash's tolerance passed on by seed (Config.ash_inherit), the threshold model: a hidden score A + E of variance 1, A passed on with
+# variance h2, E luck. A tree is spared if its score is over the line that spares the starting share where A is 0 on average. Its own
+# draw stays the uniform one of ASH_TOLERANT, low being tolerant, and is E.
+# Seed and seedlings are pools: by where they come from, their number, sum of A and sum of A squared, so merging keeps mean and spread.
+ASH_POOLS = ("home", "outside pollen", "outside seed")
+
+
+def spared_line(a, h2, spared):
+    """Chance of being spared, given what a tree has from its parents: the line its own draw is held against."""
+    return spared if h2 == 0 else ndtr((a + ndtri(spared)) / (1 - h2) ** 0.5)
+
+
+def ash_seed_pools(home, mothers, fathers, outside, h2, pollen_out, seed_out):
+    """(..., 3 pools, 3): share of the seed, and that share's part of the mean of A and of A squared. home, outside: ash seed landing from
+    the wood's own trees and from beyond; mothers (..., 3) landing sums of seed, seed x A, seed x A^2; fathers (3,) the same over all
+    ripe ash, by crown area. Ash outside is unselected, A 0 on average. A seedling has half of each parent and a draw of variance h2 / 2."""
+    def moments(s):
+        m = s[..., 1] / jnp.where(s[..., 0] > 0, s[..., 0], 1.0)
+        return m, jnp.maximum(s[..., 2] / jnp.where(s[..., 0] > 0, s[..., 0], 1.0) - m * m, 0.0)
+    (m, vm), (f, vf) = moments(mothers), moments(fathers)
+    n = jnp.stack([home * (1 - seed_out) * (1 - pollen_out), home * (1 - seed_out) * pollen_out, home * seed_out + outside], -1)
+    total = n.sum(-1, keepdims=True)
+    n = n / jnp.where(total > 0, total, 1.0)
+    mean = jnp.stack([(m + f) / 2, m / 2, 0 * m], -1)
+    var = jnp.stack([(vm + vf) / 4 + h2 / 2, (vm + h2) / 4 + h2 / 2, 0 * m + h2], -1)
+    return jnp.stack([n, n * mean, n * (var + mean**2)], -1)
+
+
+def ash_from_pools(sums, u, z):
+    """A of new trees (..., M) out of pools (..., 3, 3): the pool by u, then normal with its mean and spread."""
+    n = sums[..., 0]
+    cum = jnp.cumsum(n, -1)
+    g = jnp.minimum((u[..., None] * cum[..., -1:][..., None, :] >= cum[..., None, :]).sum(-1), len(ASH_POOLS) - 1)
+    safe = jnp.where(n > 0, n, 1.0)
+    mean = sums[..., 1] / safe
+    sd = jnp.sqrt(jnp.maximum(sums[..., 2] / safe - mean**2, 0.0))
+    return jnp.take_along_axis(mean, g, -1) + jnp.take_along_axis(sd, g, -1) * z
 
 
 # ---- seed ----------------------------------------------------------------------------------------
