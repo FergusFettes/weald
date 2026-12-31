@@ -1,0 +1,28 @@
+question: |
+  Neighbouring stands swap light layer by layer (GAP 20). Does the rule, inside weald, give each stand the light rays give it,
+  and what does it do to the trees? A switch, off. No default moves.
+tier: building (made-up ground; no field data opened)
+rule: |
+  From the top layer down, for stand i, over the stands j of the eight cells round its own:
+    I_i <- I_i + x / 8 * sum_j s_j k_ij (I_j - I_i),   x = 1 - exp(-SIDE_B * LAYER_M / W)
+    I_i <- I_i * exp(-t_i)
+  s_j: the stand's share of its cell. W: stand width. k: 1, or SIDE_GROUND between treeless ground and the rest.
+  t: each layer's leaf spread over the top half of a tree that tall. A stand's light is weald's own times (this / this with
+  no swap); its caught light is this one's.
+seen_before: |
+  SIDE_B 2.3 is fitted to rays round single openings (experiments/gap_light.py). A doubter's review tried the rule from outside
+  weald: spread leaf puts all floors of its bench stands within 0.05 of rays, one-layer leaf 31 %. Its bench from a closed
+  start, year 100: crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 %; calm and gusty
+  canopy heights 0.2 to 1.3 m apart inside a cell against 2 to 6 m between cells, with gales that felled almost nothing.
+forecast: |
+  1. Off gives the same bits as master. On, equal stands move by under 1e-6, and light caught plus light at the floor is the
+     ground's within 1e-6 with unequal areas, map edges, tiles and treeless ground; dense and compact steps agree.
+  2. THE STOP. weald's own stands, through the rule as built, against rays: at least 95 % of floors within 0.05, on the doubter's
+     stands and on fresh ones grown with the switch on. Under 90 % on either: stop.
+     With treeless ground: a wooded hectare in the open 0.33 to 0.43 (rays 0.30), a bare one in a wood 0.58 to 0.70 (rays 0.71).
+  3. Twelve kinds from bare, calm, three paired seeds: at year 50 crown cover rises, by 5 to 25 points, not falls as under
+     20 m walls; pine loses 1 to 5 points of crowns on every seed; oak moves by under 1 point. At year 100 pine's loss is larger.
+     SIDE_B 1.9 to 2.9 moves cover and pine by under a third of what the switch does. More: stop.
+  4. A box with storms that fell trees: canopy height differs inside a cell (same cell and gusts, other draws) by at least half
+     as much as between cells, against a fifth in the doubter's calm bench. If so most of what the swap sees is chance, and
+     full weight is right among wooded cells.
