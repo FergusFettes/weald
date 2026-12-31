@@ -31,3 +31,16 @@ result: >
   too, and there are hundreds.
   Reserves are mixed woods of all ages, in Switzerland and Germany, and weald's stands are of
   one age, so part of the gap may be that.
+like_with_like: >  # the mark, written before weald's oaks were split by the stand's mean tree
+  The first comparison set all oaks over 30 cm side by side. weald's slow ones are overtopped trees
+  of about 39 cm in a stand whose mean tree is 46 cm; the reserves' oak plots have a mean tree of 28 cm, so
+  nearly every oak over 30 cm there is thicker than the mean. The fair comparison is by thickness
+  over the plot's mean (dbh over dq; oak-growth-split-1.md, librarian, build reserves).
+like_with_like_reserves: {under_1: 0.27, from_1_to_1.5: 0.093, over_1.5: 0.067}  # share under 0.1 cm a year; between reserves 0 to 0.23 and 0 to 0.14 in the last two
+like_with_like_mark: >
+  weald's oaks are too slow where their share passes the highest single reserve: 0.23 from 1 to
+  1.5 times the mean, 0.14 over 1.5. Under the mean the reserves cannot convict, with 89 trees, two
+  thirds of them in one reserve; a share over 0.50 there (0.27 and the widest spread, 0.23) is a lead for the crown
+  design and no more. If none is passed the lead is dropped. Known before writing: a third of
+  weald's oaks over 30 cm are slow, most of them under the mean, and beech gave 0.73 under and
+  0.07 over at 100 years.
