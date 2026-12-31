@@ -1,4 +1,4 @@
-"""Building #11. Goat willow on steady banks and after a rise in water."""
+"""Building #11. Goat willow on steady banks and after a rise in water. Runs at 243eeb7: fnr_willow is gone since."""
 import csv
 import sys
 
