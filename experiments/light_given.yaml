@@ -50,3 +50,7 @@ second_sinks_it: as before, judged on given; given_warm only shows how far the c
 second_run: >
   uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 given,given_warm,no_age,no_sun pine_made;
   and 1,2,3 finn_given,finn_given_warm,finn_no_age,finn_no_cold,finn_no_sun finn
+which_end_counts: >
+  Fixed before any corrected run was in: given (0.76, 0.72) is the result, since it uses the
+  place's own months. given_warm only notes how much the bench's calendar matters.
+  A Finnish gain over 8.5 on given_warm does not rescue the arm.
