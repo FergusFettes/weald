@@ -4,16 +4,27 @@ M x M cells of a hectare with wrapped edges, one 900 m2 stand each, 14 kinds mix
 gust a year from a Gumbel whose 50-year gust is 36 m/s.
 
 uv run python experiments/ash_tolerance.py count M SEED    (the wood before the disease: ash trees and seconds)
+uv run python experiments/ash_tolerance.py run main|rest SEED [SEED...]    (a line of JSON an arm and seed, into ~/tmp/ash-tolerance/runs)
+uv run python experiments/ash_tolerance.py table           (what those lines say)
 uv run python experiments/ash_tolerance.py print            (fingerprint of 60 years with the disease, to hold a changed weald against)"""
 import hashlib
+import json
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
 KINDS = ["pine", "birch", "rowan", "aspen", "willow", "alder", "oak", "hazel", "juniper", "holly", "ash", "elm", "beech", "lime"]
 GROWN = 150
 GUST_50, GUST_SCALE = 36.0, 2.7  # m/s
+OUT = Path.home() / "tmp/ash-tolerance/runs"
+# (disease end, (heritability, starting share, pollen from outside, seed from outside))
+MAIN = [("high", (0.0, 0.03, 0.0, 0.0)), ("high", (0.45, 0.03, 0.0, 0.0)), ("high", (0.2, 0.03, 0.0, 0.0)), ("high", (0.45, 0.03, 1.0, 0.0))]
+REST = [("high", (0.2, 0.03, 1.0, 0.0)), ("high", (0.45, 0.03, 0.7, 0.0)), ("high", (0.45, 0.03, 0.7, 0.2)), ("high", (0.45, 0.03, 1.0, 0.2)),
+        *(("high", (h2, start, pollen, 0.0)) for start in (0.01, 0.05, 0.40) for h2, pollen in ((0.0, 0.0), (0.45, 0.0), (0.45, 1.0))),
+        *(("low", (h2, 0.03, pollen, 0.0)) for h2, pollen in ((0.0, 0.0), (0.45, 0.0), (0.45, 1.0)))]
+MARKS, BORN_OVER = (100, 300), 20
 
 
 def ground(m, seed):
@@ -76,6 +87,73 @@ def count(m, seed):
           f"cells with ash {(n.reshape(m * m, -1).sum(-1) > 0).sum()}; {time.time() - t0:.0f} s")
 
 
+def look(r, st):
+    """Ash alive and spared by trunk size, and ash's share of trunk area."""
+    from weald.processes import rates
+    d, n = ash(r, st)
+    h2, start, *_ = r.cfg.ash_inherit
+    ok = np.asarray(st["tol"]) < np.asarray(rates.spared_line(st["ash_a"], h2, start))
+    ba = d**2 * np.asarray(st["n"])
+    sizes = {"all": d >= 0, "over 5 cm": d >= 5, "over 25 cm": d > 25}
+    return {k: [float(n[m].sum()), float(n[m & ok].sum())] for k, m in sizes.items()} | {"trunk share": float((d**2 * n).sum() / ba.sum())}
+
+
+def run(arms, seeds, m=8):
+    from weald.processes import rates
+    from weald.processes.rates import DISEASES
+    from weald.run.boxes import BOXES
+    OUT.mkdir(parents=True, exist_ok=True)
+    for seed in seeds:
+        r0 = make(m, seed)
+        grown = r0.run(range(GROWN), state=sow(r0, m, seed), seed=seed)[0]
+        for end, inherit in arms:
+            t0 = time.time()
+            r = make(m, seed, disease=end, mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=inherit)
+            st = r.model.draw_tolerance(grown, r.gcell, seed, GROWN)
+            row = {"end": end, "inherit": inherit, "seed": seed, "year": {0: look(r, st)}}
+            for mark in MARKS:
+                at = max(row["year"])
+                for a in range(at, mark - BORN_OVER, 20):
+                    st = r.run(range(GROWN + a, GROWN + a + 20), state=st, seed=seed)[0]
+                    row["year"][a + 20] = look(r, st)
+                chance = []
+                for y in range(mark - BORN_OVER, mark):
+                    was = np.asarray(st["tol"])
+                    st = r.run(range(GROWN + y, GROWN + y + 1), state=st, seed=seed)[0]
+                    now, k = np.asarray(st["tol"]), min(was.shape[-1], st["n"].shape[-1])
+                    new = np.ones(now.shape, bool)
+                    new[..., :k] = now[..., :k] != was[..., :k]
+                    new &= (np.asarray(st["n"]) > 0) & (np.asarray(st["tx"]) == r.lib.names.index("ash"))
+                    line = np.broadcast_to(np.asarray(rates.spared_line(st["ash_a"], *inherit[:2])), new.shape)
+                    chance += line[new].tolist()
+                row["year"][mark] = look(r, st) | {"born": [len(chance), float(np.mean(chance)) if chance else None]}
+            row["seconds"] = time.time() - t0
+            name = f"{end}-{'-'.join(map(str, inherit))}-{seed}.json"
+            (OUT / name).write_text(json.dumps(row))
+            print(name, json.dumps(row["year"][300]), f"{row['seconds']:.0f} s", flush=True)
+
+
+def table():
+    rows = [json.loads(p.read_text()) for p in sorted(OUT.glob("*.json"))]
+    print("born: chance of being spared at birth, last 20 years. standing: spared share of ash. trunk: ash's share of trunk area. Mean [lowest, highest seed], %")
+    for end, inherit in MAIN + REST:
+        got = {r["seed"]: r["year"] for r in rows if r["end"] == end and tuple(r["inherit"]) == inherit}
+        base = {r["seed"]: r["year"] for r in rows if r["end"] == end and tuple(r["inherit"]) == (0.0, inherit[1], 0.0, 0.0)}
+        if not got:
+            continue
+        print(f"{end}, h2 {inherit[0]}, start {inherit[1]:.0%}, pollen out {inherit[2]}, seed out {inherit[3]}: {len(got)} seeds; "
+              f"lost every spared ash in {sum(any(v['all'][1] == 0 for v in y.values()) for y in got.values())}")
+        for mark in map(str, MARKS):
+            def say(f, d=1, got=got, mark=mark):
+                v = [f(y[mark]) for y in got.values()]
+                v = [x for x in v if x is not None]
+                return f"{np.mean(v):.{d}f} [{min(v):.{d}f}, {max(v):.{d}f}]" if v else "none"
+            more = [100 * (y[mark]["trunk share"] - base[s][mark]["trunk share"]) for s, y in got.items() if s in base]
+            print(f"  year {mark}: born {say(lambda y: y['born'][1] and 100 * y['born'][1])}  standing {say(lambda y: 100 * y['all'][1] / y['all'][0] if y['all'][0] else None)}"
+                  f"  trunk {say(lambda y: 100 * y['trunk share'])} (less h2 0: {np.mean(more):+.1f} [{min(more):+.1f}, {max(more):+.1f}])"
+                  f"  ash {say(lambda y: y['all'][0], 0)}, over 25 cm {say(lambda y: y['over 25 cm'][0], 0)}, spared over 25 cm {say(lambda y: y['over 25 cm'][1], 0)}")
+
+
 def fingerprint():
     import weald
     from weald.processes.rates import DISEASES
@@ -93,6 +171,10 @@ def fingerprint():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["count"]:
         count(int(sys.argv[2]), int(sys.argv[3]))
+    elif sys.argv[1:2] == ["run"]:
+        run({"main": MAIN, "rest": REST}[sys.argv[2]], [int(s) for s in sys.argv[3:]])
+    elif sys.argv[1:2] == ["table"]:
+        table()
     elif sys.argv[1:2] == ["print"]:
         fingerprint()
     else:
