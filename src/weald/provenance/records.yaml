@@ -402,6 +402,13 @@ rules:
     read: source
     how: 'lam = breadth x depth x CD / spacing^2 is twice the rhomboid frontal area per ground (capped at 0.6), so displacement uses sqrt(cd1 x lam) while friction uses sqrt(cs + cr x lam / 2) (0.305 at the cap, matching fgr gammasolved_fun.R); shelter: the log profile over a closed canopy (Raupach at its cap, same lam / 2) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand. Off in Config. In boxes the shared SD is 0.15 (prior), leaving 0.20 between trees, the low end of the GALES_SIGMA reading. Nicoll Fig. 3 does not give the split.'
     numbers: {1024: 'the live pool sized in whole 1,024s, so a run compiles for few sizes', 0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+  storm, pulse:
+    code: [processes.rates._pulse_gust]
+    equation: 'gales_pulse takes the larger of the eq. 6 base and the fgr interior factor times 2 sin(pi min(h / (u10 T), 1/2))'
+    status: adapted
+    cite: 'fgr as for interior gust. Rectangular pulse response, Structural Dynamics p. 82 https://www.shiv-prakash.in/assets/course-resources/Dynamics_Lectures.pdf#page=82'
+    read: source
+    how: 'Derived from two opposite steps on an undamped oscillator. Prior assumptions: one height of travel at sheltered mean speed, peak treated as an applied load from rest, base as floor. The wind tunnel moment may already include sway. gales_pulse_winter also applies WINTER_DRAG to both loads.'
   storm, interior gust:
     code: [processes.rates._interior_gust]
     equation: 'gales_interior replaces the gust factor alone by peak / mean bending moment at nine tree heights inside the stand'
@@ -1139,6 +1146,7 @@ constants:
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
   rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}
   rates.GREEN_DENSITY: {value: 900.0, cite: 'ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3', status: published, read: source}
+  rates.PULSE_PERIOD: {value: 3.6, cite: '1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml', status: fitted, range: [3.4, 3.8], read: source, how: 'Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits.'}
   rates.GALES_SIGMA: {value: 0.25, cite: 'nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye', status: adapted, range: [0.2, 0.35], read: source}
   rates.OPEN_Z0: {value: 0.03, status: assumed, range: [0.01, 0.1], how: open grassland roughness, cite: '', read: none}
   rates.GUST_MEAN: {value: 1.7, cite: 'FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm)', status: published, range: [1.4, 2.0], read: source}

@@ -73,6 +73,7 @@ rates.DRAG_CN,"{'pine': (3.07, 0.75), 'spruce': (2.35, 0.51)}",adapted,source,"F
 rates.F_CW,1.1,assumed,none,"assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given"
 rates.STEM_FORM,0.45,assumed,none,assumed: between a cone (0.33) and a paraboloid (0.5)
 rates.GREEN_DENSITY,900.0,published,source,ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3
+rates.PULSE_PERIOD,3.6,fitted,source,"1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml; Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits."
 rates.GALES_SIGMA,0.25,adapted,source,"nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye"
 rates.OPEN_Z0,0.03,assumed,none,assumed: open grassland roughness
 rates.GUST_MEAN,1.7,published,source,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm)

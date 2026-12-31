@@ -61,7 +61,7 @@ PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
-def _stand_scores(file, *, interior=False):
+def _stand_scores(file, *, interior=False, period=None, capped=False):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     out = {}
     st = list(csv.DictReader(open(file("storm1987_pine_stands.csv"))))
@@ -70,10 +70,13 @@ def _stand_scores(file, *, interior=False):
     out["constant_mean"] = float(np.mean(np.abs(seen - seen.mean())))
     D = np.sqrt(1e4 / n)
     anchor = rates.anchorage(h, dbh, rates.CREG_A["pine"])
-    winds = (("lo", BAND[0] / 1.8), ("mid", GUST / rates.GUST_MEAN), ("hi", BAND[1] / 1.6))
+    winds = (("lo", BAND[0], 1.8), ("mid", GUST, rates.GUST_MEAN), ("hi", BAND[1], 1.6))
     for key, share in (("stands", 1.0), ("stands_shelter", rates.shelter(h, float(np.mean(h))))):
-        for name, u in winds:
-            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior)
+        for name, gust, ratio in winds:
+            u = gust / ratio
+            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior, period=period)
+            if capped:
+                moment = np.minimum(moment, rates.open_moment(h, D, h / 3, gust * share, "pine"))
             pct = 100 * np.asarray(rates.gales_fall(moment, anchor))
             out[f"{key}_{name}"] = float(np.mean(np.abs(pct - seen)))
             if name == "mid":
@@ -83,31 +86,37 @@ def _stand_scores(file, *, interior=False):
     ca_all = list(csv.DictReader(open(file("carron1968.csv"))))
     h, n, dbh = (np.array([float(r[k]) for r in ca]) for k in ("height_mid_m", "trees_ha", "mean_dbh_cm"))
     D = np.sqrt(1e4 / n)
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
-    out["carron_pct"] = [round(100 * float(x), 1) for x in pk]
     nb = float(np.mean([(float(r["height_lo_m"]) + float(r["height_hi_m"])) / 2 for r in ca_all]))
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
-    out["carron_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
+    anchor = rates.anchorage(h, dbh, rates.CREG_REF)
+    for key, share in (("carron_pct", 1.0), ("carron_shelter_pct", rates.shelter(h, nb))):
+        u = 38.0 * share
+        moment = rates.stand_moment(h, D, D, h / 3, u, "spruce", interior=interior, period=period)
+        if capped:
+            moment = np.minimum(moment, rates.open_moment(h, D, h / 3, u * rates.GUST_MEAN, "spruce"))
+        out[key] = [round(100 * float(x), 1) for x in rates.gales_fall(moment, anchor)]
     return out
 
 
 def _gales(data):
     out = _stand_scores(data.file)
-    out["park36_pct"] = {}
+    out.update(_park_scores())
+    return out
+
+
+def _park_scores(*, winter=False):
+    out = {"park36_pct": {}, "park_pct": {}}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
-        out["park36_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, PARK_GUST, tx), rates.anchorage(hh, d, cr))), 1)
-    out["park_pct"] = {}
-    for k, (hh, d, b, dep) in PARK_SIZE.items():
-        tx = "pine" if k == "scots_pine" else k
-        cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
-        out["park_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, GUST, tx), rates.anchorage(hh, d, cr))), 1)
+        drag = rates.WINTER_DRAG[tx] if winter else 1.0
+        for key, gust in (("park36_pct", PARK_GUST), ("park_pct", GUST)):
+            moment = rates.open_moment(hh, b, dep, gust, tx, drag_scale=drag)
+            out[key][k] = round(100 * float(rates.gales_fall(moment, rates.anchorage(hh, d, cr))), 1)
     return out
 
 
 if __name__ == "__main__":
-    # Stand checks alone. The card's main score is for lift and also reads parkland.
+    # Build storms only. Keep the original card score unchanged.
     import json
     from pathlib import Path
 
@@ -115,3 +124,8 @@ if __name__ == "__main__":
     for rule in ("gales", "gales_interior"):
         scores = _stand_scores(directory.joinpath, interior=rule == "gales_interior")
         print(rule, json.dumps(scores))
+    for period in (3.4, rates.PULSE_PERIOD, 3.8):
+        print("gales_pulse", period, json.dumps(_stand_scores(directory.joinpath, period=period)))
+    print("pulse capped", json.dumps(_stand_scores(directory.joinpath, period=rates.PULSE_PERIOD, capped=True)))
+    print("open crowns", json.dumps(_park_scores()))
+    print("open winter crowns", json.dumps(_park_scores(winter=True)))
