@@ -28,4 +28,12 @@ wrong if:
   - "c puts the share born over 10 % at 100 years: the bank was the brake and my split of the 130 years is wrong"
   - "the share born moves off 3.0 % at h2 0: a bug"
   - "c leaves the wood under about 200 ash: the arm then says nothing about tolerance"
+what the runs said, added after they ran (both forecasts above stand as written):
+  born, h2 0.45, year 100: "today 4.0 [3.6, 4.4]; deaths 0.06 3.8; deaths 0.13 3.6; ash's own curve 3.0; curve with 0.06 deaths 1.5; curve with 0.13 deaths, no ash born at all"
+  born, h2 0.45, year 300: "today 18.2; deaths 0.06 18.3; deaths 0.13 17.5; own curve 4.6; both, no ash born"
+  scoring: "heartwood is wrong by its own mark (it said wrong if c is under 6 at 100; c is 1.5, and the harder c has no births). I am closer and right that it moves little, but wrong in the other direction (I said a small rise, it is a small fall) and badly wrong on the own-curve arm at 300 (I said 19 [14, 26], it is 4.6)"
+  why deaths change nothing: "a death while waiting does not shorten the wait. Every seedling still takes the same years to reach 1.3 m; killing some only thins the bank. Only more light, or a faster curve, shortens it"
+  but heartwood was right about the lag: "the wait IS the 90 years, not the climb to seed-bearing as I claimed. Measured floor light in the grown wood is 4.6 % (mean 4.8, quartiles 3.8 to 5.5), which is 40 years to 1.3 m at r_site 1; the lag seen in the runs needs r_site about 0.45 to 0.55, which is the site reduction this synthetic lowland would have. To check: print pace itself rather than infer it"
+  ash: "fewer in every arm. Alive at 100 years, h2 0: today 1,691; deaths 0.06 283; deaths 0.13 56; own curve 653; curve and deaths 15 and 6. At 300 the two curve-and-deaths arms hold 0 to 3 ash, so they say nothing about tolerance; that is the result, not noise, and 12 x 12 would still leave under 40"
+  every kind, stems over 7 cm at 100 years, today against deaths 0.13: "birch 2,519 to 7,247; willow 410 to 642; elm 586 to 7; beech 926 to 94; holly 39 to 2; ash 743 to 51. At 300: birch 436 to 6,207, beech 2,870 to 118, elm 291 to 0. So charging deaths while waiting swings a closed wood from shade-bearers to birch, as the page foretold"
 stop: "when the four arms are told at 100 and 300 years against today's rule, for ash and for every other kind. No default moves: how seedlings die is for every kind, and it is Fergus's"
