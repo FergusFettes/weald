@@ -277,7 +277,7 @@ Numbered as in `methods.md`.
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
   door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
-- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in all three woods, at the low, middle and high ends of the young. Who fills them turns on that end
+- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in every wood tried, at the low end, the middle and the high end of the young. Who fills them turns on that end
   ([runs](../experiments/gaps_low.yaml)): beech at the low (73–85 % of trunk at year 600), ash at the high (96–97 %). At 0.065 oak lasts longer
   (4–10 stems) and still falls. In the lowland wood, the only one tried, it holds at 58 % of trunk with 0.065, gaps, and the other kinds at the middle of their counts, and with no two of the three.
 - **The two young ends grow different woods** ([runs](../experiments/one_ruler.yaml), three seeds). At year 600 beech leads at the low end (53–58 % of
