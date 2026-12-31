@@ -1,0 +1,15 @@
+issue: 119
+tier: building
+base: 739a24e
+forecast: |
+  The model calls both moment functions without a taxon, so even Sitka
+  spruce uses pine drag. Use the ForestGALES Sitka curve already used
+  by check 4.5b on spruce slots. Keep the preset and all rule names.
+  On Carron's representative stems with shelter and the open crown cap,
+  expect upper-class losses to rise from 15.5/23.1/38.6% (pine drag)
+  to the check's 37.7/46.2/66.6% under the fitted pulse. This compares
+  drag curves on fixed geometry, not a forecast of an unread storm.
+  Require unchanged pine and oak loads, including when mixed with spruce.
+  The 135 pure pine and oak rows in storm_pulse.csv need no new growth
+  run if the code path for libraries without spruce stays identical.
+  Keep Lothar shut. The tunnel question is open in FergusFettes/swarm#56.
