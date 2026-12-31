@@ -488,8 +488,10 @@ It cannot establish long-run losses or revise earlier Highland shares.
 Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spent: they build here and prove nothing.
 
 - **On the pine and oak benches the preset's woods have, in effect, no gales.** `gales` needs a gust of about 61 m/s to fell 1 pine in 100 on the pine bench,
-  20 m tall. The strongest there in 150 years are 43–53; 1987 was about 45. No tree fell on either. Windier
-  ground was not looked at.
+  20 m tall. The strongest there in 150 years are 43–53; 1987 was about 45. No tree fell on either.
+  The six 10 km boxes are the same ([count](../experiments/gales_boxes.yaml), one seed, 200 years): gales make under 0.1 % of late deaths in each. Rannoch,
+  the windiest, loses 5 stems a hectare of 3,012 in a century, though its highest ground once met 69 m/s. What weald has said from these boxes was
+  said without gales.
 - **The fault is the peak**, the largest turning moment over the mean. `gales` uses 2.6, ForestGALES's term for a tree at the
   forest's edge, on the mean load of a tree inside, which is about four times smaller. The tunnel measured 4.0–8.3 inside
   (Gardiner 1997), about 6 at the 1987 stands' spacing; `gales_interior` gives 4.8.
