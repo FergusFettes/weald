@@ -62,3 +62,9 @@ why_oak: >
   death kills them twice as fast. Size took the table from 4.1 to 1.6 % on paper, and oak still fails.
   So the next fault to find is oak's growth in a closed stand, not its deaths.
 why_beech: the counts let slow beech live longer than ForClim's 4.9 % a year, and twice the stems are left at 100 years
+against_the_slope: >  # forecast, before the run
+  growth_table with GROWTH_DEATH_SIZE 1 (deaths falling as 1/thickness) and without it, on today's
+  code, oak and beech, 3 seeds. For weald's oaks over 30 cm at 100 years the slope gives about 2.0 %
+  a year at 40 cm and the counts 1.5, so by that alone the counts should spare oak more, yet the
+  old run had oak at 27 to 31. Expected: the slope within 2 m2/ha of the counts on both kinds, the
+  old gap being older code or the counts' start at 7 cm in place of 10.
