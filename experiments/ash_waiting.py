@@ -211,7 +211,7 @@ def table():
                       + (f"  a ha {say(lambda r, y=mark: r['year'][y]['ash']['stems'], 1)}" if "followed" in rs[0]["year"][mark]["ash"] else "")
                       + (f"  UNDER 200 ASH IN {thin} SEEDS" if thin else ""))
     print("\nEvery kind, mean over seeds, h2 0, ALL A HECTARE (stems over 7 cm | trunk m2 | waiting seedlings)")
-    head = [r for r in ("today", "d06", "d13", "curve", "curve_d06", "curve_d13") if got(r, 0.0)]
+    head = [r for r in RULES if got(r, 0.0)]
     print(f"{'kind':11s} {'year':>5s} " + " ".join(f"{h:>26s}" for h in head))
     for mark in ("0", "100", "300"):
         for k in kinds:
