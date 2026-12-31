@@ -1,0 +1,115 @@
+status: building
+issue: 110
+question: |
+  Every number in rates.fire_death was borrowed unread (Ryan & Reinhardt via iLand's
+  documentation via palimpsest models/burnt.py; SPITFIRE traits via palimpsest).
+  Read at source, which numbers stand, which move, for which kinds was the curve
+  built, and how far does the death chance of a mid-size oak and pine move across
+  each declared range?
+run: uv run python experiments/fire_death_source.py <out_dir>
+Cost: stand rung, seconds of tree arithmetic plus 4 one-cell planted-stand burns, under 1 min CPU
+cheap_check: |
+  A scalar replica of fire_death agreed with the module to 5e-17 before any arm was
+  run, and the exact-conversion arm's largest move over a bark x scorch grid
+  (0-6 cm x 0-1) is 0.0079, so no stand run could have killed the correction; the
+  arms below are the whole question at the lowest rung.
+primary_sources: |
+  - Ryan, K.C. & Reinhardt, E.D. (1988). Predicting postfire mortality of seven
+    western conifers. Can. J. For. Res. 18:1291-1297. Equation read in the authors'
+    own presentation of the same study: Reinhardt & Ryan (1988), Fire Management
+    Notes 49(4):30-36, p. 31 (USDA Treesearch 58310, open):
+    Pm = 1/(1+exp(-(1.466 - 4.862 B + 1.156 B^2 + 0.000535 C^2))), B bark thickness
+    in INCHES, C PERCENTAGE of crown VOLUME scorched. Built on 2,356 trees in 43
+    prescribed fires in Washington, Idaho, Oregon and Montana, mortality monitored
+    at least 2 years. The seven kinds: Douglas-fir (both varieties), western larch,
+    western redcedar, western hemlock, Engelmann spruce, lodgepole pine, subalpine
+    fir. All North American conifers; no broadleaf, no Scots pine, no oak. The pooled
+    equation assumes kinds differ only through bark thickness. Heights 6.1-67 m,
+    dbh 7.6-165 cm, computed bark 0.25-10.9 cm.
+  - Ryan & Amman (1994) revision, as printed by Hood et al. (2007, Int. J. Wildland
+    Fire 16:679-689, eq. 1; Ryan and Reinhardt are co-authors): the bark quadratic
+    (which turns up for thick bark) is replaced by 6.316 (1 - exp(-0.3937 BT)),
+    BT in cm, intercept -1.941, crown term -0.000535 CVS^2 (percent). This is the
+    form FOFEM / FFE-FVS / BehavePlus run today; Hood et al. evaluated it on 13
+    western USA conifers (stand-level within +-20% for 9 of 13).
+  - Thonicke et al. (2010). Biogeosciences 7:1991-2011 (open PDF read whole).
+    Scorch height SH = F I^0.667 (eq. 16, exponent after Peterson & Ryan 1986,
+    Dickinson & Johnson 2001, Johnson 1992, Agee 1996: "little variation in the
+    exponent"); crown scorched CK = (SH - H + CL)/CL for a CYLINDRICAL crown
+    (eq. 17); bark BT = par1 DBH + par2 (eq. 21). Table 1: crown length CL = 1/3 H
+    for every woody PFT except tropical raingreen (1/10), with NO reference given,
+    so 1/3 is Thonicke's own assumption; F: boreal needle (BNE) 0.11 (Hely et al.
+    2003), temperate broad summergreen (TBS) 0.094 (Dickinson & Johnson 2001),
+    temperate needle (TNE) 0.1, temperate broad evergreen (TBE) 0.371; bark (all
+    rows from Reinhardt, Keane & Brown 1997, FOFEM 4.0): BNE 0.0292/0.2632,
+    TBS 0.0347/0.1086, TNE 0.0367/0.0592, TBE 0.0451/0.1412. Thonicke's own
+    mortality is NOT the Ryan & Reinhardt logistic: it is cambial Pm(tau) from
+    tau_c = 2.9 BT^2 plus crown Pm(CK) = r CK^p (eqs. 18-22).
+what_weald_had: |
+  A hybrid nobody had declared: SPITFIRE's scorch height and bark traits (needle
+  kinds = BNE row, all twelve broad kinds = TBS row) feeding iLand's metric
+  restatement of Ryan & Reinhardt (-1.466, 1.91, -0.1775, -5.41), with bark capped
+  where the 1988 quadratic turns up. iLand's coefficients are a slightly inexact
+  unit conversion of the 1988 equation: exact conversion of (4.862, 1.156,
+  0.000535) from inches/percent gives (1.9142, -0.1792, -5.35). Crown scorched in
+  weald is a crown-LENGTH fraction; Ryan & Reinhardt fitted crown-VOLUME percent.
+  The two agree only under Thonicke's cylindrical crown.
+forecast: |
+  Written before the code change, from the arms as run on the unmodified module
+  (fire_death_arms.csv). Adopting the exact conversion as the default will move
+  a mid oak (25.1 m, dbh 35 cm) from 0.3207 to 0.3201 and a mid pine (23.2 m,
+  dbh 35 cm) from 0.3329 to 0.3323 at every intensity up to 2000 kW/m, and by at
+  most 0.008 anywhere. The palimpsest table test (35 cm pine/birch at 200 kW/m,
+  33/32% +- 6 pts) will still pass. The Ryan & Amman form, added behind
+  Config.fire_curve and off by default, will read 0.349 (oak) and 0.362 (pine)
+  where the 1988 form reads 0.320/0.332.
+design: |
+  british15 traits as shipped. Mid-size = the height at which weald's own allometry
+  gives dbh 35 cm (oak 25.14 m, pine 23.22 m); small = 8 m. Intensities 200, 500,
+  2000, 5000 kW/m. Arms: base (iLand coefficients), exact 1988 conversion, Ryan &
+  Amman 1994, CROWN_FRAC 0.25 and 0.50 (the declared range), bark x0.5 and x2 (a
+  factor-two bark range, the size of the spread between Thonicke's PFT rows and
+  a stand-in for kind-to-kind bark differences the two borrowed rows erase), and
+  the neighbouring Thonicke PFT row (pine on TNE; oak on TBE as a bound only -
+  oak is summergreen, so TBE is not its row). Plus one-cell stands of 200 planted
+  stems (oak, pine, beech, birch at dbh 35 cm) burnt through Model.burn, counting
+  stems and trunk area killed. No held data touched: Scotland's fire record
+  (dev-panel, spent) counts incidents and burnt area, palimpsest c1.3/c1.4, and
+  holds no per-tree bark/scorch/mortality, so no British record in hand can judge
+  this curve; palimpsest c1.5 stays shut.
+arms_mid_dbh35: |
+  P(death | fire reaches the tree). Oak 25.14 m / pine 23.22 m, bark 1.32 / 1.29 cm.
+  At 200-2000 kW/m scorch height (3.2-14.9 m at F 0.094-0.11) stays under both
+  crown bases (16.8 / 15.5 m), so P is the bark-only baseline of the 1988 fit:
+  oak 0.321, pine 0.333 at any nonzero intensity (pine 0.420 at 2000 kW/m once
+  scorch reaches 26% of its crown). exact_1988 moves these by -0.001 to -0.002;
+  ryan_amman_1994 by +0.028 to +0.031; bark_x0.5 gives oak 0.570 / pine 0.577;
+  bark_x2 gives 0.087 / 0.094. CROWN_FRAC moves nothing until scorch reaches the
+  crown, then moves a lot: pine at 2000 kW/m is 0.333 (0.25), 0.420 (1/3),
+  0.669 (0.50). Pine on its TNE row: 0.314-0.318 (thicker bark slope wins over
+  lower F). Oak on the TBE bound: 0.894 at 500 kW/m, all from F = 0.371 - a
+  warning against borrowing that row, not a range for oak. At 5000 kW/m every
+  arm sits at 0.95-1.00.
+arms_small_8m: |
+  At 8 m the crown term bites at ordinary intensities: oak 0.697 (200 kW/m) to
+  0.752 (500), pine 0.650 to 0.930; ryan_amman_1994 adds +0.014 to +0.062;
+  crown_0.50 at 500 kW/m gives oak 0.891 / pine 0.972 against 0.752 / 0.930;
+  bark_x2 holds an 8 m pine at 200 kW/m down to 0.462.
+stands_200_stems: |
+  Through Model.burn (bins, expected stems; bin centres put kills ~1.5 pts under
+  the point values): at 500 kW/m oak, beech and birch each lose 61.0 of 200 stems
+  (5.86 m2 of trunk area) and pine 63.8 (6.14 m2) - the model cannot tell a
+  thick-barked oak from a thin-barked birch today, because all broad kinds share
+  one borrowed bark row. exact_1988 changes kills by -0.1 stems; bark_x0.5 takes
+  113.9-115.5 stems; bark_x2 spares all but 17.5-18.7.
+decision: |
+  To be taken in the change commit: default RR becomes the exact conversion of
+  the 1988 equation (the sourced number, move <= 0.008); Ryan & Amman (1994)
+  enters behind Config.fire_curve, default "ryan1988", because it is the authors'
+  own repair of the quadratic turn-up weald now caps by hand, but no British
+  judge in hand can pick between the forms. Every kind's fire traits stay on the
+  two Thonicke PFT rows - no per-kind bark source was read in this pass - and are
+  marked borrowed per kind, with the factor-two bark range above as the declared
+  sensitivity. Next step after this: a per-kind European bark-thickness source
+  (library ask), since bark, not the curve, is where the death chance is won
+  and lost (+- 24 pts against <= 3 pts for the curve forms).
