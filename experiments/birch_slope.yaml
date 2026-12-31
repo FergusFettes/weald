@@ -10,3 +10,12 @@ forecast:  # share of trunk at year 200, low | high
   Wicken: "birch 13.1 to 28-36 | 7.2 to 14-20; pine 61.2 to 40-48 | 70.1 to 58-64"
   Rannoch: "wet, so little: birch up 1 to 4 points; away from the Black Wood, by no more than the seeds or just past them"
   other kinds: "oak and beech lose under 2 points in all"
+result:  # birch_slope.py; share of trunk at year 200, mean of three seeds, low | high young end; every move told passes the seeds
+  Breckland: "birch 16.5 to 45.3 | 6.8 to 37.0; pine 72.8 to 47.2 | 85.7 to 57.9"
+  Wicken: "birch 13.1 to 36.3 | 7.2 to 28.1; pine 61.2 to 40.9 | 70.1 to 51.0"
+  Rannoch: "birch 43.1 to 46.4 | 35.0 to 39.9; pine 49.1 to 46.0 | 58.7 to 54.0"
+  Rannoch beside the Black Wood: "away, weakly: pine of pine and birch off the bog 54.4 to 50.7 | 65.4 to 60.1 %, beside 65 and 77"
+  other kinds: "oak and rowan at Breckland lose 0.8 and 1.3 points at the low end, rowan at Wicken 0.8. Trunk in all within 2 %"
+forecast scored: "right at the low end, Wicken's birch by a hair too little. Wrong at the high end: birch gains half as much again as foretold at Breckland and Wicken, and at Rannoch 4.9 points for 1 to 4"
+verdict: "THE LENT SLOPE DECIDES THE DRY EAST: birch is a sixth of the trunk or nearly half, by a number that nobody has counted. Oak's is the better guess by the rule; the one open wood leans weakly the other way, and so does birch's own hard end. So neither is fit to stand alone: tell pine and birch in the dry east with both slopes, 1.23 and 2.68, as two ends, until 20 places of 40 years are in hand"
+ready: "the option above, off. To make it the default, birch gets a line of its own, (0.33, 1.23), in rates.DROUGHT_LINE_SETS under sun. Fergus's to say"
