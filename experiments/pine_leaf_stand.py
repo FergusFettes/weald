@@ -14,6 +14,8 @@ ARMS = {"base": {}, "stand": {"ALSO": json.dumps({"leaf_stem": "forrester2017_st
         "stand_slots": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand", "slots": 4608})}}
 for _top in (30, 40):  # eq. 4's trunk area held at this many m2/ha beyond it
     ARMS[f"held{_top}"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND_HELD": [0.0, _top]})}
+# eq. 4's projected needle area turned into half the needle's whole skin, 1.5 times larger
+ARMS["skin"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND": {"pine": [-0.9469, 1.8664, 1.0326 * 1.5, -0.0536]}})}
 # light use: GB_SCALE and GB_FALL (preset 1.4, 0.9)
 for _name, _set in {"use1": (1.0, 0.9), "source": (1.0, 0.0), "use2": (2.0, 0.9), "use5": (5.0, 0.9), "flat14": (1.4, 0.0)}.items():
     ARMS[_name] = {"RATES": json.dumps(dict(zip(("GB_SCALE", "GB_FALL"), _set)))}

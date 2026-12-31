@@ -51,3 +51,11 @@ result: >
   forecast that slots matter by under 4 was wrong. Finnish gain falls short
   (7.6 to 7.8) and pine leaves the mixed wood. Held at 30 or 40 m2/ha the line
   leaves pine over the mark. The old cut did keep a third more stems over 7 cm.
+fitted_range: >
+  Forrester 2017 Table 2, pine, all its equations together (librarian, 31 December
+  2026): trunk area 16 to 37.6 m2/ha, mean 25.2; thickness 1 to 76 cm; age 10 to
+  165. Leaf is the needle's projected area. Eq. 4 at 40 to 60 m2/ha is a guess.
+skin_arm: >
+  Half a needle's whole skin is about 1.5 times its projected area. If weald's
+  pine leaf means the former, eq. 4 must be raised by 1.5 before use. Expected,
+  seed 1: the same thicket, pine at 150 years under 35 m2/ha; Finnish gain 8.2 to 9.
