@@ -52,6 +52,8 @@ print(json.dumps({"kind": KIND, "seed": SEED, "year": YEAR, "stems": int(on.sum(
                   "slow_if_no_shade": round(float((full * s < 0.1).mean()), 2), "slow_if_no_budget": round(float((dd < 0.1).mean()), 2),
                   "slow_if_neither": round(float((full < 0.1).mean()), 2),
                   "mean_cm": round(float(dq), 1), "over_mean": int((rel >= 1).sum()), "slow_share_over_mean": round(float(slow[rel >= 1].mean()), 2),
+                  "by_mean": {k: [int(w.sum()), round(float(slow[w].mean()), 2) if w.any() else None]
+                              for k, w in (("under 1", rel < 1), ("1 to 1.5", (rel >= 1) & (rel < 1.5)), ("over 1.5", rel >= 1.5))},
                   "slow_share_under_mean": round(float(slow[rel < 1].mean()), 2),
                   **{f"{k}_{w}": mid(x, m) for k, x in {"dbh": d, "height": h, "light": L, "shade_cut": shade, "budget_cut": s, "full_light_cm": full, "got_cm": got, "dbh_over_mean": rel, "trunk_2m_above": over}.items()
                      for w, m in (("slow", slow), ("rest", ~slow))}}))

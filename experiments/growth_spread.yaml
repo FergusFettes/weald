@@ -21,7 +21,7 @@ under_a_tenth_cm:  # share of stems growing under 0.1 cm a year; weald seeds 1 t
 deaths_30_up:  # a year in 100. sized: the counts by growth and size. growth: rates.GROWTH_DEATH, by growth alone
   oak: {reserves_sized: 0.79, weald_sized: [1.5, 1.6, 1.7], weald_growth: [4.1, 4.1, 4.1]}
   beech: {reserves_sized: 0.37, weald_sized: [0.43, 0.38, 0.33], weald_growth: [0.57, 0.41, 0.31]}
-result: >
+result: >  # its first half is withdrawn below, under like_with_like_result
   Building. For big oaks, yes, but it is the smaller part. A third of weald's oaks over 30 cm
   grow under 0.1 cm a year against a tenth in the reserves, which doubles their deaths by the
   counts (0.8 to 1.6). The table in the code then has no size in it, and it takes 4.1:
@@ -44,3 +44,19 @@ like_with_like_mark: >
   design and no more. If none is passed the lead is dropped. Known before writing: a third of
   weald's oaks over 30 cm are slow, most of them under the mean, and beech gave 0.73 under and
   0.07 over at 100 years.
+like_with_like_run: GUSTS=<wold's Rannoch gusts> uv run python experiments/oak_growth.py oak 1 100
+like_with_like_rows:  # weald's oaks over 30 cm, seeds 1 to 3 pooled: [oaks, share under 0.1 cm a year]
+  at_100_years: {under_1: [167, 0.87], from_1_to_1.5: [166, 0.06], over_1.5: [68, 0.0]}
+  at_150_years: {under_1: [148, 0.59], from_1_to_1.5: [83, 0.0], over_1.5: [20, 0.0]}
+like_with_like_result: >
+  weald's oaks thicker than the mean tree are not slow: 0 to 0.06 against 0.07 to 0.09. "Big oaks grow
+  too slowly" was a comparison of overtopped trees with leading ones, and is dropped; it replaces
+  the first half of the result above. Oaks under the mean pass 0.50 on every seed and both years
+  (0.53 to 0.91), so they are a lead for the crown design, unproven: the reserves have 89 such trees,
+  two thirds in one reserve.
+what_slows_them: >
+  Shade. The slow ones stand in 9 to 11 % of light at their tops, with about 70 % of the wood's trunk in
+  trees 2 m taller or more. Without the shade cut 0.04 to 0.12 of all oaks over 30 cm would be slow in place of
+  0.30 to 0.41; without the stand's wood limit, 0.21 to 0.31. weald reads light at the tree's top, its
+  lightest part, so reading it down the crown would slow them more, not less. Wrong if
+  overtopped oaks measured in 10 % light grow over 0.1 cm a year.

@@ -57,10 +57,10 @@ result: >
   and pine and birch a little under their ranges.
 why_oak: >
   From stem counts, the preset's oaks over 30 cm already die at 0.9 % a year from 100 to 150
-  years and 0.6 % from 150 to 200; the reserves' die at 0.8 %. Their number is right for the wrong
-  growth: a third grow under 0.1 cm a year against a tenth, so any table that reads slow growth as
-  death kills them twice as fast. Size took the table from 4.1 to 1.6 % on paper, and oak still fails.
-  So the next fault to find is oak's growth in a closed stand, not its deaths.
+  years and 0.6 % from 150 to 200; the reserves' die at 0.8 %. The counts would take about 1.6 % of them.
+  weald's leading oaks grow as the reserves' do; its overtopped ones, a third to 0.4 of the class, are slow
+  (growth_spread.yaml, like_with_like), and the counts also take big oaks growing 0.2 to 0.5 cm a year
+  twice as fast as the older slope does.
 why_beech: the counts let slow beech live longer than ForClim's 4.9 % a year, and twice the stems are left at 100 years
 against_the_slope: >  # forecast, before the run
   growth_table with GROWTH_DEATH_SIZE 1 (deaths falling as 1/thickness) and without it, on today's
