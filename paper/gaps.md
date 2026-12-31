@@ -483,6 +483,31 @@ factor (paired seeds 1–3). This checks that the setting reaches trees.
 It cannot establish long-run losses or revise earlier Highland shares.
 
 
+### 31 December 2026, building (#119): why `gales` fells almost nothing
+
+Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spent: they build here and prove nothing.
+
+- **In effect the preset's woods have no gales.** `gales` needs a gust of about 61 m/s to fell 1 pine in 100 on the pine bench,
+  20 m tall. The strongest there in 150 years are 43–53; 1987 was about 45. No tree fell on the pine or oak bench.
+- **The fault is the peak**, the largest turning moment over the mean. `gales` uses 2.6, ForestGALES's term for a tree at the
+  forest's edge, on the mean load of a tree inside, which is about four times smaller. The tunnel measured 4.0–8.3 inside
+  (Gardiner 1997), about 6 at the 1987 stands' spacing; `gales_interior` gives 4.8.
+- **`gales_interior` is no mend by itself.** It comes near 1987's middle classes only because two missing steps partly cancel:
+  - *Wind carried from station to wood.* `stand_moment` wants the wind 10 m over the wood and gets the station's. With the pines' own
+    roughness that is 0.51–0.67 of it from 13 m up (log profile, equal wind at 100 m). Alone, this takes `gales_interior` to 0 %.
+  - *The hour's largest gust.* The tunnel's peak is the usual largest in about 30 seconds. An hour's may be 1.6 to 2.6 times
+    that: a guess. With both steps pine loses 1–19 % at the low guess, 29–88 % at the high.
+- **Losses by height are not explained.** From 13 to 21 m load over anchorage would have to rise 1.87 times, and the classes share one
+  spacing for their height. Gusts that differed by district, 41 to 51 m/s, could give up to 1.55: planting years by district would test it.
+  Falling trees that open their neighbours steepen losses but do not order them by height.
+- **Shelter is wrong for whole stands.** `shelter` uses the wind inside a canopy for a stand beside one. In the 1987 check
+  it leaves the 5.9 and 9.8 m classes no wind; they lost 10 and 23 %.
+- **Carron cannot be tuned to.** Its 38 m/s comes from a computed mean said to run above measured ones, and it is not carried to the wood either.
+- **`gales_pulse` counts sway twice:** the tunnel's model trees bent and swayed (swarm #56), and its 3.6 s was fitted on both storms.
+- **Settle:** (1) hourly wind over a forest against an open station near by, in gales, within 10 %; (2) how the largest moment grows
+  from 30 seconds to an hour, within 20 %; (3) measured hourly means near Carron in January 1968; (4) pulling tests on pine over 18 m,
+  30 trees on three sites or more; (5) 1987's planting years by district. Then the peak and the carried wind go in together, never one alone.
+
 ## GAP 20. An opening gets full light whatever stands round it
 - **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
   trees of any height.
