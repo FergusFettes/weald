@@ -81,7 +81,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood", "drought", "disease")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "growth_size": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood", "elm_disease": "disease", "ash_dieback": "disease"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -209,7 +209,7 @@ class Config:
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
-    growth_mean: int = 0  # growth_table reads 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
+    growth_mean: int = 0  # growth_table and growth_size read 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
@@ -563,8 +563,10 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
-        if cfg.growth_mean and (cfg.cohort_sizes or "growth_table" not in cfg.mortality):
-            raise ValueError("growth_mean is the running mean of growth for growth_table: no cohort_sizes")
+        if cfg.growth_mean and (cfg.cohort_sizes or not {"growth_table", "growth_size"} & set(cfg.mortality)):
+            raise ValueError("growth_mean is the running mean of growth for growth_table or growth_size: no cohort_sizes")
+        if {"growth_table", "growth_size"} <= set(cfg.mortality):
+            raise ValueError("growth_table and growth_size are the same deaths counted two ways: give one")
         if cfg.entry_fit not in ("inside", "outside"):
             raise ValueError("entry_fit: inside | outside")
         if cfg.drought_form == "line":
@@ -747,6 +749,9 @@ class Model:
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
+        if "growth_size" in cfg.mortality:
+            rows = rates.growth_death_size_rows(list(self.taxa))
+            self.params0 |= {f"gs{z}_{i}": jnp.asarray(rows[:, z, i]) for z in range(rows.shape[1]) for i in range(rows.shape[2])}
         lc = dict(cfg.leaf_crown)
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
@@ -2100,10 +2105,11 @@ class Model:
             if "tol" not in state:
                 raise ValueError("ash_dieback: these trees grew without the disease; give them draw_tolerance first")
             drv_e = drv_e | {"tol": state["tol"]}
-        slow_on = (d_e < rates.GROWTH_DEATH_D) if "growth_table" in cfg.mortality else jnp.ones_like(d_e, bool)
+        counted_from = rates.GROWTH_DEATH_SIZES[0] if "growth_size" in cfg.mortality else rates.GROWTH_DEATH_D if "growth_table" in cfg.mortality else None
+        slow_on = jnp.ones_like(d_e, bool) if counted_from is None else d_e < counted_from  # the counts hold every cause: no slow death on top (shade_young ends at YOUNG_D)
         if cfg.young_slow:
             slow_on = slow_on & (d_e >= rates.SAPLING_D)
-        if "growth_table" in cfg.mortality or cfg.young_slow:
+        if counted_from is not None or cfg.young_slow:
             drv_e = drv_e | {"slow_on": slow_on.astype(d_e.dtype)}
         slow_read = slow
         spans = {k: v for k, v in (("dd_bar", cfg.growth_mean), ("dd_bar5", rates.YOUNG_SLOW_YEARS if cfg.young_slow or cfg.slow_mean else 0)) if v}

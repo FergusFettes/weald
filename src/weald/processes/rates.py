@@ -274,7 +274,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. With top_kill enabled,
 # assume four burnt tops in five leave viable roots and half of fallen trees snap (the rest uproot).
 # Both are priors. Test against no roots and all roots, before applying cut-stump success by kind and size.
-STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "growth_size": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
               "elm_disease": 1.0, "ash_dieback": 0.0, "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -1463,6 +1463,21 @@ GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.
 GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "birch", "hazel": "hornbeam",  # the librarian's guesses
                    "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam", "spruce": "pine"}  # weald's guesses
 
+# The same counts by thickness too (mortality "growth_size"): steps from 7, 15 and 30 cm, oak being sessile and common oak, not downy.
+# None: no count, or one from under three reserves; GROWTH_DEATH_THIN says what stands in. Few deaths among many trees is a count, not a gap.
+GROWTH_DEATH_SIZES = (7.0, 15.0, 30.0)  # cm, where each row starts
+GROWTH_DEATH_BY_SIZE = {
+    "birch": ((14.72, 6.65, None, None, None, None), (None, None, 4.51, 2.71, 1.57, None), (None, None, None, None, None, None)),
+    "oak": ((19.31, 13.99, 6.73, None, None, None), (14.32, 7.93, 2.31, 0.66, 0.32, 0.12), (1.67, 2.66, 1.5, 0.9, 0.41, 0.15)),
+    "pine": ((5.68, 4.59, 1.95, 1.18, 0.69, 0.25), (6.94, 2.66, 1.35, 0.38, 0.63, 1.15), (None, None, 0.38, 0, 0.19, 0)),
+    "ash": ((None, 5.35, 1.55, 0.8, None, None), (None, 4.23, 1.29, 0.43, 0.54, None), (None, None, None, 0.8, 0.18, 0.27)),
+    "sycamore": ((6.93, 3.23, None, None, None, None), (4.02, 0.74, 0.31, 0.26, None, None), (None, None, 0, 0, 0.25, None)),
+    "lime": ((5.21, None, None, None, None, None), (None, None, None, None, None, None), (None, None, None, None, None, None)),
+    "beech": ((4.42, 1.73, 0.73, 0.35, 0.53, None), (3.2, 1.06, 0.43, 0.31, 0.19, 0.26), (0.71, 0.93, 0.34, 0.36, 0.26, 0.4)),
+    "hornbeam": ((3.94, 2.57, 0.83, 0.52, None, None), (1.07, 1.08, 0.24, 0.14, 0.06, 0), (0.51, None, 0.2, 0.11, 0, None)),
+}
+GROWTH_DEATH_THIN = "pooled"  # a None takes: pooled, the kind's row in GROWTH_DEATH | next, the nearest size with a count (the smaller first), else pooled
+
 
 # counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young
 # tree of 1.3 m in open ground, and the counted crop a m2 of crown a year that goes with it. Kinds not found borrow, marked.
@@ -1540,20 +1555,46 @@ def growth_death_rows(names):
     return np.array([GROWTH_DEATH[t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]] for t in names], float) / 100
 
 
-@register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
-def growth_table(R, drv, p):
-    """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
-    (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
-    dd = drv.get("dd_table", drv["dd"])
-    x = GROWTH_DEATH_DD
-    y = [p[f"gd{i}"] for i in range(len(x))]
+def growth_death_size_rows(names):
+    """(T, 3, 6) yearly death probabilities by thickness and growth step, per taxon, the thin cells filled by GROWTH_DEATH_THIN."""
+    if GROWTH_DEATH_THIN not in ("pooled", "next"):
+        raise ValueError(f"GROWTH_DEATH_THIN: pooled | next, not {GROWTH_DEATH_THIN!r}")
+    out = []
+    for t in names:
+        kind = t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]
+        rows, pooled = GROWTH_DEATH_BY_SIZE[kind], GROWTH_DEATH[kind]
+        near = ((0, 1, 2), (1, 0, 2), (2, 1, 0)) if GROWTH_DEATH_THIN == "next" else ((0,), (1,), (2,))
+        out.append([[next((rows[j][i] for j in near[z] if rows[j][i] is not None), pooled[i]) for i in range(len(pooled))] for z in range(len(rows))])
+    return np.array(out, float) / 100
+
+
+def _by_growth(drv, y):
+    """The yearly death probability at each stem's growth, straight between the steps' middles."""
+    dd, x = drv.get("dd_table", drv["dd"]), GROWTH_DEATH_DD
     pr = y[0] + 0 * dd
     for i in range(len(x) - 1):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
+    return pr
+
+
+@register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
+def growth_table(R, drv, p):
+    """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
+    (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
+    pr = _by_growth(drv, [p[f"gd{i}"] for i in range(len(GROWTH_DEATH_DD))])
     size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -p.get("gd_size", GROWTH_DEATH_SIZE)
     table = -jnp.log1p(-pr) * p.get("gd_scale", GROWTH_DEATH_SCALE) * size
     return jnp.maximum(table - p["mort_bg"], 0.0) * (drv["dbh"] >= GROWTH_DEATH_D)
+
+
+@register("mortality", "growth_size", src="hulsmann2018 via librarian adult-death-by-growth.csv")
+def growth_size(R, drv, p):
+    """growth_table with a row for each step of thickness, from 7 cm, as counted: no scale and no curve by size."""
+    d = drv["dbh"]
+    at = sum((d >= z).astype(int) for z in GROWTH_DEATH_SIZES[1:])
+    pr = _by_growth(drv, [jnp.where(at == 0, p[f"gs0_{i}"], jnp.where(at == 1, p[f"gs1_{i}"], p[f"gs2_{i}"])) for i in range(len(GROWTH_DEATH_DD))])
+    return jnp.maximum(-jnp.log1p(-pr) - p["mort_bg"], 0.0) * (d >= GROWTH_DEATH_SIZES[0])
 
 
 def wet_limit_sat(wl_tol):

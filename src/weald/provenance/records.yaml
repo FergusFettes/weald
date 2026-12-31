@@ -334,6 +334,14 @@ rules:
     read: secondhand
     how: 'mortality growth_table beside slow_growth_forclim, which acts only under 10 cm; off by default; the model''s own age death taken off, so the sum is the table''s where the table is larger; one year''s growth, not a ten-year mean'
     numbers: {}
+  death by diameter growth and thickness, tabled:
+    code: [processes.rates.growth_size, processes.rates.growth_death_size_rows]
+    equation: 'p from the kind''s row for its thickness (from 7, 15, 30 cm), straight between steps'' middles by diameter growth; hazard = max(-ln(1 - p) - mort_bg, 0), from 7 cm'
+    status: adapted
+    cite: 'hulsmann2018mortality, 25 building reserves, counted by the librarian (adult-death-by-growth.csv)'
+    read: secondhand
+    how: 'mortality growth_size in place of growth_table, off by default; slow_growth_forclim then acts only under 7 cm; a cell missing or from under three reserves takes the pooled row'
+    numbers: {}
   light swapped between stands:
     code: [processes.rates.swap_light, processes.rates._leaf_spread, core.model.Model._light, core.model.Model._near]
     equation: 'top layer down: I_i += x / 8 sum_j s_j k_ij (I_j - I_i) over the stands of the eight cells round, x = 1 - exp(-SIDE_B LAYER_M / W); then I_i *= exp(-t_i)'
@@ -1064,6 +1072,9 @@ tables:     # lookup tables and names in the modules
   processes.rates.ESC_LOANS: {status: assumed, cite: '', read: none, what: 'warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew'}
   processes.rates.SOIL_FOOD: {status: published, cite: 'pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv', read: secondhand, what: 'third of the yield range by soil food'}
   processes.rates.GROWTH_DEATH: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth-1.md', read: secondhand, what: 'deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step'}
+  processes.rates.GROWTH_DEATH_BY_SIZE: {status: published, cite: 'hulsmann2018mortality via librarian adult-death-by-growth.csv', read: secondhand, what: 'deaths a year in 100 by diameter growth step and thickness, by kind; None where missing or from under three reserves'}
+  processes.rates.GROWTH_DEATH_SIZES: {status: published, cite: 'the size steps of adult-death-by-growth.csv', read: secondhand, what: cm}
+  processes.rates.GROWTH_DEATH_THIN: {status: assumed, cite: 'weald''s choice; next is run as its other end (experiments/growth_size.yaml)', read: none, what: 'what a cell without a count takes'}
   processes.rates.GROWTH_DEATH_DD: {status: assumed, cite: 'the steps'' middles; outer two placed', read: none, what: 'cm/yr'}
   processes.rates.GROWTH_DEATH_AS: {status: assumed, cite: 'librarian''s guesses (elm, alder, willow, hazel), weald''s (aspen, juniper, yew, holly)', read: secondhand, what: 'kinds without a row'}
   processes.rates.SEEDS_PER_TREE: {status: published, cite: 'librarian seeds-to-young-tree-1.md via palimpsest: oak 200 (100-700), pine 600 (300-3,500), birch 900 (70-9,000), hazel 1,000 (200-2,500); ash 55 withdrawn (rested on 7.1 cm a year in shade, 7.1 mm in tapper1992)', read: secondhand, what: 'seeds fallen for one young tree of 1.3 m, open ground'}
