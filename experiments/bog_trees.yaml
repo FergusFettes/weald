@@ -1,0 +1,79 @@
+# Trees on today's mapped bog when the bog has its water: MapGround(bog_water=True), wold PR 215. Fergus lets it become wold's default if the trees look sensible. 31 December 2026
+status: building
+question: "do weald's trees thin on mapped bog as its own rules and open counts say, and stay as they were elsewhere?"
+known before:
+  - "wold bog_water.yaml: mapped bog's middle depth to water goes from 9.6 m to 0.12 at Rannoch, 96 to 0.13 in the Lakes; no digit changes on squares without bog"
+  - "lake_peat.yaml: on bog grown through time, which had its water already, trees held 28 m2/ha of trunk beside 53 off it, pine and birch"
+  - "rannoch_seedling_death.yaml: with water at 5 cm all year and no deer, 24 to 37 m2/ha at 200 years"
+is wetness counted twice: >
+  weald reads the bog in two ways. By base status at 0.12 or under (wold's peat is 0.1) the ground is Very Poor; the preset takes that at entry only (`very_poor` entry), never in growth.
+  By depth to water it brakes growth and entry of pine and birch (`bog` thin), and bars every other kind but alder once water stands within 0.3 m for more days than it can bear.
+  Alder is shut out by the soil already (0, counted: planted on heather peat it failed), so water changes nothing for it. Pine has no soil brake (1, counted on peat that is not waterlogged). Birch has both: its entry is halved for the soil, a guess, and cut again by the water.
+  So for birch alone, at entry alone, part of the wetness may be counted twice; how much cannot be told, as the half is a guess. The other kinds have one brake each. Bog is not kept treeless
+design:
+  run: "sun_boxes.py with --bog-water off or on; Rannoch and the Lakes (327000 507000), today's map with rivers, 200 years, seeds 1 to 3, both young ends, slots 3072 and 6144; all else as sun_boxes.yaml"
+  arms: "off by warmth; on by warmth; on by the sun with its own drought line. And on peat grown through time at Rannoch, by warmth, low end: off and on"
+  off is run again: "it now tells squares with bog from squares without, and shows whether this wold gives the digits of the sun runs"
+marks:  # by warmth, on beside off, year 200, at both young ends. `Past the seeds` as in sun_boxes.yaml
+  elsewhere: "on squares without mapped bog no kind of 1 % or more moves past the seeds and by over 1 point, and trunk in all by no more than 2 %. The rest of the squares with bog is told, not judged"
+  on mapped bog:
+    - "every kind but pine, birch and alder, together, falls past the seeds and ends under 1 m2/ha"
+    - "no kind but pine and birch has more trunk than before by over 0.1 m2/ha"
+  against open counts: >
+    pinewood_shares.yaml: on deep peat the native trunk was 6.1 beside 12.7 m2/ha on shallower soil of the same woods in 1971, and 10.4 beside 17.0 in 2018-22: 0.48 and 0.61 of it.
+    The same ratio, bog over the rest of the box, must come nearer to 0.48 to 0.61 at Rannoch. Not the amounts: those woods were browsed and felled. The Lakes have no counts
+  sensible: "all of these, in both boxes where they can be asked"
+forecast:
+  mapped bog: "trunk 40 to 50 m2/ha before, 20 to 35 after; the ratio about 1 before, 0.4 to 0.7 after. Rowan, yew, beech and oak go; what is left is pine and birch, pine 60 to 90 % of it at the low end"
+  elsewhere: "within the seeds; a little less rowan or pine near bogs, as fewer seeds come off them"
+  by the sun as well: "bog the same as by warmth within the seeds, for its water stands within 0.2 m either way"
+  grown peat: "no kind moves past the seeds; floodplain a little wetter"
+  answer: "sensible"
+
+result:  # bog_trees.py, year 200, means of three seeds, low | high young end, by warmth, off to on
+  elsewhere: "MET. On squares without bog no kind moves by over 0.3 points in any pair, and trunk in all by under 0.2 %. The rest of the squares with bog is 1 to 2 ha in each box: too little to tell"
+  kinds that cannot stand in water: "MET. All but pine, birch and alder together: Rannoch 4.98 | 1.63 m2/ha to 0.00, Lakes 4.19 | 2.23 to 0.00. All past the seeds"
+  none gains that should not: "MET. Only shares rise, birch's; no kind has more trunk than before, pine and birch included"
+  against open counts, Rannoch: "MISSED. Bog over the rest of the box goes 0.67 | 0.71 to 0.17 | 0.27, for 0.48 and 0.61 counted. It was a little above the counts and is now further below them"
+  trunk on mapped bog, m2/ha: {Rannoch: "36.5 | 41.4 to 9.4 | 15.7", Lakes: "48.8 | 52.9 to 18.7 | 25.8"}
+  the Lakes' ratio, no counts there: "0.89 | 0.90 to 0.34 | 0.44"
+  pine's share on mapped bog: {Rannoch: "40 | 42 to 30 | 23 %", Lakes: "43 | 45 to 41 | 37"}
+  by the sun as well: "the same as by warmth: trunk on bog within 0.2 m2/ha"
+  peat grown through time, Rannoch: "sending the bog's shed water to its stream moves no tree: 0.7 points at most, on 162 ha beside bogs. That bog, wet before and after, holds 0.34 of the rest"
+  books: "the off runs at Rannoch give the digits of sun_boxes.jsonl in every zone, 6 of 6, on the newer wold"
+sensible: "NO, by the marks as written: one of four is missed. The option stays off"
+care:  # said after the result, so none of it changes the mark
+  - "the counts are a weak judge. Deep peat there is an organic layer of 40 cm or more, not water at 0.17 m, as pinewood_shares.yaml says itself; the woods were browsed and felled"
+  - "the ratio also holds the hill: mapped bog had 0.67 of the rest while it was dry. Beside itself when dry the bog keeps 0.26 | 0.38 of its trunk: still under 0.48"
+  - "the size of the thinning hangs on a guess of weald's: `bog` thin sets growth of pine and birch to 0.1, before the square root, with water at 0.1 to 0.3 m, and that is where this bog's water stands. Its author's other end is 0.3"
+  - "birch, not pine, is what is left at Rannoch, though its entry has two brakes. So the brake that may count twice is not what makes the bog too thin of birch beside pine"
+  - "off is not right either: water at 33 m under a bog, and rowan and yew on it"
+against the forecast:
+  right: "nothing elsewhere; rowan, yew and beech gone; the sun and warmth alike; the grown peat"
+  wrong: "trunk on Rannoch's bog 9 and 16 m2/ha, for 20 to 35; ratio 0.17 and 0.27, for 0.4 to 0.7; pine 23 to 41 % of it, for 60 to 90; and the answer"
+cost: "42 runs, five at a time, 33 minutes, 2.5 hours of processor"
+
+how wet the counted woods stood:  # from the open woods' soil and site tables alone, no tree read with it
+  - "0.48 and 0.61 are two surveys of the same woods, 1971 and 2018-22, not two woods"
+  - "no plot has a depth to water. The surveyor of 1971 wrote how wet each layer felt: of 56 plots on deep peat the peat was very wet on 29 and wet on 20; marsh or bog is noted in 33, a wet ditch in 6, a dry one in 4"
+  - "of 217 plots on shallower soil the organic layer was very wet on 12 and wet on 67, and marsh or bog is noted in 39. So the ground it is held against was partly wet too"
+  - "the survey of 2018-22 has no such notes on layers; marsh or bog in 6 of 55 and 32 of 215"
+  - "so in 1971 most of that deep peat was wet. That takes most of the force from the first line under `care`"
+
+weald's other guess, 0.3:  # written after the result above was known, before these runs
+  what it is: "a test of weald's guess on counts already seen, and no fresh proof. A pass changes no default by itself; Fergus decides then"
+  asked by: "hillwater, 31 December 2026, after the first answer was no"
+  change: "wet_slope_guess 0.3 for 0.1: growth of pine and birch, inside the square root, with water at 0.1 to 0.3 m; 0.2 at the surface, for 0.1. Nothing else"
+  run: "sun_boxes.py --bog-water on --wet-guess 0.3; Rannoch and the Lakes, by warmth, both young ends, seeds 1 to 3: 12 runs. Beside the off runs above, which have the guess at 0.1"
+  care: "so on wet valley floor and floodplain outside bogs the guess moves pine and birch too, and `elsewhere` holds both changes. That ground is under 6 % of either box"
+  marks: "the same four, word for word, as under `marks`"
+  forecast: "Rannoch's bog holds 17 to 22 | 22 to 28 m2/ha, 0.3 to 0.4 | 0.38 to 0.48 of the rest. So the count mark is met at the high end and missed at the low: missed. The other three are met; the Lakes 0.5 to 0.65"
+  result:  # bog_trees.py read bog_trees.jsonl bog_trees_guess.jsonl; low | high young end, mean of three seeds; off, then on at 0.1, then on at 0.3
+    elsewhere: "MET. Squares without mapped bog: pine at Rannoch 68.1 to 68.9 % at the high end, alder there 1.4 to 0.7 | 1.7 to 1.0, Lakes' alder 1.6 to 1.1 | 2.9 to 2.4. All pass the seeds, none by a point. Trunk up by 0.8 % at most. This is the guess at work on wet ground, not the bog water: with the guess held at 0.1 it moved 0.3 points at most"
+    on mapped bog: "MET. Every kind but pine, birch and alder: 5.0 | 1.6 m2/ha to 0.00 at Rannoch, 4.2 | 2.2 to 0.00 at the Lakes"
+    no kind gains: "MET. No kind gains; pine and birch lose too"
+    count, bog's trunk over the rest at Rannoch: "MET. 0.67 | 0.71 off, 0.17 | 0.27 at 0.1, 0.48 | 0.55 at 0.3; counted 0.48 and 0.61"
+    told, the Lakes: "0.89 | 0.90 off, 0.34 | 0.44 at 0.1, 0.68 | 0.73 at 0.3: over the counted range. No count stands beside that box"
+    told, trunk on bog, m2/ha: "Rannoch 36.5 | 41.4, 9.4 | 15.7, 26.3 | 31.8; Lakes 48.8 | 52.9, 18.7 | 25.8, 37.6 | 42.9. The woods counted held 6.1 and 10.4 on deep peat, so only the ratio is near"
+  verdict: "ALL FOUR MARKS MET AT 0.3, where 0.1 missed one. No proof: the counts were seen before, and 0.3 was tried because 0.1 failed. bog_water and the guess stay as they are; Fergus decides"
+  forecast scored: "wrong on the count: 0.3 to 0.4 | 0.38 to 0.48 foretold, 0.48 | 0.55 came. Right on the other three marks. The Lakes came higher than foretold"
