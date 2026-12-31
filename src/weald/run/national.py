@@ -19,6 +19,9 @@ import numpy as np
 
 from weald.core import rng as hashes
 from weald.core.model import CAUSES, GAP_LIGHT, P_TOLERANT, P_VIGOUR, RAW, _normal
+from weald.core.spatial import exppow as exppow
+from weald.core.spatial import far_kernel
+from weald.core.spatial import logsech as logsech
 from weald.processes import browse, rates
 
 BY_SPECIES = ("browsed", "flood")  # causes kept per taxon in the frames: where the kind of tree is the question
@@ -51,30 +54,6 @@ def far_q_set(level: str) -> dict:
 OPEN_FLOOR = GAP_LIGHT  # floor light over which a stand counts as open, for the young-entering report
 FOUNDER_SEED = 1.0  # founder "seed": seeds/m2/yr on a cell for the period after a founder lands there; as seed_rain, a prior
 FOUNDER_H = 1.3  # founder "tree": one stem of this height (m) in the square's first stand that can hold trees, the young tree seeds_per_tree counts
-
-
-def logsech(r, a, b):
-    """Bullock 2017 log-sech dispersal density per m2 at distance r (m); integrates to 1 over the plane."""
-    x = np.maximum(r, 1e-9) / a
-    return 1.0 / (np.pi**2 * b * np.maximum(r, 1e-9) ** 2 * (x ** (1 / b) + x ** (-1 / b)))
-
-
-def exppow(r, a, b):
-    """Bullock 2017 exponential-power density per m2: b / (2 pi a^2 Gamma(2/b)) exp(-(r/a)^b)."""
-    from math import lgamma
-
-    return np.exp(np.log(b / (2 * np.pi * a**2)) - lgamma(2 / b) - (np.maximum(r, 0) / a) ** b)
-
-
-def far_kernel(family, a, b, cell_m, support_m, radius_km, reach=(None, None)):
-    """Expected seeds per source seed landing in each cell, beyond support_m only (the local kernel covers the rest).
-    reach: the most cells (y, x) a seed can go and still land on the map; what lies past it is not worked."""
-    R = int(radius_km * 1000 / cell_m)
-    Ry, Rx = (R if m is None else min(R, m) for m in reach)
-    yy, xx = np.mgrid[-Ry : Ry + 1, -Rx : Rx + 1] * cell_m
-    r = np.hypot(yy, xx)
-    f = logsech(r, a, b) if family == "logsech" else exppow(r, a, b)
-    return np.where(r > support_m, f * cell_m**2, 0.0)
 
 
 GRASS_ROUND_KM = 5.0  # wights' browse.taken: open grass over the 5 x 5 km block centred on the square, weighted by land
@@ -362,6 +341,8 @@ class National:
         self.beside = {}
         for b in self.bl:
             b.runner = make(b)
+            if getattr(getattr(b.runner, "cfg", None), "disease_arrival", None):
+                raise ValueError("disease_arrival needs one whole grid, not National blocks")
             b.runner.padded = True
             b.runner.on_card = True  # _kept reduces raw on the card; only the frame comes back
             if not hasattr(b.runner.ground, "seed_near"):

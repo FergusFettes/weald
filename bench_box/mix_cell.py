@@ -1,6 +1,6 @@
 """Mixing on the new footing (orch cf0b5ea7): 16 cells of a hectare, edges wrapped, one stand each; Rannoch's native kinds as seed
 patches, each cell given one kind (12 kinds in 16 cells, the order fixed). Single trees on 900 m2 patches, entry by seed
-(counted_young, entry_cap none, count_once, young_end low | high), gales with storm_spread 0.25 under wold's Rannoch gusts, palimpsest's
+(counted_young, entry_cap none, count_once, young_end low | high), gales with the boxes storm spread under wold's Rannoch gusts, palimpsest's
 today rules, no deer. Rannoch-like synthetic weather: ELEV 200 (7.0 C, 1,800 mm) | 500 (5.2 C by 0.6 C a 100 m, 2,200 mm); GROUND dry
 (wetness 0) | wet (the wet class whole, soil 0.5 m). START bare (each cell a seed clump of its kind at 10 % crown cover) | closed (each
 cell's kind at full crown cover). Reads each kind's share of crowns, a ha and over the 16 ha, and the leader's share.
@@ -14,6 +14,7 @@ import jax.numpy as jnp
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
+from weald.run.boxes import BOXES
 from weald.taxa.library import load
 
 end, seed = sys.argv[1], int(sys.argv[2])
@@ -62,7 +63,7 @@ for _k, _v in json.loads(os.environ.get("RATES", "{}")).items():
         raise ValueError(f"no rates.{_k}")
     setattr(rates, _k, _v)
 r = runner("individuals", g2, lib=lib, patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt",
-           support_m=1500.0, edges="wrapped", disturbance="none" if TAKE == "gales" else "storm", **({} if TAKE == "gales" else dict(storm_rule="gales", storm_spread=0.25)), **extra, seed_rain=0.0, climate="fixed",
+           support_m=1500.0, edges="wrapped", disturbance="none" if TAKE == "gales" else "storm", **({} if TAKE == "gales" else dict(storm_rule="gales", storm_spread=BOXES["storm_spread"])), **extra, seed_rain=0.0, climate="fixed",
            wet_rule="limits", establishment="counted_young", entry_cap="none", young_end=end, count_once=True, **TODAY)
 m = r.model
 names = list(r.lib.names)

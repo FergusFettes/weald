@@ -115,7 +115,8 @@ def run_britain_boxes(pilot: bool = False) -> dict:
     from weald.processes import rates
     from weald.run.boxes import BOXES, HASH
 
-    assert HASH == "25ba8cbe"
+    # Only storm_spread changed since 25ba8cbe. We set it to zero below.
+    assert HASH == "e27d3e5a"
     t0 = time.perf_counter()
     sites = [
         {"t_mean": 10.0, "t_amp": 6.5, "precip": float(p), "soil_depth": float(d)}

@@ -22,7 +22,7 @@ import numpy as np
 from ..ground.contract import DEFAULT_CLASSES, SiteClass
 from ..processes import browse, ground_layer, rates, water
 from ..processes.registry import get
-from . import rng
+from . import rng, spatial
 from .spatial import (
     BIRD_HOPS,
     BIRD_SHARE,
@@ -38,6 +38,7 @@ from .spatial import (
 P_MORT, P_GROW, P_RECRUIT, P_DIST, P_TRANSFER, P_EDIT, P_PLACE, P_FIRE, P_STORM, P_GROUND = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
 P_LUMP, P_GAIN, P_TOLERANT = 16, 17, 18
+P_INFECTION = (19, 20)  # rates.DISEASES order
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -163,8 +164,10 @@ class Config:
     drought_entry: str = "line"  # line: entry x (1 - b x shortage), no door | door: today's alpha_min door
     drought_young: float = 0.0  # yearly death of stems under SAPLING_D in a year as dry as rates.YOUNG_DRY_S (mortality "drought_young"); 0 | 0.10
     # low | high: the end of rates.ELM_DISEASE and rates.ASH_DIEBACK for mortality "elm_disease" and "ash_dieback"; for runs from
-    # today on. None: neither disease, for runs of the past. Both present everywhere from the first year; no spread
+    # today on. None: neither disease, for runs of the past. Both present everywhere from the first year unless disease_arrival is set
     disease: str | None = None
+    # First hazard year, local (row, column) cells, and near radius band for the enabled diseases.
+    disease_arrival: tuple[int, tuple[tuple[int, int], ...], str] | None = None
     # forclim1994: Bugmann 1994's kDDMin (kddmin94) on his degree days (monthly sum above 5.5 C with the spread
     # correction); forclim1994_sum: Huber 2019's kddmin on that sum; forclim: kddmin on the plain monthly sum above
     # 5.5 C; lpjguess: gdd5min_est on the plain sum above 5 C
@@ -253,8 +256,7 @@ class Config:
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
-    # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
-    # boxes (single trees, one stand a cell): 0.25, all to the stand; split between stand and tree unsourced, picked of three (0, 0.18, 0.25) by the trunk-area marks
+    # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
     # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
     storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
@@ -407,6 +409,11 @@ class Config:
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
     ground_step: str = "year"
+
+    def __post_init__(self):
+        if not 0 <= self.storm_spread < rates.GALES_SIGMA:
+            raise ValueError(f"storm_spread must be non-negative and below GALES_SIGMA ({rates.GALES_SIGMA}) "
+                             f"to leave variation between trees, got {self.storm_spread}")
 
     @property
     def gales(self):
@@ -571,6 +578,12 @@ class Model:
             raise ValueError("drought_end, drought_b, drought_keep and drought_young belong to drought_form line")
         if (cfg.drought_young > 0) != ("drought_young" in cfg.mortality):
             raise ValueError("drought_young and mortality 'drought_young' go together")
+        if cfg.disease_arrival is not None:
+            start, cells, band = cfg.disease_arrival
+            if not cfg.disease or not isinstance(start, int) or not 0 <= start < 2**32 or not cells or band not in rates.DISEASE_REACH:
+                raise ValueError("disease_arrival needs disease, a nonnegative year, cells and slow | middle | fast")
+            if cfg.tiles or cfg.representation != "individuals":
+                raise ValueError("disease_arrival needs one untiled grid of individuals")
         if cfg.disease not in (None, *rates.ELM_DISEASE):
             raise ValueError(f"disease: None | {' | '.join(rates.ELM_DISEASE)}, not {cfg.disease!r}")
         if (cfg.disease is not None) != bool(set(rates.DISEASES) & set(cfg.mortality)):
@@ -1007,6 +1020,8 @@ class Model:
             "soil": soil,
             "frac": frac,
         }
+        if self.cfg.disease_arrival is not None:
+            st.update(self.absent_diseases(lead))
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
         mean = {k: jnp.zeros(lead + (C, M), jnp.float32) for k, on in (("dd_bar", self.cfg.growth_mean), ("dd_bar5", self.cfg.young_slow or self.cfg.slow_mean)) if on}
         mean = mean | ({"dd_n": jnp.zeros(lead + (C, M), jnp.int8)} if mean else {})
@@ -1333,7 +1348,7 @@ class Model:
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
             if z is None:
                 return rates.gales_fall(m, anchor)
-            tree = jnp.sqrt(jnp.maximum(rates.GALES_SIGMA**2 - sp**2, 1e-6))
+            tree = jnp.sqrt(rates.GALES_SIGMA**2 - sp**2)
             return jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
 
         fall = self._on_live(per_tree, n, (h, spacing, nb, gust, soil, z, pe))
@@ -1844,7 +1859,28 @@ class Model:
         if miss:
             raise ValueError("; ".join(miss))
 
-    def phase_a(self, state, f, p, year, seed, gcell, cls=None):
+    def absent_diseases(self, lead):
+        """Empty maps for a new or previously disease-free wood."""
+        for y, x in self.cfg.disease_arrival[1]:
+            if not (isinstance(y, int) and isinstance(x, int) and 0 <= y < lead[0] and 0 <= x < lead[1]):
+                raise ValueError("disease_arrival cell outside grid")
+        return {name: jnp.zeros(lead, bool) for name in rates.DISEASES if name in self.cfg.mortality}
+
+    def infect(self, name, present, hosts, gcell, seed, year):
+        """Last year's infected cells send pressure from trees still alive. New cells send next year."""
+        start, cells, band = self.cfg.disease_arrival
+        i = rates.DISEASES.index(name)
+        radius = rates.DISEASE_REACH[band][i]
+        k = spatial.infection_kernel(present.shape, self.cell_m, radius)
+        source = hosts * present
+        dose = jax.lax.conv_general_dilated(source[None, None], jnp.asarray(k, source.dtype)[None, None],
+                                            (1, 1), "SAME")[0, 0]
+        draw = rng.uniform(rng.cell_hash(gcell, seed, year, P_INFECTION[i]))
+        origin = np.zeros(present.shape, bool)
+        origin[tuple(np.asarray(cells).T)] = True
+        return present | ((year == start) & origin) | (draw < -jnp.expm1(-dose))
+
+    def phase_a(self, state, f, p, year, seed, gcell, cls=None, *, lay=None, grid_cells=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
@@ -1985,6 +2021,20 @@ class Model:
                        for a, b in zip(h0, h1)]
         else:
             hz_i = [m(R, drv_e | {"slow_years": slow_read}, pe) for m in self.mort]
+            if cfg.disease_arrival is not None:
+                ba = n * rates.basal_area(h, pe) * self.speaks(state["frac"])[..., None]
+                for i, name in enumerate(cfg.mortality):
+                    if name in rates.DISEASES:
+                        # Positive ungated hazard selects exactly the susceptible sizes and tolerance draws.
+                        by_class = (ba * (hz_i[i] > 0)).sum(-1)
+                        if lay is not None:
+                            by_class = lay(by_class)
+                        hosts = by_class.sum(-1) * (10000 / self.cell_area)
+                        cells = gcell if lay is None else grid_cells
+                        present = self.infect(name, state[name], hosts, cells, seed, year)
+                        state = state | {name: present}
+                        gate = present if lay is None else lay.gather_cell(present)
+                        hz_i[i] = hz_i[i] * gate[..., None, None]
             hz = sum(hz_i)
             p_die = 1 - jnp.exp(-hz)
             share_i = [p_die * h_ / jnp.where(hz > 0, hz, 1.0) for h_ in hz_i]
@@ -2693,7 +2743,7 @@ class Model:
         return {"browsed": cell(eff["browsed"]), "browse_lost": cell(eff["browse_lost"]), "est_scale": cell(eff["est_scale"]),
                 "eaten": eaten, "offered": on.sum(-1), "grass": grass, "browse_known": browse.known(grass_round)} | out
 
-    def step_compact(self, state, f, year, p, seed, lay):
+    def step_compact(self, state, f, year, p, seed, lay, grid_cells=None):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
         must not change; draws are keyed by each stand's cell and class, so results equal step()'s."""
         p = self.live(p)
@@ -2701,7 +2751,7 @@ class Model:
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p, lay)}
         state, f, deer = self._browse(state, f, p, lay)
-        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
+        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls, lay=lay, grid_cells=grid_cells)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
             state, est = state | {"gl_floor": floor}, state["gl_est"]

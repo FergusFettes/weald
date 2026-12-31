@@ -183,3 +183,44 @@ def disperse_tiled(P, K, edges: str, nty: int, ntx: int):
         for tx in range(ntx)
     ]
     return shift_add(jnp.stack(wins), K, th, tw)
+
+
+def logsech(r, a, b):
+    """Bullock 2017 log-sech dispersal density per m2 at distance r (m); integrates to 1 over the plane."""
+    x = np.maximum(r, 1e-9) / a
+    return 1.0 / (np.pi**2 * b * np.maximum(r, 1e-9) ** 2 * (x ** (1 / b) + x ** (-1 / b)))
+
+
+def exppow(r, a, b):
+    """Bullock 2017 exponential-power density per m2: b / (2 pi a^2 Gamma(2/b)) exp(-(r/a)^b)."""
+    from math import lgamma
+
+    return np.exp(np.log(b / (2 * np.pi * a**2)) - lgamma(2 / b) - (np.maximum(r, 0) / a) ** b)
+
+
+def far_kernel(family, a, b, cell_m, support_m, radius_km, reach=(None, None)):
+    """Expected seeds per source seed landing in each cell, beyond support_m only (the local kernel covers the rest).
+    reach: the most cells (y, x) a seed can go and still land on the map; what lies past it is not worked."""
+    R = int(radius_km * 1000 / cell_m)
+    Ry, Rx = (R if m is None else min(R, m) for m in reach)
+    yy, xx = np.mgrid[-Ry : Ry + 1, -Rx : Rx + 1] * cell_m
+    r = np.hypot(yy, xx)
+    f = logsech(r, a, b) if family == "logsech" else exppow(r, a, b)
+    return np.where(r > support_m, f * cell_m**2, 0.0)
+
+
+def infection_kernel(shape, cell_m, radius_km):
+    """Prior for #113. Sample a Gaussian disk and a weak exponential tail at cell centres.
+    A one-cell transect represents a uniform wood across its width. Keep the missing mass at the ends lost.
+    """
+    reach = tuple(n - 1 for n in shape)
+    scale = radius_km * 1000
+    tail = far_kernel("exppow", scale, 1, cell_m, scale, 2 * radius_km, reach)
+    y, x = np.indices(tail.shape) - (np.array(tail.shape) // 2)[:, None, None]
+    r = np.hypot(y, x) * cell_m
+    near = DENSITIES["gaussian"](scale)(r) * cell_m**2
+    # Prior: ten effective contacts per m²/ha, far density scaled down ten thousandfold.
+    weight = np.where(r <= scale, near, np.where(r <= 2 * scale, 0.0001 * tail, 0))
+    if 1 in shape:
+        weight *= np.sqrt(np.pi) * scale / cell_m
+    return 10 * weight

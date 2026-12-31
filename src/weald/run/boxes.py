@@ -2,7 +2,7 @@
 changes; an end not named raises, and so does a change to a setting the preset does not hold.
 
 Trees counted as palimpsest's today (crowded crowns, hazel's stool, counted young, the drought line), with: single trees, one
-stand a cell; per-stand gusts (storm_spread 0.25) in place of clearing; entry by seed (counted_young, no cap, count_once, ground
+stand a cell; a shared shift in log load per stand in place of clearing; entry by seed (counted_young, no cap, count_once, ground
 refs counted); elm on lime's crown line; the seedling stage with pine's hold pace; the tree line (exposure height, ESC warmth
 and wind, no floor). Bracken's mend is the ground layer's own and needs no setting."""
 import hashlib
@@ -16,7 +16,7 @@ BOXES = dict(
     mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
     drought_form="line", drought_end="hard", drought_keep=("alder",), growth_budget="light",
     patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt", support_m=1500.0,
-    disturbance="storm", storm_rule="gales", storm_spread=0.25,
+    disturbance="storm", storm_rule="gales", storm_spread=0.15,  # prior: leave 0.20 log SD between trees (0.15² + 0.20² = GALES_SIGMA²)
     establishment="counted_young", entry_cap="none", count_once=True, entry_ground_ref="counted",
     seedling_stage=True, seedling_pace="hold",
     exposure_height=True, esc_climate=True, esc_floor=False,
@@ -26,7 +26,7 @@ BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.1), "none": {}}  # thin:
 ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
 TRIED = ("pine_local", "seedling_wet", "seedling_death")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
-OPEN = ("edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
+OPEN = ("disease_arrival", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
 
 
@@ -54,4 +54,6 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     if disease is not None:
         cfg |= {"disease": disease, "mortality": (*cfg["mortality"], *DISEASES)}
     name = f"weald preset: boxes@{HASH} young_end={young_end} seedling_end={seedling_end} bog={bog}" + (f" disease={disease}" if disease else "") + (f" changes={changes}" if changes else "")
+    if cfg.get("disease_arrival") is not None:
+        name += f" arrival={cfg['disease_arrival']}"
     return cfg, name

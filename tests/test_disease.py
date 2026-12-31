@@ -92,3 +92,68 @@ def test_a_wood_grown_before_the_disease_is_given_its_draws():
     st = now.model.draw_tolerance(st, now.gcell, 3, 0)
     left = float(np.asarray(now.run(range(150), state=st, seed=3)[0]["n"]).sum())
     assert 0.02 < left / float(np.asarray(st["n"]).sum()) < 0.09
+
+
+def _strip(arrival, end="high", width=1):
+    g = SyntheticGround.sites([{}] * 7, patches=width, cell_m=1000.)
+    r = runner("individuals", g, lib=taxa(["elm", "ash"]), mortality=PAIR, disease=end,
+               disease_arrival=arrival, patch_m2=240., slots=64, est_cap=0., **QUIET)
+    st = r.init_state()
+    for kind in r.lib.names:
+        st, _ = r.plant(st, kind, 16 * (np.asarray(st["frac"]) > 0), 12., dbh=16., seed=1)
+    return r, st
+
+
+@pytest.mark.parametrize("end", ["low", "high"])
+def test_year_zero_everywhere_keeps_the_old_run(end):
+    old, a = _strip(None, end)
+    new, b = _strip((0, tuple((i, 0) for i in range(7)), "middle"), end)
+    a, raw, area = old.run(range(4), state=a, seed=1)
+    b, other, ground = new.run(range(4), state=b, seed=1)
+    assert np.array_equal(raw, other) and np.array_equal(area, ground)
+    for key in a:
+        assert np.array_equal(a[key], b[key]), key
+
+
+def test_corner_spreads_one_hop_a_year_and_needs_live_susceptible_hosts():
+    r, st = _strip((1, ((0, 0),), "slow"), width=2)
+    first, raw, _ = r.run(range(2), state=st, seed=1)
+    assert not raw[0, ..., RAW.index("disease")].any()
+    for name in PAIR:
+        assert first[name].sum() == 1 and first[name][0, 0]
+    next_year, _, _ = r.run(range(2, 3), state=first, seed=1)
+    assert next_year[PAIR[0]][3, 0] and not next_year[PAIR[0]][6, 0]
+    assert next_year[PAIR[1]][4:].any()  # the ash draw can reach beyond the elm disk
+    last, _, _ = r.run(range(3, 4), state=next_year, seed=1)
+    assert last[PAIR[0]][6, 0]
+    whole, _, _ = r.run(range(4), state=st, seed=1)
+    for key in whole:
+        assert np.array_equal(last[key], whole[key]), key
+
+    # Leave the infected cell in place but remove its elms and make all its ash tolerant.
+    cleared = first | {"n": first["n"].at[0, 0].multiply(first["tx"][0, 0] == r.lib.names.index("ash")),
+                       "tol": first["tol"].at[0, 0].set(0)}
+    after, _, _ = r.run(range(2, 4), state=cleared, seed=1)
+    for name in PAIR:
+        assert np.array_equal(after[name], first[name])
+
+
+def test_arrival_needs_a_valid_origin_and_band():
+    for spec in [(0, (), "middle"), (0, ((7, 0),), "slow"), (0, ((0, 0),), "unknown")]:
+        with pytest.raises(ValueError, match="disease_arrival"):
+            _strip(spec)
+
+
+def test_long_jumps_are_weaker_and_bounded():
+    from weald.core.spatial import infection_kernel
+
+    k = infection_kernel((10, 10), 1000., 3)
+    centre = len(k) // 2
+    assert 0 < k[centre, centre + 4] < k[centre, centre + 3]
+    assert k[-1, -1] == 0
+
+
+def test_cannot_resume_without_infection_history():
+    r, st = _strip((1, ((0, 0),), "slow"))
+    with pytest.raises(ValueError, match="infection maps"):
+        r.run(range(2, 3), state={k: v for k, v in st.items() if k not in PAIR})
