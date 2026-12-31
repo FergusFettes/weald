@@ -45,6 +45,8 @@ Numbered as in `methods.md`.
   days, 29 and 63 at 40. The choice of limit is open.
 - **Entry does it, not death.** A kind past its limit never comes in. With flood deaths off the two woods
   stand as far apart. The death rate has no source.
+- **Taken out:** `flood_floor`, `flood_downy_share`, `oak_flood_band`, `flood_square` and `fnr_willow`. Their records
+  below stand, and run at 243eeb7.
 - **The live question** is how long the soil stays wet. Water within 0.3 m in one spring month already bars all
   but alder, white willow, pine and birch. wold counts days a river is over its bank, not water left lying.
 - **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives

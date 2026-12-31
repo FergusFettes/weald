@@ -42,3 +42,4 @@ decision: |
   and loses 35–178 with library. Adult mortality still starts above 97 days.
   Class membership cannot establish the entry curve or tell us how a single
   growing-season flood compares with the same annual total in winter.
+switch taken out: "oak_flood_band; those arms run at 243eeb7"

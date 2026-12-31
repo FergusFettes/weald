@@ -51,3 +51,4 @@ saturation_recheck: |
   months separately, floor minus limits at 12 days gave [0, 0, 0] stems/ha,
   [0, 0, 0] m²/ha and zero points for every kind. All 36 pairs per row
   agreed, counting shares as undefined in both arms on bare ground.
+switch taken out: "flood_floor; those arms run at 243eeb7"

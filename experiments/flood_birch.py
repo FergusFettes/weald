@@ -1,4 +1,4 @@
-"""Building #11. uv run python experiments/flood_birch.py [--small] > birch.csv"""
+"""Building #11. uv run python experiments/flood_birch.py [--small] > birch.csv. Runs at 243eeb7: flood_downy_share is gone since."""
 import csv
 import sys
 
