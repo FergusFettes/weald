@@ -271,10 +271,18 @@ Numbered as in `methods.md`.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
 ## GAP 13. Oak does not regenerate
-- **Unclear:** oak stays at 1–2 % of basal area in the cell even without beech, and measured light, acorn and jay values do not lift it (`oak_measured`).
+- **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.0028 a year past 1.3 m, from one storm wood; a sum from
+  acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
-- **Settle:** palimpsest's storm arms show sparing the middle storey is half of the gap; the rest is unexplained.
-- **Move:** oak 10 → 25 % in palimpsest's Lakes runs when stems under 5 m are spared.
+- **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
+  a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
+  door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
+- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in all three woods: ash fills the gaps. At 0.065 oak lasts longer
+  (4–10 stems) and still falls. In the lowland wood, the only one tried, it holds at 58 % of trunk with 0.065, gaps, and the other kinds at the middle of their counts, and with no two of the three.
+- **Settle:** young oaks past 1.3 m a year in gaps of known size and age, with the oak crown or trunk area round them counted, and ash or beech
+  counted in the same gaps; three woods, within twofold, deer told. Under 0.006 a m² of crown, oak's failure stands as counted; over 0.02, it is weald's fault.
+- **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
+  from 10 to 25 % oak when stems under 5 m were spared.
 
 ## GAP 14. Crown sizes
 - **Unclear:** the library's adult crown areas are about half the measured ones for beech, and low for elm, aspen, ash and rowan (Pretzsch 2014; Tallo, Jucker et al. 2022).
