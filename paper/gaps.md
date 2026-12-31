@@ -493,20 +493,25 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
   forest's edge, on the mean load of a tree inside, which is about four times smaller. The tunnel measured 4.0–8.3 inside
   (Gardiner 1997), about 6 at the 1987 stands' spacing; `gales_interior` gives 4.8.
 - **`gales_interior` is no mend by itself.** It comes near 1987's middle classes only because two missing steps partly cancel:
-  - *Wind carried from station to wood.* `stand_moment` wants the wind 10 m over the wood and gets the station's. With the pines' own
-    roughness that is 0.51–0.67 of it from 13 m up (log profile, equal wind at 100 m). Alone, this takes `gales_interior` to 0 %.
-  - *The hour's largest gust.* The tunnel's peak is the usual largest in about 30 seconds. An hour's may be 1.6 to 2.6 times
-    that: a guess. With both steps pine loses 1–19 % at the low guess, 29–88 % at the high.
+  the wind is not carried from the station to the wood (0.59 over one pine wood, measured), and the tunnel's peak is for 30 seconds or
+  10 minutes, not an hour (1.28 or 1.08 times more by theory, which its authors think low).
+- **With every number measured and none fitted, almost nothing falls** ([sum](../experiments/gale_numbers.yaml)). Pine loses 0–5 % in every
+  1987 class at the middle wind, Carron 0–1 % at the 29–31 m/s measured near it. The load falls short 1.5–3.1 times for pine and 1.9–2.5 for
+  the spruce that fell. The measured gust over a wood, twice the hourly mean, gives the same peak within a tenth.
+- **What could make up the twofold:** roots that start to give at 0.72 of the final pull (Latvian pine), trees by edges and gaps, at 2.2–2.3
+  times the inside peak, and soaked ground. None is in the rule. weald may also hold tall pine a quarter too firmly: Finnish and Latvian pulling
+  tests give 70–73 kNm where Nicoll's slope gives 94.
 - **Losses by height are not explained.** From 13 to 21 m load over anchorage would have to rise 1.87 times, and the classes share one
   spacing for their height. Gusts that differed by district, 41 to 51 m/s, could give up to 1.55: planting years by district would test it.
   Falling trees that open their neighbours steepen losses but do not order them by height.
 - **Shelter is wrong for whole stands.** `shelter` uses the wind inside a canopy for a stand beside one. In the 1987 check
   it leaves the 5.9 and 9.8 m classes no wind; they lost 10 and 23 %.
-- **Carron cannot be tuned to.** Its 38 m/s comes from a computed mean said to run above measured ones, and it is not carried to the wood either.
+- **Carron cannot be tuned to.** Nobody measured its wind. The computed hourly mean of 79 knots was 1.4 times the measured one at Leuchars in the same hour; stations near Carron read 56–60 knots, 29–31 m/s, for weald's 38.
 - **`gales_pulse` counts sway twice:** the tunnel's model trees bent and swayed (swarm #56), and its 3.6 s was fitted on both storms.
-- **Settle:** (1) hourly wind over a forest against an open station near by, in gales, within 10 %; (2) how the largest moment grows
-  from 30 seconds to an hour, within 20 %; (3) measured hourly means near Carron in January 1968; (4) pulling tests on pine over 18 m,
-  30 trees on three sites or more; (5) 1987's planting years by district. Then the peak and the carried wind go in together, never one alone.
+- **Settle:** (1) the largest moment in an hour on trees inside a wood, in gales, over its mean, within 20 %; (2) how a pine's hold falls
+  under many pulls short of failure, and on soaked soil, within 20 %; (3) how much of the 1987 and Carron woods stood within a tree height of an
+  edge; (4) pulling tests on British pine over 18 m, 30 trees on three sites or more; (5) 1987's planting years by district. Until then no rule
+  is built, and the peak and the carried wind go in together, never one alone.
 
 ## GAP 20. An opening gets full light whatever stands round it
 - **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
