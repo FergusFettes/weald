@@ -42,3 +42,19 @@ result_1_and_2: |
      Both sides hold leaf by weald's own layers and thin it to weald's own closed floor: this tests the swap, not weald's leaf.
      Treeless ground at weight 0.4: wooded hectare in the open 0.36 (rays 0.29; at weight 1, 0.60), bare hectare in a wood
      0.66 (rays 0.72; at weight 1, 0.38). Both inside the forecast.
+result_closed_bench: |
+  START=closed, END=low, calm, seeds 1 to 3, SIDE_B 2.3. Range over the seeds.
+                                    year 50                      year 100
+                              none          swap           none          swap
+    crown cover, % of ground  124-125       129-131        103-112       126-132
+    pine, % of crowns         14.5-15.0     12.8-13.2      18.0-20.6     14.1-15.3
+    birch                     17.1-18.4     18.1-19.6      16.6-18.3     18.6-19.7
+    oak                       4.1-4.3       3.9-4.2        4.4-5.2       3.7-4.1
+    holly, hazel, rowan       26.4-27.1     27.5-27.7      22.7-24.2     27.3-28.2
+    elm, ash                  7.1-7.6       8.0-8.3        8.4-9.8       10.1-10.9
+  Every pair moves the same way. Closed woods move, not only openings, and shade-bearers gain. So no default without refitting
+  how kinds mix. Not blind: the reviewer's bench had shown the same before this was built.
+limits: |
+  SIDE_CROWN acts inside the swap only: growth still reads the light at the tree's top.
+  Not run: forecasts 3 (from bare, and SIDE_B 1.9 to 2.9) and 4 (storms). Held back because the leaf itself may come to hang
+  through the crown, which would make the swap's spread-leaf table needless. SIDE_GROUND 0.4 therefore still leans on geometry.
