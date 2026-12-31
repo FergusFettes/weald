@@ -417,6 +417,13 @@ rules:
     cite: 'components: storm, quine; storm, lift; storm, gales; fire death'
     read: none
     how: 'on ground part gleyed (gleyed, 0-1, from the ground or the call) that share of a stand''s stems falls with the chance on soil group B (CREG_SOIL, nicoll2006anchorage) and the rest with its own; within the year when the ground sends gust or burned (disturbance storm, fire), or between years when called; fire also burns the ground layer''s live and dead by kind'
+  sprouting after fire and storm:
+    code: [processes.rates.disturbance_fates]
+    equation: 'viable stumps = lost stems × viable share. Expected shoots = viable stumps × shoots per stump. Returning plants = min(viable stumps, expected shoots). Whole deaths = lost stems − returning plants.'
+    status: assumed
+    cite: 'STUMP_LEFT, SPROUT_STUMPS and SPROUT_BY_D. Sensitivity in experiments/top_kill.py'
+    read: none
+    how: 'Annual shocks with stump sprouting use species and diameter before the event. The viable share is zero by default, STUMP_LEFT by cause for split and one for all. Only snapped trees retain roots in split mode. Above one shoot per viable stump, every viable stump is assumed to return.'
   fire death:
     code: [processes.rates.fire_death]
     equation: 'P = sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)); s = clip((F kw^0.667 - h + crown) / crown), crown = CROWN_FRAC h; B = bark_slope dbh + bark_0, at most b1 / (-2 b2)'
