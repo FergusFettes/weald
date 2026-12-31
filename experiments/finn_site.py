@@ -1,6 +1,7 @@
 """Hand sum. What class of ground the Finnish pine trials stand on, from height at two ages against Booklet 34's pine top heights,
 and what Grzeszkiewicz's site rule (light use times exp(0.085 or 0.040) a metre of top height at 100 years, mean 24.4) makes of it.
-Trials: Saarinen 2022 Tables 1 and 2, unthinned; ages 50, 45, 59 at the start."""
+Then on Gustavsen 1980's curve for pine in south Finland (Folia Forestalia 454 p. 14, librarian), and the wood the unthinned plots
+would have made had they climbed at their class's pace. Trials: Saarinen 2022 Tables 1 and 2, unthinned; ages 50, 45, 59 at the start."""
 import csv
 from collections import defaultdict
 from math import exp
@@ -36,3 +37,15 @@ print("needed: x", round(0.54 / 0.35, 2), "unthinned;  x", round(0.52 / 0.35, 2)
 for age, got in ((50, 0.44), (70, 0.40), (90, 0.23)):
     base = 0.35 * exp(-0.0051 * (age - 57))
     print(f"class 6 at {age}: book {got}, rule at 20.8 m {base * exp(0.085 * (20.8 - 24.4)):.2f} or {base * exp(0.040 * (20.8 - 24.4)):.2f}, no site rule {base:.2f}")
+
+
+def gustavsen(h100, age):
+    return 128.229 * (h100 / 128.229) ** exp(4.70248 / age**0.47692 - 4.70248 / 100**0.47692)
+
+
+for h, age in ((16.1, AGE), (21.3, AGE + 13)):
+    print(f"Gustavsen: {h} m at {age:.0f} is {128.229 * (h / 128.229) ** (1 / exp(4.70248 / age**0.47692 - 4.70248 / 100**0.47692)):.1f} m at 100")
+for h100 in (24, 27):  # Myrtillus type, plain and its better end (Table 2)
+    end = 16.1 + gustavsen(h100, AGE + 13) - gustavsen(h100, AGE)
+    print(f"class {h100}: end height {end:.1f} m, not 21.3; wood gained {380.3 * end / 21.3 - 224:.0f} m3/ha, not 156")
+print(f"end height at which 156 becomes 96: {21.3 * (224 + 96) / 380.3:.1f} m")

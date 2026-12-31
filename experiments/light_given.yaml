@@ -93,3 +93,7 @@ third_rows:  # Finland at 0.74, by seed: trunk gained m2/ha, wood gained m3/ha
   finn_given: {1: [8.8, 97], 2: [8.6, 95], 3: [8.7, 96]}
   finn_no_age: {1: [8.9, 97], 2: [8.7, 96], 3: [8.8, 97]}
 third_result: still a failure on wood; these rows replace the 0.72 ones
+doubt: >
+  Finland's 156 leans on a climb of 5.2 m in 13 years, twice the pace of its class on
+  Gustavsen's 1980 curve. At class pace it is 110 to 113, and light use 0.37 g a MJ. So the
+  failure on wood is fairly sure, its size 15 to 40 %. finn_site.py has the sum.
