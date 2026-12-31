@@ -26,3 +26,19 @@ forecast: |
   4. A box with storms that fell trees: canopy height differs inside a cell (same cell and gusts, other draws) by at least half
      as much as between cells, against a fifth in the doubter's calm bench. If so most of what the swap sees is chance, and
      full weight is right among wooded cells.
+run: |
+  uv run python experiments/side_shade.py grow none|swap SEED OUT.npz    (START=bare|closed, READ, END, B)
+  uv run python experiments/side_shade.py rays OUT.npz ... ; uv run python experiments/side_shade.py ground
+  uv run pytest tests/test_side_light.py
+result_1_and_2: |
+  1. HELD. Off: the bench's leaf and canopy heights equal master's to the bit at years 20, 50 and 100 (closed start, seed 1).
+     On: tests/test_side_light.py. Dense and compact agree to rounding (1e-9), not to the bit.
+  2. HELD, with one weak spot. Floors within 0.05 of rays, sixteen stands a run:
+       the doubter's nine reads (closed start, switch off when grown): 144 of 144; without the swap 69 to 88 % a read.
+       fresh, grown with the switch on, seeds 4 and 5, years 20, 50 and 100, both starts: 188 of 192 (98 %).
+     All four misses are young open stands (bare start, year 20): 28 of 32, a mean of 0.40 to 0.42 against 0.37 to 0.38 by rays,
+     the worst 0.06 too bright. Without the swap 20 of 32, the worst 0.20.
+     Rays with crowns a third or three quarters of the tree deep: 75 to 100 % a read.
+     Both sides hold leaf by weald's own layers and thin it to weald's own closed floor: this tests the swap, not weald's leaf.
+     Treeless ground at weight 0.4: wooded hectare in the open 0.36 (rays 0.29; at weight 1, 0.60), bare hectare in a wood
+     0.66 (rays 0.72; at weight 1, 0.38). Both inside the forecast.
