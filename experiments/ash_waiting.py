@@ -4,7 +4,9 @@ rule, then ash dieback for 300 with ash's tolerance passed on or not (ash_waitin
 uv run python experiments/ash_waiting.py run RULE SEED [SEED...]   (a line of JSON an arm, into ~/tmp/ash-waiting/runs)
 uv run python experiments/ash_waiting.py table                     (what those lines say)
 
-RULE: today | d06 | d13 | curve | curve_d06 | curve_d13, or all.
+uv run python experiments/ash_waiting.py pace [M SEED [RULE]]      (the floor light, and the years it really takes to 1.3 m)
+
+RULE: today | d06 | d13 | curve | curve_d06 | curve_d13 | door06 | door13 | extra10, or all.
 """
 import json
 import sys
@@ -12,6 +14,7 @@ import time
 from pathlib import Path
 
 import ash_tolerance as A
+import jax
 import numpy as np
 
 OUT = Path.home() / "tmp/ash-waiting/runs"
@@ -21,41 +24,65 @@ BIG = 7.0  # cm: stems counted as trees of the wood
 # roof and 1.5 under a thin one, over 13 cm a year in the open, so 0.058 at 5 % light and 0.115 at 10. The last two are guesses.
 ASH_SHADE = (0.0, 0.058, 0.115, 0.25, 0.60, 1.0)
 RULES = {"today": {}, "d06": {"count_once": "standing", "seedling_death": 0.06}, "d13": {"count_once": "standing", "seedling_death": 0.13},
-         "curve": {}, "curve_d06": {"count_once": "standing", "seedling_death": 0.06}, "curve_d13": {"count_once": "standing", "seedling_death": 0.13}}
+         "curve": {}, "curve_d06": {"count_once": "standing", "seedling_death": 0.06}, "curve_d13": {"count_once": "standing", "seedling_death": 0.13},
+         # The entry door (light_response at est_threshold) is weald's own shade loss, taken from counts on open ground, so deaths
+         # while waiting charge shade twice. These arms take the door's slope away and keep its threshold, charging it once.
+         "door06": {"count_once": "standing", "seedling_death": 0.06}, "door13": {"count_once": "standing", "seedling_death": 0.13},
+         "extra10": {"count_once": "extra", "seedling_death": 0.10}}
 OWN_CURVE = ("curve", "curve_d06", "curve_d13")
+DOOR_OPEN = ("door06", "door13")
 
 
-def with_curve(rule):
-    """rates patched so ash grows on its own counted shade curve, not pine's. Returns a function that undoes it."""
+def patch(rule, r=None):
+    """rates patched for an arm: ash on its own counted curve, or the entry door's slope taken away. Undo with the result."""
     from weald.processes import rates
-    if rule not in OWN_CURVE:
-        return lambda: None
-    rates.SEEDLING_SHADE["ash_counted"] = ASH_SHADE
-    rates.SEEDLING_SHADE_AS["ash"] = "ash_counted"
+    backs = []
+    if rule in OWN_CURVE:
+        rates.SEEDLING_SHADE["ash_counted"] = ASH_SHADE
+        rates.SEEDLING_SHADE_AS["ash"] = "ash_counted"
 
-    def back():
-        rates.SEEDLING_SHADE_AS["ash"] = "pine"
-        rates.SEEDLING_SHADE.pop("ash_counted", None)
-    return back
+        def back_curve():
+            rates.SEEDLING_SHADE_AS["ash"] = "pine"
+            rates.SEEDLING_SHADE.pop("ash_counted", None)
+        backs.append(back_curve)
+    if rule in DOOR_OPEN:
+        if r is None:
+            raise ValueError("the open door needs the runner, to know the entry threshold from the growth one")
+        was = rates.light_response
+        bar = np.asarray(rates.est_threshold(r.model.live(r.params)))
+
+        def open_door(L, lc, _was=was, _bar=bar):
+            out = _was(L, lc)
+            same = np.asarray(lc).shape == _bar.shape and np.allclose(np.asarray(lc), _bar)
+            return (out > 0) * 1.0 if same else out  # the threshold stays, the slope goes
+        rates.light_response = open_door
+        backs.append(lambda: setattr(rates, "light_response", was))
+    return lambda: [b() for b in backs]
 
 
 def look(r, st, inherit=None):
-    """Every kind: stems over BIG cm, trunk area m2 a ha, waiting seedlings a ha. Ash: its spared share too."""
+    """Every kind: stems and trunk area a ha, waiting seedlings a ha, and the trees followed. Ash: its spared share too.
+
+    Trees and seedlings are held per patch (patch_m2), and each patch speaks for its cell's ground, so both are
+    multiplied by speaks() before they are turned into a hectare. "followed" is the raw count, which is what the
+    numbers of breeding trees should be read against."""
     from weald.processes import rates
     h, n, q, _ = r.model._elements(st, r.model.live(r.params))
     d, n, tx = np.asarray(rates.stem_dbh(h, q)), np.asarray(n), np.asarray(st["tx"])
+    spk = np.asarray(r.model.speaks(st["frac"]))[..., None]
     ha = float(np.asarray(st["frac"]).sum() * r.model.cell_area) / 10000.0
     sdl = np.asarray(st["sdl"]) if "sdl" in st else None
     out = {}
     for i, k in enumerate(r.lib.names):
         is_k = tx == i
         big = is_k & (d > BIG)
-        out[k] = {"stems": float((n * big).sum()), "trunk": float((np.pi / 4 * (d / 100) ** 2 * n * big).sum() / ha),
-                  "seedlings": float(sdl[..., i, :].sum() / ha) if sdl is not None else None}
+        out[k] = {"stems": float((n * big * spk).sum() / ha), "followed": float((n * big).sum()),
+                  "trunk": float((np.pi / 4 * (d / 100) ** 2 * n * big * spk).sum() / ha),
+                  "seedlings": float((sdl[..., i, :] * spk[..., :1]).sum() / ha) if sdl is not None else None}
     if inherit is not None:
         ash = tx == r.lib.names.index("ash")
         ok = np.asarray(st["tol"]) < np.asarray(rates.spared_line(st["ash_a"], *inherit[:2]))
-        out["ash"] |= {"alive": float((n * ash).sum()), "spared": float((n * ash * ok).sum())}
+        out["ash"] |= {"alive": float((n * ash).sum()), "spared": float((n * ash * ok).sum())}  # followed, not a ha
     return out
 
 
@@ -81,11 +108,13 @@ def run(rule, seeds, m=8):
     from weald.processes.rates import DISEASES
     from weald.run.boxes import BOXES
     OUT.mkdir(parents=True, exist_ok=True)
-    back = with_curve(rule)
+    back = patch(rule) if rule not in DOOR_OPEN else (lambda: None)
     try:
         for seed in seeds:
             t0 = time.time()
             r0 = A.make(m, seed, **RULES[rule])
+            if rule in DOOR_OPEN:
+                back = patch(rule, r0)
             grown = r0.run(range(A.GROWN), state=A.sow(r0, m, seed), seed=seed)[0]
             for h2 in (0.0, 0.45):
                 inherit = (h2, START, 0.0, 0.0)
@@ -106,6 +135,43 @@ def run(rule, seeds, m=8):
                 (OUT / name).write_text(json.dumps(row))
                 last = row["year"][MARKS[-1]]
                 print(name, f"ash {last['ash']['alive']:.0f}", f"born {last['born'][1]}", f"{row['seconds']:.0f} s", flush=True)
+    finally:
+        back()
+
+
+def pace(m=8, seed=1, rule="today"):
+    """Years weald really takes to carry a seedling to 1.3 m, from the dh it steps the bank by, and the wood's floor light."""
+    from weald.core.model import RAW
+    from weald.processes import rates
+    r = A.make(m, seed, observe_light=True, **RULES[rule])
+    back = patch(rule, r)
+    try:
+        st, raw, area = r.run(range(A.GROWN), state=A.sow(r, m, seed), seed=seed)
+        light = (np.asarray(raw)[..., 0, RAW.index("floor")] / np.maximum(np.asarray(area), 1e-9))[-1].ravel()
+        light = light[(light > 0) & (light <= 1.001)]
+        print(f"{rule}: floor light at year {A.GROWN}: mean {light.mean():.3f} median {np.median(light):.3f} quartiles {np.round(np.percentile(light, [25, 75]), 3)}")
+        held = {}
+        was = rates.seedling_step
+
+        def catch(sdl, dh, lost, _was=was):
+            jax.debug.callback(lambda a, b: held.update(dh=np.asarray(a), lost=np.asarray(b)), dh, lost)
+            return _was(sdl, dh, lost)
+        rates.seedling_step = catch
+        try:
+            r.run(range(A.GROWN, A.GROWN + 1), state=st, seed=seed)
+        finally:
+            rates.seedling_step = was
+        got = held["dh"]
+        dh = got.reshape(-1, got.shape[-2], got.shape[-1])
+        dh = dh[dh.sum(axis=(1, 2)) > 0].mean(0)  # stands with ground
+        sdl = np.asarray(st["sdl"])
+        print("  kind: years to 1.3 m at the pace it really steps by (open years in brackets), and seedlings a ha")
+        for i, k in enumerate(r.lib.names):
+            d = float(np.atleast_1d(dh[i]).ravel()[0])
+            open_yr = float(np.asarray(r.model.live(r.params)["sd_years"])[i])
+            n = sdl[..., i, :].sum() / (float(np.asarray(st["frac"]).sum() * r.model.cell_area) / 10000.0)
+            if d > 0:
+                print(f"   {k:11s} {rates.H0 / d:6.0f} yr ({open_yr:4.1f} open), realised pace {d * open_yr / rates.H0:.3f}, {n:9.0f} a ha")
     finally:
         back()
 
@@ -133,8 +199,9 @@ def table():
                 print(f"  year {mark}: born {say(lambda r, y=mark: r['year'][y]['born'][1] and 100 * r['year'][y]['born'][1])}"
                       f"  ash {say(lambda r, y=mark: r['year'][y]['ash']['alive'], 0)}"
                       f"  spared {say(lambda r, y=mark: 100 * r['year'][y]['ash']['spared'] / max(r['year'][y]['ash']['alive'], 1))}"
+                      f"  a ha {say(lambda r, y=mark: r['year'][y]['ash']['stems'], 1)}"
                       + (f"  UNDER 200 ASH IN {thin} SEEDS" if thin else ""))
-    print("\nEvery kind, mean over seeds, h2 0 (stems over 7 cm | trunk m2 a ha | waiting seedlings a ha)")
+    print("\nEvery kind, mean over seeds, h2 0, ALL A HECTARE (stems over 7 cm | trunk m2 | waiting seedlings)")
     head = [r for r in ("today", "d06", "d13", "curve", "curve_d06", "curve_d13") if got(r, 0.0)]
     print(f"{'kind':11s} {'year':>5s} " + " ".join(f"{h:>26s}" for h in head))
     for mark in ("0", "100", "300"):
@@ -143,7 +210,7 @@ def table():
             for rule in head:
                 rs = got(rule, 0.0)
                 v = [r["year"][mark][k] for r in rs]
-                cells.append(f"{np.mean([x['stems'] for x in v]):7.0f} {np.mean([x['trunk'] for x in v]):6.1f} {np.mean([x['seedlings'] for x in v]):11.0f}")
+                cells.append(f"{np.mean([x['stems'] for x in v]):7.0f} {np.mean([x['trunk'] for x in v]):6.1f} {np.mean([x['seedlings'] for x in v]):11.0f}")  # a ha
             if any(float(c.split()[0]) or float(c.split()[2]) for c in cells):
                 print(f"{k:11s} {mark:>5s} " + " ".join(cells))
         print()
@@ -154,6 +221,8 @@ if __name__ == "__main__":
         rules = list(RULES) if sys.argv[2] == "all" else [sys.argv[2]]
         for rule in rules:
             run(rule, [int(s) for s in sys.argv[3:]])
+    elif sys.argv[1:2] == ["pace"]:
+        pace(*( [int(sys.argv[2]), int(sys.argv[3])] if len(sys.argv) > 3 else []), **({"rule": sys.argv[4]} if len(sys.argv) > 4 else {}))
     elif sys.argv[1:2] == ["table"]:
         table()
     else:

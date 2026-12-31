@@ -37,3 +37,23 @@ what the runs said, added after they ran (both forecasts above stand as written)
   ash: "fewer in every arm. Alive at 100 years, h2 0: today 1,691; deaths 0.06 283; deaths 0.13 56; own curve 653; curve and deaths 15 and 6. At 300 the two curve-and-deaths arms hold 0 to 3 ash, so they say nothing about tolerance; that is the result, not noise, and 12 x 12 would still leave under 40"
   every kind, stems over 7 cm at 100 years, today against deaths 0.13: "birch 2,519 to 7,247; willow 410 to 642; elm 586 to 7; beech 926 to 94; holly 39 to 2; ash 743 to 51. At 300: birch 436 to 6,207, beech 2,870 to 118, elm 291 to 0. So charging deaths while waiting swings a closed wood from shade-bearers to birch, as the page foretold"
 stop: "when the four arms are told at 100 and 300 years against today's rule, for ash and for every other kind. No default moves: how seedlings die is for every kind, and it is Fergus's"
+
+# ---- second question (heartwood, mail f0c1017d): the shade loss is charged twice ----
+double charge:
+  what: "entry is seed x count x light_response(floor, est_threshold) BEFORE the seedling stage. At 4.6 % floor light that door passes 0.17 of ash, elm, beech and lime, 0.06 of oak, and nothing of birch or pine (heartwood's door.py). The counts behind it are from open ground, so the door IS weald's shade loss. Deaths of 0.06 to 0.13 a year while waiting take it a second time"
+  so: "my findings 3 and 4 above overstate the swing to birch by an unknown amount, and 'every one that enters gets through' is true but misleading"
+realised pace, measured not inferred, by ash_waiting.py pace on a 4 x 4 wood, seed 1: "floor light 4.6 % (mean 4.9), and ash really steps at 0.169 of its open pace, so 59 years to 1.3 m, not the 40 at r_site 1 nor the 70 to 90 I inferred. Elm 66, beech 74, holly 71, oak 45, birch 23, rowan 17. My 0.45 to 0.55 was wrong: it is about 0.68"
+a unit mended before these arms: "trees and seedlings are held per 900 m2 patch, and each patch speaks for its whole hectare cell, so everything a hectare above was 11.1 times too small. Arm against arm is unharmed, the factor being the same. From here stems, trunk and seedlings are a hectare, with the raw count kept beside them as 'followed', which is what numbers of breeding trees are read against. Today at 100 years: ash 294 a ha, birch 437, beech 161, elm 102"
+new arms, h2 0 only, three seeds, same wood:
+  d: "door06 and door13: the door's slope taken away wherever it is over nought now (threshold stays), with deaths 0.06 and 0.13 while waiting"
+  e: "extra10: the door as it is, count_once='extra' at 0.10 a year, the rule Rannoch chose. It carries the same double charge"
+my forecast, stems a hectare at 100 years, against today's ash 294, birch 437, beech 161 and elm 102:
+  door06: {ash: "250 [120, 450]", birch: "500 [300, 900]", beech: "250 [120, 450]", elm: "60 [25, 140]"}
+  door13: {ash: "57 [25, 120]", birch: "800 [400, 1400]", beech: "80 [30, 200]", elm: "8 [2, 25]"}
+  extra10: {ash: "60 [25, 150]", birch: "1000 [500, 1600]", beech: "40 [15, 100]", elm: "5 [1, 20]"}
+  floor light: "4.5 to 5.5 % in every arm, highest where the wood thins most"
+  how much is the doubling: "at 4.6 % light the door alone cuts ash entry 5.9 fold. Over the measured 59-year wait, deaths of 0.06 leave 2.6 % (4.8 % after 'standing' puts the open count back), 0.13 leave 0.03 %, and 'extra' at 0.10 leaves 0.7 %. So extra10 charges the door's 5.9 and then a further 140, and the two together are about 0.12 % of what open ground would recruit, where the counts describe that loss once"
+wrong if:
+  - "door06 leaves ash under 100 a ha: then the door is not what holds ash back and something else does"
+  - "opening the door does not raise ash, elm and beech against door-shut deaths at the same rate"
+  - "birch rises in the open-door arms as much as it did with the door shut: the door's slope is what gave birch the swing"
