@@ -1,0 +1,39 @@
+# Which step loses oak on the boxes preset: young entering, waiting, or growing up? weald #9 and GAP 13, 31 December 2026
+status: building
+written: "before any full run, on origin/master 0d4288f. Seen before: seed 9 for 12 to 100 years, for speed, that every count is finite, and that 5-year looks miss 0.2 % of trees passing 7 cm. No number by kind was read but one: young offered over all oak crown, 0.046 in the entry arm, under its 0.065 because young crowns bear no seed"
+known before:
+  - "ash_waiting wood: oak 9 stems over 7 cm a ha at 100 years, 8 to 11 with the light door open, 3 waiting seedlings against 17 to 23"
+  - "young of 1.3 m a year a m2 of ripe crown, high end: oak 0.0028, ash and beech 0.52, elm 0.17, birch 1.4. So the first step's gap, 186 times, is put in by hand; the runs say what the other steps do to it"
+  - "the high end is not one ruler. Oak's 0.0028, beech's 0.52, hazel's 0.29 are the MIDDLES of Labbra's rows; ash's 0.52, elm's 0.17, alder's 1.5 are the TOPS of Halliku's, whose crown near is a guess. Middle beside middle, ash is 0.11 and oak 0.002: 55 times, not 186 (young-ruler-1.md, sections 1 and 3)"
+what oak's three numbers rest on:
+  0.002: "two storm woods. Labbra (68 % of the old wood's trunk was oak, 40 years of shade and roe) 0.0028; Halliku 0.0016 from ONE oak"
+  0.065: "13 acorns a m2 of crown over 200 acorns a young oak: crop, seedling share and survival from different places, and the part from 3 or 8 years to 1.3 m assumed. No count of trees"
+  0.13: "the top of that same sum's range (0.019 to 0.13). Not a separate count"
+wood: "8 x 8 stands of 30 m, wrapped, 14 kinds, each stand begun with one kind on a tenth of its ground, 600 years, seeds 1 to 3, paired. lakes = GAP 13's bench (8.5 C, 1,800 mm, cell.py's gusts + 10 m/s) on today's preset; nobeech = the same without beech; lowland = ash_waiting's weather. No seed from outside, no deer"
+differs from GAP 13's own runs: "single trees for size classes, 600 years for 1,000, and no seed from outside: there every kind had 1 seed a m2 a year, which today would be a thirteenth of a m2 of oak crown on every m2"
+arms:  # what-ifs, not proposals
+  entry: "oak's young 0.065"
+  gaps: "a stand of 900 m2 loses every stem over 5 m once in 100 years, by chance; smaller stems and waiting seedlings stay. 1 % of the ground a year, chosen as a round figure, not by a storm rule"
+  both: "the two together"
+  checks, lakes only: "gaps_clean and both_clean fell the small stems too; gaps_swap and both_swap let stands shade their neighbours, since weald gives a 30 m gap full light where rays give a third (GAP 20)"
+steps told: "a hectare a year: seed landed, young offered (seed over seeds a young tree), past the light door, let in after climate, past 1.3 m, past 7 cm; and seedlings waiting. Years 100 to 600"
+how the losing step is named: "ash's and beech's flow past 7 cm a m2 of own crown, over oak's, is a product of five steps. The step holding over half of its log against both, whose what-if also lifts oak most, is the one. If none does, more than one"
+forecast, lakes, year 600, stems over 7 cm a ha (oak):
+  today: "3 [0, 10]; share of trunk under 5 %"
+  entry: "25 [8, 60]"
+  gaps: "4 [0, 12]"
+  both: "60 [20, 150]"
+  both_swap: "30 [8, 80]"
+  nobeech today: "4 [0, 12]"
+forecast, steps, lakes today: "the number itself holds 70 % [55, 85] of the gap to ash and to beech; the light door passes oak 2 to 5 times less than either; waiting loses no one, by rule; from 1.3 m to 7 cm oak passes 1 to 6 times less"
+forecast, where: "the same order of arms in all three woods"
+wrong if:
+  - "entry alone lifts oak's stems at 600 under 2 times: growing up, or the light door, loses it"
+  - "gaps alone lift oak's stems 3 times or more on every seed: the missing storms lose it, and entry's number is a second matter"
+  - "oak past 1.3 m reaches 7 cm less than a tenth as often as beech: growing up is a losing step of its own"
+sum by hand against open counts, done before the runs, both already in the librarian's young-oaks-and-jays-1.md:
+  Garwolin, gaps over 300 m2 in pine with oak 30 % of trunk: "counted 1,491 oaks a ha over 1.3 m. Offered in 5 to 20 years by 0.24 m2 of oak crown a m2, full light, no deaths: 34 to 134 at 0.0028, 780 to 3,120 at 0.065. Two guesses (crown, years) and a thinning three years before"
+  Weisswasser, old pine with oak 1 % of the forest: "counted 478 to 2,577 oaks a ha in plots picked because oak was there. Offered in 25 years by 0.01 m2 a m2: 7 at 0.0028, 163 at 0.065. Jays bring acorns in from elsewhere; no crown there to count"
+  Labbra: "48 a ha after 40 years in a cleared oak wood; it SET 0.0028 and cannot judge it"
+  so: "the open counts disagree with each other by tens of times, and the preset stands at the lowest"
+run: "~/orchestrator/heartwood/slot uv run python experiments/oak_first.py run WOOD ARM SEED; then table"
