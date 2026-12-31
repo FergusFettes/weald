@@ -99,7 +99,6 @@ def run_steady(out: Path, small: bool, lib):
         ("sof_fnr", "score_or_flood", "fnr_checked"),
         ("dof_fnr", "direct_or_flood", "fnr_checked"),
         ("dof_lib", "direct_or_flood", "library"),
-        ("dof_willow", "direct_or_flood", "fnr_willow"),
     )
     if small:
         arms = arms[:3]
@@ -134,13 +133,12 @@ def run_shocks(out: Path, small: bool, lib):
         ("dir_y1", "direct", "months", 1),
         ("dir_y2", "direct", "months", 2),
         ("dir_y3", "direct", "months", 3),
-        ("dir_sq", "direct", "flood_square", 1),
         ("dof_y1", "direct_or_flood", "months", 1),
         ("dof_y2", "direct_or_flood", "months", 2),
         ("dof_y3", "direct_or_flood", "months", 3),
     )
     if small:
-        arms = (arms[0], arms[2], arms[4], arms[6])
+        arms = (arms[0], arms[2], arms[3], arms[5])
     starts = {}
     with (out / "shocks.csv").open("w", newline="") as f:
         w = csv.writer(f)

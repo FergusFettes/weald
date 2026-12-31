@@ -35,9 +35,9 @@ def run(small, trial=False, separate=False):
     lib = load("british15+riparian")
     writer = csv.writer(sys.stdout)
     writer.writerow(["arm", "seed", "saturated_months", "days", "stems", "ba", *lib.names])
-    arms = ("dry", "limits", "floor", "legacy", "elm90", "elm150")
+    arms = ("dry", "limits", "legacy", "elm90", "elm150")
     if trial:
-        arms = ("dry", "limits", "floor", "trial", "sat", "both")
+        arms = ("dry", "limits", "trial", "sat", "both")
     if separate:
         arms = ("limits", "trial", "sat", "both", "sat_entry", "joint")
     for arm in arms:
@@ -47,7 +47,7 @@ def run(small, trial=False, separate=False):
         g.class_overrides["flood_days"] = 0. if arm == "dry" else np.array(days)[:, None]
         r = runner("bins", g, lib=lib, seed_rain=1., disturbance="none",
                    flood_entry=arm in ("trial", "both", "joint"), wet_days=wet_days,
-                   wet_rule="weald" if arm == "legacy" else "limits", flood_floor=20. if arm == "floor" else 0.)
+                   wet_rule="weald" if arm == "legacy" else "limits")
         params = r.params.copy()
         if arm.startswith("elm"):  # ends of british15 elm's secondhand FNR class
             limit = np.array(params["flood_lim"])
