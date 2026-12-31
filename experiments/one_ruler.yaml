@@ -25,3 +25,18 @@ forecast, year 200, % of trunk:
   between: "every kind with 5 % or more lies between its low and high in all four boxes. Lime falls under both ends, but holds under 1 %"
 wrong if: "a kind with 5 % or more stands outside its two ends by over 1 point; then seeds 2 and 3 are run in that box, all three ways"
 why between: "pine and birch hold nine tenths of these boxes, and their two middles lie inside their ends. The mixing the page warns of is worst for ash, elm and oak, which hardly stand here; so these boxes cannot say the mixing is harmless in a wood of ash and oak"
+
+where ash and oak stand:  # asked by heartwood after the first forecast, written before these runs
+  bench: "tree-lab's oak_first.py, lakes and lowland: 8 x 8 stands of 30 m, 14 kinds sown alike, 600 years, seeds 1 to 3, no seed from outside, seedling_end lowland. `today` there is the high end; its stored runs are of 0d4288f, and src has since gained only the choice of the middle, off"
+  arms: "low; ruler (young_end middle). tree-lab's `middle` differs in rowan alone, 0.11 for 0.042"
+  seen before: "year 600, % of trunk. high: lowland ash 59, elm 32, beech 6, oak 2; lakes ash 75, elm 18, beech 3, oak 1. tree-lab's middle, lowland: ash 38, beech 33, elm 25, oak 3"
+  forecast, year 600:
+    ruler, lowland: "tree-lab's within 5: ash 38, beech 33, elm 25, oak 3"
+    ruler, lakes: "ash 50 [40, 60], beech 28 [18, 38], elm 14 [8, 20], oak 1.5"
+    low, lowland: "beech 70 [50, 85], lime 10 [3, 25], ash 12 [5, 25], elm under 5, oak 3 [1, 6]"
+    low, lakes: "beech 75 [55, 88], ash 12 [5, 25], lime 5, elm under 5, oak 2"
+    between: "ash, beech and elm at the middle stand between their ends in both woods. Lime does not: under both, as its number is"
+    leader: "ash at the high end, beech at the low; so the two ends name different woods, and the middle a mixed one"
+  why: "beech's young to ash's is 1.0 at the high end, 2.7 at the middle, 6.2 at the low"
+  wrong if: "the leader is the same at both ends, or ash, beech or elm at the middle lies outside its ends on two seeds of three"
+which tells more: "I expect the bench, for the kinds the mixing touches; the boxes for how far a real pine and birch wood moves"

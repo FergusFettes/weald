@@ -8,6 +8,7 @@ uv run python experiments/oak_first.py table [WOOD]                (what those l
 
 ARM: today | entry (oak's young a m2 of crown 0.065, not 0.0028) | gaps (a stand's stems over 5 m felled once in 100 years)
 | both | gaps_clean, both_clean (gaps fell the small stems too) | gaps_swap, both_swap (stands shade their neighbours)
+| low, ruler (every kind at the preset's low end; at one ruler's middle, rates.YOUNG_MIDDLE)
 | middle, middle_entry, middle_gaps, middle_both (every kind's young at the middle of its own count, not the preset's high end)
 """
 import os
@@ -30,6 +31,7 @@ ARMS = {"today": {}, "entry": OAK, "gaps": GAPS, "both": OAK | GAPS, "gaps_clean
 # Every kind at the middle of its own count (young-ruler-1.csv); rowan as hazel, as the preset lends it. Oak by young_oak: 0.002 or 0.065
 MIDDLE = {"young_m2": (("pine", 0.19), ("birch", 0.38), ("rowan", 0.11), ("aspen", 0.0023), ("willow", 0.04), ("alder", 0.33), ("hazel", 0.11),
                        ("juniper", 0.05), ("holly", 0.05), ("ash", 0.11), ("elm", 0.036), ("beech", 0.3), ("lime", 0.05)), "young_oak": "counted"}
+ARMS |= {"low": {"young_end": "low"}, "ruler": {"young_end": "middle"}}  # one_ruler.yaml: today is the high end; ruler is MIDDLE with rowan at 0.042
 ARMS |= {"middle": MIDDLE, "middle_entry": MIDDLE | OAK, "middle_gaps": MIDDLE | GAPS, "middle_both": MIDDLE | OAK | GAPS}
 STEPS = ("landed", "offered", "past_light", "let_in", "past_1.3m", "past_7cm")
 SHOW = ("oak", "ash", "beech", "birch", "elm")
