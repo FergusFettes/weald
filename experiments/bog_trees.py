@@ -1,6 +1,6 @@
 """Building. Trees with and without the water of open bog on mapped bog, against the marks of bog_trees.yaml. The runs are sun_boxes.py --bog-water.
 
-uv run python experiments/bog_trees.py RUNS.jsonl"""
+uv run python experiments/bog_trees.py RUNS.jsonl ..."""
 
 import json
 import sys
@@ -19,13 +19,13 @@ def moved(a, b):
     return bool((np.all(d > 0) or np.all(d < 0)) and np.abs(d).min() > np.ptp(a))
 
 
-def main(path):
-    rows = [json.loads(line) for line in open(path)]
-    by = {(r["site"], r["peat"], r["young"], r["arm"], r["bog_water"], r["seed"]): r for r in rows}
+def main(paths):
+    rows = [json.loads(line) for path in paths for line in open(path)]
+    by = {(r["site"], r["peat"], r["young"], r["arm"], r["bog_water"] + (f" at {r['wet_guess']}" if "wet_guess" in r else ""), r["seed"]): r for r in rows}
     if len(by) != len(rows) or any(r["peak_slots"] >= r["slots"] for r in rows) or len({r["name"].split(" changes")[0].split(" young")[0] for r in rows}) != 1:
         raise ValueError("a run twice, its slots full, or two presets")
     for site, peat, young in sorted({k[:3] for k in by}):
-        arms = [a for a in (("warmth", "off"), ("warmth", "on"), ("sun", "on")) if (site, peat, young, *a, 1) in by]
+        arms = [a for a in (("warmth", "off"), ("warmth", "on"), ("warmth", "on at 0.3"), ("sun", "on")) if (site, peat, young, *a, 1) in by]
         runs = {a: [by[site, peat, young, *a, q] for q in (1, 2, 3)] for a in arms}
         names = list(runs[arms[0]][0]["at"]["200"])
         bogs = [n for n in names if n in ("bog", "mapped bog")]
@@ -52,4 +52,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1:])

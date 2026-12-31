@@ -52,3 +52,19 @@ against the forecast:
   right: "nothing elsewhere; rowan, yew and beech gone; the sun and warmth alike; the grown peat"
   wrong: "trunk on Rannoch's bog 9 and 16 m2/ha, for 20 to 35; ratio 0.17 and 0.27, for 0.4 to 0.7; pine 23 to 41 % of it, for 60 to 90; and the answer"
 cost: "42 runs, five at a time, 33 minutes, 2.5 hours of processor"
+
+how wet the counted woods stood:  # from the open woods' soil and site tables alone, no tree read with it
+  - "0.48 and 0.61 are two surveys of the same woods, 1971 and 2018-22, not two woods"
+  - "no plot has a depth to water. The surveyor of 1971 wrote how wet each layer felt: of 56 plots on deep peat the peat was very wet on 29 and wet on 20; marsh or bog is noted in 33, a wet ditch in 6, a dry one in 4"
+  - "of 217 plots on shallower soil the organic layer was very wet on 12 and wet on 67, and marsh or bog is noted in 39. So the ground it is held against was partly wet too"
+  - "the survey of 2018-22 has no such notes on layers; marsh or bog in 6 of 55 and 32 of 215"
+  - "so in 1971 most of that deep peat was wet. That takes most of the force from the first line under `care`"
+
+weald's other guess, 0.3:  # written after the result above was known, before these runs
+  what it is: "a test of weald's guess on counts already seen, and no fresh proof. A pass changes no default by itself; Fergus decides then"
+  asked by: "hillwater, 31 December 2026, after the first answer was no"
+  change: "wet_slope_guess 0.3 for 0.1: growth of pine and birch, inside the square root, with water at 0.1 to 0.3 m; 0.2 at the surface, for 0.1. Nothing else"
+  run: "sun_boxes.py --bog-water on --wet-guess 0.3; Rannoch and the Lakes, by warmth, both young ends, seeds 1 to 3: 12 runs. Beside the off runs above, which have the guess at 0.1"
+  care: "so on wet valley floor and floodplain outside bogs the guess moves pine and birch too, and `elsewhere` holds both changes. That ground is under 6 % of either box"
+  marks: "the same four, word for word, as under `marks`"
+  forecast: "Rannoch's bog holds 17 to 22 | 22 to 28 m2/ha, 0.3 to 0.4 | 0.38 to 0.48 of the rest. So the count mark is met at the high end and missed at the low: missed. The other three are met; the Lakes 0.5 to 0.65"
