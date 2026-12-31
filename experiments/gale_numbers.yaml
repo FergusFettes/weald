@@ -1,0 +1,14 @@
+# Every number of a gale's load measured, nothing fitted: what falls in 1987's pines and at Carron? Issue 119. Building: both counts are spent
+source: "tree-lib gale-winds-1.md (librarian, 31 December 2026)"
+known before: "gales_interior with the station's wind fells 28 to 60 % of the five taller pine classes; what was seen is known"
+numbers:
+  wind over the wood: "0.59 of the open station's hourly mean (one wood, one gale)"
+  peak over mean, inside: "Gardiner 2000 equations 4 to 6 at five heights in"
+  30 seconds to an hour: "1.28; 1.08 if the lines are already for 10 minutes; 2.65 the wind specialist's guess, the top"
+  anchorage of pine: "Nicoll's 146.4 N m a kg; beside it Finland's pulling rule (Peltola 2000) and Latvia's pines of 18 to 27 m"
+  crown's weight: "1.0, for the tunnel's trees leaned under their own"
+  winds, hourly mean at the station: "1987 26.5 m/s (22.8 to 31.9); Carron 29 to 31, top 41"
+  shelter: none
+forecast: "with 1.28 pine loses under 5 % on Nicoll's anchorage and 2 to 15 % on Finland's in every class over 6 m, Carron under 5 %; the load falls short 1.5 to 2.5 times in both, most in the tallest pine. Only the 2.65 guess fells a third or more"
+wrong if: "any of the four taller pine classes loses over 25 % at the middle wind with measured numbers alone"
+run: "uv run python experiments/gale_numbers.py"
