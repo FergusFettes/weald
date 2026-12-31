@@ -2421,10 +2421,10 @@ class Model:
             ref = jnp.asarray(rates.entry_ground_ref(list(self.taxa)), rate.dtype) if cfg.entry_ground_ref == "counted" else cfg.entry_ground_ref
             rate = rate * (est[..., None] / ref if cfg.count_once else est[..., None])
         exp_n = rate * area[..., None] * (1 - self._cw(self.treeless, cls))[..., None]
+        if cfg.seedling_stage:
+            exp_n, state = self._seedlings(state, exp_n, floor, drv, f, p)
         ash_new = state.get("_ash")
         state = {k: v for k, v in state.items() if k != "_ash"}
-        if cfg.seedling_stage:
-            exp_n, state, ash_new = self._seedlings(state, exp_n, floor, drv, f, p, ash_new)
         if cfg.observe_due:  # young expected before the draw, beside the recruits placed
             state = state | {"_due": exp_n}
         hr = self._eh(rng.cell_hash(gcell, seed, year, P_RECRUIT), exp_n.shape[-1:], cls)
@@ -2503,9 +2503,9 @@ class Model:
             state = state | {"soil": soil}
         return state, rec
 
-    def _seedlings(self, state, exp_n, floor, drv, f, p, ash_new=None):
+    def _seedlings(self, state, exp_n, floor, drv, f, p):
         """A year of the seedling stage: the year's young (exp_n) enter the lowest class, those past H0 leave as recruits.
-        ash_new: the pools (rates.ash_seed_pools) of the ash that enter; returned for those that leave."""
+        The ash pools in state["_ash"] (rates.ash_seed_pools) move with the ash seedlings, and come out as those that leave."""
         cfg = self.cfg
         full = exp_n.shape
         grow = get("growth", "optimum_times_reduction").fn
@@ -2529,15 +2529,16 @@ class Model:
         elif cfg.seedling_flood == "gate":
             lost = 1.0 - jnp.clip(1.0 - lost, 0.0, 1.0) * drv["_wet_gate"][..., None]
         sdl, out = rates.seedling_step(state["sdl"], dh, lost)
-        if ash_new is not None:  # the pools move as the ash seedlings they are the sums of
+        if "_ash" in state:  # the pools move as the ash seedlings they are the sums of
+            ash_new = state["_ash"]
             t = list(self.taxa).index("ash")
             of = lambda x: jnp.broadcast_to(x, state["sdl"].shape)[..., t, None, :]  # noqa: E731
             young, ash_out = rates.seedling_step(state["ash_young"], of(dh), of(lost))
             enter = (exp_n[..., t, None, None] * ash_new).reshape(young.shape[:-1])
             state = state | {"ash_young": young.at[..., 0].add(enter).astype(state["ash_young"].dtype)}
-            ash_new = ash_out.reshape(ash_new.shape)
+            state = state | {"_ash": ash_out.reshape(ash_new.shape)}
         sdl = sdl.at[..., 0].add(exp_n)
-        return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}, ash_new
+        return jnp.where(on, out, exp_n), state | {"sdl": jnp.where(on[..., None], sdl, 0.0).astype(state["sdl"].dtype)}
 
     def _seedling_wet(self, f, drv):
         """Measured share of height growth by water depth for pine and birch (else 1), and the drivers with their f_wet out,
