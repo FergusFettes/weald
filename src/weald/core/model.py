@@ -375,7 +375,7 @@ class Config:
     # smallest sprouting size: age (open-grown diameter at the source's youngest age) | recruit (any recruit)
     sprout_from: str = "recruit"  # recruit: any stem from D_REC sprouts (no lower limit found: johansson1992 birch of 1.6 cm, oak seedlings) | age: from the open-grown width at the youngest age
     sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
-    sprout_rates: tuple = ()  # ((taxon, recruits_per_stump), ...): override sprout_p for listed taxa (needs resprout="stump")
+    sprout_rates: tuple = ()  # ((taxon, recruits_per_stump), ...): replace the rate and diameter curve for listed taxa (needs resprout="stump")
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
@@ -897,7 +897,7 @@ class Model:
                 raise ValueError("sprout_from: age | recruit")
             self.params0["sprout_d1"] = jnp.asarray(np.minimum(ds[a1 - 1, ix], dmax), float)
             by_d = rates.SPROUT_BY_D if cfg.sprout_table == "stumps" else {}
-            self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d]
+            self._sprout_by_d = [(i, by_d[t]) for i, t in enumerate(self.taxa) if t in by_d and t not in rates_override]
             self.params0["stool_keep"] = jnp.asarray([float(cfg.stool_keep and t in rates.STOOL_D) for t in self.taxa], float)
         if cfg.stool_keep and cfg.resprout != "stump":
             raise ValueError("stool_keep needs resprout='stump'")
