@@ -1,0 +1,21 @@
+status: building
+question: Is part of closed pine's excess the light use fitted at 1.4 times its sources' (GB_SCALE), and why do the Finnish pines seem to need it?
+wold: not imported; the gust file was made from wold on 26 December 2026
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl SEEDS base,use1 pine_low,pine_high,birch,birch_high,oak,beech,mix_low,mix_high,finn,pine_made,birch_made
+arms: {base: "1.4, fall 0.9", use1: "1.0, fall 0.9", source: "1.0, no fall", flat14: "1.4, no fall", use2: "2.0, fall 0.9", use5: "5.0, fall 0.9"}
+marks: pine at 100 yr 46 by class 4, 51 by class 6 (its own height); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47; Finnish gain 9.5
+by_hand: >
+  The Finnish plots put on 156 m3/ha of stem in 13 years (224 to 380), or
+  12 a year. At 9.84 MJ a day, half of it usable, 0.85 caught and 420 kg/m3
+  that is 0.33 g a MJ, the source's 0.35 with no fall for height. The preset's
+  1.4 less its fall at 15 to 17 m gives about 0.24, and its stand makes only 102.
+  Its trunk area agrees because its trees put on 1.4 m of height where the real
+  ones put on 5.5.
+expected:
+  use1: pine at 100 yr 48 to 55, birch at 80 38 to 44, oak at 200 25 to 35, beech within 2 of the preset; Finnish gain 6 to 7.5
+  wood_made_40_60: pine 1.6 a year falls to 1.1 to 1.3
+  source_and_flat14: Finnish gain at least the preset's; pine at 100 yr over the preset's
+  use5: Finnish height still under 18 m, so light use cannot give the measured height
+proves_it_wrong: >
+  Pine over 57 at 100 years under use1 on any seed (light use then explains little);
+  Finnish height reaching 19 m under use5 (light use then is the cause).

@@ -6,7 +6,7 @@ crowd (crowd_diameter: Kuehne's diameter brake under crown cover). Reads trunk a
 one-sided leaf area and light at the floor.
 PLACE=lowland (9.8 C, 650 mm, DAMS 10, height uncut, the same gusts, as 98dc1b8's) for oak and beech; START=closed plants 18 m trees to full
 crown cover, START=thick 5,000 a ha of 1.3 m. DEATHS=growth_table adds deaths by name, ALSO and RATES are JSON (settings outside the preset;
-rates constants by name).
+rates constants by name). LOST=1 steps year by year and adds the trunk area of all stems and of those dead so far.
 args: kind(pine|birch|oak|beech) end(low|high) seed   env ARM PLACE START DEATHS ALSO RATES READ=40,60,80,100 GUSTS=<npz>"""
 import json, os, sys, time
 import numpy as np
@@ -65,9 +65,26 @@ if START != "bare":
     h0 = 18.0 if START == "closed" else 1.3
     ca = float(rates.crown_area(jnp.asarray(h0), {k: v[0] for k, v in p.items()}))
     st, _ = r.plant(st, kind, np.full(st["frac"].shape, 900.0 / ca if START == "closed" else 5000 * 0.09), h0, seed=seed, year=0)
-T0, yr, rows = time.time(), 0, {}
+
+
+def trees(st):
+    h, n, q, _ = m._elements(st, p)
+    n = np.broadcast_to(np.asarray(n), np.shape(h)) * np.asarray(m.speaks(st["frac"]))[..., None]
+    return np.asarray(rates.stem_dbh(h, q)) if "d" not in st else np.asarray(st["d"]), n
+
+
+T0, yr, rows, dead = time.time(), 0, {}, 0.0
 for t in READ:
-    st, _, _ = r.run(range(yr, t), state=st, seed=seed); yr = t
+    if "LOST" in os.environ:
+        for y in range(yr, t):
+            d0, n0 = trees(st)
+            st, _, _ = r.run(range(y, y + 1), state=st, seed=seed)
+            d1, n1 = trees(st)
+            gone = np.where(d1 < d0 - 0.5, n0, np.maximum(n0 - n1, 0))  # a slot a seedling took again is a death
+            dead += float((gone * np.pi * (d0 / 200) ** 2).sum() / (M * M))
+    else:
+        st, _, _ = r.run(range(yr, t), state=st, seed=seed)
+    yr = t
     h, n, q, _ = m._elements(st, p)
     h = np.asarray(h); n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
     d = np.asarray(rates.stem_dbh(jnp.asarray(h), q)) if "d" not in st else np.asarray(st["d"])
@@ -77,4 +94,6 @@ for t in READ:
     rows[t] = {"leaf_m2_m2": round(float(tau.mean()) / rates.K_LATT / 2, 2), "floor_light": round(float(np.exp(-tau).mean()), 3), "cover": round(cover, 2), "ba_ha": round(float((big * np.pi * (d / 200) ** 2).sum() / (M * M)), 1), "stems7_ha": round(float(big.sum() / (M * M))),
                "stems_ha": round(float(n.sum() / (M * M))), "top_h": round(float(h[n > 0].max()), 1) if (n > 0).any() else 0.0,
                "qmd": round(float(np.sqrt((big * d ** 2).sum() / max(big.sum(), 1e-9))), 1)}
+    if "LOST" in os.environ:
+        rows[t] |= {"ba_all": round(float((n * np.pi * (d / 200) ** 2).sum() / (M * M)), 1), "dead_ba": round(dead, 1)}
 print(json.dumps({"kind": kind, "end": end, "seed": seed, "arm": ARM, "place": PLACE, "start": START, "deaths": os.environ.get("DEATHS", ""), "rates": os.environ.get("RATES", ""), "at": rows, "seconds": round(time.time() - T0)}), flush=True)

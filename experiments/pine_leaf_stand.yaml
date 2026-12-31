@@ -35,3 +35,19 @@ held_arms: >
   carry 4.1 or 2.4 m2 of leaf a m2, so held30 is close to the thickness-only line.
   Expected at 100 years: held30 55 to 64 m2/ha, held40 40 to 55. Wrong if held30
   passes 46 or held40 fills with small stems as eq. 4 did.
+# Trunk area, m2/ha from 7 cm, seeds 1 2 3 unless one is given.
+rows:
+  pine_low_100yr: {base: [62.0, 60.1, 60.7], stand: [36.0, 35.3, 35.6], stand_slots: [27.6, 26.6, 26.6], thickness: [65.3, 63.5, 64.4], held30: [63.2], held40: [69.2], base_slots: [62.0]}
+  pine_low_150yr: {base: [61.7, 59.7, 60.9], stand: [36.8, 37.1, 36.8], stand_slots: [15.5, 15.3, 15.1], thickness: [59.8, 59.1, 58.0], held30: [58.3], held40: [69.6], base_slots: [61.7]}
+  pine_high_100yr: {base: [62.5, 61.4, 61.3], stand: [36.8, 36.5, 36.7]}
+  all_stems_100yr_low: {base: [4135, 4122, 4168], stand: [17067, 17067, 17067], stand_slots: [37109, 36667, 36742]}
+  stems_over_7cm_100yr_low: {base: [1172, 1164, 1184], thickness: [1600, 1530, 1589]}
+  finn_gain: {base: [9.4, 9.2, 9.3], stand: [7.8, 7.6, 7.7], held30: [8.0], held40: [7.8]}
+  mixing_300yr_seed_1: {base_low: "5 kinds, pine 0.25", stand_low: "4 kinds, no pine", base_high: "4 kinds, pine 0.13", stand_high: "3 kinds, no pine"}
+  oak_beech_birch_seed_1: the preset's numbers, to the digit
+result: >
+  Not adopted. The 36 is the slot table's, not the wood's: with three times the
+  slots pine falls to 15 by 150 years under some 50,000 small stems, slots full again. The
+  forecast that slots matter by under 4 was wrong. Finnish gain falls short
+  (7.6 to 7.8) and pine leaves the mixed wood. Held at 30 or 40 m2/ha the line
+  leaves pine over the mark. The old cut did keep a third more stems over 7 cm.

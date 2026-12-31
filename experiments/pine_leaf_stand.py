@@ -14,6 +14,9 @@ ARMS = {"base": {}, "stand": {"ALSO": json.dumps({"leaf_stem": "forrester2017_st
         "stand_slots": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand", "slots": 4608})}}
 for _top in (30, 40):  # eq. 4's trunk area held at this many m2/ha beyond it
     ARMS[f"held{_top}"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND_HELD": [0.0, _top]})}
+# light use: GB_SCALE and GB_FALL (preset 1.4, 0.9)
+for _name, _set in {"use1": (1.0, 0.9), "source": (1.0, 0.0), "use2": (2.0, 0.9), "use5": (5.0, 0.9), "flat14": (1.4, 0.0)}.items():
+    ARMS[_name] = {"RATES": json.dumps(dict(zip(("GB_SCALE", "GB_FALL"), _set)))}
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),
@@ -24,6 +27,9 @@ BENCH = {
     "oak": ({"PLACE": "lowland", "START": "thick", "READ": LONG}, "rannoch_ba.py", "oak", "low"),
     "beech": ({"PLACE": "lowland", "START": "thick", "READ": LONG}, "rannoch_ba.py", "beech", "low"),
     "birch": ({"READ": "60,80,100"}, "rannoch_ba.py", "birch", "low"),
+    "birch_high": ({"READ": "60,80,100"}, "rannoch_ba.py", "birch", "high"),
+    "pine_made": ({"READ": "40,60,80,100", "LOST": "1"}, "rannoch_ba.py", "pine", "low"),
+    "birch_made": ({"READ": "40,60,80,100", "LOST": "1"}, "rannoch_ba.py", "birch", "low"),
 }
 
 
