@@ -61,10 +61,19 @@ def read(st):
             "m3": round(float((ba * h).sum() * rates.GB_FORM)), "cover": round(float((n * np.asarray(rates.crown_area(jnp.asarray(h), q))).sum() / 1e4), 2), "floor_light": round(float(np.exp(-lay).mean()), 3)}
 
 
+def light_use(age):
+    """LIGHT_AGE, "times,fall a year,age it is told at": light use set by the stand's age, no fall with height, kept to the source's scale."""
+    if "LIGHT_AGE" in os.environ:
+        times, k, at = map(float, os.environ["LIGHT_AGE"].split(","))
+        one = jnp.ones_like(r.params["h_max"])
+        r.params = {**r.params, "gb_scale": one * times * float(np.exp(-k * (age - at))), "gb_fall": one * 0.0}
+
+
 a = read(st)
 initial = st
 dead = 0.0  # trunk area of the trees that died, at their last size: no entry, so a slot emptied is a death
 for y in range(YEARS):
+    light_use(52 + y)
     n0, d0 = np.asarray(st["n"]), np.asarray(rates.stem_dbh(st["h"], m._elements(st, p)[2]))
     st, _, _ = r.run(range(y, y + 1), state=st, seed=seed)
     gone = (n0 - np.asarray(st["n"])) * np.asarray(m.speaks(st["frac"]))[..., None]

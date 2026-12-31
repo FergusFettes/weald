@@ -1,0 +1,18 @@
+status: building
+question: With light use, its fall with age, the cold cut and sunshine each as its source gives it and nothing fitted, does pine grow at Booklet 34's pace at Rannoch and at the measured pace in Finland?
+wold: not imported; the gust file was made from wold on 26 December 2026
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 given,no_age,no_cold,no_sun pine_made
+inputs: >
+  Light use 0.35 g a MJ at 57 years times exp(-0.0051 (age - 57)), GB_SCALE 1, no fall
+  with height (Grzeszkiewicz 2022 via librarian). Trees carry no age, so the years since
+  the stand began stand in for it, 52 at Finland's start. Cold cut by 3-PG's rule
+  (nothing at -2 C, best at 20 C, 38 C taken for the top, a guess), on monthly means:
+  0.71 of the year's light is left at Rannoch, 0.66 in Finland. Sunshine 8.55 MJ/m2 a
+  day at 56.68 N 4.4 W (CHELSA 1981-2010) against 9.84. Finland's is asked for.
+expected:
+  rannoch_pine_100yr: 43 to 50 m2/ha
+  rannoch_tallest_100yr: 17.5 to 19.5 m
+  rannoch_made_a_year: 1.10 to 1.35 at 40-60, 0.80 to 0.90 at 60-80, 0.68 to 0.80 at 80-100 (book 1.04, 0.73, 0.40)
+  finn_gain: 7.4 to 8.4 of 9.5, sunshine taken as 9.4 to 9.84
+  pieces: taking out the cold cut moves pine most, sunshine next, age least
+sinks_it: Finland under 8.5, or Rannoch's trunk made a year no nearer the book in two of the three windows

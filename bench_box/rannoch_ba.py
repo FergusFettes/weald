@@ -73,16 +73,27 @@ def trees(st):
     return np.asarray(rates.stem_dbh(h, q)) if "d" not in st else np.asarray(st["d"]), n
 
 
+def light_use(age):
+    """LIGHT_AGE, "times,fall a year,age it is told at": light use set by the stand's age, no fall with height, kept to the source's scale."""
+    if "LIGHT_AGE" in os.environ:
+        times, k, at = map(float, os.environ["LIGHT_AGE"].split(","))
+        one = jnp.ones_like(r.params["h_max"])
+        r.params = {**r.params, "gb_scale": one * times * float(np.exp(-k * (age - at))), "gb_fall": one * 0.0}
+
+
 T0, yr, rows, dead = time.time(), 0, {}, 0.0
 for t in READ:
     if "LOST" in os.environ:
         for y in range(yr, t):
             d0, n0 = trees(st)
+            light_use(y)
             st, _, _ = r.run(range(y, y + 1), state=st, seed=seed)
             d1, n1 = trees(st)
             gone = np.where(d1 < d0 - 0.5, n0, np.maximum(n0 - n1, 0))  # a slot a seedling took again is a death
             dead += float((gone * np.pi * (d0 / 200) ** 2).sum() / (M * M))
     else:
+        if "LIGHT_AGE" in os.environ:
+            raise ValueError("LIGHT_AGE needs LOST=1, which steps year by year")
         st, _, _ = r.run(range(yr, t), state=st, seed=seed)
     yr = t
     h, n, q, _ = m._elements(st, p)
