@@ -95,7 +95,7 @@ def test_interior_gust_reaches_box_stems():
 
     g = _ground()
     losses = {}
-    for rule in ("gales", "gales_interior"):
+    for rule in ("gales", "gales_interior", "gales_pulse"):
         r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin",
                          drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
         st = r.init_state(0)
@@ -107,8 +107,9 @@ def test_interior_gust_reaches_box_stems():
         at_45 = counts(45.0)
         losses[rule] = at_45.sum(axis=1)
         # At the middle of each response curve, identical trees can part company.
-        middle = at_45 if rule == "gales_interior" else counts(60.0)
+        middle = at_45 if rule != "gales" else counts(60.0)
         assert np.count_nonzero((middle > 0) & (middle < 80)) >= 18
         assert (middle / 80).std() > 0.15
+    assert np.any(losses["gales_pulse"] != losses["gales_interior"])
     delta = losses["gales_interior"] - losses["gales"]
     assert np.all(delta >= 0) and np.any(delta > 0)

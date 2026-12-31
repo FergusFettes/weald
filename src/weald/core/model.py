@@ -419,7 +419,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior")
+        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -1397,7 +1397,8 @@ class Model:
             drag = pe["drag_scale"] if self.cfg.storm_rule == "gales_winter" else 1.0
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
-                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior"),
+                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
+                                   period=rates.PULSE_PERIOD if self.cfg.storm_rule == "gales_pulse" else None),
                 rates.open_moment(hs, b, depth, g, drag_scale=drag),
             )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)

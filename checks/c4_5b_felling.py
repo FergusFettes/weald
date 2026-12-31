@@ -61,7 +61,7 @@ PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
-def _stand_scores(file, *, interior=False):
+def _stand_scores(file, *, interior=False, period=None):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     out = {}
     st = list(csv.DictReader(open(file("storm1987_pine_stands.csv"))))
@@ -73,7 +73,7 @@ def _stand_scores(file, *, interior=False):
     winds = (("lo", BAND[0] / 1.8), ("mid", GUST / rates.GUST_MEAN), ("hi", BAND[1] / 1.6))
     for key, share in (("stands", 1.0), ("stands_shelter", rates.shelter(h, float(np.mean(h))))):
         for name, u in winds:
-            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior)
+            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior, period=period)
             pct = 100 * np.asarray(rates.gales_fall(moment, anchor))
             out[f"{key}_{name}"] = float(np.mean(np.abs(pct - seen)))
             if name == "mid":
@@ -83,17 +83,22 @@ def _stand_scores(file, *, interior=False):
     ca_all = list(csv.DictReader(open(file("carron1968.csv"))))
     h, n, dbh = (np.array([float(r[k]) for r in ca]) for k in ("height_mid_m", "trees_ha", "mean_dbh_cm"))
     D = np.sqrt(1e4 / n)
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0, "spruce", interior=interior, period=period), rates.anchorage(h, dbh, rates.CREG_REF))
     out["carron_pct"] = [round(100 * float(x), 1) for x in pk]
     nb = float(np.mean([(float(r["height_lo_m"]) + float(r["height_hi_m"])) / 2 for r in ca_all]))
-    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce", interior=interior), rates.anchorage(h, dbh, rates.CREG_REF))
+    pk = rates.gales_fall(rates.stand_moment(h, D, D, h / 3, 38.0 * rates.shelter(h, nb), "spruce", interior=interior, period=period), rates.anchorage(h, dbh, rates.CREG_REF))
     out["carron_shelter_pct"] = [round(100 * float(x), 1) for x in pk]
     return out
 
 
 def _gales(data):
     out = _stand_scores(data.file)
-    out["park36_pct"] = {}
+    out.update(_park_scores())
+    return out
+
+
+def _park_scores():
+    out = {"park36_pct": {}}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
@@ -115,3 +120,6 @@ if __name__ == "__main__":
     for rule in ("gales", "gales_interior"):
         scores = _stand_scores(directory.joinpath, interior=rule == "gales_interior")
         print(rule, json.dumps(scores))
+    for period in (3.4, rates.PULSE_PERIOD, 3.8):
+        print("gales_pulse", period, json.dumps(_stand_scores(directory.joinpath, period=period)))
+    print("open crowns", json.dumps(_park_scores()))
