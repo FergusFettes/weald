@@ -1,0 +1,73 @@
+"""Building. Gusts met and stems felled in the boxes of sun_boxes.py, which keep neither (gales_boxes.yaml).
+
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/gales_boxes.py STORE LINES OUT.jsonl SITE SEED [--years 200]"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+
+def main():
+    import sun_boxes
+
+    from weald.bench import common
+    from weald.core.model import RAW
+    from weald.run.runner import per_ha
+
+    p = argparse.ArgumentParser()
+    for k in ("store", "lines", "out", "site"):
+        p.add_argument(k)
+    p.add_argument("seed", type=int)
+    p.add_argument("--years", type=int, default=200)
+    a = p.parse_args()
+    gusts, lost = [], []
+    ground, make = sun_boxes.ground, common.make
+
+    def watched(args):
+        g, mg, lib = ground(args)
+        forcing = g.forcing
+
+        def seen(years):
+            f = forcing(years)
+            v = np.asarray(f["gust"], float).reshape(len(years), -1)
+            gusts.extend([float(np.nanmax(y)), float(np.nanmedian(y))] for y in v)
+            return f
+
+        g.forcing = seen
+        return g, mg, lib
+
+    def counted(*args, **kw):
+        r = make(*args, **kw)
+        run = r.run
+
+        def step(*b, **k):
+            state, raw, area = run(*b, **k)
+            for y in range(len(raw)):
+                z, w = np.nan_to_num(per_ha(raw[y], area[y])), np.asarray(area[y])[..., None]
+                lost.append([(z[..., RAW.index(c)] * w).sum((0, 1, 2)) for c in ("felled", "deaths")])
+            return state, raw, area
+
+        r.run = step
+        return r
+
+    sun_boxes.ground, common.make = watched, counted
+    r = sun_boxes.run(argparse.Namespace(store=a.store, lines=a.lines, site=a.site, arm="sun", young="low", seed=a.seed, years=a.years, slots=3072, peat=None, lent=None, wet_guess=None, birch=None, bog_water=None))
+    lost, gusts = np.array(lost), np.array(gusts)  # (years, felled | deaths, kinds) stems in the box; (years, strongest | middle)
+    late = lost[a.years // 2 :].sum(0)
+    names = list(next(iter(r["at"][a.years].values()))["trunk"])
+    out = {"site": a.site, "seed": a.seed, "years": a.years, "name": r["name"], "peak_slots": r["peak_slots"], "slots": r["slots"],
+           "gust_top": round(float(gusts[:, 0].max()), 1), "gust_middle_of_places_top": round(float(gusts[:, 1].max()), 1), "years_over_61": int((gusts[:, 0] > 61).sum()), "years_over_45": int((gusts[:, 0] > 45).sum()),
+           "felled": round(float(lost[:, 0].sum()), 1), "deaths": round(float(lost[:, 1].sum())), "felled_late": round(float(late[0].sum()), 1), "deaths_late": round(float(late[1].sum())), "late_share_pct": round(100 * float(late[0].sum() / late[1].sum()), 4),
+           "felled_by_kind": {k: round(float(v), 1) for k, v in zip(names, lost[:, 0].sum(0), strict=True) if v > 0}, "gusts": gusts.round(1).tolist()}
+    with open(a.out, "a") as f:
+        f.write(json.dumps(out, allow_nan=False) + "\n")
+    print({k: v for k, v in out.items() if k != "gusts"}, flush=True)
+
+
+if __name__ == "__main__":
+    main()

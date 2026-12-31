@@ -1,0 +1,9 @@
+# How much of weald's box runs was made, in effect, without gales? Issue 119. Building; counts nothing against any wood
+why: "gales fells nothing on the pine and oak benches, whose gusts reach 53 m/s. The stored box runs keep no count of trees felled"
+run: "gales_boxes.py round sun_boxes.py: six 10 km boxes, evaporation by the sun, low young end, 200 years from bare ground, seed 1. Kept: each year's strongest gust on tree ground, stems felled and stems dead of anything, by kind"
+known before: "61 m/s for 1 pine in 100 at 20 m; the benches"
+forecast:
+  gusts: "Breckland, Wicken and Carlisle never pass 55 m/s; the Fylde no more; Rannoch and the Lakes pass 61 on their high ground, in fewer than 5 years of 200"
+  felled: "under 0.1 % of all deaths in the four low boxes, under 1 % at Rannoch and in the Lakes"
+says yes, the woods were without gales: "a box where gales make under 1 % of the deaths of stems over the last 100 years"
+then: "a box over 1 % is run on seeds 2 and 3 too"
