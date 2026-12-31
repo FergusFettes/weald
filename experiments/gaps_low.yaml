@@ -17,3 +17,19 @@ wrong if:
   - "beech holds over 75 % at the low end in either wood: gaps help it there"
   - "ash still holds over 75 % at the low end in either wood: ash fills gaps whatever the ruler"
   - "oak holds over 2 % in any arm's mean"
+
+# ---- what the runs said; the forecast above stands as written ----
+result, year 600, % of trunk, mean [seeds]:  # gaps_low.jsonl
+  low_gaps, lowland: "beech 73.5 [64.7, 88.1], ash 25.7 [11.8, 34.1], elm 0.4, oak 0.2 [0.0, 0.6]"
+  low_gaps, lakes: "beech 84.5 [76.4, 91.8], ash 15.1 [8.1, 23.3], elm 0.3, oak 0.0"
+  ruler_gaps, lakes: "ash 74.3 [56.0, 84.0], beech 24.3 [14.2, 42.3], elm 1.0, oak 0.0"
+answers:
+  does beech fill them: "YES, at the low end. Gaps lift it there from 58 to 73 % in the lowland and 53 to 85 in the Lakes, on every seed. At the middle ash does, and at the high end ash alone"
+  does oak fare better: "NO. Under 1 stem over 7 cm a ha in all nine. With gaps its number of young is 85 to 109 % of its shortfall: over 100, for in gaps oak does better than ash and beech past the light door, and still loses"
+scored:
+  wrong: "low end: I had ash and beech sharing, 42 to 50 % each, and gaps helping ash. The first wrong-if fired: beech over 75 % in the Lakes. ruler_gaps: ash 74 for 88 [78, 95], beech 24 for 8 [2, 18]"
+  right: "oak, in all nine; ash first at the middle"
+read: >
+  Gaps do not choose ash. They speed the wood to whichever kind sends up most young for its crown, and at like numbers to ash. Beech's young to ash's is
+  6.2, 2.7 and 1.0 at the low end, middle and high. Elm goes with gaps on every ruler, 14 to 32 % of trunk without them to under 4 with
+not shown: "gaps of one size, 900 m2, felled to 5 m, 1 % a year; three seeds that part by up to 28 points; no deer, disease or outside seed"

@@ -277,11 +277,12 @@ Numbered as in `methods.md`.
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
   door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
-- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in all three woods: ash fills the gaps. At 0.065 oak lasts longer
+- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in all three woods, at the low, middle and high ends of the young. Who fills them turns on that end
+  ([runs](../experiments/gaps_low.yaml)): beech at the low (73–85 % of trunk at year 600), ash at the high (96–97 %). At 0.065 oak lasts longer
   (4–10 stems) and still falls. In the lowland wood, the only one tried, it holds at 58 % of trunk with 0.065, gaps, and the other kinds at the middle of their counts, and with no two of the three.
 - **The two young ends grow different woods** ([runs](../experiments/one_ruler.yaml), three seeds). At year 600 beech leads at the low end (53–58 % of
   trunk) and ash at the high (59–75 %). With every kind at one ruler's middle ash has 38–53 % and beech 22–35 %. Oak is lost at all three, and entry holds
-  62–82 % of its shortfall. "Ash fills the gaps" was run at the high end, and at the middle in the lowland alone. In 10 km boxes of pine and birch the middle stands within 4 points of the high end.
+  62–82 % of its shortfall. In 10 km boxes of pine and birch the middle stands within 4 points of the high end.
 - **Settle:** young oaks past 1.3 m a year in gaps of known size and age, with the oak crown or trunk area round them counted, and ash or beech
   counted in the same gaps; three woods, within twofold, deer told. Under 0.006 a m² of crown, oak's failure stands as counted; over 0.02, it is weald's fault.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
