@@ -1,5 +1,8 @@
 # Sun on the Breckland box (building, #37)
 
+**Pine and birch here rest on a borrowed number.** Birch is lent beech's drought slope. On oak's, birch
+holds 45 and 37 % of trunk at year 200 (low and high), not 16 and 7: read [GAP 21](../paper/gaps.md) first.
+
 Before the run I expect beech to lose trunk share on sun ground. Its hard
 line stops growth at a shortage of 0.37 against 0.53. Compare beech, oak
 and pine at 200 years. Call a shift clear of seed variation here if all
