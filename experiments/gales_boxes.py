@@ -48,7 +48,7 @@ def main():
         def step(*b, **k):
             state, raw, area = run(*b, **k)
             for y in range(len(raw)):
-                z, w = np.nan_to_num(per_ha(raw[y], area[y])), np.asarray(area[y])[..., None]
+                z, w = np.nan_to_num(per_ha(raw[y], area[y])), np.asarray(area[y])[..., None] / 1e4
                 lost.append([(z[..., RAW.index(c)] * w).sum((0, 1, 2)) for c in ("felled", "deaths")])
             return state, raw, area
 
