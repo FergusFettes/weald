@@ -90,13 +90,21 @@ rules:
     cite: ''
     read: none
     how: no flood-duration mortality rule was found for these taxa; needed for riverbank classes
+  disease arrival:
+    code: [core.model.Model.infect, core.spatial.infection_kernel]
+    equation: 'chance = 1 - exp(-dose). Dose sums living susceptible trunk area (m2/ha) in cells infected last year times distance weights'
+    status: assumed
+    cite: 'issue 113, building prior pending swarm 44'
+    read: none
+    how: 'Cell centres, Gaussian to one radius, weaker exponential out to twice the radius. In a single row or column multiply by sqrt(pi) times radius in cells for the missing width. Once present, disease stays. No ramp.'
+    numbers: {10: 'effective contacts per m2/ha', 0.0001: 'multiplier on the exponential tail', 1000: 'metres per km'}
   mortality/elm_disease:
     code: [processes.rates.elm_disease]
     equation: 'elms of ELM_DISEASE_D or more: hazard -ln(1 - ELM_DISEASE); smaller elms none'
     status: adapted
     cite: 'greig1983 (Greig and Gibbs, Forestry Commission Bulletin 60, pp. 14-15): marked trees counted 1977 to 1980'
     read: source
-    how: 'off by default (Config.disease). Present everywhere at one steady rate: the waves of about 20 years seen in southern England (Forest Research, Dutch elm disease: central and southern Britain) are left out, and so is spread. Elm is the only elm in weald, on wych elm''s traits; it has no row in SPROUT, so the suckers of field elm are left out too'
+    how: 'off by default (Config.disease). Without disease_arrival, present everywhere at one steady rate: the waves of about 20 years seen in southern England (Forest Research, Dutch elm disease: central and southern Britain) are left out, and so is spread. Elm is the only elm in weald, on wych elm''s traits; it has no row in SPROUT, so the suckers of field elm are left out too'
   mortality/ash_dieback:
     code: [processes.rates.ash_dieback, processes.rates.disease_params, core.model.Model.draw_tolerance]
     equation: 'ash whose own draw is at or over ASH_TOLERANT: hazard -ln(1 - ASH_DIEBACK / (1 - ASH_TOLERANT)) by trunk size; the rest none'
@@ -629,7 +637,7 @@ rules:
     cite: 'components; measured traits: tables YEW_MEASURED, OAK_MEASURED, CROWNS_MEASURED, HUBER_S1'
     read: none
     how: 'diameter classes centred from D_REC, geometric for bin_move mean from 4 sapling_dbh_sd below D_REC; sprouting up to the diameter reached at the oldest sprouting age'
-    numbers: {365: 'days in a model year', 0.05: 'cm, the least sapling_dbh_sd the lowest mean-class edge allows for'}
+    numbers: {32: 'bits in the year key', 365: 'days in a model year', 0.05: 'cm, the least sapling_dbh_sd the lowest mean-class edge allows for'}
   diameter and height classes:
     code: [core.model.Model._outflow, core.model.Model._advect, core.model._limiter, core.model.Model._enter_sizes]
     equation: 'stems cross a class''s upper face by upwind transfer, the face traced back through the growth rate between class centres (two-stage Runge-Kutta), substeps keeping Courant <= 1; minmod or superbee slope limiting; mean classes carry their quadratic-mean dbh; entries split into ENTRY_SIZES parts at ENTRY_Z sapling_dbh_sd about D_REC'
@@ -781,7 +789,7 @@ rules:
     how: coarse by design; continental edge cells seed once a taxon's date has come (EDGE_SEED)
     numbers: {60.0: 'mm, a month''s rain where landsim has none', 0.1: 'm, the thinnest soil read; deepest water table of the peat class', 1000000000.0: 'years BP of a taxon with no edge date: it never opens', 99: 'rounds a year up to its century', 0.3: 'm, deepest water table of the wet class', 1.5: 'm, the soil depth awc counts to; shallowest water table of the dry class', 250.0: 'landsim''s byte scale of shares', 30.4: 'days in a flood month'}
   far seed:
-    code: [run.national.logsech, run.national.exppow, run.national.far_kernel, run.national.far_q_set, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
+    code: [core.spatial.logsech, core.spatial.exppow, core.spatial.far_kernel, run.national.far_q_set, run.national.fftconv, run.national.keyed_uniform, run.national.National.__init__, run.national.National._inflow, run.national.National._seeds_out, run.national.National._found]
     equation: 'E = conv(seeds leaving, K_far beyond support_m) x counted crop / model crop (rates.counted_crop; 1 under counted_seed) x far_q x period; a cell gets E founders on average (E rounded at random), each one young tree of FOUNDER_H in a stand drawn by its share of the square, lost on water or treeless ground (drawn by seed, period and block, so other block cuts move single founders); on a wrapped strip far seed wraps in x as near seed does (founder seed: FOUNDER_SEED for the period); seed also crosses block edges by the local kernel'
     status: adapted
     cite: Bullock et al. 2017 (J. Ecol. 105:6-19) log-sech and exponential-power group kernels
@@ -834,6 +842,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - core.model.Model._take
   - core.model.Model._wetness
   - core.model.Model.check_params
+  - core.model.Model.absent_diseases
   - core.model.Model.init_state
   - core.model.Model.live
   - core.model.Model.observe
@@ -1028,6 +1037,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.GB_CONIFERS: {status: published, cite: 'weald: which kinds take pine''s figure', read: source, what: 'conifers'}
   processes.rates.STOOL: {status: published, cite: 'pajtik2025 via librarian leaf-area-1.md', read: secondhand, what: 'dry leaf kg = 1.050 exp(-1.411 + 1.160 ln crown), and the largest crown measured (17 m2)'}
   processes.rates.SAPLING_L: {status: published, cite: 'librarian sapling-growth-by-light-1.md', read: secondhand, what: 'the lights of SAPLING_LIGHT'}
+  core.model.P_INFECTION: {status: assumed, cite: 'distinct unused process keys', read: none, what: 'cell draws for elm and ash infection'}
+  processes.rates.DISEASE_REACH: {status: assumed, cite: 'issue 113, pending swarm 44', read: none, what: 'near radius in km per year for elm (3, 6, 10) and ash (30, 50, 70)'}
   processes.rates.ELM_DISEASE: {status: adapted, cite: 'greig1983 (Greig and Gibbs, Forestry Commission Bulletin 60, pp. 14-15): six Scottish plots without control 1 to 3 % dead, 1977 to 1980; one rural plot in north-west England 2 to 65 %', read: source, what: 'yearly share of elms killed, low and high end'}
   processes.rates.ASH_DIEBACK_D: {status: published, cite: 'marcais2017: classes under 5, 5 to 25 and over 25 cm; klesse2021 splits at 26', read: source, what: 'trunk sizes between the classes of ASH_DIEBACK, cm'}
   processes.rates.ASH_DIEBACK: {status: adapted, cite: 'high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end''s step (35 / 10.5), a guess', read: source, what: 'yearly share of ash killed by trunk size, low and high end'}

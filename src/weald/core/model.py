@@ -1018,12 +1018,7 @@ class Model:
             "frac": frac,
         }
         if self.cfg.disease_arrival is not None:
-            for y, x in self.cfg.disease_arrival[1]:
-                if not (isinstance(y, int) and isinstance(x, int) and 0 <= y < lead[0] and 0 <= x < lead[1]):
-                    raise ValueError("disease_arrival cell outside grid")
-            for name in rates.DISEASES:
-                if name in self.cfg.mortality:
-                    st[name] = jnp.zeros(lead, bool)
+            st.update(self.absent_diseases(lead))
         carry = self.cfg.dbh_growth != "allometric" or self.cfg.growth_state == "diameter" or self.cfg.mortality_size
         mean = {k: jnp.zeros(lead + (C, M), jnp.float32) for k, on in (("dd_bar", self.cfg.growth_mean), ("dd_bar5", self.cfg.young_slow or self.cfg.slow_mean)) if on}
         mean = mean | ({"dd_n": jnp.zeros(lead + (C, M), jnp.int8)} if mean else {})
@@ -1861,6 +1856,13 @@ class Model:
         if miss:
             raise ValueError("; ".join(miss))
 
+    def absent_diseases(self, lead):
+        """Empty maps for a new or previously disease-free wood."""
+        for y, x in self.cfg.disease_arrival[1]:
+            if not (isinstance(y, int) and isinstance(x, int) and 0 <= y < lead[0] and 0 <= x < lead[1]):
+                raise ValueError("disease_arrival cell outside grid")
+        return {name: jnp.zeros(lead, bool) for name in rates.DISEASES if name in self.cfg.mortality}
+
     def infect(self, name, present, hosts, gcell, seed, year):
         """Last year's infected cells send pressure from trees still alive. New cells send next year."""
         start, cells, band = self.cfg.disease_arrival
@@ -1875,7 +1877,7 @@ class Model:
         origin[tuple(np.asarray(cells).T)] = True
         return present | ((year == start) & origin) | (draw < -jnp.expm1(-dose))
 
-    def phase_a(self, state, f, p, year, seed, gcell, cls=None):
+    def phase_a(self, state, f, p, year, seed, gcell, cls=None, *, lay=None, grid_cells=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
@@ -2021,10 +2023,15 @@ class Model:
                 for i, name in enumerate(cfg.mortality):
                     if name in rates.DISEASES:
                         # Positive ungated hazard selects exactly the susceptible sizes and tolerance draws.
-                        hosts = (ba * (hz_i[i] > 0)).sum((-2, -1)) * (10000 / self.cell_area)
-                        present = self.infect(name, state[name], hosts, gcell, seed, year)
+                        by_class = (ba * (hz_i[i] > 0)).sum(-1)
+                        if lay is not None:
+                            by_class = lay(by_class)
+                        hosts = by_class.sum(-1) * (10000 / self.cell_area)
+                        cells = gcell if lay is None else grid_cells
+                        present = self.infect(name, state[name], hosts, cells, seed, year)
                         state = state | {name: present}
-                        hz_i[i] = hz_i[i] * present[..., None, None]
+                        gate = present if lay is None else lay.gather_cell(present)
+                        hz_i[i] = hz_i[i] * gate[..., None, None]
             hz = sum(hz_i)
             p_die = 1 - jnp.exp(-hz)
             share_i = [p_die * h_ / jnp.where(hz > 0, hz, 1.0) for h_ in hz_i]
@@ -2733,7 +2740,7 @@ class Model:
         return {"browsed": cell(eff["browsed"]), "browse_lost": cell(eff["browse_lost"]), "est_scale": cell(eff["est_scale"]),
                 "eaten": eaten, "offered": on.sum(-1), "grass": grass, "browse_known": browse.known(grass_round)} | out
 
-    def step_compact(self, state, f, year, p, seed, lay):
+    def step_compact(self, state, f, year, p, seed, lay, grid_cells=None):
         """step() on the stands that can hold trees, gathered to (S, 1, ...) by lay (a Layout). Fractions
         must not change; draws are keyed by each stand's cell and class, so results equal step()'s."""
         p = self.live(p)
@@ -2741,7 +2748,7 @@ class Model:
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p, lay)}
         state, f, deer = self._browse(state, f, p, lay)
-        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls)
+        state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, lay.gcell, cls, lay=lay, grid_cells=grid_cells)
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
             state, est = state | {"gl_floor": floor}, state["gl_est"]
