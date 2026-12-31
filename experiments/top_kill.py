@@ -1,6 +1,5 @@
 """Building. One shock in year 20, paired with identical weather, seedlings and starts."""
 import csv
-import os
 import sys
 
 import jax

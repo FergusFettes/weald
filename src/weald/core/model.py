@@ -1893,15 +1893,15 @@ class Model:
         origin[tuple(np.asarray(cells).T)] = True
         return present | ((year == start) & origin) | (draw < -jnp.expm1(-dose))
 
-    def _sprouts(self, state, stumps, d_now, pe):
-        """Expected recruits from viable stumps, using the diameter before the stem was lost."""
+    def _sprout_rate(self, state, d_now, pe):
+        """Expected recruits per viable stump, using the diameter before the stem was lost."""
         cfg = self.cfg
         in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
         p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
         for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
             is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
             p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
-        return self._per_taxon(state, stumps * in_w * p_sp)
+        return in_w * p_sp
 
     def phase_a(self, state, f, p, year, seed, gcell, cls=None, *, lay=None, grid_cells=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
@@ -1909,22 +1909,20 @@ class Model:
         cfg = self.cfg
         burnt, causes = 0.0, {}
         before = state
-        event_stumps = None
+        losses = {}
         split = cfg.top_kill != "off"
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
             causes["burnt"] = burnt
             if split:
-                lost = before["n"] - state["n"]
-                event_stumps = lost * (1.0 if cfg.top_kill == "all" else rates.STUMP_LEFT["burn"])
+                losses["burn"] = before["n"] - state["n"]
         if "storm" in cfg.disturbance and "gust" in f:
             standing = state["n"]
             state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
             causes["felled"] = blown
             if split:
-                snapped = (standing - state["n"]) * (1.0 if cfg.top_kill == "all" else rates.STUMP_LEFT["blow"])
-                event_stumps = snapped if event_stumps is None else event_stumps + snapped
+                losses["blow"] = standing - state["n"]
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         if cfg.wet_years > 1:
             state = state | {"wet_streak": drv.pop("_wet_streak")}
@@ -2181,10 +2179,13 @@ class Model:
         deaths_t = deaths_t + burnt
         causes = causes | dict(zip(named, by))
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
-            sprouts = self._sprouts(state, stumps, d_now, pe)
-            if event_stumps is not None:
+            sprouts = self._per_taxon(state, stumps * self._sprout_rate(state, d_now, pe))
+            if losses:
                 h0, _, pe0, _ = self._elements(before, p)
-                sprouts = sprouts + self._sprouts(before, event_stumps, rates.stem_dbh(h0, pe0), pe0)
+                rate = self._sprout_rate(before, rates.stem_dbh(h0, pe0), pe0)
+                for cause, lost in losses.items():
+                    _, _, shoots = rates.disturbance_fates(lost, cause, cfg.top_kill, rate)
+                    sprouts = sprouts + self._per_taxon(before, shoots)
             state = state | {"sprouts": sprouts}
         return state, seeds_t, floor, drv, {"deaths": deaths_t, "could": could_t} | causes, area
 

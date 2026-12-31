@@ -809,6 +809,20 @@ def gales_fall(moment, anchor):
     return jax.scipy.stats.norm.cdf(jnp.log(moment / anchor) / GALES_SIGMA)
 
 
+def disturbance_fates(lost, cause, mode, shoots_per_stump):
+    """Expected returning plants, whole deaths and shoots, by kind and pre-event size.
+
+    Apply to probabilities or realised stem losses. Only snapped trees retain roots in wind.
+    A viable stump that fails to sprout counts as a whole death. With a multi-shoot override,
+    assume every viable stump returns once and count its extra shoots separately.
+    """
+    share = {"off": 0.0, "split": STUMP_LEFT[cause], "all": 1.0}[mode]
+    viable = lost * share
+    shoots = viable * shoots_per_stump
+    returning = jnp.minimum(viable, shoots)
+    return returning, lost - returning, shoots
+
+
 def fire_death(h, p, kw):
     """Chance that a tree loses its top in a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
     F kw^0.667 against the crown, and bark from dbh."""
