@@ -1,9 +1,11 @@
-"""Unthinned pine of southern Finland, thirteen years: the three control plots of the thinning trials at Palomäki, Pollari and Vesijako
+"""Pine of southern Finland, thirteen years: the three control plots of the thinning trials at Palomäki, Pollari and Vesijako
 (Saarinen et al. 2022, Frontiers in Plant Science 13:817792, Tables 1 and 2, CC BY 4.0; means of the three). Planting targets in
 2005-06 (1,336 stems a ha, dbh 15.4 +- 4.6 cm, height 14.7 +- 2.6 m, trunk area 27.6 m2/ha, 45-59 years old), grown 13 years without
 entry or gales on the 'boxes' preset, read against 2018-19: 1,249 stems, 37.1 m2/ha, height 20.2 m, stem wood 224 -> 380 m3/ha.
 Climate: 1,195 degree days over 5 C (Palomäki's value, three-site mean 1,194); the year's swing and rain (650 mm) by hand;
 sheltered, flat ground (DAMS 8, height uncut), guesses. Building evidence: it is already read, and sets no number here.
+Controls, not untouched: about 30 % of stems were cut in the early 1990s (Saarinen 2021). The trials ran 13, 12 and 12 years, so thirteen
+here flatters weald by about 5 %. The stems that died are soft: 87 or 24 a ha by two papers (all four by the librarian).
 args: seed   env DEATHS=<more mortality names> ALSO=<json settings outside the preset> RATES=<json rates constants> YEARS=13 FINN_SLOTS=<optional output .npz>"""
 import json, os, sys
 from statistics import NormalDist
