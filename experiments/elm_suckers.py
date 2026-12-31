@@ -172,7 +172,7 @@ def tell(path):
     def f(v, p=1):
         return f"{np.mean(v):.{p}f} [{min(v):.{p}f}, {max(v):.{p}f}]"
 
-    print(f"Peak occupied slots across all runs: {max_slots} / 1536")
+    print(f"Peak occupied slots at sampled years across all runs: {max_slots} / 1536")
     for key in sorted(by, key=lambda k: (k[:4], list(ARMS).index(k[4]))):
         place, end, start, at, arm = key
         rows = by[key]

@@ -14,9 +14,9 @@ Cost: 240 woods (120 bare 300 yr + 120 today 150+150 yr sharing 12 grown starts)
 cheap_check: >
   One-seed local probe on hillfoot bare (4 arms, ~2 min) and hillfoot/lowland today at both seedling ends
   (16 runs of 150 yr, ~4 min). Confirmed resprout="stump" with sprout_taxa=("elm",) is read, lifts elm
-  monotonically across 0.5, 1.0 and 2.0 shoots/stem, prevents local extinction at young_end="low", and
+  monotonically across 0.5, 1.0 and 2.0 shoots/stem, leaves elm at the last check at young_end="low", and
   keeps thickest elms below 20 cm.
-slot_saturation: "Peak occupied slots across all 240 woods: 1490 / 1536 (none saturated)."
+slot_saturation: "Across 240 woods, occupied slots peaked at 1490 / 1536 at sampled years. Saturation between samples is unknown."
 rules: >
   Both diseases on at disease="high" (elm >= 10 cm dies at 29 %/yr, ash at 35 / 10.5 / 3.2 %/yr with 5 % spared).
   SPROUT_STUMPS["elm"] = (1.0, 5, None) (assumed, pending Greig 1994 in swarm #25 and elm sprouting counts in
@@ -136,14 +136,16 @@ bare_year_300:
     elm_3.0:      {elm: "2.0", d_elm: "+2.0 [+1.7, +2.4]", stems: "243 [203, 265]", ba: "0.62", dmax: "10.8"}
 result: >
   Under disease="high", opt-in elm root suckering (SPROUT_STUMPS["elm"] = (1.0, 5, None), resprout="stump")
-  consistently raises elm's crown share across all 3 paired seeds while keeping every elm below 20 cm
-  (zero stems >= 20 cm at years 100-300; thickest elm 10-18 cm). In grown ("today") woods at the high
-  seedling end, 1-for-1 suckering adds +2.6 [+2.5, +2.7] pts at year 50 and +3.3 [+3.3, +3.4] pts at year 150
+  raises elm crown share in all three paired seeds in grown woods with high seedling supply at years
+  50 and 150. At the 10 cm attack threshold, no elm reached 20 cm in the samples from year 100 onward.
+  In those grown woods, 1-for-1 suckering adds +2.6 [+2.5, +2.7] pts at year 50 and +3.3 [+3.3, +3.4] pts at year 150
   on hillfoot (to 23.5 % and 10.3 %) and +4.1 [+3.7, +4.5] / +3.4 [+2.5, +4.1] pts on lowland (to 29.5 %
-  and 11.9 %). At the low seedling end, where elm goes locally extinct without suckering (0-1 stems/ha by
-  year 150), 1-for-1 suckering keeps elm alive through year 150 (44 stems/ha hillfoot, 26 lowland), while
-  thicket suckering (2-3 shoots reaching 1.3 m per dying elm) sustains stable or growing sub-20 cm elm cohorts
-  indefinitely (1.3-3.6 %, 157-458 stems/ha at year 150; 0.4-2.8 %, 49-320 stems/ha at year 300 from bare ground).
+  and 11.9 %). With low seedling supply, elm nears extinction without suckering in grown woods by year
+  150 (0-1 stems/ha). One shoot per dying elm leaves 44 stems/ha on hillfoot and 26 on lowland.
+  Two to three shoots leave 157-458 stems/ha (1.3-3.6 %) at year 150 in grown woods and 49-320 stems/ha
+  (0.4-2.8 %) at year 300 from bare ground. Neither run establishes survival beyond its endpoint.
+  On lowland from bare ground with low seedling supply, one shoot leaves 2 [0, 3] stems/ha at year 300.
+  All three paired gains round to 0.0 points, so a gain in every seed is unproven.
   On 300-year bare high-seedling stands, elm rises from 0.4 % to 1.0 % (elm_1.0) and 2.4-4.3 % (elm_2.0-3.0)
   on hillfoot, and from 6.6 % to 11.1 % (elm_1.0) and 15.1-19.0 % (elm_2.0-3.0) on lowland. Total stand
   trunk area changes by <= 0.8 m2/ha under elm_1.0, with elm primarily displacing alder (hillfoot) and beech
