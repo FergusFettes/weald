@@ -68,3 +68,12 @@ weald's other guess, 0.3:  # written after the result above was known, before th
   care: "so on wet valley floor and floodplain outside bogs the guess moves pine and birch too, and `elsewhere` holds both changes. That ground is under 6 % of either box"
   marks: "the same four, word for word, as under `marks`"
   forecast: "Rannoch's bog holds 17 to 22 | 22 to 28 m2/ha, 0.3 to 0.4 | 0.38 to 0.48 of the rest. So the count mark is met at the high end and missed at the low: missed. The other three are met; the Lakes 0.5 to 0.65"
+  result:  # bog_trees.py read bog_trees.jsonl bog_trees_guess.jsonl; low | high young end, mean of three seeds; off, then on at 0.1, then on at 0.3
+    elsewhere: "MET. Squares without mapped bog: pine at Rannoch 68.1 to 68.9 % at the high end, alder there 1.4 to 0.7 | 1.7 to 1.0, Lakes' alder 1.6 to 1.1 | 2.9 to 2.4. All pass the seeds, none by a point. Trunk up by 0.8 % at most. This is the guess at work on wet ground, not the bog water: with the guess held at 0.1 it moved 0.3 points at most"
+    on mapped bog: "MET. Every kind but pine, birch and alder: 5.0 | 1.6 m2/ha to 0.00 at Rannoch, 4.2 | 2.2 to 0.00 at the Lakes"
+    no kind gains: "MET. No kind gains; pine and birch lose too"
+    count, bog's trunk over the rest at Rannoch: "MET. 0.67 | 0.71 off, 0.17 | 0.27 at 0.1, 0.48 | 0.55 at 0.3; counted 0.48 and 0.61"
+    told, the Lakes: "0.89 | 0.90 off, 0.34 | 0.44 at 0.1, 0.68 | 0.73 at 0.3: over the counted range. No count stands beside that box"
+    told, trunk on bog, m2/ha: "Rannoch 36.5 | 41.4, 9.4 | 15.7, 26.3 | 31.8; Lakes 48.8 | 52.9, 18.7 | 25.8, 37.6 | 42.9. The woods counted held 6.1 and 10.4 on deep peat, so only the ratio is near"
+  verdict: "ALL FOUR MARKS MET AT 0.3, where 0.1 missed one. No proof: the counts were seen before, and 0.3 was tried because 0.1 failed. bog_water and the guess stay as they are; Fergus decides"
+  forecast scored: "wrong on the count: 0.3 to 0.4 | 0.38 to 0.48 foretold, 0.48 | 0.55 came. Right on the other three marks. The Lakes came higher than foretold"
