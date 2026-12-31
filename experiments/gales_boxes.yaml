@@ -9,3 +9,18 @@ says yes, the woods were without gales: "a box where gales make under 1 % of the
 then: "a box over 1 % is run on seeds 2 and 3 too"
 beside it: "stems felled a hectare in the last 100 years against stems standing, since most deaths are saplings. Added after a trial run that failed before giving any number"
 control: "Breckland, 60 years, every gust doubled: trees must fall, or a zero elsewhere means nothing. And each full run must give the slots and trunk of the same box in sun_boxes.jsonl or dry_east.jsonl, or within a point where the code has moved"
+result:  # gales_boxes.jsonl, boxes@76e451bf on wold f0fc203. Strongest gust | years of 200 past 61 m/s | gales' share of deaths, last 100 years | felled a hectare then, of stems standing
+  Rannoch: "69.5 m/s | 1 | 0.069 % | 5.4 of 3,012"
+  Lakes: "66.4 | 1 | 0.028 % | 2.7 of 3,682"
+  Carlisle: "51.2 | 0 | 0.006 % | 0.5 of 2,608"
+  Fylde: "47.9 | 0 | 0.005 % | 0.5 of 2,386"
+  Wicken: "44.5 | 0 | 0.002 % | 0.2 of 2,561"
+  Breckland: "45.4 | 0 | 0.0001 % | 0.01 of 2,677"
+  over 61 m/s: "on the highest ground only: the middle place's strongest gust is 52.9 at Rannoch, 48.4 in the Lakes"
+  control, Breckland, 60 years: "gusts doubled fell 1.46 million stems, 6.0 % of the last 30 years' deaths; its own fell 11 thousand, none in the last 30 years"
+  counting changes nothing: "Fylde and Carlisle run without the counter: every kind's trunk within 0.0005 m2/ha, slots the same"
+forecast scored: "right in all: no low box past 55 m/s, one year past 61 at Rannoch and in the Lakes, every share under its mark. No box passed 1 %, so no more seeds"
+so: "THE SIX BOXES GREW, IN EFFECT, WITHOUT GALES. One seed, low young end, sun; how the woods would look with gales that fell is not known from this"
+found beside it: >
+  Two stored runs of sun_boxes.jsonl no longer hold on today's code (seed 1, low end, sun, year 200). The Fylde: pine 45.4 to 59.1 % of trunk, alder 24.1 to 14.6,
+  on and off the bog. Carlisle: pine 51.2 to 54.1, alder 11.5 to 7.6. Rannoch, Wicken and Breckland move by 1.1 points or less. Which change did it is not taken apart
