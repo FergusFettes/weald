@@ -36,6 +36,17 @@ Numbered as in `methods.md`.
 ## GAP 4. Where does flood harm begin?
 - **Current rule:** section 7.17 uses separate flood and saturation limits. The old 60-day line
   survives under `wet_rule="weald"`. The historical results below concern that earlier rule.
+- **On wold's ground no flood limit is likely to matter** (building, `experiments/flood_range.yaml`).
+  wold gives every floodplain 2.2 flood days a year and every bank 2.0. The least limit is 3.5, so
+  nothing acts: doubling every limit, or a low or high limit from Glenz (2006), leaves every wood the same.
+  Days by river would not change this. April to September has 11 % of them, about 9 days at the wettest
+  basins, and the low and high woods part only from 10.
+- **From there up the range matters.** The two woods differ by 7 points of trunk share on floodplain and 20 on banks at 10
+  days, 29 and 63 at 40. The choice of limit is open.
+- **Entry does it, not death.** A kind past its limit never comes in. With flood deaths off the two woods
+  stand as far apart. The death rate has no source.
+- **The live question** is how long the soil stays wet. Water within 0.3 m in one spring month already bars all
+  but alder, white willow, pine and birch. wold counts days a river is over its bank, not water left lying.
 - **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives
   the lowest occupied sites for white willow (190), pedunculate oak (97), ash (35–40) and
   hazel (3.5). Occupancy cannot tell us when trees start dying. Primary verification of the FNR
@@ -271,8 +282,10 @@ Numbered as in `methods.md`.
 
 ## GAP 15. Wet-place results rest on wrong flood days
 - **Unclear:** the wet-place benches since 23 December used flood days from each square's own runoff, which gives none in half the years in the driest squares.
+  wold's ground of today has one number instead, 2.2 days on every floodplain in every year, and no limit acts at it (GAP 4).
 - **Matters:** fen and floodplain shares and water depths, the wet limits and alder.
-- **Settle:** wold's river-based flood days, now being benched; then rerun the depth sweeps and the wet places.
+- **Settle:** how long floodplain soil stays wet, by month; then rerun the depth sweeps and the wet places. Flood days by river
+  (an option to come in wold) are unlikely to reach a limit.
 - **Move:** unknown; comparisons between arms may stand.
 
 ## GAP 16. Sitka spruce: timber wrong
