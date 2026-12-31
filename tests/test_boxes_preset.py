@@ -71,14 +71,14 @@ def test_winter_gale_spares_birch_with_same_anchorage_and_pine_losses():
 
     g = _ground()
     losses = {}
-    for rule in ("gales", "gales_winter"):
+    for rule in ("gales", "gales_winter", "gales_pulse", "gales_pulse_winter"):
         r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin",
                          drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
         st = r.init_state(0)
         for k in ("pine", "birch"):
             st, _ = r.plant(st, k, 20 * (np.asarray(st["frac"]) > 0), 15.0, seed=1, year=0)
         losses[rule] = np.stack([np.asarray(r.blow(st, gust, seed=1)[1]).sum(axis=(0, 1, 2))
-                                 for gust in range(50, 91, 10)])
+                                 for gust in range(30, 91, 10)])
         if rule == "gales":
             anchor = r.params["creg"]
         else:
@@ -86,6 +86,8 @@ def test_winter_gale_spares_birch_with_same_anchorage_and_pine_losses():
     pine, birch = (r.lib.names.index(k) for k in ("pine", "birch"))
     np.testing.assert_array_equal(losses["gales"][:, pine], losses["gales_winter"][:, pine])
     assert losses["gales"][:, birch].sum() > losses["gales_winter"][:, birch].sum()
+    np.testing.assert_array_equal(losses["gales_pulse"][:, pine], losses["gales_pulse_winter"][:, pine])
+    assert losses["gales_pulse"][:, birch].sum() > losses["gales_pulse_winter"][:, birch].sum()
 
 
 def test_interior_gust_reaches_box_stems():
@@ -95,7 +97,7 @@ def test_interior_gust_reaches_box_stems():
 
     g = _ground()
     losses = {}
-    for rule in ("gales", "gales_interior"):
+    for rule in ("gales", "gales_interior", "gales_pulse"):
         r = boxes_runner(g, lib=taxa(NATIVES), young_end="low", seedling_end="hill", bog="thin",
                          drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
         st = r.init_state(0)
@@ -107,8 +109,9 @@ def test_interior_gust_reaches_box_stems():
         at_45 = counts(45.0)
         losses[rule] = at_45.sum(axis=1)
         # At the middle of each response curve, identical trees can part company.
-        middle = at_45 if rule == "gales_interior" else counts(60.0)
+        middle = at_45 if rule != "gales" else counts(60.0)
         assert np.count_nonzero((middle > 0) & (middle < 80)) >= 18
         assert (middle / 80).std() > 0.15
+    assert np.any(losses["gales_pulse"] != losses["gales_interior"])
     delta = losses["gales_interior"] - losses["gales"]
     assert np.all(delta >= 0) and np.any(delta > 0)

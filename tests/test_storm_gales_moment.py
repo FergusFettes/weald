@@ -104,3 +104,15 @@ def test_interior_gust_matches_fgr_and_clamps_spacing():
     args = (20.0, 4.0, 4.0, 6.0, 25.0)
     ratio = rates.stand_moment(*args, interior=True) / rates.stand_moment(*args)
     np.testing.assert_allclose(ratio, expected[2] / (1.0611 * np.log(0.2) + 4.2), rtol=1e-6)
+
+
+def test_pulse_uses_travel_time_and_stops_at_first_peak():
+    h, spacing, period = 18., 4., rates.PULSE_PERIOD
+    wind = jnp.array([0., 5., 10., 20., 100.])
+    args = (h, spacing, spacing, h / 3, wind)
+    pulse = np.asarray(rates.stand_moment(*args, period=period))
+    interior = np.asarray(rates.stand_moment(*args, interior=True))
+    base = np.asarray(rates.stand_moment(*args))
+    assert pulse[0] == 0
+    np.testing.assert_allclose(pulse[1:4], interior[1:4] * [2, 2, np.sqrt(2)], rtol=1e-6)
+    assert pulse[-1] == base[-1]

@@ -258,6 +258,7 @@ class Config:
     # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
     # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
+    # gales_pulse fits a finite gust duration. gales_pulse_winter combines both.
     storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
@@ -419,7 +420,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior")
+        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -792,7 +793,7 @@ class Model:
             raise ValueError("shade_young needs young_light counted")
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
-        if cfg.storm_rule == "gales_winter":
+        if cfg.storm_rule in ("gales_winter", "gales_pulse_winter"):
             unknown = set(self.taxa) - rates.WINTER_DRAG.keys()
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
@@ -1394,10 +1395,11 @@ class Model:
             b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
             depth = rates.CROWN_FRAC * hs
             g = gust * rates.shelter(hs, nb)
-            drag = pe["drag_scale"] if self.cfg.storm_rule == "gales_winter" else 1.0
+            drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
-                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior"),
+                                   drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
+                                   period=rates.PULSE_PERIOD if self.cfg.storm_rule in ("gales_pulse", "gales_pulse_winter") else None),
                 rates.open_moment(hs, b, depth, g, drag_scale=drag),
             )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)

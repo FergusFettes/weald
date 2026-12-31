@@ -1,0 +1,108 @@
+issue: 119
+tier: building
+model: 2688aa0
+batch: 59d6073
+change: |
+  Try storm_rule="gales_pulse". Leave the boxes preset and its hash alone.
+  A stand tree takes the greater of the old ForestGALES eq. 6 base and
+  the fgr interior peak treated as a rectangular load from rest. A pulse
+  one height long takes h/u seconds at the local sheltered mean speed u.
+  Its mechanical response relative to static deflection is twice the sine
+  of pi times duration over period, capped at the first peak (half a cycle).
+  The same ratio applies to restoring moment for a linear spring.
+  The open crown limit in boxes and the open parkland calculation stay as before.
+fit: |
+  The pulse length, absence of damping, common period and floor are assumptions.
+  The mechanics are sourced in records.yaml. This is a fitted combination.
+  Applying the response to the peak above the mean and retaining the mean
+  failed (3.6 to 4.4 s by 0.2, best pine error 14.8, tallest spruce 87.2% there).
+  Applying it to the whole peak gave 14.5, 12.8, 12.6, 13.3, 14.9 points
+  at 3.2, 3.4, 3.5, 3.6, 3.8 s. Of these, only 3.6 also kept the three upper Carron
+  classes inside 37–70% while reaching 13.9 or better on pine.
+  A field period cannot be inferred from this. The wind tunnel peak might
+  already include sway (source request FergusFettes/swarm#56).
+check: |
+  uv run python checks/c4_5b_felling.py
+  Mean absolute error in points over six sheltered classes. The class
+  estimates are probabilities for representative stems against area lost.
+  The check omits the open crown cap on stand trees and the shared draw.
+  Same observed mean 26.1. Lift mark 13.9. Winds are 41/1.8, 45/1.7, 51/1.6 m/s.
+                   low   mid  high     Carron spruce %, sheltered at 38 m/s mean
+  gales           43.5  43.3  38.0     0   0    37.7  46.2  66.6
+  interior        34.0  22.2  24.0     0   0.2  98.1  99.4  99.9
+  pulse 3.4       16.0  12.8  19.0     0   0    37.7  46.2  74.2
+  pulse 3.6       17.4  13.3  15.6     0   0    37.7  46.2  66.6
+  pulse 3.8       18.8  14.9  12.6     0   0    37.7  46.2  66.6
+
+  Height (m)       5.9   9.8  13.3  16.3  18.9  20.9
+  Pine area (%)    9.9  22.6  28.8  34.6  71.0  94.3
+  Pulse 3.6 (%)    0     0    19.0  53.3  67.9  78.5
+  At 36 m/s parkland oak 1.1% and beech 16.4% pass the under-30% mark.
+  At 45 m/s they reach 30.4% and 79.1%. Sizes assumed.
+pilot: |
+  Same 80 pines per stand as storm_spread.py at 45 m/s, seeds 1–12,
+  spread 0.15. Pulse felled 29.17% vs 0.47% for gales. All 24 stands
+  partially fell vs one. On the first 50 years of the batch design below,
+  pine seed 1 at one stand per ha moved from 79.9 to 21.0 m²/ha. This
+  justified testing for too much loss under repeated ordinary winds.
+  Pilot 20261231T065352Z-129d-pulse-pilot, CUDA, 126 seconds, 2635 MB.
+design: |
+  bash experiments/storm_pulse.sh on the compute box. Closed stands_cell
+  as in 98dc1b8. Nine hectares, one, four or nine stands per hectare,
+  pine or oak alone, individual trees, 18 m start, 200 years, seeds 1–3.
+  Compare gales 0.15 and pulse 0, 0.15, 0.18 and nominal 0.25. For the
+  last use sqrt(0.25² - 0.001²) so the tree SD matches the old floor
+  within the present guard. Compare on the same device within each pair.
+  Pure stands give the planted kind all surviving area. Areas are m²/ha
+  from 7 cm dbh. Count all stems and those from 7 cm per ha.
+  At year 200 pine must be below 56.5 and oak within 30–41.
+inputs: |
+  Rannoch gusts (gusts.npz SHA256 2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36).
+  Rebuilt Breckland weather, not an exact replay (FergusFettes/swarm#55).
+  wold 7ce75db, #37 box mean release climate with 1971–2010 centre swings
+  in order, one metre loam and simple water store. Mean 9.87 C, 663 mm/yr.
+  breck37/out/in.npz 82186b8e940f690d21a7700eb171329c55a040627a1563b3c3d86ccbc1874dd4
+  breck37/breck.csv 98eba03ee25a39e5acb61aa9daa02a1c8ecb446f593ab81b1dcb8a70dcf99f03
+results: |
+  Repeating the stand check with the open crown cap left the sheltered
+  central numbers unchanged. At Carron the 6.75 m class still misses
+  7–11% observed. At 9.75 m, 46.2% is slightly below 49–51%.
+  Winter drag gives 0.0% for both parkland broadleaves at 36 m/s.
+  That meets the upper bound but misses the observed 6.1 and 14.5%.
+
+  Year 200 mean trunk area and passes out of nine, ordered by spread.
+  Each column pools three seeds at each of three subdivisions.
+  Rule and kind                 0         .15        .18       ~.25
+  gales pine                             68.4 (0)
+  pulse pine                 26.7 (9)    26.9 (9)   27.3 (9)  24.4 (9)
+  gales oak                              39.4 (9)
+  pulse oak                  26.3 (2)    26.6 (0)   27.9 (0)  28.9 (2)
+  gales winter oak                       39.4 (9)
+  pulse winter oak           39.1 (9)    39.4 (9)   39.0 (9)  39.4 (9)
+
+  Paired changes for seeds 1, 2, 3, averaging subdivisions within seed.
+  Pulse minus gales at .15                 m²/ha                 stems/ha
+  pine                              -41.71 -42.01 -40.67       -185 -197 -173
+  oak                               -15.13 -11.12 -12.08       +110 +124 +116
+  oak with winter drag in both       -0.37  +0.20  +0.09         +1   +3    0
+  Pulse .25 minus .15, m²/ha
+  pine                               -1.84  -3.13  -2.61
+  oak                                +3.61  +1.66  +1.58
+  oak with winter drag               +0.04  +0.14  -0.06
+
+  Pine retains full drag in winter. Its one-sided ceiling cannot rule out
+  too little pine. Changing spread alone never saves oak across seeds.
+  Assuming every annual peak hits bare crowns saves oak at every spread,
+  so the marks cannot choose among them. Keep the preset unchanged.
+  Leave Lothar shut. Resolve whether sway is already in the tunnel peak
+  (swarm #56) before freezing a rule.
+replay: |
+  First batch 1da7e7e showed low oak area and prompted the winter comparison.
+  The old individual-tree summary mistook slots for taxa. The repeat at
+  59d6073 checks the sums and supplies all 135 rows in storm_pulse.csv.
+  Job 20261231T070457Z-0845-pulse-winter. CPU rows recovered from stdout,
+  GPU rows from summary. Script now saves both to summary. After pulling,
+  uv run python experiments/storm_pulse.py score <job>/summary
+cost: |
+  First batch 372 seconds, 10991 MB. Repeat 551 seconds, 10782 MB.
+  CPU and one GPU reserved together for each, three seeds.
