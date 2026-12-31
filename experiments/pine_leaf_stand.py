@@ -7,7 +7,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import exp, pi
 
-ARMS = {"base": {}, "stand": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand"})}}
+ARMS = {"base": {}, "stand": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand"})},
+        "thickness": {"ALSO": json.dumps({"leaf_stem": "forrester2017"})},
+        "base_slots": {"ALSO": json.dumps({"slots": 4608})},
+        "stand_slots": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand", "slots": 4608})}}
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),
@@ -54,7 +57,7 @@ if __name__ == "__main__":
         by_hand()
     else:
         pick = lambda i, d: sys.argv[i].split(",") if len(sys.argv) > i else list(d)  # noqa: E731
-        jobs = [(s, a, b) for s in pick(2, "1") for b in pick(4, BENCH) for a in pick(3, ARMS)]
+        jobs = [(s, a, b) for s in pick(2, "1") for b in pick(4, BENCH) for a in pick(3, ("base", "stand"))]
         with ThreadPoolExecutor(3) as pool:
             rows = list(pool.map(one, jobs))
         with open(sys.argv[1], "a") as f:

@@ -23,3 +23,9 @@ proves_it_wrong: >
   As a cure: pine over 46 at 100 years on any seed, or a Finnish gain under 8.5,
   or a guard broken. The hand sum itself: pine's trunk at 100 years no lower
   than the preset's.
+after_seed_1: >
+  Added once seed 1 had been seen. Under eq. 4 its pines filled every tree slot
+  (1,536 a patch, 17,067 stems/ha) from year 80, so the slots, not the wood, may set
+  the 36 m2/ha. Arms base_slots and stand_slots give 4,608. Arm thickness is the old
+  cut, run to see who lives longer. Expected: more slots leave more small trees and
+  move trunk area by under 4 m2/ha; if by more, the 36 is an artefact.
