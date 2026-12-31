@@ -1,0 +1,54 @@
+"""Building #9. Does oak hold at any number of young the counts with parents allow? The bench of oak_first.py (oak_counted.yaml).
+
+Every kind but oak and ash at the middle of its own count, rowan at hazel's low as the preset lends it.
+
+uv run python experiments/oak_counted.py run WOOD OAK ASH GAPS SEED     (WOOD lakes | lowland; OAK, ASH young a m2 of crown a year; GAPS 0 | 1)
+uv run python experiments/oak_counted.py table
+"""
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import oak_first as O
+
+O.OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/oak-counted"))
+O.SLOTS = int(os.environ.get("SLOTS", 2048))
+START, END = slice(290, 300), slice(590, 600)
+KEEP = 1.25  # oak's trunk area at 600 over 300, mean of seeds: over it oak rises, under one over it oak falls, between it holds
+
+
+def arm(oak, ash, gaps):
+    young = dict(O.MIDDLE["young_m2"]) | {"rowan": 0.042, "ash": float(ash), "oak": float(oak)}
+    name = f"oak{oak}_ash{ash}_{'gaps' if int(gaps) else 'none'}"
+    O.ARMS[name] = {"young_m2": tuple(young.items())} | (O.GAPS if int(gaps) else {})
+    return name
+
+
+def table():
+    print("Oak, mean of seeds [lowest, highest]: share of trunk % at 300 and 600, stems over 7 cm a ha at 600, trunk area at 600 over 300")
+    names = sorted({p.name.rsplit("-", 1)[0] for p in O.OUT.glob("*-oak*.npz")}, key=lambda n: (n.split("-")[0], "none" not in n, n))
+    for name in names:
+        zs = O.load_runs(*name.split("-"))
+        i = list(zs[0]["names"]).index("oak")
+
+        def share(w, zs=zs, i=i):
+            return [100 * z["trunk"][w, i].mean() / z["trunk"][w].mean(0).sum() for z in zs]
+        a, b = (np.array([z["trunk"][w, i].mean() for z in zs]) for w in (START, END))
+        ratio = b.mean() / a.mean()
+        says = "rises" if ratio > KEEP else "falls" if ratio < 1 / KEEP else "holds"
+        by = " ".join(f"{np.mean([z['stems_7cm'][y - 10:y, i].mean() for z in zs]):.0f}" for y in range(100, 601, 100))
+        top = np.mean([z["trunk"][END].mean(0) / z["trunk"][END].mean(0).sum() for z in zs], 0)
+        first = ", ".join(f"{zs[0]['names'][j]} {100 * top[j]:.0f}" for j in np.argsort(-top)[:3])
+        print(f"{name:32s} {len(zs)} seeds | 300: {O.spread(share(START))} | 600: {O.spread(share(END))} | stems {O.spread([z['stems_7cm'][END, i].mean() for z in zs])}"
+              f" | x {ratio:.2f} {O.spread(b / np.maximum(a, 1e-9), 2)[5:]} {says} | stems by century {by} | trunk {first}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["run"] and len(sys.argv) == 7:
+        wood, oak, ash, gaps, seed = sys.argv[2:]
+        O.run(wood, arm(oak, ash, gaps), int(seed), int(os.environ.get("YEARS", O.YEARS)))
+    elif sys.argv[1:] == ["table"]:
+        table()
+    else:
+        sys.exit(__doc__)

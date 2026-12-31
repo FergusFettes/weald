@@ -1,0 +1,18 @@
+# Does oak hold at any number the counts with parents allow? weald #9, second step, 31 December 2026
+status: building
+written: "before any full run, on origin/master cd5c49e. Seen before: oak_first.yaml's results; one trial of 150 years on seed 9, for its time and to see that 2,048 slots a stand give the same wood as 4,096 to the bit. No kind's numbers read from it"
+counts: "librarian's young-in-gaps-1.md, all building: oak unhelped 0.001 to 0.006, 0.017 for 42 French storm gaps on young-ruler-1's own steps, 0.05 or more felled on an acorn year, fenced and weeded; ash 0.025 to 0.09 in Swedish woods with parents counted, and 0.11 not refuted"
+bench: "oak_first.py's: 8 x 8 stands of 30 m, 600 years, seeds 1 to 3; no deer, disease or seed from outside. Every other kind at young-ruler-1's middle, rowan 0.042"
+arms: "oak 0.006 | 0.017, ash 0.11 | 0.06, no gaps | gaps (stems over 5 m fall in 1 % of the ground a year), lakes | lowland. Low and middle themselves are full-woods's (one_ruler.yaml)"
+third step: "only if oak holds in none: the lowest oak number that keeps 5 % of trunk at 600, within 1.5 times"
+rise, hold or fall: "oak's trunk area at 600 over that at 300 (ten-year means, mean of seeds): over 1.25 rises, under 0.8 falls, between holds. Set now"
+marks set before the counts came, not moved: "under 0.006 oak's failure stands as counted; over 0.02 it is weald's fault"
+known from the first step, lowland, others at their middles, year 600: "oak 0.002: 3 % of trunk, falling; with gaps 0. Oak 0.065: 21 %, falling; with gaps 58 %, holding"
+forecast, oak's share of trunk at 600 %, lowland:
+  0.006 | ash 0.11: {no gaps: "4 [2, 7], falls", gaps: "0.3 [0, 2], falls"}
+  0.006 | ash 0.06: {no gaps: "4 [2, 8], falls", gaps: "0.5 [0, 3], falls"}
+  0.017 | ash 0.11: {no gaps: "8 [4, 14], falls", gaps: "5 [1, 15], falls"}
+  0.017 | ash 0.06: {no gaps: "9 [4, 15], falls", gaps: "12 [3, 30], falls"}
+forecast, lakes: "falls in all eight, each share about half the lowland's"
+forecast, the lowest number that keeps 5 % at 600: "with gaps 0.017 lowland and 0.03 lakes; without, 0.008 and 0.015"
+wrong if: "oak holds or rises at 0.006 anywhere: then it is not the count that loses it."
