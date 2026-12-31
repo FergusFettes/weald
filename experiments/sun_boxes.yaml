@@ -1,5 +1,6 @@
 # Do the trees hold up when wold's water takes its evaporation from the sun and not from warmth? Boxes of 10 km, both ways, each with its own drought line. Asked by Fergus, 31 December 2026
 status: building
+read first: "all runs here have growth on wet ground at 0.1 and no water kept in mapped bog. On the preset of 31 December (0.3, and wold 0.2.0) the shares differ: the Fylde's pine 45 to 59 % and alder 24 to 15, Carlisle's alder 12 to 8. Sun against warmth does not turn: fylde_moved.yaml"
 question: "which trees change, where, and are they nearer to or further from what is known? wold's page of the choice is experiments/sun_for_fergus.yaml"
 
 known before:  # nothing in this part is new. Points are points of trunk area

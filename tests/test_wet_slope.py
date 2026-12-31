@@ -24,10 +24,10 @@ class _Water:
         return f
 
 
-def _drv(depth, slope, base=0.2):
+def _drv(depth, slope, base=0.2, **kw):
     import jax.numpy as jnp
     g = _Water(SyntheticGround.sites([{"t_mean": 8.0, "precip": 1200}], patches=1), depth, base)
-    r = runner("bins", g, lib=load("british15").subset(KINDS), seeds_per_tree=tuple((k, 1.0) for k in KINDS), wet_slope=slope)
+    r = runner("bins", g, lib=load("british15").subset(KINDS), seeds_per_tree=tuple((k, 1.0) for k in KINDS), wet_slope=slope, **kw)
     st = r.init_state(0)
     f = {k: jnp.asarray(v)[0] for k, v in g.forcing(range(0, 1)).items()}
     full = st["frac"].shape + (r.model.T,)
@@ -108,3 +108,13 @@ def test_planted_uses_capped_may_to_october_for_both():
     out = _drv(depth, "planted")
     for k in ("pine", "birch"):
         assert out[k]["est_ok"] == pytest.approx(float(rates.wet_slope_entry(0.5 / 6, rates.PLANTED_ENTRY[k])))
+
+
+def test_the_fed_guess_holds_off_very_poor_ground_alone():
+    bog, plain = 0.1, 0.3
+    one, two = dict(wet_slope_guess=0.3), dict(wet_slope_guess=0.3, wet_slope_guess_fed=0.1)
+    assert _drv(0.2, "hard", bog, **two) == _drv(0.2, "hard", bog, **one)
+    assert _drv(0.2, "hard", plain, **two) == _drv(0.2, "hard", plain, wet_slope_guess=0.1)
+    assert _drv(0.2, "hard", plain, **two)["pine"]["f_wet"] < _drv(0.2, "hard", plain, **one)["pine"]["f_wet"]
+    with pytest.raises(ValueError, match="beside wet_slope_guess"):
+        _drv(0.2, "hard", plain, wet_slope_guess_fed=0.1)

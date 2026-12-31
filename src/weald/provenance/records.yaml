@@ -528,7 +528,7 @@ rules:
     status: adapted
     cite: 'huikari1967 (growth, Vilppula and Kivalo rows, via trees-by-water-depth-1.md); pearson2011, saarinen2013 (young pine); mcvean1956 (just-sprouted birch); shared-reviewer 25 Dec (three summers at entry, capped months, the ends)'
     read: secondhand
-    how: 'off by default (wet_slope None); the young counts end after three summers, so their share is taken once, at entry; f_poor stays on top, pine''s unfed row being a share of the best on the same poor ground'
+    how: 'off by default (wet_slope None); wet_slope_guess caps growth at 0 to 0.3 m of water, a guess, and wet_slope_guess_fed the same off very poor ground (off, paper/gaps.md GAP 22); the young counts end after three summers, so their share is taken once, at entry; f_poor stays on top, pine''s unfed row being a share of the best on the same poor ground'
     numbers: {6: July (month index), 7: August, 99.0: 'water far down: floods alone through the limits rule'}
   Seedlings on wet ground:
     code: [processes.rates.seedling_wet, core.model.Model._seedling_wet]

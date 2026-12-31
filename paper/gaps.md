@@ -558,6 +558,20 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **No judge:** nothing open counts trees in either box.
 - **Settle:** birch rings from 20 dry, open places or more, 40 years each.
 
+## GAP 22. Growth on wet floodplain rests on a figure chosen on bog
+
+31 December 2026, building ([runs](../experiments/fylde_moved.yaml)).
+
+- **What happened.** Pine's and birch's growth with water at 0.1–0.3 m was raised for bogs, from 0.32 to 0.55 of their best (0.1 and 0.3 inside
+  the square root). It holds on any ground. On the Fylde's floodplain pine went from 11 to 31 m²/ha and alder from 30 to 19; at Carlisle pine
+  from 18 to 28 and alder from 23 to 15. One seed, low young end.
+- **What the figure rests on.** Pinewood counts on Rannoch's deep peat, already seen. No trial of growth on floodplain chose it.
+- **What is counted.** First-year birch 0.41 by weight with water at 14 cm over 45, alder beside it 0.66 (McVean 1956). Old pine on fed peat
+  0.36–0.67 at 10 cm. That leans to the lower figure on floodplain, weakly. Alder gets 0.85 in weald.
+- **An option, off:** `wet_slope_guess_fed` 0.1 keeps the higher figure to bog. It brings the older floodplain back and leaves bog as it is.
+- **Settle:** growth of pine, birch and alder side by side on wet mineral soil with the water measured, over five years or more, within 0.1 of
+  best growth; or open counts of the three on undrained floodplain with its water known.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
