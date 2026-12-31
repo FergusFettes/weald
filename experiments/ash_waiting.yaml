@@ -1,0 +1,25 @@
+# Do weald's waiting ash seedlings live too long, and is that what makes its generation 120 years? weald #115, 31 December 2026
+status: building
+written: "before any run of these arms, on the merged master f32b081. Page: ~/orchestrator/heartwood/reports/ash-waiting-page.md"
+known before:
+  weald today: "ash waits 10 years to 1.3 m in the open (SEEDLING_YEARS, Suserup) on pine's shade curve, so 37 years at 5 % light, 28 at 10, 93 at 2; and under count_once=True a waiting seedling never dies of shade, so every one that enters gets through. The bank at 5 % light averages 18.5 years old"
+  counted: "ash gains 0.7 to 0.8 cm a year under a dense closed roof and 1 to 2 under a thin one (Tapper, ash-under-roof-1.md), against weald's 3.5 at 5 % light: 4.7 times. 6 to 13 in 100 waiting ash die a year, so 0.6 to 10 % would get through a 37-year wait. Under an unbroken roof none is counted reaching 1.3 m at all"
+  the rule already exists: "count_once='standing' charges SEEDLING_DEATH every year whatever the pace and scales entries by 1 / seedling_lives, keeping the counted number that gets through at the open pace. 'extra' charges it by (1 - pace) with no scaling and was chosen by rannoch_seedling_death.yaml, where today's rule left 54,000 to 88,000 seedlings a ha in shade and 'extra' cut shaded seedlings 76 to 88 fold"
+my claim, to be tested: "the 120-year lag is NOT mostly the bank. It has two parts: the wait under 1.3 m (37 years at 5 % light) and the climb from 1.3 m to seed-bearing height, about 90. So these arms should move the share born tolerant a little, not a lot"
+runs: "the ash_tolerance.py wood, 8 x 8 cells, grown 150 years, then the disease 300. Closed wood, start 3 %, high end of deaths, h2 0 and 0.45, three seeds, all from the same grown wood"
+arms:
+  a: "count_once='standing' with seedling_death 0.06 and 0.13"
+  b: "ash on its own shade curve, anchored on the counts: 0.058 of open growth at 5 % light, 0.115 at 10, against pine's 0.27 and 0.36. The rest of the curve is a guess and is marked one"
+  c: "both"
+forecast, share of ash born tolerant, h2 0.45 closed (today 4.2 % at 100 and 19.0 at 300):
+  a, deaths 0.06: {year 100: "5 [4, 7]", year 300: "21 [17, 26]"}
+  a, deaths 0.13: {year 100: "5.5 [4, 8]", year 300: "22 [17, 28]"}
+  b: {year 100: "4.5 [3, 7]", year 300: "19 [14, 26]"}
+  c: {year 100: "5.5 [4, 9]", year 300: "22 [16, 30]"}
+  ash standing: "fewer in every arm, most in c; I expect the 8 x 8 wood to keep over 200 ash even there"
+  every other kind: "stems and trunk share reported too. At 5 % light and 0.10 a year, 0.1 % of juniper gets through, 1.4 of beech, holly and hornbeam, 15.6 of birch, 31 of rowan. So I expect beech, hornbeam, holly and lime to fall most and birch and rowan to rise in share"
+wrong if:
+  - "c puts the share born over 10 % at 100 years: the bank was the brake and my split of the 130 years is wrong"
+  - "the share born moves off 3.0 % at h2 0: a bug"
+  - "c leaves the wood under about 200 ash: the arm then says nothing about tolerance"
+stop: "when the four arms are told at 100 and 300 years against today's rule, for ash and for every other kind. No default moves: how seedlings die is for every kind, and it is Fergus's"
