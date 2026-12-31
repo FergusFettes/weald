@@ -76,3 +76,17 @@ def test_stool_keep_needs_stumps():
     g = SyntheticGround.sites([{}])
     with pytest.raises(ValueError, match="stool_keep"):
         runner("bins", g, growth_state="diameter", stool_keep=True)
+
+
+def test_oak_rate_replaces_the_diameter_curve():
+    from weald.core.model import RAW
+
+    g = SyntheticGround.sites([{}], patches=1, cell_m=30.0)
+    r = runner("bins", g, lib=load("british15").subset(["oak"]), growth_state="diameter",
+               number="expected", mortality=("background_max_age",), seed_rain=0.0, est_cap=0.0,
+               disturbance_interval=None, resprout="stump", sprout_rates=(("oak", 2.0),))
+    st, _ = r.plant(r.init_state(), "oak", np.full(g.grid.shape, 5.0), 12.0, dbh=20.0, seed=1)
+    _, raw, _ = r.run(range(1), state=st)
+    deaths = np.asarray(raw)[..., RAW.index("age")].sum()
+    assert deaths > 0
+    np.testing.assert_allclose(np.asarray(raw)[..., RAW.index("recruits")].sum(), 2 * deaths)
