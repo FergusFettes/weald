@@ -66,3 +66,17 @@ what the open-door and extra arms said, added after they ran (the forecasts abov
   the double charge is real but does not undo finding 4: "opening the door raises everyone. Ash seedlings a ha at 100 years go 776 (d06) to 6,678 (door06), 8.6 fold, but ash stems only 36 to 61, 1.7 fold; beech 61 to 78; elm 10 to 19. Birch gains too, since its door is the steepest where there is any light to have: its seedlings go 1,612 to 6,211. Birch stems fall from 1,053 to 770 with the door open at 0.06, so the slope was part of birch's advantage, but 770 is still 1.8 times today's 437. The swing to birch survives the mend"
   extra10, the Rannoch rule: "as harsh as 0.13 a year with the door shut: ash 12 a ha at 100 years and 8 at 300, beech 26, elm 2, birch 1,223"
   the one plain line: "weald charges shade once at the door, which passes 0.17 of ash entry at 4.6 % light. The counted deaths of 6 to 13 in 100 a year, over the 59-year wait weald really has, would pass 2.6 % or 0.03 %. So weald's single charge is already the gentler of the two, and charging both gives 0.4 % or 0.005 %"
+
+# ---- third question (heartwood, mail 901cd2f8): one death rate for every kind builds the answer in ----
+the fault: "every arm above kills beech, elm, birch and oak at ash's rate, counted on two Swedish islands. The library says kinds differ widely, so at one rate the kind that waits longest must lose: beech's fall and birch's rise are put in by hand, not found. Finding 4 cannot stand as 'the swing to birch survives the mend' until this is run"
+rates taken, a year while waiting, with the door open: "beech 0.017 (Kunstler 2005, all lights); lime 0.015 and ash 0.10 (Lof 2007 counted ash at 13.7, but 0.10 is the middle of Tapper's 6 to 13 for WAITING seedlings, which is what this stage is); elm 0.09 (American elm 0.5 to 1.4 m, Hall & Harcombe 2001); oak 0.09 (south Sweden, 19 to 23 % light); rowan 0.10 (Lower Saxony, 8.3 to 14.6). hornbeam 0.03 is a guess between Schleswig's 0.8 % in one summer and American hornbeam's 11 %. Every kind not named is 0.10, a guess: nothing was found for birch, pine, alder, holly, hazel or aspen"
+what the rates are not: "most are planted trees, or trees taller than a waiting seedling, or one summer rather than a year. Only Tapper follows seedlings that are waiting. Beech's 0.017 and lime's 0.015 are the weakest kind of number for this use and they carry the arm"
+arms: "kinds (the above) and kinds_birch20 (the same, with birch, willow and aspen at 0.20 as a guess at a light-demander). Door open, h2 0, three seeds"
+my forecast, stems a hectare at 100 years, against today's ash 129, birch 437, beech 161, elm 102, oak 9:
+  kinds: {ash: "20 [8, 45]", birch: "500 [300, 800]", beech: "250 [150, 450]", elm: "5 [2, 15]", oak: "4 [1, 10]"}
+  kinds_birch20: {ash: "25 [10, 50]", birch: "60 [20, 200]", beech: "400 [200, 700]", elm: "6 [2, 18]"}
+  what I expect it to show: "beech at or above today's 161 in both arms, and birch below the 770 it reached with one rate. If that holds, the swing to birch came from the one rate and finding 4 must be rewritten"
+wrong if:
+  - "beech stays under today's 161 with its own low rate: then the swing is not the one rate, and the wait itself is what loses the shade-bearers"
+  - "birch in the kinds arm is still over 770: something other than its death rate is lifting it"
+  - "ash is over 61 (its door06 figure at a lower rate): the rates are not being taken by kind"
