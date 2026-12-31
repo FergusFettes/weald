@@ -35,7 +35,7 @@ OWN_CURVE = ("curve", "curve_d06", "curve_d13")
 DOOR_OPEN = ("door06", "door13")
 
 
-def patch(rule, r=None):
+def patch(rule):
     """rates patched for an arm: ash on its own counted curve, or the entry door's slope taken away. Undo with the result."""
     from weald.processes import rates
     backs = []
@@ -48,17 +48,25 @@ def patch(rule, r=None):
             rates.SEEDLING_SHADE.pop("ash_counted", None)
         backs.append(back_curve)
     if rule in DOOR_OPEN:
-        if r is None:
-            raise ValueError("the open door needs the runner, to know the entry threshold from the growth one")
-        was = rates.light_response
-        bar = np.asarray(rates.est_threshold(r.model.live(r.params)))
+        # Entry is the only caller that asks est_threshold for its light bar, and it asks just before it calls
+        # light_response, so a flag set there tells the entry door from the growth curve without reading the traced array.
+        was_light, was_bar, at_the_door = rates.light_response, rates.est_threshold, []
 
-        def open_door(L, lc, _was=was, _bar=bar):
+        def mark(p, _was=was_bar):
+            at_the_door.append(True)
+            return _was(p)
+
+        def open_door(L, lc, _was=was_light):
             out = _was(L, lc)
-            same = np.asarray(lc).shape == _bar.shape and np.allclose(np.asarray(lc), _bar)
-            return (out > 0) * 1.0 if same else out  # the threshold stays, the slope goes
-        rates.light_response = open_door
-        backs.append(lambda: setattr(rates, "light_response", was))
+            if at_the_door:
+                at_the_door.clear()
+                return (out > 0) * 1.0  # the threshold stays, the slope goes
+            return out
+        rates.est_threshold, rates.light_response = mark, open_door
+
+        def back_door():
+            rates.est_threshold, rates.light_response = was_bar, was_light
+        backs.append(back_door)
     return lambda: [b() for b in backs]
 
 
@@ -106,23 +114,21 @@ def born(r, st, years, seed, inherit):
     return st, [len(chance), float(np.mean(chance)) if chance else None]
 
 
-def run(rule, seeds, m=8, h2s=(0.0, 0.45)):
+def run(rule, seeds, m=8, h2s=(0.0, 0.45), slots=4096):
     from weald.processes.rates import DISEASES
     from weald.run.boxes import BOXES
     OUT.mkdir(parents=True, exist_ok=True)
-    back = patch(rule) if rule not in DOOR_OPEN else (lambda: None)
+    back = patch(rule)
     try:
         for seed in seeds:
             t0 = time.time()
-            r0 = A.make(m, seed, **RULES[rule])
-            if rule in DOOR_OPEN:
-                back = patch(rule, r0)
+            r0 = A.make(m, seed, slots=slots, **RULES[rule])
             grown = r0.run(range(A.GROWN), state=A.sow(r0, m, seed), seed=seed)[0]
             for h2 in h2s:
                 inherit = (h2, START, 0.0, 0.0)
-                r = A.make(m, seed, disease="high", mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=inherit, **RULES[rule])
+                r = A.make(m, seed, disease="high", mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=inherit, slots=slots, **RULES[rule])
                 st = r.model.draw_tolerance(grown, r.gcell, seed, A.GROWN)
-                row = {"rule": rule, "m": m, "seed": seed, "h2": h2, "year": {0: look(r, st, inherit)}}
+                row = {"rule": rule, "m": m, "slots": slots, "seed": seed, "h2": h2, "year": {0: look(r, st, inherit)}}
                 at = 0
                 for mark in MARKS:
                     while at < mark - BORN_OVER:
@@ -133,7 +139,7 @@ def run(rule, seeds, m=8, h2s=(0.0, 0.45)):
                     at = mark
                     row["year"][mark] = look(r, st, inherit) | {"born": got}
                 row["seconds"] = time.time() - t0
-                name = f"{rule}-{m}-{h2}-{seed}.json"
+                name = f"{rule}-{m}-{slots}-{h2}-{seed}.json"
                 (OUT / name).write_text(json.dumps(row))
                 last = row["year"][MARKS[-1]]
                 print(name, f"ash {last['ash']['alive']:.0f}", f"born {last['born'][1]}", f"{row['seconds']:.0f} s", flush=True)
@@ -146,7 +152,7 @@ def pace(m=8, seed=1, rule="today"):
     from weald.core.model import RAW
     from weald.processes import rates
     r = A.make(m, seed, observe_light=True, **RULES[rule])
-    back = patch(rule, r)
+    back = patch(rule)
     try:
         st, raw, area = r.run(range(A.GROWN), state=A.sow(r, m, seed), seed=seed)
         light = (np.asarray(raw)[..., 0, RAW.index("floor")] / np.maximum(np.asarray(area), 1e-9))[-1].ravel()
@@ -180,6 +186,7 @@ def pace(m=8, seed=1, rule="today"):
 
 def table():
     rows = [json.loads(p.read_text()) for p in sorted(OUT.glob("*.json"))]
+    rows = [r for r in rows if r.get("slots") == 4096] or rows
     if not rows:
         sys.exit(f"nothing in {OUT}")
     kinds = [k for k in rows[0]["year"]["0"] if k != "born"]
