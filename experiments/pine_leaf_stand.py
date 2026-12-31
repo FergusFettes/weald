@@ -21,11 +21,12 @@ for _name, _set in {"use1": (1.0, 0.9), "source": (1.0, 0.0), "use2": (2.0, 0.9)
     ARMS[_name] = {"RATES": json.dumps(dict(zip(("GB_SCALE", "GB_FALL"), _set)))}
 for _from in (15.0, 20.0):  # the source's own light use up to this height, m, falling beyond it
     ARMS[f"from{_from:.0f}"] = {"RATES": json.dumps({"GB_SCALE": 1.0, "GB_FALL_FROM": _from})}
-# everything as its source gives it: light use 0.35 g a MJ at 57 years falling 0.0051 a year with age, light cut for cold (0.71 left), own
-# sunshine (8.55 of 9.84); then one piece out at a time. Rannoch's numbers.
-COLD, SUN = 0.71, 8.55 / 9.84
-for _name, _light in {"given": (COLD * SUN, 0.0051), "no_age": (COLD * SUN, 0.0), "no_cold": (SUN, 0.0051), "no_sun": (COLD, 0.0051)}.items():
-    ARMS[_name] = {"LIGHT_AGE": f"{_light[0]},{_light[1]},57"}
+# everything as its source gives it: light use 0.35 g a MJ at 57 years falling 0.0051 a year with age, light cut for cold (cold_cut.py),
+# own sunshine over the bench's 9.84; then one piece out at a time. _warm: the cold cut's mild end. finn_: Finland's own numbers.
+for _place, _sun, _cold, _mild in (("", 8.55 / 9.84, 0.76, 0.83), ("finn_", 8.72 / 9.84, 0.72, 0.81)):
+    for _name, _light in {"given": (_cold * _sun, 0.0051), "given_warm": (_mild * _sun, 0.0051), "no_age": (_cold * _sun, 0.0),
+                          "no_cold": (_sun, 0.0051), "no_sun": (_cold, 0.0051)}.items():
+        ARMS[_place + _name] = {"LIGHT_AGE": f"{_light[0]},{_light[1]},57"}
 ARMS["use1_slots"] = ARMS["base_slots"] | ARMS["use1"]
 LONG = "100,150,200,250,300"
 BENCH = {
