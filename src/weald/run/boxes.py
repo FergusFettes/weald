@@ -2,7 +2,7 @@
 changes; an end not named raises, and so does a change to a setting the preset does not hold.
 
 Trees counted as palimpsest's today (crowded crowns, hazel's stool, counted young, the drought line), with: single trees, one
-stand a cell; per-stand gusts (storm_spread 0.25) in place of clearing; entry by seed (counted_young, no cap, count_once, ground
+stand a cell; a shared shift in log load per stand in place of clearing; entry by seed (counted_young, no cap, count_once, ground
 refs counted); elm on lime's crown line; the seedling stage with pine's hold pace; the tree line (exposure height, ESC warmth
 and wind, no floor). Bracken's mend is the ground layer's own and needs no setting."""
 import hashlib
@@ -16,7 +16,7 @@ BOXES = dict(
     mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
     drought_form="line", drought_end="hard", drought_keep=("alder",), growth_budget="light",
     patch_m2=900.0, slots=1536, vigour_sd=0.1, dispersal="two_dt", support_m=1500.0,
-    disturbance="storm", storm_rule="gales", storm_spread=0.25,
+    disturbance="storm", storm_rule="gales", storm_spread=0.15,  # prior: leave 0.20 log SD between trees (0.15² + 0.20² = GALES_SIGMA²)
     establishment="counted_young", entry_cap="none", count_once=True, entry_ground_ref="counted",
     seedling_stage=True, seedling_pace="hold",
     exposure_height=True, esc_climate=True, esc_floor=False,

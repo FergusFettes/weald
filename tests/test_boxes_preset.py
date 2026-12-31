@@ -100,6 +100,15 @@ def test_interior_gust_reaches_box_stems():
                          drought_slopes=g.pet_form, changes={"storm_rule": rule}, light_even=True)
         st = r.init_state(0)
         st, _ = r.plant(st, "pine", 80 * (np.asarray(st["frac"]) > 0), 15.0, seed=1, year=0)
-        losses[rule] = np.array([np.asarray(r.blow(st, 45.0, seed=i)[1]).sum() for i in (1, 2, 3)])
+        def counts(gust):
+            live = np.asarray(st["frac"]) > 0
+            return np.stack([np.asarray(r.blow(st, gust, seed=i)[1]).sum(-1)[live] for i in range(1, 13)])
+
+        at_45 = counts(45.0)
+        losses[rule] = at_45.sum(axis=1)
+        # At the middle of each response curve, identical trees can part company.
+        middle = at_45 if rule == "gales_interior" else counts(60.0)
+        assert np.count_nonzero((middle > 0) & (middle < 80)) >= 18
+        assert (middle / 80).std() > 0.15
     delta = losses["gales_interior"] - losses["gales"]
     assert np.all(delta >= 0) and np.any(delta > 0)

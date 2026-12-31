@@ -252,8 +252,7 @@ class Config:
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
     forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
-    # GALES_SIGMA in all; with PartedGround, some parts of a cell fall whole and others stand. 0: off
-    # boxes (single trees, one stand a cell): 0.25, all to the stand; split between stand and tree unsourced, picked of three (0, 0.18, 0.25) by the trunk-area marks
+    # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
     # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
     storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
@@ -406,6 +405,11 @@ class Config:
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
     ground_step: str = "year"
+
+    def __post_init__(self):
+        if not 0 <= self.storm_spread < rates.GALES_SIGMA:
+            raise ValueError(f"storm_spread must be non-negative and below GALES_SIGMA ({rates.GALES_SIGMA}) "
+                             f"to leave variation between trees, got {self.storm_spread}")
 
     @property
     def gales(self):
@@ -1330,7 +1334,7 @@ class Model:
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
             if z is None:
                 return rates.gales_fall(m, anchor)
-            tree = jnp.sqrt(jnp.maximum(rates.GALES_SIGMA**2 - sp**2, 1e-6))
+            tree = jnp.sqrt(rates.GALES_SIGMA**2 - sp**2)
             return jax.scipy.stats.norm.cdf((jnp.log(m / anchor) + sp * z) / tree)
 
         fall = self._on_live(per_tree, n, (h, spacing, nb, gust, soil, z, pe))

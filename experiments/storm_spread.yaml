@@ -1,0 +1,49 @@
+issue: 109
+tier: building
+base: 8c37ac2
+forecast: |
+  Change only the boxes preset from 0.25 to 0.15 shared log SD.
+  Prior: reserve 0.20 for individual trees (low end of the existing
+  Nicoll Fig. 3 reading). This leaves sqrt(0.25² - 0.20²) for the stand.
+  The figure does not identify a variance split. Keep Config off.
+  Refuse spreads outside [0, GALES_SIGMA).
+design: |
+  Use the synthetic ground and settings of test_interior_gust_reaches_box_stems.
+  Blow once at year 0 on two stands each with 80 identical 15 m pines.
+  Seeds 1 through 12 paired. Compare old boxes, new boxes and zero spread.
+  Use gales_interior at 45 m/s as in the report and gales at 45 and
+  50 through 90 m/s by tens to cover the response of the preset itself.
+  Count partial stands per seed and share felled. All stems have equal
+  trunk area, so this also gives the share of trunk area lost. Pine alone.
+marks: |
+  At 45 interior expect at least 18 of 24 partial stands against at most
+  two before, and greater variation in shares than at zero spread.
+  Expect at least one gales gust with a majority of stands partially felled.
+  The expected loss stays the same by addition of independent normal
+  variances. Twelve draws cannot establish equality of means.
+result: |
+  All marks passed. Old boxes 25ba8cbe, new e27d3e5a.
+  Partial stands out of 24 and mean percent felled (stems and trunk area).
+  Each triple is old / new / zero shared SD. Last columns give the range
+  of paired changes (new minus old) over seeds, each with two stands.
+
+  rule       m/s   partial     loss (%)             partial delta   loss delta (points)
+  interior   45    0/24/24     41.67/35.94/36.72    +2 to +2        -45.62 to +26.88
+  gales      45    0/1/4       4.17/0.47/0.21       +0 to +1        -44.38 to +0.00
+  gales      50    0/7/17      4.17/2.60/1.35       +0 to +1        -28.12 to +3.75
+  gales      60    0/22/24     29.17/24.17/23.33    +1 to +2        -29.38 to +14.38
+  gales      70    0/23/24     62.50/66.41/69.01    +1 to +2        -23.75 to +48.12
+  gales      80    0/16/24     87.50/92.14/94.38    +0 to +2        -9.38 to +55.62
+  gales      90    0/5/7       95.83/98.59/99.58    +0 to +2        -3.12 to +38.12
+
+  At 45 interior the SD of the share across stands was 49.3, 26.3 and
+  5.2 points respectively. Each seed gained two partial stands. New
+  losses ranged from 1 to 78 pines per stand. At 45 with gales the old
+  arm lost all 80 in one stand (seed 5), the new arm lost nine there.
+  Neither lost any elsewhere. The zero arm agreed across versions.
+  This checks the distribution on equal trees only. It does not validate
+  storm strength, the prior split or long-run species shares.
+previous_choice: |
+  The trunk-area marks picked 0.25 from 0, 0.18 and 0.25 (fda8591).
+  We have yet to score 0.15 on those marks. The single gust tests whether
+  part of a stand can fall. It cannot tell us which split fits best.
