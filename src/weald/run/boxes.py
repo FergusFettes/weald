@@ -23,7 +23,7 @@ BOXES = dict(
 )
 REP = "individuals"
 BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
-ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
+ENDS = {"young_end": ("low", "high", "middle"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
 TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "wet_slope_guess_fed")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
 OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it

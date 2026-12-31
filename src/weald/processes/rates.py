@@ -594,6 +594,10 @@ YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
 # no count. Berry kinds, bird-sown: hazel's (nuts carried by jays), at its LOW end at both ends, a guess. The rest by seed size, by eye
 YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
 YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
+# every kind at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between kinds hold; the two ends above mix rows'
+# middles with their tops. Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
+YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.002, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
+                "aspen": 0.0023, "lime": 0.05, "juniper": 0.05, "holly": 0.05, "yew": 0.05, "rowan": 0.042, "spruce": 0.19}
 
 
 # ground plants' est on the ground each kind's count came from, a guess by likeness, no ground layer run there: pine grazed grass
@@ -606,8 +610,8 @@ def entry_ground_ref(names):
 
 
 def young_by_seed(names, end):
-    i = ("low", "high").index(end)
-    out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][0 if t in YOUNG_LOW_ONLY else i]
+    i = 0 if end == "middle" else ("low", "high").index(end)
+    out = {t: YOUNG_MIDDLE[t] for t in names if t in YOUNG_MIDDLE} if end == "middle" else {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][0 if t in YOUNG_LOW_ONLY else i]
            for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}
     if missing := [t for t in names if t not in out]:
         raise ValueError(f"young_by_seed: no count or borrowing for {missing}")

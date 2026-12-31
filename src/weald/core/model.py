@@ -315,7 +315,7 @@ class Config:
     young_m2: tuple = ()
     # counted_young: kinds not in young_m2 take rates.YOUNG_BY_SEED's low | high end (pine, birch, oak, hazel, beech counted;
     # the rest borrow the nearest in seed size, rates.YOUNG_BY_SEED_AS, a guess)
-    young_end: str | None = None
+    young_end: str | None = None  # middle: every kind at one ruler's middle, rates.YOUNG_MIDDLE
     # boxes, provisional (orch 15176e05, until a kept field set judges it): counted_young, entry_cap none, count_once, both young_ends run
     entry_cap: str = "est_max"  # counted_young: est_max (est_max (1 - exp(-seed / half))) | none (seed landed x young_m2 over the crop; room is light and crowding)
     # counted_young: the counts of young at 1.3 m in grass hold their deaths, waiting and turf, so ground plants act as their est
@@ -488,8 +488,8 @@ class Model:
             raise ValueError("seedling_death: a share a year in [0, 1), under seedling_stage and a count_once that charges deaths")
         if (cfg.young_end is not None or cfg.entry_cap != "est_max" or cfg.count_once is not False) and cfg.establishment != "counted_young":
             raise ValueError("young_end, entry_cap and count_once belong to establishment counted_young")
-        if cfg.young_end not in (None, "low", "high") or cfg.entry_cap not in ("est_max", "none"):
-            raise ValueError("young_end: low | high; entry_cap: est_max | none")
+        if cfg.young_end not in (None, "low", "middle", "high") or cfg.entry_cap not in ("est_max", "none"):
+            raise ValueError("young_end: low | middle | high; entry_cap: est_max | none")
         if cfg.entry_ground_ref is not None and not (cfg.count_once and (cfg.entry_ground_ref == "counted" or (not isinstance(cfg.entry_ground_ref, str) and cfg.entry_ground_ref > 0))):
             raise ValueError("entry_ground_ref: a positive est or 'counted', under count_once")
         if cfg.young_m2 and cfg.establishment != "counted_young":

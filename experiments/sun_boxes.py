@@ -186,7 +186,7 @@ def main():
         p.add_argument(k)
     p.add_argument("site", choices=SITES)
     p.add_argument("arm", choices=SLOPES)
-    p.add_argument("young", choices=("low", "high"))
+    p.add_argument("young", choices=("low", "high", "middle"))
     p.add_argument("seed", type=int)
     p.add_argument("--years", type=int, default=200)
     p.add_argument("--slots", type=int, default=3072)
