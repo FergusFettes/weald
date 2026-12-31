@@ -1,4 +1,4 @@
-"""Building #11. uv run python experiments/flood_oak.py [--small] > oak.csv"""
+"""Building #11. uv run python experiments/flood_oak.py [--small] > oak.csv. Runs at 243eeb7: oak_flood_band is gone since."""
 import csv
 import sys
 

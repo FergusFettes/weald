@@ -58,3 +58,4 @@ decision: |
   include competition and entry during recovery. They cannot identify
   adult deaths in isolation. Check species and duration units against
   swarm#24 before using the bank runs to interpret field sites.
+switch taken out: "flood_square; those arms run at 243eeb7"

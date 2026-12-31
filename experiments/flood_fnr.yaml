@@ -160,3 +160,4 @@ review_addendum_from_pr_97:
   rare_class_fnr_checked_strip_final_percent_ranges:
     oak: [64.9, 72.0]
     white_willow: [24.2, 35.1]
+switch taken out: "flood_square; those arms run at 243eeb7"

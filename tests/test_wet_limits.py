@@ -145,30 +145,6 @@ def test_depth_stand_in_follows_the_forcing(rule, capsys):
     assert "water_depth=99m" not in r.settings
 
 
-def test_flood_floor_moves_entry_and_hazard_only_for_short_limits():
-    p = {"wl_tol": jnp.zeros(2), "flood_lim": jnp.array([3.5, 37.5])}
-    fd = jnp.array([12., 20., 21., 38.])
-    wd = jnp.ones((4, 12))
-    over, beyond = rates.wet_stress(wd, fd, 0.3, p, "months", "score_or_flood", 20.)
-    np.testing.assert_array_equal(over <= 1, [[True, True], [True, True], [False, True], [False, False]])
-    np.testing.assert_allclose(beyond * rates.WET_RAMP_DAYS, [[0, 0], [0, 0], [1, 0], [18, 0.5]])
-    # One saturated month still exceeds the short limit by 27 days.
-    _, wet = rates.wet_stress(wd.at[:, 4].set(0.), fd, 0.3, p, "months", "score_or_flood", 20.)
-    np.testing.assert_allclose(wet[:, 0] * rates.WET_RAMP_DAYS, 27.)
-
-
-@pytest.mark.parametrize("floor, rule", [(-1, "limits"), (366, "limits"), (20, "graded")])
-def test_invalid_flood_floor(floor, rule):
-    with pytest.raises(ValueError, match="flood_floor"):
-        runner("bins", SyntheticGround.sites(SITES), wet_rule=rule, flood_floor=floor)
-
-
-def test_flood_floor_needs_flood_days():
-    r = runner("bins", SyntheticGround.sites(SITES), flood_floor=20.)
-    with pytest.raises(ValueError, match="flood_days"):
-        r.model._need({})
-
-
 @pytest.mark.parametrize("ramp", ["season", "months", "double"])
 def test_flood_entry_uses_standing_water_trial_only_for_entry(ramp):
     lib = load("british15+riparian")
@@ -241,32 +217,11 @@ def test_bank_grid_matches_direct_any_entry_with_different_adult_hazards():
         assert hazard[1, 98, lib.names.index("oak")] > relaxed[1, 98, lib.names.index("oak")]
 
 
-def test_flood_square_changes_only_adult_flood_fraction():
-    lib = load("british15+riparian")
-    p = runner("bins", SyntheticGround.sites(SITES), lib=lib, wet_ramp="flood_square").params
-    oak = lib.names.index("oak")
-    fd = p["flood_lim"][oak] + jnp.array([-0.1, 0., 0.5, 1., 1.1]) * rates.WET_RAMP_DAYS
-    wd = jnp.ones((5, 12))
-    old, linear = rates.wet_stress(wd, fd, 0.3, p, "months", "direct")
-    new, curved = rates.wet_stress(wd, fd, 0.3, p, "flood_square", "direct")
-    np.testing.assert_array_equal(old, new)
-    np.testing.assert_allclose(curved, linear**2, atol=1e-7)
-    np.testing.assert_allclose(curved[:, oak], [0, 0, 0.25, 1, 1])
-    _, sat = rates.wet_stress(0 * wd, 0 * fd, 0.3, p, "months", "direct")
-    _, mixed = rates.wet_stress(0 * wd, fd, 0.3, p, "flood_square", "direct")
-    np.testing.assert_allclose(mixed, jnp.maximum(sat, curved))
-
-
 def test_wet_options_fail_closed():
     g = SyntheticGround.sites(SITES)
     for key in ("wet_days", "wet_ramp", "flood_limits"):
         with pytest.raises(ValueError, match=key):
             runner("bins", g, **{key: "typo"})
-    for opts in ({"wet_rule": "weald"}, {"wet_adults": False}):
-        with pytest.raises(ValueError, match="flood_square"):
-            runner("bins", g, wet_ramp="flood_square", **opts)
-    with pytest.raises(ValueError, match="flood_days"):
-        runner("bins", g, wet_ramp="flood_square").model._need({})
     with pytest.raises(ValueError, match="flood_limits"):
         runner("bins", g, wet_rule="weald", flood_limits="fnr_checked")
     with pytest.raises(ValueError, match="flood_days"):
@@ -312,79 +267,6 @@ def test_score_or_flood_uses_selected_elm_limit_even_without_flooding():
             admitted = days == "score_or_flood" and limits == "library"
             assert (float(over[0, elm]) <= 1.0) == admitted
             assert (float(hazard[0, elm]) == 0.0) == admitted
-
-
-def test_oak_flood_band_preserves_saturation_other_kinds_and_adult_hazard():
-    lib = load("british15+riparian")
-    g = SyntheticGround.sites(SITES)
-    oak = lib.names.index("oak")
-    fd = jnp.array([90., 97., 98., 120., 150., 181., 98.])
-    wd = jnp.ones((len(fd), 12)).at[-1].set(0.)
-    gates, hazards = [], []
-    for band in (False, True):
-        r = runner("bins", g, lib=lib, oak_flood_band=band)
-        gate, hazard = r.model._wet_gate(wd, fd, r.params, jnp.float32)
-        gates.append(gate)
-        hazards.append(hazard)
-    np.testing.assert_array_equal(*hazards)
-    np.testing.assert_array_equal(*(np.delete(x, oak, axis=1) for x in gates))
-    np.testing.assert_array_equal(gates[0][:, oak], [1, 1, 0, 0, 0, 0, 0])
-    np.testing.assert_allclose(gates[1][:, oak], [1, 53/60, 52/60, .5, 0, 0, 0])
-    with pytest.raises(ValueError, match="flood_days"):
-        r.model._need({})
-    for opts in ({"wet_rule": "graded"}, {"wet_seedlings": False}, {"flood_entry": True}, {"flood_floor": 20}):
-        with pytest.raises(ValueError, match="oak_flood_band"):
-            runner("bins", g, lib=lib, oak_flood_band=True, **opts)
-
-
-@pytest.mark.parametrize("share", [0., .5, 1.])
-def test_birch_flood_entry_pools_after_testing_each_species(share):
-    lib = load("british15+riparian")
-    g = SyntheticGround.sites(SITES)
-    birch = lib.names.index("birch")
-    fd = jnp.array([23.5, 24., 30.5, 31., 37.5, 38., 31.])
-    wd = jnp.ones((len(fd), 12)).at[-1].set(0.)
-    gates, hazards = [], []
-    for mix in (None, share):
-        r = runner("bins", g, lib=lib, flood_limits="fnr_checked", flood_downy_share=mix)
-        gate, hazard = r.model._wet_gate(wd, fd, r.params, jnp.float32)
-        gates.append(gate)
-        hazards.append(hazard)
-    np.testing.assert_array_equal(*hazards)
-    np.testing.assert_array_equal(*(np.delete(x, birch, axis=1) for x in gates))
-    np.testing.assert_array_equal(gates[0][:, birch], [1, 1, 1, 0, 0, 0, 0])
-    np.testing.assert_array_equal(gates[1][:, birch], [1, share, share, share, share, 0, 0])
-    with pytest.raises(ValueError, match="flood_days"):
-        r.model._need({})
-
-
-def test_birch_flood_entry_refuses_conflicting_settings():
-    g = SyntheticGround.sites(SITES)
-    for opts in ({"flood_limits": "library"}, {"wet_seedlings": False}, {"flood_entry": True},
-                 {"flood_floor": 20}, {"flood_downy_share": -0.1}, {"flood_downy_share": 1.1}):
-        with pytest.raises(ValueError, match="flood_downy_share"):
-            runner("bins", g, **({"flood_limits": "fnr_checked", "flood_downy_share": 0.5} | opts))
-
-
-def test_goat_willow_score_changes_entry_and_adult_harm_for_caprea_only():
-    lib = load("british15+riparian")
-    g = SyntheticGround.sites(SITES)
-    base = runner("bins", g, lib=lib, flood_limits="fnr_checked").params
-    r = runner("bins", g, lib=lib, flood_limits="fnr_willow")
-    i = lib.names.index("willow")
-    expected = np.array(base["flood_lim"])
-    assert expected[i] == 37
-    expected[i] = 10.5 * (30 / 10.5) ** 0.84  # score 1 + 4 * 0.46 lies between 2 and 3
-    np.testing.assert_allclose(r.params["flood_lim"], expected, rtol=1e-6)
-    wd = jnp.full((3, 12), 0.5)
-    fd = jnp.array([25., 26., 37.])
-    gate, harm = r.model._wet_gate(wd, fd, r.params, jnp.float32)
-    np.testing.assert_array_equal(gate[:, i], [1, 0, 0])
-    np.testing.assert_allclose(harm[:, i], np.maximum(0, fd - expected[i]) / rates.WET_RAMP_DAYS, atol=1e-7)
-    with pytest.raises(ValueError, match="flood_days"):
-        r.model._need({})
-    with pytest.raises(ValueError, match="goat willow"):
-        runner("bins", g, lib=lib.subset(["white_willow"]), flood_limits="fnr_willow")
 
 
 def test_direct_or_flood_preserves_alder_peat_and_raises_riparian_saturation():
@@ -569,19 +451,18 @@ def test_seedling_flood_kills_submerged_seedling_bank_and_respects_rules(rep):
 def test_seedling_flood_gate_interactions_compact_resume_and_guards():
     lib = load("british15").subset(["beech", "oak", "alder"])
     base_g = SyntheticGround.sites(SITES, patches=10)
-    # Drained: year 0 dry, year 1 at 120 flood days (oak midpoint of 90..150 under oak_flood_band; inside 120 d flood_entry).
+    # Drained: year 0 dry, year 1 at 120 flood days (past beech's and oak's limits; inside 120 d flood_entry).
     g = _FloodSeries(base_g, [0.0, 120.0, 120.0], depth=5.0)
     common = dict(lib=lib, seed_rain=50.0, seed_rain_years=1, seedling_stage=True, seedling_end="lowland",
                   establishment="counted_young", entry_cap="none", young_end="low", count_once=True,
                   disturbance="none", number="whole")
-    # oak_flood_band at 120 d scales oak sdl by 0.5 while wiping beech (0) and sparing alder (1).
-    s_none, _, _ = runner("bins", g, seedling_flood="none", oak_flood_band=True, **common).run(range(2), seed=1)
-    s_band, _, _ = runner("bins", g, seedling_flood="gate", oak_flood_band=True, **common).run(range(2), seed=1)
+    # The gate at 120 d wipes beech and oak and spares alder.
+    s_none, _, _ = runner("bins", g, seedling_flood="none", **common).run(range(2), seed=1)
+    s_gate, _, _ = runner("bins", g, seedling_flood="gate", **common).run(range(2), seed=1)
     active = np.asarray(s_none["frac"]) > 0
-    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 0, :].sum(-1), 0.0)
-    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 1, :].sum(-1),
-                               0.5 * np.asarray(s_none["sdl"])[active][..., 1, :].sum(-1), rtol=1e-6)
-    np.testing.assert_allclose(np.asarray(s_band["sdl"])[active][..., 2, :].sum(-1),
+    np.testing.assert_allclose(np.asarray(s_gate["sdl"])[active][..., :2, :].sum(-1), 0.0)
+    assert (np.asarray(s_none["sdl"])[active][..., 1, :].sum(-1) > 0).any()
+    np.testing.assert_allclose(np.asarray(s_gate["sdl"])[active][..., 2, :].sum(-1),
                                np.asarray(s_none["sdl"])[active][..., 2, :].sum(-1), rtol=1e-6)
     # flood_entry=True at 120 d spares oak (flood_entry_min=120) while wiping beech.
     s_fe, _, _ = runner("bins", g, seedling_flood="gate", flood_entry=True, **common).run(range(2), seed=1)
