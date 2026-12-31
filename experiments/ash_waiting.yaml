@@ -6,7 +6,8 @@ known before:
   counted: "ash gains 0.7 to 0.8 cm a year under a dense closed roof and 1 to 2 under a thin one (Tapper, ash-under-roof-1.md), against weald's 3.5 at 5 % light: 4.7 times. 6 to 13 in 100 waiting ash die a year, so 0.6 to 10 % would get through a 37-year wait. Under an unbroken roof none is counted reaching 1.3 m at all"
   the rule already exists: "count_once='standing' charges SEEDLING_DEATH every year whatever the pace and scales entries by 1 / seedling_lives, keeping the counted number that gets through at the open pace. 'extra' charges it by (1 - pace) with no scaling and was chosen by rannoch_seedling_death.yaml, where today's rule left 54,000 to 88,000 seedlings a ha in shade and 'extra' cut shaded seedlings 76 to 88 fold"
 my claim, to be tested: "the 120-year lag is NOT mostly the bank. It has two parts: the wait under 1.3 m (37 years at 5 % light) and the climb from 1.3 m to seed-bearing height, about 90. So these arms should move the share born tolerant a little, not a lot"
-runs: "the ash_tolerance.py wood, 8 x 8 cells, grown 150 years, then the disease 300. Closed wood, start 3 %, high end of deaths, h2 0 and 0.45, three seeds, all from the same grown wood"
+runs: "the ash_tolerance.py wood, 8 x 8 cells, grown its 150 years UNDER ITS OWN ARM'S SEEDLING RULE (heartwood, mail 3fae535e: from a wood grown under today's rule every arm would start with today's undying bank, set before the disease, and the test would measure how fast that empties instead). Then the disease 300. Closed wood, start 3 %, high end of deaths, h2 0 and 0.45 within each arm, three seeds. Six arms: today's rule, deaths 0.06, deaths 0.13, ash's own curve, and both at each death rate. Under 200 ash in a wood: say so and rerun that arm at 12 x 12"
+told for every kind, at the disease's start and at 100 and 300 years: "stems over 7 cm, trunk area, waiting seedlings a hectare; oak and beech seedlings beside any open count held"
 arms:
   a: "count_once='standing' with seedling_death 0.06 and 0.13"
   b: "ash on its own shade curve, anchored on the counts: 0.058 of open growth at 5 % light, 0.115 at 10, against pine's 0.27 and 0.36. The rest of the curve is a guess and is marked one"
@@ -18,6 +19,11 @@ forecast, share of ash born tolerant, h2 0.45 closed (today 4.2 % at 100 and 19.
   c: {year 100: "5.5 [4, 9]", year 300: "22 [16, 30]"}
   ash standing: "fewer in every arm, most in c; I expect the 8 x 8 wood to keep over 200 ash even there"
   every other kind: "stems and trunk share reported too. At 5 % light and 0.10 a year, 0.1 % of juniper gets through, 1.4 of beech, holly and hornbeam, 15.6 of birch, 31 of rowan. So I expect beech, hornbeam, holly and lime to fall most and birch and rowan to rise in share"
+heartwood's forecast, in its own words, committed unchanged beside mine before any run (mail 3fae535e):
+  year 100: {a 0.06: "8 [5, 12]", a 0.13: "10 [7, 14]", b: "4 [3, 6]", c: "10 [6, 15]"}
+  year 300: "a and c 22 to 32"
+  it is wrong if: "c is under 6 at 100"
+I concede before the run, 31 December, having read its argument and not the result: "heartwood is probably right and my claim above is probably wrong. Born is read at 1.3 m, so the climb from there to seed-bearing height is not in that lag at all; it only delays the generation after. That leaves the bank as nearly the whole 90 years between chosen parents and newborns. The wait is 93 years at 2 % floor light by my own table, and a closed 150-year wood is nearer 2 % than 5 %, which fits the lag I measured. My forecast above stands as written and will be scored as written"
 wrong if:
   - "c puts the share born over 10 % at 100 years: the bank was the brake and my split of the 130 years is wrong"
   - "the share born moves off 3.0 % at h2 0: a bug"
