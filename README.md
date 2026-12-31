@@ -86,6 +86,24 @@ cell and class); `Runner.plant(state, taxon, stems, height)` adds stems per cell
 none on treeless classes. Both return the new state and the stems moved per (cell, class, taxon), so
 the ledger stays exact.
 
+## Dead wood
+
+Set `dead_wood=True` when creating the runner to start with empty stocks. The default is off.
+After a run, `runner.dead_wood(state)` gives remaining `volume` in m³ per stand and
+`fraction_standing` (zero when empty). With representative patches these are patch values.
+Multiply volumes by `runner.model.speaks(state["frac"])` on an untiled grid to recover class totals.
+
+The arrays `standing`, `lying` and cumulative `decayed` have two more axes, taxon in library
+order and diameter at death (under 10 cm, 10 to under 30 cm, at least 30 cm).
+Their sum accounts for the original stem volume, estimated as 0.45 × basal area × height.
+Volume is expressed as the equivalent amount of fresh wood. Roots and branches are excluded.
+
+Each year old wood decays, then a share of the surviving standing wood falls.
+Wind adds fallen stems. All other recorded deaths add standing stems, including fire kills.
+Between years, `burn` and `blow` add wood immediately and `clear` removes trees from the site.
+The model assumes full stem retention even after fire. Fall and decay rates by kind are
+priors (`WOOD_RATES` in `processes/rates.py`). No fire or disease rule reads these stocks yet.
+
 ## Speed
 
 Only stands that can hold trees are stepped (`compact`, on by default, whole stems only): a chunk whose

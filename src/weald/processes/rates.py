@@ -1877,3 +1877,18 @@ def shared_cap_then_filters(seed, floor_L, drv, soil_mat, p, cap=EST_CAP, off=fr
 @register("disturbance", "patch_reset", src="ForClim / Huber: whole-patch disturbance at a return interval")
 def patch_reset(interval_yr):
     return 1.0 / interval_yr
+
+# Dead stems, priors pending swarm #53. Diameter at death (cm), then annual
+# hazards of standing decay, lying decay and fall. Explicit groups only.
+WOOD_EDGES = (10.0, 30.0)
+WOOD_RATES = {
+    "ash elm beech birch rowan aspen willow white_willow alder lime hazel holly cherry crab_apple hornbeam sycamore": (0.03, 0.06, 0.10),
+    "oak yew": (0.01, 0.02, 0.05),
+    "pine spruce juniper": (0.02, 0.04, 0.08),
+}
+
+
+def wood_losses(taxa):
+    """Annual loss fractions in taxon order, broadcast across diameters."""
+    hazards = {name: row for group, row in WOOD_RATES.items() for name in group.split()}
+    return -np.expm1(-np.asarray([hazards[name] for name in taxa]).T[..., None])
