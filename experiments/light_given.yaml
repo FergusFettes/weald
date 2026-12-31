@@ -81,3 +81,10 @@ finland_light_use: >
   thinning explains 1.5 times the source's 0.35. Ground explains part: about 26 m at 100
   years, 23 to 30, gives 1.0 to 1.3 times. At Rannoch that same rule for ground takes class 6
   further below the book at 50 and 70 years.
+third_inputs: >
+  Finland's own monthly highs and lows (CHELSA V2.1, librarian) came after the runs
+  above: 0.74 of its light is left, not 0.72, or 0.73 to 0.76 with a daily range of 5 to 9 C.
+  Rannoch stays 0.76 (0.75 to 0.79). The rule puts day-time 1.2 to 1.4 C over the 24-hour
+  mean at both; the thesis's own data had 1.1.
+third_forecast: {finn_given: "gain 8.6 to 8.9, wood 95 to 99 m3/ha: still a failure on wood"}  # not blind
+third_run: uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 finn_given,finn_no_age,finn_no_sun finn

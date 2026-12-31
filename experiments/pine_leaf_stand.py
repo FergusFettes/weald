@@ -23,7 +23,7 @@ for _from in (15.0, 20.0):  # the source's own light use up to this height, m, f
     ARMS[f"from{_from:.0f}"] = {"RATES": json.dumps({"GB_SCALE": 1.0, "GB_FALL_FROM": _from})}
 # everything as its source gives it: light use 0.35 g a MJ at 57 years falling 0.0051 a year with age, light cut for cold (cold_cut.py),
 # own sunshine over the bench's 9.84; then one piece out at a time. _warm: the cold cut's mild end. finn_: Finland's own numbers.
-for _place, _sun, _cold, _mild in (("", 8.55 / 9.84, 0.76, 0.83), ("finn_", 8.72 / 9.84, 0.72, 0.81)):
+for _place, _sun, _cold, _mild in (("", 8.55 / 9.84, 0.76, 0.83), ("finn_", 8.72 / 9.84, 0.74, 0.81)):
     for _name, _light in {"given": (_cold * _sun, 0.0051), "given_warm": (_mild * _sun, 0.0051), "no_age": (_cold * _sun, 0.0),
                           "no_cold": (_sun, 0.0051), "no_sun": (_cold, 0.0051)}.items():
         ARMS[_place + _name] = {"LIGHT_AGE": f"{_light[0]},{_light[1]},57"}

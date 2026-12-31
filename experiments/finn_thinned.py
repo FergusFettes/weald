@@ -1,6 +1,6 @@
 """Hand sum. Stem wood made for the light caught, by thinning, Finnish pine trials (Saarinen 2022 Tables 1 and 2, 13 years).
 Light caught, mean of start and end, at 0.5 a unit of leaf: by weald's leaf line on the plots' stems, and by the leaf line behind the
-0.35 g a MJ, 0.651 + 0.088 x trunk area (librarian). Light cut to 0.72 for cold. Deaths' wood left out."""
+0.35 g a MJ, 0.651 + 0.088 x trunk area (librarian). Light cut to 0.74 for cold. Deaths' wood left out."""
 from math import exp
 
 SUN = 8.72 * 0.5 * 365.25  # light the leaves can use, MJ/m2 a year (CHELSA V2.1), before any cut for cold
@@ -19,5 +19,5 @@ for name, (n0, d0, v0, g0, n1, d1, v1, g1) in ROWS.items():
     out = [f"{name:21s} wood {wood:4.1f} m3/ha/yr"]
     for line, leaf in (("weald's leaf", [n * 0.51 * d**1.4 / 1e4 for n, d in ((n0, d0), (n1, d1))]), ("source's leaf", [0.651 + 0.088 * g for g in (g0, g1)])):
         caught = sum(1 - exp(-0.5 * x) for x in leaf) / 2
-        out.append(f"{line} {leaf[0]:.1f} to {leaf[1]:.1f}, caught {caught:.2f}, {wood * 420e3 / 1e4 / (SUN * 0.72 * caught):.2f} g/MJ")
+        out.append(f"{line} {leaf[0]:.1f} to {leaf[1]:.1f}, caught {caught:.2f}, {wood * 420e3 / 1e4 / (SUN * 0.74 * caught):.2f} g/MJ")
     print("; ".join(out))

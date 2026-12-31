@@ -1,9 +1,7 @@
 """3-PG's temperature rule on monthly mean day-time temperature: the share of the year's light it leaves at the two pine benches.
 Nothing at -2 C, best at 20 C, nothing at 40 C (Scots pine, 3-PG thesis p. 19, librarian). Sunshine: CHELSA V2.1 1981-2010.
-args: folder of CHELSA V2.1 tasmin_MM.tif and tasmax_MM.tif (0.1 K), or nothing, for the daily range written below."""
-import sys
+The thesis's own day-time mean stood 1.1 C over the 24-hour mean across the year (Table 1, librarian)."""
 from math import acos, cos, pi, radians, sin, tan
-from pathlib import Path
 
 LOW, BEST, TOP = -2.0, 20.0, 40.0
 DAYS = (31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -12,6 +10,11 @@ PLACES = {
     "Rannoch": (-4.4, 56.68, 7.0, 5.8, (1.62, 4.14, 8.08, 12.67, 16.54, 16.65, 15.16, 12.09, 8.06, 4.31, 2.01, 1.06)),
     "Finland": (24.6, 61.8, 4.0, 11.5, (0.8, 2.9, 7.4, 13.4, 18.1, 18.8, 17.9, 13.0, 7.5, 3.1, 1.0, 0.4)),
 }
+# monthly highs and lows, CHELSA V2.1 1981-2010, C, read at the places
+HIGH = {"Rannoch": (2.9, 3.2, 5.2, 8.6, 12.2, 14.4, 16.0, 15.5, 12.8, 9.2, 5.8, 3.2),
+        "Finland": (-4.7, -5.1, -0.3, 5.8, 13.1, 17.3, 20.2, 18.1, 12.6, 6.3, 0.6, -2.9)}
+NIGHT = {"Rannoch": (-1.1, -1.4, -0.1, 1.9, 4.8, 7.6, 9.7, 9.5, 7.5, 4.8, 1.8, -0.8),
+         "Finland": (-9.4, -9.9, -6.0, -1.5, 4.9, 10.2, 13.6, 12.4, 7.7, 2.8, -2.5, -7.1)}
 
 
 def rule(t):
@@ -32,30 +35,17 @@ def day_wave(mean, span, hours):
     return mean + span / 2 * (sin(2 * pi * (b - 14) / 24) - sin(2 * pi * (a - 14) / 24)) * 24 / (2 * pi * hours)
 
 
-def at(folder, lon, lat):
-    import rasterio
-    out = {}
-    for k in ("tasmin", "tasmax"):
-        out[k] = []
-        for m in range(1, 13):
-            with rasterio.open(Path(folder) / f"{k}_{m:02d}.tif") as s:
-                b = s.bounds
-                if not (b.left < lon < b.right and b.bottom < lat < b.top):
-                    return None
-                out[k].append(float(next(s.sample([(lon, lat)]))[0]) / 10 - 273.15)
-    return out
-
-
 if __name__ == "__main__":
-    for name, (lon, lat, mean, amp, sun) in PLACES.items():
-        read = at(sys.argv[1], lon, lat) if len(sys.argv) > 1 else None
+    for name, (_, lat, mean, amp, sun) in PLACES.items():
         # the bench's yearly wave is coldest at New Year; the measured months are coldest at the end of January
         waves = {w: [mean - amp * cos(2 * pi * (m + o) / 12) for m in range(12)] for w, o in (("bench months", 0.5), ("coldest end of January", -0.5))}
         cases = {(w, f"range {x} C"): (t, [x] * 12) for w, t in waves.items() for x in (7.0, 9.0)}
-        if read:
-            cases["CHELSA months and range", ""] = ([(a + b) / 2 for a, b in zip(*read.values())], [b - a for a, b in zip(*read.values())])
+        mids, own = [(a + b) / 2 for a, b in zip(HIGH[name], NIGHT[name])], [a - b for a, b in zip(HIGH[name], NIGHT[name])]
+        cases["own months, own range", ""] = (mids, own)
+        cases |= {("own months,", f"range {x} C"): (mids, [x] * 12) for x in (5.0, 9.0)}
         light = [s * d for s, d in zip(sun, DAYS)]
         print(name, "sun a day", round(sum(light) / 365.25, 2))
         for label, (t, span) in cases.items():
             left = {w.__name__: round(sum(s * rule(w(t[m], span[m], daylight(lat, m))) for m, s in enumerate(light)) / sum(light), 3) for w in (day_mtclim, day_wave)}
-            print("  ", *label, left)
+            over = {w.__name__: round(sum(w(t[m], span[m], daylight(lat, m)) - t[m] for m in range(12)) / 12, 1) for w in (day_mtclim, day_wave)}
+            print("  ", *label, left, "day-time over the mean, C", over)
