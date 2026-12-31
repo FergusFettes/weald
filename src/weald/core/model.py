@@ -410,6 +410,7 @@ class Config:
     # year: the tree year steps the ground under its own floor light | months: the caller steps it by ground_month
     # (runner.ground_month) under last year's floor light, and the tree year reads the establishment factor they left
     ground_step: str = "year"
+    dead_wood: bool = False  # retain dead stems by kind, diameter and state
 
     def __post_init__(self):
         if not 0 <= self.storm_spread < rates.GALES_SIGMA:
@@ -509,6 +510,8 @@ class Model:
         self.pine = list(taxa).index("pine") if "pine" in taxa else -1
         self.cfg = cfg
         self.taxa = list(taxa)
+        if cfg.dead_wood:
+            self.wood_losses = rates.wood_losses(self.taxa)
         self.T = len(taxa)
         self.classes = tuple(classes)
         self.C = len(self.classes)
@@ -1013,6 +1016,10 @@ class Model:
 
     def init_state(self, lead: tuple[int, ...], frac, soil0=None, slots: int | None = None):
         C, T = self.C, self.T
+        wood = {}
+        if self.cfg.dead_wood:
+            empty = jnp.zeros(lead + (C, T, len(rates.WOOD_EDGES) + 1))
+            wood = dict(standing=empty, lying=empty, decayed=empty)
         frac = jnp.asarray(frac, float)
         soil = jnp.full(lead + (C,), self.cfg.soil_start) if soil0 is None else jnp.asarray(soil0)
         if self.cfg.representation == "bins":
@@ -1021,7 +1028,7 @@ class Model:
             st = st | {"h": z} if self.dbh_bins else st
             st = st | {"d": z} if self.mean_bins else st
             st = st | ({"dd_bar": z.astype(jnp.float32), "dd_n": z.astype(jnp.float32)} if self.cfg.growth_mean else {})
-            return (st | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
+            return (st | wood | self._gl_init(lead) | ({"rec_last": jnp.zeros(lead + (C, T))} if self.cfg.browse != "off" else {})
                     | ({"sdl": jnp.zeros(lead + (C, T, len(rates.SEEDLING_EDGES) - 1))} if self.cfg.seedling_stage else {})
                     | ({"wet_streak": jnp.zeros(lead + (C, T), jnp.int32)} if self.cfg.wet_years > 1 else {}))
         M = self.cfg.slots if slots is None else slots
@@ -1042,7 +1049,7 @@ class Model:
         st = st | ({"wet_streak": jnp.zeros(lead + (C, self.T), jnp.int32)} if self.cfg.wet_years > 1 else {})
         st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
-                | mean | self._gl_init(lead))
+                | mean | wood | self._gl_init(lead))
 
     def _gl_init(self, lead):
         return ground_layer.init(lead, self.C, len(self.gl_names), self.cfg.ground_fields) if self.cfg.ground_layer != "off" else {}
@@ -1260,6 +1267,37 @@ class Model:
                 new = new | {"d0": jnp.where(gone, 0.0, state["d0"])}
         return new, before - self._per_taxon(new, new["n"])
 
+    def _wood_volume(self, state, gone, h, pe):
+        """Fresh stem m³ per stand, taxon and diameter class before slots are cleared or bins move."""
+        d = rates.stem_dbh(h, pe)
+        v = gone * rates.STEM_FORM * rates.basal_area(h, pe) * h
+        size = sum(d >= edge for edge in rates.WOOD_EDGES)
+        return jnp.stack([self._per_taxon(state, v * (size == i)) for i in range(len(rates.WOOD_EDGES) + 1)], -1)
+
+    def _age_wood(self, state):
+        """Rot each pool in place, then move the surviving fallen share. New deaths enter afterwards."""
+        s, lying_loss, fall = self.wood_losses
+        up, down = state["standing"], state["lying"]
+        left = up * (1 - s)
+        return state | {"standing": left * (1 - fall), "lying": down * (1 - lying_loss) + left * fall,
+                        "decayed": state["decayed"] + up * s + down * lying_loss}
+
+    def _move_wood(self, state, frac_new):
+        """Wood follows the ground, pooled over losses and shared over gains, in cell totals before patch scaling."""
+        old = state["frac"]
+        loss, gain = jnp.maximum(old - frac_new, 0), jnp.maximum(frac_new - old, 0)
+        share = loss / jnp.where(old > 0, old, 1)
+        total = gain.sum(-1, keepdims=True)
+        to = gain / jnp.where(total > 0, total, 1)
+        scale = self.speaks(frac_new)
+        moved = {}
+        for key in ("standing", "lying", "decayed"):
+            v = state[key] * self.speaks(old)[..., None, None]
+            pool = (v * share[..., None, None]).sum(-3, keepdims=True)
+            new = v * (1 - share[..., None, None]) + pool * to[..., None, None]
+            moved[key] = new / jnp.where(scale > 0, scale, 1)[..., None, None]
+        return state | moved
+
     def _burn(self, state, burned, kw, p, gcell, seed, year, cls=None):
         """Fire at the start of a year: each stem dies with burned share (..., C) x its chance at intensity kw
         (...,), whole stems by the configured draws. All-zero fields leave every bit unchanged. Returns (state,
@@ -1283,6 +1321,8 @@ class Model:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
         if self.cfg.ground_layer != "off":
             new = new | ground_layer.burn(new, burned, self.gl)
+        if self.cfg.dead_wood:
+            new = new | {"standing": state["standing"] + self._wood_volume(state, gone, h, pe)}
         return new, self._per_taxon(state, gone)
 
     def _blow(self, state, gust, gust_50, p, gcell, seed, year, cls=None, f=None):
@@ -1325,6 +1365,8 @@ class Model:
                            "slow": jnp.where(dead, 0.0, state["slow"])}
             if "d0" in state:
                 new = new | {"d0": jnp.where(dead, 0.0, state["d0"])}
+        if self.cfg.dead_wood:
+            new = new | {"lying": state["lying"] + self._wood_volume(state, gone, h, pe)}
         return new, self._per_taxon(state, gone)
 
     def _canopy(self, h, n):
@@ -1530,6 +1572,8 @@ class Model:
         """Bins: stems move with the ground that changes class; densities hold. Single trees: each patch speaks for its class's
         ground, so ground that changes class takes the new class's trees per m2 and the old class's leave the tally."""
         f_old, f_new = state["frac"], frac_new
+        if self.cfg.dead_wood:
+            state = self._move_wood(state, frac_new)
         if self.cfg.representation != "bins":
             return state | {"frac": f_new}
         n = state["n"]
@@ -1907,6 +1951,8 @@ class Model:
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
+        if cfg.dead_wood:
+            state = self._age_wood(state)
         burnt, causes = 0.0, {}
         before = state
         losses = {}
@@ -2123,6 +2169,8 @@ class Model:
                 stumps = stumps + killed * rates.STUMP_LEFT["reset"]
             n = n - killed
 
+        if cfg.dead_wood:
+            state = state | {"standing": state["standing"] + self._wood_volume(state, deaths, h, pe)}
         ks = ()
         if cfg.representation == "bins":
             slow, ks = _ride(state, slow)
@@ -2635,23 +2683,44 @@ class Model:
             lost = (self._per_taxon(state, state["n"]) * loss[..., None]).sum(-2) * self.cell_area / self.cfg.patch_m2
             to = gain / jnp.maximum(gain.sum(-1, keepdims=True), 1e-12)
             spk = self.speaks(f_new)
+            if self.cfg.dead_wood:
+                h, n, pe, _ = self._elements(state, p)
+                v = self._wood_volume(state, n, h, pe)
+                pool = (v * self.speaks(loss)[..., None, None]).sum(-3, keepdims=True)
+                drowned = pool * (to / jnp.where(spk > 0, spk, 1.0))[..., None, None]
             gone = lost[..., None, :] * to[..., None] / jnp.where(spk > 0, spk, 1.0)[..., None]
             keep = jnp.where((gain > 0) & (f_new > 0), f_old / jnp.where(f_new > 0, f_new, 1.0), 1.0)
             u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_GAIN), state["n"].shape[-1:], None, slots=True))
             state = state | {"n": jnp.where(u < keep[..., None], state["n"], 0.0)}  # whole trees leave by chance, no slivers
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
-            moved = jnp.any(f["site_fraction"] != state["frac"])
+            old_frac = state["frac"]
+            moved = jnp.any(f["site_fraction"] != old_frac)
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
                                  lambda s: s | {"frac": f["site_fraction"]}, state)
             # no trees on treeless ground or on a class with no area left
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
-            state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
+            retained = state["n"] * keep[(Ellipsis,) + tail]
+            if self.cfg.dead_wood and gone is None:  # patch losses were already charged above
+                h, n, pe, _ = self._elements(state, p)
+                removed = n - retained
+                gone = self._per_taxon(state, removed)
+                drowned = self._wood_volume(state, removed, h, pe)
+                if self.cfg.representation == "individuals":
+                    # Unlike bins, slots stayed in the vanished class. Report them on the gained ground.
+                    gain = jnp.maximum(state["frac"] - old_frac, 0)
+                    total = gain.sum(-1, keepdims=True)
+                    to = gain / jnp.where(total > 0, total, 1)
+                    gone = gone.sum(-2, keepdims=True) * to[..., None]
+                    drowned = drowned.sum(-3, keepdims=True) * to[..., None, None]
+            state = state | {"n": retained}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, f, deer = self._browse(state, f, p)
         state, seeds_t, floor, drv, deaths, area = self.phase_a(state, f, p, year, seed, gcell)
         if gone is not None:
+            if self.cfg.dead_wood:
+                state = state | {"standing": state["standing"] + drowned}
             deaths = deaths | {"deaths": deaths["deaths"] + gone, "flood": deaths.get("flood", jnp.zeros_like(gone)) + gone}
         est = None
         if self.cfg.ground_layer != "off" and self.cfg.ground_step == "months":
