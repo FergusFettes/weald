@@ -237,6 +237,8 @@ class Runner:
 
     @_prec
     def init_state(self, year0: int = 0, slots: int | None = None):
+        if self.cfg.disease_arrival and year0 > self.cfg.disease_arrival[0]:
+            raise ValueError("starting after disease_arrival needs the saved infection maps")
         f = self.ground.forcing(range(year0, year0 + 1))
         frac = f["site_fraction"][0]
         if self.cfg.tiles:
@@ -442,10 +444,12 @@ class Runner:
     def _compact_state(self, st, lay):
         out = {k: lay.gather(st[k]) for k in self.STAND if k in st}
         out |= {"frac": lay.gather(st["frac"]), "soil": lay.gather(st["soil"])}
+        out.update({k: st[k] for k in rates.DISEASES if k in st})
         return out | ({"_full": st["_full"]} if "_full" in st else {})
 
     def _expand_state(self, dense, st, lay, f, n_years):
         out = dict(dense)
+        out.update({k: st[k] for k in rates.DISEASES if k in st})
         for k in list(self.STAND) + ["soil"]:
             if k not in st:
                 continue
@@ -468,7 +472,7 @@ class Runner:
         return out
 
     def _scan_compact_impl(self, state, f, years, p, seed, lay):
-        return self._scan_with(lambda st, fy, y: self.model.step_compact(st, fy, y, p, seed, lay), state, f, years)
+        return self._scan_with(lambda st, fy, y: self.model.step_compact(st, fy, y, p, seed, lay, self.gcell), state, f, years)
 
     @staticmethod
     def _still(fraction):
@@ -621,6 +625,12 @@ class Runner:
             if state["n"].shape[-1] > cap:
                 raise ValueError("starting state exceeds configured slots")
             state = _resize_slots(state, self._fit_start(state, cap))
+        if self.cfg.disease_arrival:
+            missing = set(rates.DISEASES).intersection(self.cfg.mortality).difference(state)
+            if missing:
+                if years.start > self.cfg.disease_arrival[0]:
+                    raise ValueError("resuming after disease_arrival needs the saved infection maps")
+                state = self.model.absent_diseases(self.grid.shape) | state
         self._slots_run = []
         self._full_hit = jnp.zeros((), bool)
         self.slot_cap_hit = False
@@ -709,7 +719,7 @@ class Runner:
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
+                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{' arrival=' + str(c.disease_arrival) if c.disease_arrival else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step
