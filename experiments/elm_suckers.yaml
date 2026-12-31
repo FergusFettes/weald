@@ -1,0 +1,157 @@
+status: building
+question: >
+  How much does opt-in elm root suckering (SPROUT_STUMPS["elm"], behind resprout="stump") raise elm's
+  share 50 and 150 years after Dutch elm disease and in 300-year bare-ground woods, and how sensitive
+  is it to shoots per dying stem, upper size cap, and attack size (#114)?
+code: cb8fcc5
+job: 20261231T010643Z-c779-i114-suckers
+run: >
+  swarm jobs submit -p weald --mem 32 i114-suckers -- 'GUSTS=$HOME/data/weald/gusts.npz
+  NUMBA_NUM_THREADS=24 uv run python experiments/elm_suckers.py run "$SWARM_JOB_SUMMARY/elm_suckers.jsonl" 12
+  && uv run python experiments/elm_suckers.py tell "$SWARM_JOB_SUMMARY/elm_suckers.jsonl" >
+  "$SWARM_JOB_SUMMARY/elm_suckers.txt"'
+Cost: 240 woods (120 bare 300 yr + 120 today 150+150 yr sharing 12 grown starts) in 8.3 min on 24 cores, 9.5 GB peak, 3 paired seeds
+cheap_check: >
+  One-seed local probe on hillfoot bare (4 arms, ~2 min) and hillfoot/lowland today at both seedling ends
+  (16 runs of 150 yr, ~4 min). Confirmed resprout="stump" with sprout_taxa=("elm",) is read, lifts elm
+  monotonically across 0.5, 1.0 and 2.0 shoots/stem, prevents local extinction at young_end="low", and
+  keeps thickest elms below 20 cm.
+slot_saturation: "Peak occupied slots across all 240 woods: 1490 / 1536 (none saturated)."
+rules: >
+  Both diseases on at disease="high" (elm >= 10 cm dies at 29 %/yr, ash at 35 / 10.5 / 3.2 %/yr with 5 % spared).
+  SPROUT_STUMPS["elm"] = (1.0, 5, None) (assumed, pending Greig 1994 in swarm #25 and elm sprouting counts in
+  swarm #51); STUMP_LEFT["elm_disease"] = 1.0, STUMP_LEFT["reset"] = 0.0. Opt-in via resprout="stump";
+  sprout_taxa=("elm",) isolates elm suckering; sprout_rates=(("elm", r),) varies recruits per dying elm across
+  0.5 (wych elm lower bound), 1.0 (default 1-for-1 replacement), 2.0 and 3.0 (English/field elm root-sucker
+  thicket). elm_1.0_cap56 caps elm sprouting at age 30 (56.3 cm open-grown dbh); off_d20 / elm_1.0_d20 raise
+  ELM_DISEASE_D to 20 cm; all_with_elm vs all_no_elm compares elm on/off when every broadleaf in SPROUT_STUMPS sprouts.
+made_up: >
+  Identical 16-cell hillfoot (7.0 C, 1800 mm) and lowland (9.5 C, 750 mm) stands and Rannoch gusts as
+  experiments/disease.py, with current BOXES storm_spread=0.15 (changed from 0.25 in #109, which shifts
+  lowland high bare off from 11 % in d2d503c to 6.6 % here). No real wood counts read.
+sucker_growth_pace:
+  note: "Lone/open 1.3 m elm recruits (no disease, no storm) vs under closed oak canopy (20 trees of 35 cm / 18 m on 900 m2)"
+  hillfoot_open: "yr 10: 9.7 cm / 5.0 m; yr 15: 14.2 cm / 6.9 m; yr 20: 18.6 cm / 8.8 m; crosses 10 cm at yr 11, 20 cm at yr 22"
+  lowland_open:  "yr 10: 11.7 cm / 5.9 m; yr 15: 17.2 cm / 8.2 m; yr 20: 22.4 cm / 10.4 m; crosses 10 cm at yr 9, 20 cm at yr 18"
+  under_canopy:  "yr 15: 4.9 cm (hillfoot) / 5.5 cm (lowland); yr 20: 5.8 / 6.4 cm (stays below 10 cm until a gap opens)"
+  vs_sources: >
+    Harwood et al. 2011 (swarm #25) moves regrowth into the susceptible class at 15 yr with ~20 yr cycles
+    (no DBH given); at 15 yr open-grown suckers in weald are 14.2-17.2 cm (6.9-8.2 m), inside ELM_DISEASE_D's
+    [10, 20] cm band, and at 20 yr 18.6-22.4 cm (8.8-10.4 m), matching Forest Research's 3-12 m hedgerow elms.
+columns: >
+  elm crown share % (paired delta vs baseline in percentage points), elm stems/ha, elm trunk area m2/ha,
+  thickest elm cm, total stand stems/ha and total trunk area m2/ha; mean [min, max] over paired seeds 1, 2, 3.
+today_year_50:
+  hillfoot_high:
+    off:          {elm: "20.9 [20.0, 22.0]", stems: "2638", ba: "6.03", dmax: "14.2", tot_stems: "6747", tot_ba: "46.3", leads: "alder 25, pine 22, elm 21, birch 17"}
+    elm_0.5:      {elm: "22.3", d_elm: "+1.4 [+1.3, +1.6]", stems: "3018", ba: "6.38", dmax: "14.5", d_ba: "+0.2 [+0.2, +0.2]"}
+    elm_1.0:      {elm: "23.5", d_elm: "+2.6 [+2.5, +2.7]", stems: "3386", ba: "6.66", dmax: "14.3", tot_stems: "7222", tot_ba: "46.7", d_ba: "+0.4 [+0.3, +0.4]", leads: "elm 23, alder 23, pine 22, birch 17"}
+    elm_2.0:      {elm: "25.9", d_elm: "+5.0 [+4.5, +5.3]", stems: "4128", ba: "7.29", dmax: "14.7", d_ba: "+0.8 [+0.7, +0.8]"}
+    elm_3.0:      {elm: "27.8", d_elm: "+6.9 [+6.3, +7.2]", stems: "4838", ba: "7.81", dmax: "14.5", d_ba: "+1.1 [+1.0, +1.2]"}
+    elm_1.0_cap56: {elm: "23.5", d_elm: "+2.6 [+2.4, +2.7]", stems: "3388", ba: "6.67", dmax: "14.5"}
+    all_with_vs_no_elm: {d_elm: "+2.6 [+2.5, +2.6]", d_ba: "+0.4 [+0.3, +0.4]"}
+  hillfoot_low:
+    off:          {elm: "0.3 [0.2, 0.3]", stems: "16 [14, 18]", ba: "0.08", dmax: "11.0", tot_stems: "2730", tot_ba: "52.2", leads: "birch 39, pine 37, alder 9, rowan 4"}
+    elm_0.5:      {elm: "0.6", d_elm: "+0.3 [+0.2, +0.4]", stems: "51", ba: "0.17", dmax: "11.0"}
+    elm_1.0:      {elm: "0.8", d_elm: "+0.6 [+0.5, +0.6]", stems: "84 [78, 95]", ba: "0.24", dmax: "11.0", tot_stems: "2742", tot_ba: "52.2", d_ba: "+0.0 [+0.0, +0.1]"}
+    elm_2.0:      {elm: "1.6", d_elm: "+1.3 [+1.1, +1.4]", stems: "175", ba: "0.43", dmax: "11.0"}
+    elm_3.0:      {elm: "2.3", d_elm: "+2.0 [+1.7, +2.3]", stems: "285", ba: "0.62", dmax: "11.0"}
+    elm_1.0_cap56: {elm: "0.8", d_elm: "+0.5 [+0.4, +0.6]", stems: "77", ba: "0.22"}
+  lowland_high:
+    off:          {elm: "25.4 [22.3, 27.0]", stems: "2656", ba: "6.71", dmax: "16.3", tot_stems: "4402", tot_ba: "42.6", leads: "beech 30, elm 25, pine 15, birch 11"}
+    elm_0.5:      {elm: "27.6", d_elm: "+2.2 [+1.8, +2.4]", stems: "3142", ba: "7.30", dmax: "18.0", d_ba: "+0.4 [+0.4, +0.5]"}
+    elm_1.0:      {elm: "29.5", d_elm: "+4.1 [+3.7, +4.5]", stems: "3625", ba: "7.82", dmax: "18.1", tot_stems: "5249", tot_ba: "43.4", d_ba: "+0.8 [+0.7, +0.9]", leads: "elm 30, beech 28, pine 14, birch 10"}
+    elm_2.0:      {elm: "32.6", d_elm: "+7.2 [+6.6, +7.6]", stems: "4501", ba: "8.68", dmax: "17.9", d_ba: "+1.4 [+1.2, +1.6]"}
+    elm_3.0:      {elm: "35.1", d_elm: "+9.7 [+9.3, +10.1]", stems: "5356", ba: "9.44", dmax: "17.9", d_ba: "+2.0 [+1.8, +2.2]"}
+    elm_1.0_cap56: {elm: "29.4", d_elm: "+4.0 [+3.5, +4.3]", stems: "3607", ba: "7.78", dmax: "16.9"}
+    all_with_vs_no_elm: {d_elm: "+4.1 [+3.7, +4.5]", d_ba: "+0.8 [+0.7, +0.9]"}
+  lowland_low:
+    off:          {elm: "0.1 [0.1, 0.2]", stems: "7 [4, 10]", ba: "0.04", dmax: "10.3", tot_stems: "2036", tot_ba: "51.9", leads: "pine 33, birch 31, beech 21, oak 3"}
+    elm_0.5:      {elm: "0.4", d_elm: "+0.3 [+0.2, +0.3]", stems: "33", ba: "0.11", dmax: "10.4"}
+    elm_1.0:      {elm: "0.7", d_elm: "+0.5 [+0.5, +0.7]", stems: "64 [60, 69]", ba: "0.19", dmax: "10.7", tot_stems: "2059", tot_ba: "51.9", d_ba: "+0.1 [+0.0, +0.1]"}
+    elm_2.0:      {elm: "1.3", d_elm: "+1.2 [+0.9, +1.5]", stems: "146", ba: "0.35", dmax: "10.5"}
+    elm_3.0:      {elm: "2.1", d_elm: "+2.0 [+1.5, +2.5]", stems: "248", ba: "0.55", dmax: "10.9"}
+    elm_1.0_cap56: {elm: "0.6", d_elm: "+0.5 [+0.4, +0.6]", stems: "59", ba: "0.17"}
+today_year_150:
+  hillfoot_high:
+    off:          {elm: "7.0 [6.5, 7.5]", stems: "824 [805, 857]", ba: "1.56", dmax: "11.6", tot_stems: "4660", tot_ba: "48.4", leads: "alder 35, ash 28, pine 16, birch 9"}
+    elm_0.5:      {elm: "8.8", d_elm: "+1.8 [+1.4, +2.0]", stems: "1078", ba: "1.92", dmax: "11.3", d_ba: "+0.1 [-0.1, +0.2]"}
+    elm_1.0:      {elm: "10.3", d_elm: "+3.3 [+3.3, +3.4]", stems: "1301 [1284, 1328]", ba: "2.23", dmax: "11.7", tot_stems: "4700", tot_ba: "48.5", d_ba: "+0.1 [-0.0, +0.3]", leads: "alder 32, ash 28, pine 16, elm 10"}
+    elm_2.0:      {elm: "13.5", d_elm: "+6.6 [+6.4, +6.7]", stems: "1750", ba: "2.90", dmax: "11.5", d_ba: "+0.4 [+0.1, +0.6]"}
+    elm_3.0:      {elm: "15.5", d_elm: "+8.5 [+8.3, +8.7]", stems: "2119", ba: "3.26", dmax: "11.7", d_ba: "+0.5 [+0.5, +0.6]"}
+    elm_1.0_cap56: {elm: "10.2", d_elm: "+3.2 [+3.1, +3.3]", stems: "1296", ba: "2.20", dmax: "11.7"}
+    elm_1.0_vs_off_d20: {off_d20: "36.6", elm_1.0_d20: "37.8", d_elm: "+1.2 [+1.0, +1.4]"}
+    all_with_vs_no_elm: {d_elm: "+3.3 [+3.2, +3.5]", d_ba: "+0.1 [-0.0, +0.3]"}
+  hillfoot_low:
+    off:          {elm: "0.0 [0.0, 0.0]", stems: "0 [0, 1]", ba: "0.00", dmax: "2.3 [0.0, 7.0]", tot_stems: "2292", tot_ba: "54.3", leads: "birch 36, pine 30, alder 19, rowan 6"}
+    elm_0.5:      {elm: "0.2", d_elm: "+0.2 [+0.1, +0.2]", stems: "12 [6, 18]", ba: "0.05", dmax: "10.4"}
+    elm_1.0:      {elm: "0.4", d_elm: "+0.4 [+0.4, +0.5]", stems: "44 [35, 55]", ba: "0.13", dmax: "11.2", tot_stems: "2281", tot_ba: "54.2", d_ba: "-0.1 [-0.3, +0.0]"}
+    elm_2.0:      {elm: "1.7", d_elm: "+1.7 [+1.4, +1.9]", stems: "191 [159, 213]", ba: "0.47", dmax: "10.7", d_ba: "+0.2 [+0.1, +0.4]"}
+    elm_3.0:      {elm: "3.6", d_elm: "+3.6 [+3.0, +4.0]", stems: "458 [400, 487]", ba: "0.95", dmax: "11.0", d_ba: "+0.4 [+0.2, +0.5]"}
+    elm_1.0_cap56: {elm: "0.4", d_elm: "+0.4 [+0.2, +0.5]", stems: "41", ba: "0.11"}
+    elm_1.0_vs_off_d20: {off_d20: "1.3", elm_1.0_d20: "2.6", d_elm: "+1.3 [+1.0, +1.5]"}
+  lowland_high:
+    off:          {elm: "8.5 [6.8, 9.5]", stems: "928 [721, 1050]", ba: "2.23", dmax: "11.1", tot_stems: "3165", tot_ba: "47.4", leads: "beech 51, ash 20, pine 9, elm 9"}
+    elm_0.5:      {elm: "10.4", d_elm: "+1.8 [+1.2, +2.3]", stems: "1186", ba: "2.66", dmax: "11.6", d_ba: "+0.0 [-0.1, +0.1]"}
+    elm_1.0:      {elm: "11.9", d_elm: "+3.4 [+2.5, +4.1]", stems: "1408 [1058, 1586]", ba: "3.04", dmax: "11.3", tot_stems: "3526", tot_ba: "47.6", d_ba: "+0.1 [-0.1, +0.2]", leads: "beech 48, ash 20, elm 12, pine 9"}
+    elm_2.0:      {elm: "15.0", d_elm: "+6.4 [+5.1, +8.1]", stems: "1877", ba: "3.75", dmax: "11.9", d_ba: "+0.5 [+0.3, +0.6]"}
+    elm_3.0:      {elm: "16.7", d_elm: "+8.2 [+6.6, +9.5]", stems: "2222", ba: "4.14", dmax: "11.8", d_ba: "+0.7 [+0.5, +0.9]"}
+    elm_1.0_cap56: {elm: "12.0", d_elm: "+3.4 [+2.6, +3.9]", stems: "1415", ba: "3.04", dmax: "11.2"}
+    elm_1.0_vs_off_d20: {off_d20: "28.3", elm_1.0_d20: "29.2", d_elm: "+0.9 [+0.8, +1.1]"}
+    all_with_vs_no_elm: {d_elm: "+3.4 [+2.3, +4.1]", d_ba: "+0.1 [-0.1, +0.3]"}
+  lowland_low:
+    off:          {elm: "0.0 [0.0, 0.0]", stems: "0 [0, 0]", ba: "0.00", dmax: "0.0", tot_stems: "2009", tot_ba: "53.4", leads: "beech 41, birch 27, pine 20, oak 3"}
+    elm_0.5:      {elm: "0.1", d_elm: "+0.1 [+0.0, +0.1]", stems: "7 [5, 9]", ba: "0.03", dmax: "9.9"}
+    elm_1.0:      {elm: "0.2", d_elm: "+0.2 [+0.1, +0.3]", stems: "26 [22, 31]", ba: "0.07", dmax: "9.7", tot_stems: "2004", tot_ba: "53.4", d_ba: "-0.0 [-0.1, +0.0]"}
+    elm_2.0:      {elm: "1.3", d_elm: "+1.3 [+1.0, +1.5]", stems: "157 [145, 177]", ba: "0.38", dmax: "10.3", d_ba: "+0.0 [-0.1, +0.1]"}
+    elm_3.0:      {elm: "3.0", d_elm: "+3.0 [+2.5, +3.6]", stems: "375 [353, 417]", ba: "0.89", dmax: "10.9", d_ba: "+0.1 [-0.0, +0.2]"}
+    elm_1.0_cap56: {elm: "0.3", d_elm: "+0.3 [+0.2, +0.3]", stems: "27", ba: "0.08"}
+    elm_1.0_vs_off_d20: {off_d20: "0.7", elm_1.0_d20: "1.4", d_elm: "+0.7 [+0.6, +0.9]"}
+bare_year_300:
+  hillfoot_high:
+    off:          {elm: "0.4 [0.3, 0.4]", stems: "61 [56, 69]", ba: "0.12", dmax: "10.3", tot_stems: "6651", tot_ba: "56.0", leads: "alder 59, pine 25, birch 9, ash 3"}
+    elm_0.5:      {elm: "0.6", d_elm: "+0.2 [+0.1, +0.4]", stems: "101", ba: "0.19", dmax: "11.0", d_ba: "+0.4 [+0.1, +0.6]"}
+    elm_1.0:      {elm: "1.0", d_elm: "+0.6 [+0.4, +0.9]", stems: "169 [128, 207]", ba: "0.31", dmax: "11.2", tot_stems: "6596", tot_ba: "56.3", d_ba: "+0.3 [+0.0, +0.6]"}
+    elm_2.0:      {elm: "2.4", d_elm: "+2.0 [+1.2, +2.4]", stems: "414 [288, 494]", ba: "0.72", dmax: "10.8", d_ba: "+0.3 [-0.0, +0.8]"}
+    elm_3.0:      {elm: "4.3", d_elm: "+3.9 [+2.9, +4.7]", stems: "762 [565, 931]", ba: "1.29", dmax: "11.0", d_ba: "+0.6 [+0.2, +1.3]"}
+    elm_1.0_vs_off_d20: {off_d20: "16.5", elm_1.0_d20: "18.5", d_elm: "+2.0 [+0.4, +3.2]"}
+    all_with_vs_no_elm: {d_elm: "+0.8 [+0.5, +1.2]", d_ba: "+0.3 [+0.1, +0.6]"}
+  hillfoot_low:
+    off:          {elm: "0.0", stems: "0", ba: "0.00", dmax: "0.0", tot_stems: "2467", tot_ba: "54.6", leads: "birch 33, pine 29, alder 22, rowan 6"}
+    elm_1.0:      {elm: "0.1", d_elm: "+0.1 [+0.0, +0.1]", stems: "4 [2, 6]", ba: "0.02", dmax: "9.8"}
+    elm_2.0:      {elm: "1.7", d_elm: "+1.7 [+1.1, +2.4]", stems: "183 [114, 283]", ba: "0.48", dmax: "11.1"}
+    elm_3.0:      {elm: "2.8", d_elm: "+2.8 [+2.1, +3.7]", stems: "320 [238, 438]", ba: "0.78", dmax: "10.8"}
+  lowland_high:
+    off:          {elm: "6.6 [6.5, 6.8]", stems: "784 [757, 815]", ba: "1.95", dmax: "11.3", tot_stems: "2571", tot_ba: "55.2", leads: "beech 41, pine 26, birch 12, elm 7"}
+    elm_0.5:      {elm: "8.9", d_elm: "+2.3 [+1.4, +3.0]", stems: "1118", ba: "2.60", dmax: "12.3", d_ba: "-0.1 [-0.3, +0.0]"}
+    elm_1.0:      {elm: "11.1", d_elm: "+4.5 [+2.6, +5.8]", stems: "1416 [1171, 1588]", ba: "3.16", dmax: "12.6", tot_stems: "2910", tot_ba: "55.5", d_ba: "+0.2 [-0.7, +0.8]", leads: "beech 37, pine 27, elm 11, birch 11"}
+    elm_2.0:      {elm: "15.1", d_elm: "+8.5 [+6.3, +10.2]", stems: "2076 [1780, 2270]", ba: "4.22", dmax: "12.4", d_ba: "+0.4 [-0.2, +0.8]"}
+    elm_3.0:      {elm: "19.0", d_elm: "+12.4 [+10.1, +14.0]", stems: "2781 [2436, 3019]", ba: "5.26", dmax: "12.1", d_ba: "+0.7 [+0.3, +1.1]"}
+    elm_1.0_vs_off_d20: {off_d20: "26.3", elm_1.0_d20: "28.6", d_elm: "+2.4 [+1.6, +3.3]"}
+    all_with_vs_no_elm: {d_elm: "+4.9 [+3.3, +5.9]", d_ba: "+0.2 [-0.5, +0.7]"}
+  lowland_low:
+    off:          {elm: "0.0", stems: "0", ba: "0.00", dmax: "0.0", tot_stems: "1878", tot_ba: "56.0", leads: "beech 33, birch 28, pine 26, holly 5"}
+    elm_1.0:      {elm: "0.0", d_elm: "+0.0 [+0.0, +0.0]", stems: "2 [0, 3]", ba: "0.01", dmax: "5.6"}
+    elm_2.0:      {elm: "0.4", d_elm: "+0.4 [+0.2, +0.6]", stems: "49 [26, 73]", ba: "0.13", dmax: "10.4"}
+    elm_3.0:      {elm: "2.0", d_elm: "+2.0 [+1.7, +2.4]", stems: "243 [203, 265]", ba: "0.62", dmax: "10.8"}
+result: >
+  Under disease="high", opt-in elm root suckering (SPROUT_STUMPS["elm"] = (1.0, 5, None), resprout="stump")
+  consistently raises elm's crown share across all 3 paired seeds while keeping every elm below 20 cm
+  (zero stems >= 20 cm at years 100-300; thickest elm 10-18 cm). In grown ("today") woods at the high
+  seedling end, 1-for-1 suckering adds +2.6 [+2.5, +2.7] pts at year 50 and +3.3 [+3.3, +3.4] pts at year 150
+  on hillfoot (to 23.5 % and 10.3 %) and +4.1 [+3.7, +4.5] / +3.4 [+2.5, +4.1] pts on lowland (to 29.5 %
+  and 11.9 %). At the low seedling end, where elm goes locally extinct without suckering (0-1 stems/ha by
+  year 150), 1-for-1 suckering keeps elm alive through year 150 (44 stems/ha hillfoot, 26 lowland), while
+  thicket suckering (2-3 shoots reaching 1.3 m per dying elm) sustains stable or growing sub-20 cm elm cohorts
+  indefinitely (1.3-3.6 %, 157-458 stems/ha at year 150; 0.4-2.8 %, 49-320 stems/ha at year 300 from bare ground).
+  On 300-year bare high-seedling stands, elm rises from 0.4 % to 1.0 % (elm_1.0) and 2.4-4.3 % (elm_2.0-3.0)
+  on hillfoot, and from 6.6 % to 11.1 % (elm_1.0) and 15.1-19.0 % (elm_2.0-3.0) on lowland. Total stand
+  trunk area changes by <= 0.8 m2/ha under elm_1.0, with elm primarily displacing alder (hillfoot) and beech
+  (lowland). Capping sprouting at 56 cm dbh moves year 50/150 shares by <= 0.1 pts because only first-wave
+  giants exceed 56 cm. Turning on all-species sprouting leaves elm's incremental gain unchanged (within 0.4 pts).
+limits: >
+  Made-up weather and dry ground with no deer; no real woodland counts read. Elm's sprouting row is assumed
+  pending Greig 1994 (swarm #25) and European elm sprouting/suckering counts (swarm #51). Steady disease
+  mortality runs every year (no ~20-year beetle wave dynamics yet — that is #116). Suckers enter at 1.3 m /
+  1.27 cm dbh in the year of parent death with the same growth and shade mortality as seed recruits, and
+  weald pools wych elm (stool-coppicing) and English/field elm (root-suckering) into one elm taxon.
