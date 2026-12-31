@@ -69,6 +69,30 @@ def test_leaf_stem_mends_only_lines_that_are_off_and_gives_the_measured_leaf():
     assert np.isclose(np.asarray(lib.value("fol_c2"))[i] * a1 * 20.0**a2 / 2, 1.010 * np.exp(-2.0650) * 20.0**1.7460)
 
 
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_leaf_by_stand_trunk_area_moves_pine_alone_and_gives_the_measured_line(rep):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+    from weald.taxa.library import load
+
+    kw = dict(lib=load("british15").subset(["pine", "oak"]), canopy="forclim1994")
+    off, on = (runner(rep, SyntheticGround.sites([{}], patches=1), leaf_stem=x, **kw).model for x in ("off", "forrester2017_stand"))
+    assert "leaf_ba" not in off.params0
+    p_off, p_on = off.live(off.params0), on.live(on.params0)
+    pe = lambda p: {k: (v[:, None] if rep == "bins" else v) for k, v in p.items()}  # noqa: E731
+    h, area = jnp.array([15.0, 15.0]), jnp.array([1e4])
+    n = jnp.array([[700.0, 200.0]])
+    if rep == "bins":
+        h, n = h[:, None], n[..., None]
+    a, b = on._leaf94(h, n, pe(p_on), area), off._leaf94(h, n, pe(p_off), area)
+    d = np.asarray(rates.stem_dbh(h, pe(p_on)))
+    B = float((np.asarray(n) * np.pi * (d / 200) ** 2).sum())
+    i = (0, 0, 0) if rep == "bins" else (0, 0)
+    j = (0, 1, 0) if rep == "bins" else (0, 1)
+    assert np.isclose(float(a[i]) / 2, 1.0326 * np.exp(-0.9469 - 0.0536 * B) * d.ravel()[0] ** 1.8664, rtol=1e-5)
+    assert float(jnp.broadcast_to(a, n.shape)[j]) == float(jnp.broadcast_to(b, n.shape)[j])
+
+
 def test_rows_ends_hold_for_fitted_trees_after_a_kind_without_a_curve():
     names, scores = ["hazel", "oak", "beech"], [3.53, 2.59, 4.56]
     lo = rates.k_light_of(names, scores, "rows_low")
