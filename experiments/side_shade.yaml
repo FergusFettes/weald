@@ -1,0 +1,60 @@
+question: |
+  Neighbouring stands swap light layer by layer (GAP 20). Does the rule, inside weald, give each stand the light rays give it,
+  and what does it do to the trees? A switch, off. No default moves.
+tier: building (made-up ground; no field data opened)
+rule: |
+  From the top layer down, for stand i, over the stands j of the eight cells round its own:
+    I_i <- I_i + x / 8 * sum_j s_j k_ij (I_j - I_i),   x = 1 - exp(-SIDE_B * LAYER_M / W)
+    I_i <- I_i * exp(-t_i)
+  s_j: the stand's share of its cell. W: stand width. k: 1, or SIDE_GROUND between treeless ground and the rest.
+  t: each layer's leaf spread over the top half of a tree that tall. A stand's light is weald's own times (this / this with
+  no swap); its caught light is this one's.
+seen_before: |
+  SIDE_B 2.3 is fitted to rays round single openings (experiments/gap_light.py). A doubter's review tried the rule from outside
+  weald: spread leaf puts all floors of its bench stands within 0.05 of rays, one-layer leaf 31 %. Its bench from a closed
+  start, year 100: crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 %; calm and gusty
+  canopy heights 0.2 to 1.3 m apart inside a cell against 2 to 6 m between cells, with gales that felled almost nothing.
+forecast: |
+  1. Off gives the same bits as master. On, equal stands move by under 1e-6, and light caught plus light at the floor is the
+     ground's within 1e-6 with unequal areas, map edges, tiles and treeless ground; dense and compact steps agree.
+  2. THE STOP. weald's own stands, through the rule as built, against rays: at least 95 % of floors within 0.05, on the doubter's
+     stands and on fresh ones grown with the switch on. Under 90 % on either: stop.
+     With treeless ground: a wooded hectare in the open 0.33 to 0.43 (rays 0.30), a bare one in a wood 0.58 to 0.70 (rays 0.71).
+  3. Twelve kinds from bare, calm, three paired seeds: at year 50 crown cover rises, by 5 to 25 points, not falls as under
+     20 m walls; pine loses 1 to 5 points of crowns on every seed; oak moves by under 1 point. At year 100 pine's loss is larger.
+     SIDE_B 1.9 to 2.9 moves cover and pine by under a third of what the switch does. More: stop.
+  4. A box with storms that fell trees: canopy height differs inside a cell (same cell and gusts, other draws) by at least half
+     as much as between cells, against a fifth in the doubter's calm bench. If so most of what the swap sees is chance, and
+     full weight is right among wooded cells.
+run: |
+  uv run python experiments/side_shade.py grow none|swap SEED OUT.npz    (START=bare|closed, READ, END, B)
+  uv run python experiments/side_shade.py rays OUT.npz ... ; uv run python experiments/side_shade.py ground
+  uv run pytest tests/test_side_light.py
+result_1_and_2: |
+  1. HELD. Off: the bench's leaf and canopy heights equal master's to the bit at years 20, 50 and 100 (closed start, seed 1).
+     On: tests/test_side_light.py. Dense and compact agree to rounding (1e-9), not to the bit.
+  2. HELD, with one weak spot. Floors within 0.05 of rays, sixteen stands a run:
+       the doubter's nine reads (closed start, switch off when grown): 144 of 144; without the swap 69 to 88 % a read.
+       fresh, grown with the switch on, seeds 4 and 5, years 20, 50 and 100, both starts: 188 of 192 (98 %).
+     All four misses are young open stands (bare start, year 20): 28 of 32, a mean of 0.40 to 0.42 against 0.37 to 0.38 by rays,
+     the worst 0.06 too bright. Without the swap 20 of 32, the worst 0.20.
+     Rays with crowns a third or three quarters of the tree deep: 75 to 100 % a read.
+     Both sides hold leaf by weald's own layers and thin it to weald's own closed floor: this tests the swap, not weald's leaf.
+     Treeless ground at weight 0.4: wooded hectare in the open 0.36 (rays 0.29; at weight 1, 0.60), bare hectare in a wood
+     0.66 (rays 0.72; at weight 1, 0.38). Both inside the forecast.
+result_closed_bench: |
+  START=closed, END=low, calm, seeds 1 to 3, SIDE_B 2.3. Range over the seeds.
+                                    year 50                      year 100
+                              none          swap           none          swap
+    crown cover, % of ground  124-125       129-131        103-112       126-132
+    pine, % of crowns         14.5-15.0     12.8-13.2      18.0-20.6     14.1-15.3
+    birch                     17.1-18.4     18.1-19.6      16.6-18.3     18.6-19.7
+    oak                       4.1-4.3       3.9-4.2        4.4-5.2       3.7-4.1
+    holly, hazel, rowan       26.4-27.1     27.5-27.7      22.7-24.2     27.3-28.2
+    elm, ash                  7.1-7.6       8.0-8.3        8.4-9.8       10.1-10.9
+  Every pair moves the same way. Closed woods move, not only openings, and shade-bearers gain. So no default without refitting
+  how kinds mix. Not blind: the reviewer's bench had shown the same before this was built.
+limits: |
+  SIDE_CROWN acts inside the swap only: growth still reads the light at the tree's top.
+  Not run: forecasts 3 (from bare, and SIDE_B 1.9 to 2.9) and 4 (storms). Held back because the leaf itself may come to hang
+  through the crown, which would make the swap's spread-leaf table needless. SIDE_GROUND 0.4 therefore still leans on geometry.
