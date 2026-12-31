@@ -1,5 +1,5 @@
 """Building. Pine's leaf by thickness and stand trunk area (Forrester 2017 Table A.5 eq. 4) beside the preset.
-args: sum | out.jsonl seed,seed [arm,arm] [bench,bench]   env GUSTS=<npz>   (three runs at a time)"""
+args: sum | out.jsonl seed,seed [arm,arm] [bench,bench]   env GUSTS=<npz>   QUEUE=<command to put before each run> (three at a time)"""
 import json
 import os
 import subprocess
@@ -54,7 +54,7 @@ def by_hand():
 def one(job):
     seed, arm, bench = job
     env, script, *args = BENCH[bench]
-    out = subprocess.run(["nice", "-n", "15", sys.executable, f"bench_box/{script}", *args, seed], capture_output=True, text=True,
+    out = subprocess.run([*os.environ.get("QUEUE", "nice").split(), sys.executable, f"bench_box/{script}", *args, seed], capture_output=True, text=True,
                          env=os.environ | ONE_CORE | env | ARMS[arm])
     if out.returncode:
         raise RuntimeError(f"{job}: {out.stderr[-500:]}")
