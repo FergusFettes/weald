@@ -1,0 +1,25 @@
+status: building
+question: Does pine's leaf by thickness and stand trunk area (Forrester 2017, Table A.5, eq. 4, N 518) hold closed pine to its mark and still grow the Finnish controls?
+setting: leaf_stem forrester2017_stand, off by default. Pine alone; every other kind keeps its own line
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3
+wold: not imported; the gust file was made from wold on 26 December 2026
+by_hand: >
+  uv run python experiments/pine_leaf_stand.py sum. An even-sized stand of 20 cm
+  pines carries, one side, 2.2 m2 of leaf a m2 at 20 m2/ha and 6.5 at 60 under the
+  present line. Under eq. 4 it carries 2.3 and 0.8, with its most at 19 m2/ha. The
+  share of light caught at 60 falls from 0.96 to 0.34.
+why_the_earlier_cut_raised_trunk: >
+  Expected, not measured: the thickness-only line leaves stand leaf rising with
+  trunk, so a full stand still catches nearly all its light (floor light 0.050
+  to 0.079, a growth loss of about 3 %), while the overtopped get half as much
+  light again and live longer. Eq. 4 differs because the leaf falls as trunk builds.
+expected:
+  pine_100yr: 40 to 52 m2/ha on every seed, near 46; it slows and does not stop
+  pine_leaf_100yr: 1 to 2 m2 a m2, floor light over 0.35
+  finn_gain: 6.3 to 7.5 m2/ha in 13 years, against 9.5 measured and 9.2 to 9.4 under the preset
+  oak_beech_birch: the preset's numbers, to the digit
+  mixing: pine loses share; at least three kinds stay
+proves_it_wrong: >
+  As a cure: pine over 46 at 100 years on any seed, or a Finnish gain under 8.5,
+  or a guard broken. The hand sum itself: pine's trunk at 100 years no lower
+  than the preset's.

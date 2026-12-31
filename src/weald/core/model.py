@@ -290,7 +290,9 @@ class Config:
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
-    leaf_stem: str = "off"  # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends)
+    # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends) | forrester2017_stand: pine alone
+    # takes the line that falls with its stand's trunk area (rates.LEAF_STAND)
+    leaf_stem: str = "off"
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
@@ -708,8 +710,16 @@ class Model:
                 if t in self.leaf_mends:
                     a1[i], a2[i] = self.leaf_mends[t][:2]
             self.params0["fol94_a1"], self.params0["fol94_a2"] = jnp.asarray(a1), jnp.asarray(a2)
+        elif cfg.leaf_stem == "forrester2017_stand":
+            p0 = self.params0
+            a1, a2, slope = np.array(p0["fol94_a1"], float), np.array(p0["fol94_a2"], float), np.zeros(self.T)
+            for i, t in enumerate(self.taxa):
+                if t in rates.LEAF_STAND:
+                    a, b, c, slope[i] = rates.LEAF_STAND[t]
+                    a1[i], a2[i] = 2 * c * np.exp(a) / float(p0["fol_c2"][i]), b
+            self.params0 |= {"fol94_a1": jnp.asarray(a1), "fol94_a2": jnp.asarray(a2), "leaf_ba": jnp.asarray(slope)}
         elif cfg.leaf_stem != "off":
-            raise ValueError("leaf_stem: off | forrester2017")
+            raise ValueError("leaf_stem: off | forrester2017 | forrester2017_stand")
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
@@ -1216,6 +1226,13 @@ class Model:
         oh = jax.nn.one_hot(state["tx"], self.T, dtype=x.dtype)
         return (x[..., None] * oh).max(-2)
 
+    def _leaf94(self, h, n, pe, area):
+        """Double-sided leaf of one tree, m2, by its stem; under leaf_stem forrester2017_stand also by its stand's trunk area."""
+        a1 = pe["fol94_a1"]
+        if self.cfg.leaf_stem == "forrester2017_stand":
+            a1 = a1 * rates.leaf_stand_factor(pe["leaf_ba"], h, n, pe, area)
+        return rates.leaf_area(h, pe, a1, pe["fol94_a2"])
+
     def _tau(self, state, h, n, pe, area):
         cfg = self.cfg
         if cfg.canopy == "weald":
@@ -1223,7 +1240,7 @@ class Model:
         elif cfg.canopy.startswith("pretzsch"):
             la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
         elif cfg.canopy == "forclim1994":
-            la = n * rates.leaf_area(h, pe, pe["fol94_a1"], pe["fol94_a2"]) * rates.K_LATT
+            la = n * self._leaf94(h, n, pe, area) * rates.K_LATT
         else:
             la = n * rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
         return self._layer_sum(state, h, la, area)
@@ -1882,6 +1899,8 @@ class Model:
             rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
             rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]
         leaf = rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) if self.cfg.canopy == "forclim2009" else None
+        if self.cfg.leaf_stem == "forrester2017_stand":
+            leaf = self._leaf94(h, n, pe, area)
         s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds, dd, leaf)
         return s
 

@@ -888,6 +888,19 @@ LEAF_STEM = {"birch": (-1.5663, 1.8857, 1.169), "pine": (-2.0650, 1.7460, 1.010)
 LEAF_STEM_OFF = 1 / 3
 
 
+# The same table's pine row with stand trunk area in it (eq. 4, N 518; swarm #7): one-sided leaf m2 = C exp(a + s B) d^b, B in m2/ha
+# of all kinds. LEAF_STAND_HELD: B is held within these ends, m2/ha; the whole line by default.
+LEAF_STAND = {"pine": (-0.9469, 1.8664, 1.0326, -0.0536)}
+LEAF_STAND_HELD = (0.0, float("inf"))
+
+
+def leaf_stand_factor(slope, h, n, p, area):
+    """exp(s B) for each element, B the trunk area of its stand in m2/ha held within LEAF_STAND_HELD."""
+    x = n * basal_area(h, p)
+    ba = x.sum(tuple(range(area.ndim, x.ndim)), keepdims=True) / jnp.maximum(area.reshape(area.shape + (1,) * (x.ndim - area.ndim)), 1e-9) * 1e4
+    return jnp.exp(slope * jnp.clip(ba, *LEAF_STAND_HELD))
+
+
 def leaf_stem_mends(names, c2, a1, a2):
     """(taxon, was at 10 and 20 cm, is) for the kinds whose line is off; their (fol94_a1, fol94_a2) so foliage_area gives
     twice Forrester's one-sided leaf."""
