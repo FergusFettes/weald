@@ -59,16 +59,22 @@ def look(r, st, inherit=None):
     return out
 
 
-def born(r, st, before, inherit):
-    """Mean chance of being spared among ash that passed 1.3 m since `before`."""
+def born(r, st, years, seed, inherit):
+    """Run `years` a year at a time, pooling the chance of being spared of every ash that passes 1.3 m.
+    Year by year, not end against start: a recruit that dies before the end is a birth all the same, and leaving
+    those out would count the sorting the disease does, not what the young are born with."""
     from weald.processes import rates
-    was, now = np.asarray(before["tol"]), np.asarray(st["tol"])
-    k = min(was.shape[-1], now.shape[-1])
-    new = np.ones(now.shape, bool)
-    new[..., :k] = now[..., :k] != was[..., :k]
-    new &= (np.asarray(st["n"]) > 0) & (np.asarray(st["tx"]) == r.lib.names.index("ash"))
-    line = np.broadcast_to(np.asarray(rates.spared_line(st["ash_a"], *inherit[:2])), new.shape)
-    return [int(new.sum()), float(line[new].mean()) if new.sum() else None]
+    chance = []
+    for y in years:
+        was = np.asarray(st["tol"])
+        st = r.run(range(y, y + 1), state=st, seed=seed)[0]
+        now, k = np.asarray(st["tol"]), min(was.shape[-1], st["n"].shape[-1])
+        new = np.ones(now.shape, bool)
+        new[..., :k] = now[..., :k] != was[..., :k]
+        new &= (np.asarray(st["n"]) > 0) & (np.asarray(st["tx"]) == r.lib.names.index("ash"))
+        line = np.broadcast_to(np.asarray(rates.spared_line(st["ash_a"], *inherit[:2])), new.shape)
+        chance += line[new].tolist()
+    return st, [len(chance), float(np.mean(chance)) if chance else None]
 
 
 def run(rule, seeds, m=8):
@@ -92,10 +98,9 @@ def run(rule, seeds, m=8):
                         step = min(20, mark - BORN_OVER - at)
                         st = r.run(range(A.GROWN + at, A.GROWN + at + step), state=st, seed=seed)[0]
                         at += step
-                    before = st
-                    st = r.run(range(A.GROWN + at, A.GROWN + mark), state=st, seed=seed)[0]
+                    st, got = born(r, st, range(A.GROWN + at, A.GROWN + mark), seed, inherit)
                     at = mark
-                    row["year"][mark] = look(r, st, inherit) | {"born": born(r, st, before, inherit)}
+                    row["year"][mark] = look(r, st, inherit) | {"born": got}
                 row["seconds"] = time.time() - t0
                 name = f"{rule}-{m}-{h2}-{seed}.json"
                 (OUT / name).write_text(json.dumps(row))
