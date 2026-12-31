@@ -75,7 +75,7 @@ second_result: >
   no nearer at 80 to 100. The cold cut moves both benches most; the fall with age takes
   about 4 m2/ha off Rannoch and nothing off Finland.
 finland_light_use: >
-  By hand (finn_thinned.py, finn_site.py). Unthinned pines made 0.54 g of stem a MJ caught, on
+  By hand (finn_thinned.py, finn_site.py). Unthinned pines made 0.54 g of stem a MJ caught (0.52 at the later cut of 0.74), on
   weald's leaf line and on the source's own; moderately thinned 0.49 to 0.55 on the source's
   line, with the same share of light caught as its stands (0.72). So neither leaf nor
   thinning explains 1.5 times the source's 0.35. Ground explains part: about 26 m at 100
@@ -88,3 +88,8 @@ third_inputs: >
   mean at both; the thesis's own data had 1.1.
 third_forecast: {finn_given: "gain 8.6 to 8.9, wood 95 to 99 m3/ha: still a failure on wood"}  # not blind
 third_run: uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 finn_given,finn_no_age,finn_no_sun finn
+third_rows:  # Finland at 0.74, by seed: trunk gained m2/ha, wood gained m3/ha
+  finn_no_sun: {1: [9.6, 106], 2: [9.4, 104], 3: [9.5, 105]}
+  finn_given: {1: [8.8, 97], 2: [8.6, 95], 3: [8.7, 96]}
+  finn_no_age: {1: [8.9, 97], 2: [8.7, 96], 3: [8.8, 97]}
+third_result: still a failure on wood; these rows replace the 0.72 ones

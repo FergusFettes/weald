@@ -1091,7 +1091,6 @@ constants:
   rates.GB_SEASON: {value: 0.78, cite: 'wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain''s land', status: published, read: secondhand}
   rates.GB_FORM: {value: 0.5, cite: '', status: assumed, read: none}
   rates.GB_PAR: {value: 0.5, cite: 'librarian stand-growth-light-1.md (halve for all sunlight)', status: published, read: secondhand}
-  rates.GB_FALL_FROM: {value: 0.0, cite: 'none: a switch for experiments/light_use.yaml; 0 leaves the fall as fitted', status: assumed, read: none}
   rates.RSDS: {value: 9.84, cite: 'wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain''s land; 4-6 % over the Met Office''s hours of sun', status: published, read: secondhand}
   rates.LEAF_STEM_OFF: {value: 0.333, cite: 'the librarian''s give or take a third on such rules (leaf-area-1.md)', status: assumed, read: source}
   rates.SCORE_BAND: {value: 1.0, cite: 'one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)', status: assumed, read: source}

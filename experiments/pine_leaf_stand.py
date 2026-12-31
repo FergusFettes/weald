@@ -19,8 +19,6 @@ ARMS["skin"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND": {"pine"
 # light use: GB_SCALE and GB_FALL (preset 1.4, 0.9)
 for _name, _set in {"use1": (1.0, 0.9), "source": (1.0, 0.0), "use2": (2.0, 0.9), "use5": (5.0, 0.9), "flat14": (1.4, 0.0)}.items():
     ARMS[_name] = {"RATES": json.dumps(dict(zip(("GB_SCALE", "GB_FALL"), _set)))}
-for _from in (15.0, 20.0):  # the source's own light use up to this height, m, falling beyond it
-    ARMS[f"from{_from:.0f}"] = {"RATES": json.dumps({"GB_SCALE": 1.0, "GB_FALL_FROM": _from})}
 # everything as its source gives it: light use 0.35 g a MJ at 57 years falling 0.0051 a year with age, light cut for cold (cold_cut.py),
 # own sunshine over the bench's 9.84; then one piece out at a time. _warm: the cold cut's mild end. finn_: Finland's own numbers.
 for _place, _sun, _cold, _mild in (("", 8.55 / 9.84, 0.76, 0.83), ("finn_", 8.72 / 9.84, 0.74, 0.81)):
