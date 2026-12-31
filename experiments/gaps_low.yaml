@@ -1,0 +1,19 @@
+# With gaps, does beech fill them at the low end, and does oak fare any better? After one_ruler.yaml. weald #9, 31 December 2026
+status: building
+why: "GAP 13 says ash fills the gaps. That was run at the high end, and at the middle in the lowland alone. Without gaps, beech leads at the low end"
+runs: "oak_first.py, gaps = every stem over 5 m of a 900 m2 stand felled once in 100 years by chance: low_gaps in lakes and lowland, ruler_gaps in lakes; 600 years, seeds 1 to 3"
+seen before, year 600, % of trunk:
+  high with gaps: "lowland ash 96.0, elm 3.8; lakes ash 97.3, elm 1.8; oak 0.0 in both"
+  middle with gaps, lowland: "ash 83.3 [75.8, 88.2], beech 14.4 [8.9, 21.7], oak 0.0. tree-lab's middle, rowan 0.11 for 0.042"
+  no gaps, low: "lowland beech 58, ash 24, oak 2.0; lakes beech 53, ash 25, oak 1.8"
+forecast, year 600, % of trunk:
+  low_gaps, lowland: "beech 50 [25, 75], ash 42 [20, 70]"
+  low_gaps, lakes: "beech 45 [20, 70], ash 48 [25, 75]"
+  ruler_gaps, lakes: "ash 88 [78, 95], beech 8 [2, 18]"
+  oak: "under 0.5 % and under 1 stem over 7 cm a ha in all nine"
+  gaps against none: "gaps lift ash's share and cut beech's at the low end too, on every seed"
+so, if right: "at the low end ash and beech share the gaps; 'ash fills the gaps' holds at the high end and the middle only, and oak is no better off anywhere"
+wrong if:
+  - "beech holds over 75 % at the low end in either wood: gaps help it there"
+  - "ash still holds over 75 % at the low end in either wood: ash fills gaps whatever the ruler"
+  - "oak holds over 2 % in any arm's mean"
