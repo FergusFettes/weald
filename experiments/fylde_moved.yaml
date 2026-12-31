@@ -18,3 +18,18 @@ forecast:
   Carlisle: "the old run: pine 51.2, alder 11.5, within 0.5"
 so: "131 did it, by a side effect on floodplain that it did not foresee"
 wrong if: "a leaves the Fylde's floodplain alder under 25 m2/ha, or Carlisle's box alder under 10 %"
+result:  # seed 1, year 200, % of trunk; floodplain in m2/ha
+  the Fylde: "stored pine 45.4, alder 24.1 | today 59.1, 14.6 | a 51.5, 24.7 | b 54.7, 14.8 | c 45.4, 24.1, the stored run in every figure, so d is not needed"
+  its floodplain, pine and alder: "stored 11.4, 29.7 | today 31.1, 18.5 | a 11.1, 29.4 | b 29.8, 18.9"
+  Carlisle: "at 0.1 the stored run in every figure"
+  forecast scored: "right on c, on Carlisle, on b, and on a's floodplain. Wrong on a's box, pine 51.5 for 43 to 48 and alder 24.7 for 26 to 30: the bog did not thin, its pine is 49.0 m2/ha at 0.1 and 46.8 at 0.3"
+so 131 moved the floodplain: "ALL OF CARLISLE AND THE FYLDE'S FLOODPLAIN, a side effect it said would be under a point. wold's bog water moved the Fylde's bog, as meant"
+
+option: "wet_slope_guess_fed 0.1: the guess of 0.3 on very poor ground alone (base status 0.12 or less, wold's mark for bog), 0.1 elsewhere. Off; which the preset holds is Fergus's"
+option, forecast:  # before its runs: the Fylde, Carlisle and Rannoch, seed 1, low end, sun
+  Carlisle: "the stored run's digits"
+  the Fylde: "floodplain as a, bog as today: box pine 47 to 51 %, alder 22 to 25"
+  Rannoch: "bog as today's; floodplain alder up; no kind of the box by over 2 points"
+could sun against warmth turn: >
+  Then no kind passed the seeds in either box. One warmth run each on today's preset, seed 1, low end. If sun less warmth for pine or alder on floodplain differs
+  from the stored pair of the same seed by over 5 points, the finding could turn, and all 24 runs are made again. The Fylde then: pine +4.2, alder -4.4; Carlisle +1.0, -0.9

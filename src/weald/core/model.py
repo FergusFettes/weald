@@ -210,6 +210,7 @@ class Config:
     # surface); kinds without a count: hard keeps today's limits, kind takes pine's fed curve (a guess); alder keeps today's
     wet_slope: str | None = None  # hard_mean gives birch pine’s May–October window, hard_shared also gives it pine’s entry curve; planted uses separate planting trial curves
     wet_slope_guess: float | None = None  # GUESS: under wet_slope, pine's and birch's f_wet input (inside the square root in forclim-like) with water at 0.1-0.3 m (0 m at most this); orch's ends 0.1 and 0.3
+    wet_slope_guess_fed: float | None = None  # GUESS: the same on ground that is not very poor (over rates.VERY_POOR_BASE; bog is under), such as wet floodplain; None: wet_slope_guess there too
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
@@ -626,6 +627,8 @@ class Model:
             raise ValueError(f"wet_slope: None, kind, hard, hard_mean, hard_shared or planted, not {cfg.wet_slope!r}")
         if cfg.wet_slope_guess is not None and (cfg.wet_slope is None or not 0 < cfg.wet_slope_guess <= 1):
             raise ValueError("wet_slope_guess: a share in (0, 1], under wet_slope")
+        if cfg.wet_slope_guess_fed is not None and (cfg.wet_slope_guess is None or not 0 < cfg.wet_slope_guess_fed <= 1):
+            raise ValueError("wet_slope_guess_fed: a share in (0, 1], beside wet_slope_guess")
         if cfg.wet_days not in ("direct", "direct_any", "direct_or_flood", "trial_entry", "score", "score_or_flood"):
             raise ValueError(f"unknown wet_days: {cfg.wet_days!r}")
         if cfg.wet_days == "direct_or_flood" and cfg.wet_rule != "limits":
@@ -1826,10 +1829,13 @@ class Model:
             base = jnp.asarray(base)
             poor = jnp.broadcast_to(base if base.ndim == len(full) else base[..., None], full[:-1] + (1,)) <= rates.VERY_POOR_BASE
         q = self.cfg.wet_slope_guess
-        curve = lambda key: rates.WET_SLOPE_GROWTH[key] if q is None else (min(rates.WET_SLOPE_GROWTH[key][0], q), q, q, rates.WET_SLOPE_GROWTH[key][3])  # noqa: E731
-        pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, curve(("pine", "poor"))), rates.wet_slope_growth(d_season, curve(("pine", "fed"))))
-        fed_g = rates.wet_slope_growth(d_season, curve(("pine", "fed")))
+        fed = q if self.cfg.wet_slope_guess_fed is None else self.cfg.wet_slope_guess_fed
+        curve = lambda key, q=q: rates.WET_SLOPE_GROWTH[key] if q is None else (min(rates.WET_SLOPE_GROWTH[key][0], q), q, q, rates.WET_SLOPE_GROWTH[key][3])  # noqa: E731
+        fed_g = rates.wet_slope_growth(d_season, curve(("pine", "fed"), fed))
+        pine_g = jnp.where(poor, rates.wet_slope_growth(d_season, curve(("pine", "poor"))), fed_g)
         birch_g = rates.wet_slope_growth(d_season, curve(("birch", end)))
+        if fed != q:
+            birch_g = jnp.where(poor, birch_g, rates.wet_slope_growth(d_season, curve(("birch", end), fed)))
         if self.cfg.wet_slope == "planted":
             pine_e = rates.wet_slope_entry(d_mayoct, rates.PLANTED_ENTRY["pine"])
             birch_e = rates.wet_slope_entry(d_mayoct, rates.PLANTED_ENTRY["birch"])

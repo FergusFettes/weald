@@ -1,6 +1,6 @@
 """Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
 
-WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE] [--wet-guess SHARE] [--birch SLOPE]
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE] [--wet-guess SHARE] [--wet-fed SHARE] [--birch SLOPE]
 uv run python experiments/sun_boxes.py read OUT.jsonl ...
 
 Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
@@ -87,7 +87,7 @@ def run(a):
 
     t0 = time.time()
     g, mg, lib = ground(a)
-    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess} if a.wet_guess else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
+    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
         cfg["drought_b"] = tuple((k, a.lent) for k in lib.names if k not in ("oak", "beech", "pine", "alder"))
         name += f" bench: drought_b {a.lent} for kinds not counted"
@@ -131,7 +131,7 @@ def run(a):
     if a.peat and not mg.parted and not np.array_equal(bog[mg.at], mg.wet[:, None] & mg.under_bog):
         raise ValueError("the bog moved within the run")
     return {"site": a.site, "arm": a.arm, "peat": "grown, its own evaporation" if a.peat else "today's map", "young": a.young, "seed": a.seed, "years": a.years, "name": name, "pet_form": mg.pet_form, "asked_mm": asked,
-            **({"bog_water": a.bog_water} if a.bog_water else {}), **({"wet_guess": a.wet_guess} if a.wet_guess else {}), **({"birch_slope": a.birch} if a.birch else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
+            **({"bog_water": a.bog_water} if a.bog_water else {}), **({"wet_guess": a.wet_guess} if a.wet_guess else {}), **({"wet_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}), **({"birch_slope": a.birch} if a.birch else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
 
 
 def read(files):
@@ -193,6 +193,7 @@ def main():
     p.add_argument("--peat", nargs=2)
     p.add_argument("--lent", type=float)
     p.add_argument("--wet-guess", type=float)
+    p.add_argument("--wet-fed", type=float, help="the same off very poor ground: fylde_moved.yaml")
     p.add_argument("--birch", type=float)
     p.add_argument("--bog-water", choices=("off", "on"))
     a = p.parse_args(sys.argv[2:])
