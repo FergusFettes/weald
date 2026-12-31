@@ -315,8 +315,11 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
   - Measured crown depths exist for whoever returns to this: living crown over height about 0.28–0.39 in pine, overtopped to
     leading, 0.42–0.57 in oak and 0.48–0.61 in beech; birch 0.4–0.6, down to 0.25 in the most crowded (Hasenauer & Monserud 1996, Ilomäki 2003,
     Johansson 1996, via librarian crown-depth-1.md).
-  - A lead, not proof: charging each tree upkeep by its leaf and height, leaf left at the top, gave 43 of pine in the toy, but
-    8.4 of Finland's 9.5 and too little oak.
+- **Upkeep charged by leaf and height, leaf left at the top: tried in the same toy, not built** (31 December 2026, `building`). Pine's measured
+  costs bring it to 48 m²/ha (39–56) and the floor to 0.21 of open light, but growth stops at 60 years: 0.59, 0.11 and 0.01 m²/ha a year at
+  40–60, 60–80 and 80–100 against the book's 1.04, 0.73 and 0.40. Birch comes to 40–69 and oak to 18–42, their costs unknown.
+  **Settle:** new fine root a year per leaf held, pine, within 25 %, three closed stands; the whole carbon account of one closed stand
+  each of oak and birch, each part within 20 %; and light curves of grown oak leaves, sun and shade.
 
 Oak and beech use the low end for young trees only. The last four rows are single-seed looks outside `closed_deaths.py`. The corresponding settings include `GB_SCALE=1.0`, adding `growth_table` with `growth_mean=0` for the next row, and `height_growth=split` or `top_height` for the last. The exact commands were not preserved. None is adopted.
 
