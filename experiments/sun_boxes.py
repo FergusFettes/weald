@@ -1,6 +1,6 @@
 """Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
 
-WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE] [--wet-guess SHARE]
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE] [--wet-guess SHARE] [--birch SLOPE]
 uv run python experiments/sun_boxes.py read OUT.jsonl ...
 
 Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
@@ -52,7 +52,7 @@ def ground(a):
 
     x, y = SITES[a.site]
     box, raw = (x, y, x + 10000, y + 10000), Raw.default(download=False)
-    first = wold.MapGround(a.store, box, rivers=Path(a.lines))
+    first = wold.MapGround(a.store, box, rivers=Path(a.lines), evaporation="warmth")  # for its squares and daily range alone
     peat = a.peat is not None
     weather = Dealt(raw, *first.squares, first.fields["dtr"], today(a.store, raw, first.squares, a.arm), a.years + BLOCK, seed=a.seed)
     how = {}
@@ -91,6 +91,9 @@ def run(a):
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
         cfg["drought_b"] = tuple((k, a.lent) for k in lib.names if k not in ("oak", "beech", "pine", "alder"))
         name += f" bench: drought_b {a.lent} for kinds not counted"
+    if a.birch:
+        cfg["drought_b"] = (("birch", a.birch),)
+        name += f" bench: birch's drought_b {a.birch}"
     model = make(recipe(REP), g, lib=lib, chunk=BLOCK, **cfg)
     state, peak, at = model.init_state(0), 0, {}
     classes, dry = [c.name for c in model.classes], np.array([not c.treeless for c in model.classes])
@@ -131,7 +134,7 @@ def run(a):
     if a.peat and not mg.parted and not np.array_equal(bog[mg.at], mg.wet[:, None] & mg.under_bog):
         raise ValueError("the bog moved within the run")
     return {"site": a.site, "arm": a.arm, "peat": "grown, its own evaporation" if a.peat else "today's map", "young": a.young, "seed": a.seed, "years": a.years, "name": name, "pet_form": mg.pet_form, "asked_mm": asked,
-            **({"bog_water": a.bog_water} if a.bog_water else {}), **({"wet_guess": a.wet_guess} if a.wet_guess else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
+            **({"bog_water": a.bog_water} if a.bog_water else {}), **({"wet_guess": a.wet_guess} if a.wet_guess else {}), **({"birch_slope": a.birch} if a.birch else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
 
 
 def read(files):
@@ -193,6 +196,7 @@ def main():
     p.add_argument("--peat", nargs=2)
     p.add_argument("--lent", type=float)
     p.add_argument("--wet-guess", type=float)
+    p.add_argument("--birch", type=float)
     p.add_argument("--bog-water", choices=("off", "on"))
     a = p.parse_args(sys.argv[2:])
     r = run(a)
