@@ -68,3 +68,18 @@ against_the_slope: >  # forecast, before the run
   a year at 40 cm and the counts 1.5, so by that alone the counts should spare oak more, yet the
   old run had oak at 27 to 31. Expected: the slope within 2 m2/ha of the counts on both kinds, the
   old gap being older code or the counts' start at 7 cm in place of 10.
+ends:  # seed 1
+  oak_200yr: {next: 24.3, low: 27.2, high: 23.1, no_gale: 24.3}
+  beech_100yr: {next: 56.9, low: 61.9, high: 50.0, no_gale: 56.8}
+  pine_100yr: {low: 58.2, high: 47.6, no_gale: 52.9}
+  birch_80yr: {next: [26.5, 28.0], low: [29.4, 32.6], high: [22.4, 22.6]}  # low, high end of young trees
+  kinds_300yr: {next: [4, 2], low: [4, 2], high: [4, 2]}
+  finland_wood: {next: 76, low: 90, high: 55}
+  verdict: every end sinks; how the thin cells are filled hardly matters
+against_the_slope_rows:  # today's code, seeds 1, 2, 3
+  oak_200yr: {counted: [24.3, 23.9, 25.8], slope: [27.3, 27.8, 30.5], table: [23.4, 24.5, 23.6]}
+  beech_100yr: {counted: [56.8, 58.0, 57.5], slope: [57.6, 57.5, 58.1], table: [57.2, 56.3, 57.1]}
+against_the_slope_result: >
+  The slope gives oak what it gave before, so the old gap was not older code: counting by size
+  costs oak 3 to 5 m2/ha against the slope, and is no better than the table without size. My
+  forecast (within 2) was wrong. Counting adds nothing to the slope on either kind.
