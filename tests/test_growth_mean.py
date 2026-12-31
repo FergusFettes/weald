@@ -117,3 +117,33 @@ def test_slow_mean_reads_the_five_year_mean_for_stems_from_4_cm_and_leaves_the_c
     with pytest.raises(ValueError, match="slow_mean"):
         _r(10, rep="bins", slow_mean=True)
 
+
+
+def _size_params(kinds):
+    rows = rates.growth_death_size_rows(kinds)
+    return {f"gs{z}_{i}": jnp.asarray(rows[:, z, i]) for z in range(3) for i in range(6)} | {"mort_bg": jnp.zeros(len(kinds))}
+
+
+def test_deaths_by_growth_and_size_are_the_counts_and_nil_under_seven_cm():
+    p = _size_params(["oak"])
+    for dbh, share in ((6.9, 0.0), (7.0, 0.1399), (20.0, 0.0793), (40.0, 0.0266)):
+        hz = rates.growth_size(None, {"dd": jnp.full(1, 0.065), "dbh": jnp.full(1, dbh)}, p)
+        assert float(1 - np.exp(-hz[0])) == pytest.approx(share, abs=1e-6)
+
+
+def test_a_thin_cell_takes_the_pooled_row_or_the_next_size(monkeypatch):
+    birch = lambda: rates.growth_death_size_rows(["birch"])[0]  # noqa: E731
+    assert birch()[2] == pytest.approx(np.array(rates.GROWTH_DEATH["birch"]) / 100)
+    monkeypatch.setattr(rates, "GROWTH_DEATH_THIN", "next")
+    assert birch()[2, 2] == pytest.approx(0.0451) and birch()[2, 0] == pytest.approx(0.1472)
+    assert rates.growth_death_size_rows(["pine"])[0][2, 3] == 0.0  # none dead of 83 is a count, not a gap
+
+
+def test_the_two_growth_tables_are_not_added():
+    with pytest.raises(ValueError, match="give one"):
+        _r(10, mortality=(*MORT, "growth_size"))
+
+
+def test_deaths_by_growth_and_size_run_from_bare():
+    st, raw, _ = _r(10, mortality=(*MORT[:2], "growth_size")).run(range(30), seed=1)
+    assert float(np.asarray(raw)[-1][..., RAW.index("ba")].sum()) > 0

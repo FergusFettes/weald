@@ -55,7 +55,7 @@ if TAKE in ("shade", "height"):
 extra = dict(young_m2=((TK, rates.YOUNG_BY_SEED[TK][0]),)) if TAKE == "seed" else {}
 TODAY = TODAY | (dict(crown_elm="own") if TAKE == "crown" else {})  # crown: elm back on its own line
 TODAY = TODAY | json.loads(os.environ.get("ALSO", "{}"))
-if "growth_table" in os.environ.get("DEATHS", ""):
+if "growth_" in os.environ.get("DEATHS", ""):
     rates.GROWTH_DEATH_AS.setdefault("rowan", "birch")  # A GUESS, this bench only: the table has no row for rowan and refuses it
 TODAY["mortality"] = tuple(TODAY["mortality"]) + tuple(x for x in os.environ.get("DEATHS", "").split(",") if x)
 for _k, _v in json.loads(os.environ.get("RATES", "{}")).items():

@@ -81,6 +81,9 @@
 | processes.rates.ESC_LOANS | warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew | assumed |  | none | in the code |
 | processes.rates.SOIL_FOOD | third of the yield range by soil food | published | pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv | secondhand | in the code |
 | processes.rates.GROWTH_DEATH | deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step | published | hulsmann2018mortality via librarian adult-death-by-growth-1.md | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_BY_SIZE | deaths a year in 100 by diameter growth step and thickness, by kind; None where missing or from under three reserves | published | hulsmann2018mortality via librarian adult-death-by-growth.csv | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_SIZES | cm | published | the size steps of adult-death-by-growth.csv | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_THIN | what a cell without a count takes | assumed | weald's choice; next is run as its other end (experiments/growth_size.yaml) | none | pooled |
 | processes.rates.GROWTH_DEATH_DD | cm/yr | assumed | the steps' middles; outer two placed | none | in the code |
 | processes.rates.GROWTH_DEATH_AS | kinds without a row | assumed | librarian's guesses (elm, alder, willow, hazel), weald's (aspen, juniper, yew, holly) | secondhand | in the code |
 | processes.rates.SEEDS_PER_TREE | seeds fallen for one young tree of 1.3 m, open ground | published | librarian seeds-to-young-tree-1.md via palimpsest: oak 200 (100-700), pine 600 (300-3,500), birch 900 (70-9,000), hazel 1,000 (200-2,500); ash 55 withdrawn (rested on 7.1 cm a year in shade, 7.1 mm in tapper1992) | secondhand | in the code |

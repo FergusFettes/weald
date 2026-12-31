@@ -1,0 +1,39 @@
+status: building
+question: Do deaths counted by growth AND thickness bring closed pine and birch to their marks without breaking oak, beech and the mixture (#1)?
+rule: >
+  mortality growth_size with a ten-year mean of growth, off by default. The file's three
+  size steps (7, 15, 30 cm) and six growth steps as counted in the 25 build reserves
+  (adult-death-by-growth.csv, librarian). By growth it reads straight between the steps'
+  middles, as growth_table does; by size it steps. Nothing fitted.
+thin_cells: >
+  A cell is thin when it is missing or from under three reserves. It takes the kind's
+  pooled row; the other choice (sized_next) takes the nearest size with a count. Few deaths among
+  many trees is a count: pine over 30 cm growing over 0.5 cm a year lost none of 86.
+birch_still_pooled: >
+  All of birch over 30 cm, and birch of 15 to 30 cm growing under 0.1 cm a year, are thin and
+  keep the old table. Only 5 of its 18 cells are its own counts, two of them for slow birch
+  of 7 to 15 cm. So most of birch's answer is still the old table's, and passing birch is no new
+  evidence.
+oak: the file's oak, sessile and common together; downy oak is left out
+other_deaths: >
+  slow_growth_forclim is off from 7 cm and shade_young ends at 5 cm, so neither is added. The age
+  death is taken off the count. Gales are drawn apart and are counted twice;
+  sized_nogale, with none, bounds it.
+arms: {sized: 3 seeds, sized_next: seed 1, sized_low: seed 1, sized_high: seed 1, sized_nogale: seed 1}
+run: |
+  uv run python experiments/growth_size.py adult-death-by-growth.csv ends.json
+  SIZE_ENDS=ends.json GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 sized
+marks: pine at 100 yr at most 51 for class 6's height (46 as first set); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47; several kinds at 300 yr; Finland's gain 9.5 in 12.3 years and 156 m3/ha of wood
+seen_before: >
+  growth_table (54-55, 30-35, 22-26, 56-57, two kinds at the high end) and the same falling with
+  size as d^-1 (52-55, 27-31, 27-31, beech and mixing fail). So this is not blind.
+expected:
+  pine_100yr: 53 to 57 both ends; over its mark
+  pine_made_a_year: within 0.05 of the preset's 1.60, 0.99, 0.82 at 40-60, 60-80, 80-100 (book 1.04, 0.73, 0.40), so growth stays wrong
+  birch_80yr: 27 to 31 low, 30 to 35 high
+  oak_200yr: 28 to 34 from thick young trees
+  beech_100yr: 52 to 57, over its mark, since stopped beech dies slower by the counts than by ForClim's rule
+  kinds_300yr: 4 or 5 low, 2 or 3 high
+  finland: trunk gain 6.5 to 7.5, stems 1190 to 1230
+sinks_it: oak outside 30 to 41 or beech over 47 on two seeds of three, or fewer than three kinds at 300 years at either end
+if_it_passes: a candidate only. The counts come from the build reserves, so those cannot judge it; adopting it wants a held test and is Fergus's call
