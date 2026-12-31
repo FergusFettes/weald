@@ -1,0 +1,5 @@
+# The dry east told with both of birch's drought slopes: do the runs of birch_slope.yaml still hold on today's code? Issue 130
+why: "Wicken and Breckland were both run with oak's slope (birch_slope.yaml), on boxes@e27d3e5a and wold ec6bbcb. The preset is now boxes@76e451bf (growth on wet bog 0.3 for 0.1) and wold keeps mapped bog wet"
+run: "sun_boxes.py, sun, low young end, seed 1, Breckland and Wicken, birch on 2.68 and on 1.23: four runs beside the four as stored"
+rule: "if no kind's share of trunk at year 200 moves by over 1 point in any of the four, the stored 24 runs stand and are told. If one does, all of that box is run again"
+forecast: "Breckland the same digits, for it has no bog; Wicken under 1 point. Birch at 1.23 stays within 5 points of pine at the low end in both"
