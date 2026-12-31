@@ -304,6 +304,19 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
 - **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), check which sizes die and how much the survivors grow (below). For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone. First get measured leaf area of closed pine and birch stands ("Leaf that falls under shade", below).
 - **Against measured, unmanaged stands:** on Hülsmann et al.'s 20 build plots (`experiments/reserve_boxes.yaml`, `building`), `boxes` holds 6 to 10 % too much beech at 300–500 years, which 0.3 m of soil in place of 1 m would remove. The one plot of pine alone (Pfynwald, dry) holds 51 m²/ha against 29 measured, and 59 at 100 years; neither thinner soil nor a wider yearly swing removes that. So the excess shows for pine, at one place, and hardly for beech.
 - **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
+- **Leaf through the crown, designed and not built** (31 December 2026, `building`). weald holds a tree's whole leaf in the 1 m layer at its
+  top, and reads its light there. Hanging leaf through a depth of crown raises trunk, because spread leaf evens the light and more
+  trees live. In a toy stand that repeats weald's 62 m²/ha of pine, depth with a redrawn growth curve and shedding gave 71–84, and
+  birch 55 → 98–139, three seeds. Trunk left without leaf was only 0.5–1 of it. This agrees with the leaf-depth row below.
+  - `Model._slope` reads height for thickness from the light at the top layer, so any change to leaf depth moves the shape of trees
+    too: 13 of pine's 22 extra m²/ha in the toy.
+  - Growth stops at 8 % light at the tree's **top** (`light_response_94`, light-demanders). The 8–11 % measured for grown birch is
+    the light at its **lowest** living leaf (Wiesner 1907), so the two are not the same limit.
+  - Measured crown depths exist for whoever returns to this: living crown over height about 0.28–0.39 in pine, overtopped to
+    leading, 0.42–0.57 in oak and 0.48–0.61 in beech; birch 0.4–0.6, down to 0.25 in the most crowded (Hasenauer & Monserud 1996, Ilomäki 2003,
+    Johansson 1996, via librarian crown-depth-1.md).
+  - A lead, not proof: charging each tree upkeep by its leaf and height, leaf left at the top, gave 43 of pine in the toy, but
+    8.4 of Finland's 9.5 and too little oak.
 
 Oak and beech use the low end for young trees only. The last four rows are single-seed looks outside `closed_deaths.py`. The corresponding settings include `GB_SCALE=1.0`, adding `growth_table` with `growth_mean=0` for the next row, and `height_growth=split` or `top_height` for the last. The exact commands were not preserved. None is adopted.
 
