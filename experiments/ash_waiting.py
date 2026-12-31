@@ -6,6 +6,8 @@ uv run python experiments/ash_waiting.py table                     (what those l
 
 uv run python experiments/ash_waiting.py pace [M SEED [RULE]]      (the floor light, and the years it really takes to 1.3 m)
 
+Add h0 to a run to do heritability 0 alone.
+
 RULE: today | d06 | d13 | curve | curve_d06 | curve_d13 | door06 | door13 | extra10, or all.
 """
 import json
@@ -104,7 +106,7 @@ def born(r, st, years, seed, inherit):
     return st, [len(chance), float(np.mean(chance)) if chance else None]
 
 
-def run(rule, seeds, m=8):
+def run(rule, seeds, m=8, h2s=(0.0, 0.45)):
     from weald.processes.rates import DISEASES
     from weald.run.boxes import BOXES
     OUT.mkdir(parents=True, exist_ok=True)
@@ -116,7 +118,7 @@ def run(rule, seeds, m=8):
             if rule in DOOR_OPEN:
                 back = patch(rule, r0)
             grown = r0.run(range(A.GROWN), state=A.sow(r0, m, seed), seed=seed)[0]
-            for h2 in (0.0, 0.45):
+            for h2 in h2s:
                 inherit = (h2, START, 0.0, 0.0)
                 r = A.make(m, seed, disease="high", mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=inherit, **RULES[rule])
                 st = r.model.draw_tolerance(grown, r.gcell, seed, A.GROWN)
@@ -199,7 +201,7 @@ def table():
                 print(f"  year {mark}: born {say(lambda r, y=mark: r['year'][y]['born'][1] and 100 * r['year'][y]['born'][1])}"
                       f"  ash {say(lambda r, y=mark: r['year'][y]['ash']['alive'], 0)}"
                       f"  spared {say(lambda r, y=mark: 100 * r['year'][y]['ash']['spared'] / max(r['year'][y]['ash']['alive'], 1))}"
-                      f"  a ha {say(lambda r, y=mark: r['year'][y]['ash']['stems'], 1)}"
+                      + (f"  a ha {say(lambda r, y=mark: r['year'][y]['ash']['stems'], 1)}" if "followed" in rs[0]["year"][mark]["ash"] else "")
                       + (f"  UNDER 200 ASH IN {thin} SEEDS" if thin else ""))
     print("\nEvery kind, mean over seeds, h2 0, ALL A HECTARE (stems over 7 cm | trunk m2 | waiting seedlings)")
     head = [r for r in ("today", "d06", "d13", "curve", "curve_d06", "curve_d13") if got(r, 0.0)]
@@ -219,8 +221,10 @@ def table():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["run"]:
         rules = list(RULES) if sys.argv[2] == "all" else [sys.argv[2]]
+        rest = sys.argv[3:]
+        h2s = (0.0,) if rest and rest[-1] == "h0" else (0.0, 0.45)
         for rule in rules:
-            run(rule, [int(s) for s in sys.argv[3:]])
+            run(rule, [int(s) for s in rest if s != "h0"], h2s=h2s)
     elif sys.argv[1:2] == ["pace"]:
         pace(*( [int(sys.argv[2]), int(sys.argv[3])] if len(sys.argv) > 3 else []), **({"rule": sys.argv[4]} if len(sys.argv) > 4 else {}))
     elif sys.argv[1:2] == ["table"]:
