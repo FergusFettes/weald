@@ -37,3 +37,28 @@ expected:
   finland: trunk gain 6.5 to 7.5, stems 1190 to 1230
 sinks_it: oak outside 30 to 41 or beech over 47 on two seeds of three, or fewer than three kinds at 300 years at either end
 if_it_passes: a candidate only. The counts come from the build reserves, so those cannot judge it; adopting it wants a held test and is Fergus's call
+rows:  # sized, seeds 1, 2, 3; trunk m2/ha from 7 cm
+  pine_100yr: {low: [52.9, 51.5, 51.9], high: [52.9, 52.9, 53.6], floor_light_low: [0.059, 0.062, 0.062], floor_light_high: [0.033, 0.034, 0.034]}
+  pine_made_a_year: [[1.63, 1.06, 0.91], [1.63, 1.06, 0.91], [1.65, 1.07, 0.91]]
+  birch_80yr: {low: [26.2, 26.0, 26.4], high: [27.6, 28.3, 28.1], floor_light_low: [0.122, 0.128, 0.124], floor_light_high: [0.066, 0.067, 0.066]}
+  oak_200yr: {thick: [24.3, 23.9, 25.8], closed: [24.0, 23.6, 21.3], preset_thick: [37.7, 37.7, 41.1], floor_light_thick: [0.22, 0.228, 0.214]}
+  beech_100yr: {sized: [56.8, 58.0, 57.5], preset: [46.4, 44.3, 45.2], floor_light: [0.016, 0.014, 0.015], stems_7cm: [616, 627, 631], preset_stems_7cm: [285, 285, 285]}
+  kinds_300yr: {low: [3, 5, 4], high: [2, 2, 2]}
+  finland: {trunk_gain: [6.1, 5.9, 6.0], wood_m3: [76, 74, 76], stems: [1146, 1144, 1138], floor_light: [0.171, 0.173, 0.172]}
+measured_floor_light: >
+  Closed-wood-light-3.md, librarian. Pine, usable light: 5.5 to 8.5 % at 20 years, 10 to
+  22 % from 39 years on, those stands thinned. Birch 6 to 11 % in the denser Swedish stands of 19 to 31 years, most thinned.
+result: >
+  It sinks, on all three counts and every seed: oak falls to 21 to 26, beech rises to 57 to 58,
+  and two kinds are left at the high end. Pine still stands over 51 and makes more trunk
+  than the preset, not less, and its floor stays at 3 to 6 % of light. Birch passes, mostly on the
+  old table. Finland loses 190 stems a ha and its wood falls to 74 to 76 m3/ha.
+  Forecasts missed: oak (28 to 34) and Finland (6.5 to 7.5, 1190 to 1230 stems) came out lower,
+  and pine and birch a little under their ranges.
+why_oak: >
+  From stem counts, the preset's oaks over 30 cm already die at 0.9 % a year from 100 to 150
+  years and 0.6 % from 150 to 200; the reserves' die at 0.8 %. Their number is right for the wrong
+  growth: a third grow under 0.1 cm a year against a tenth, so any table that reads slow growth as
+  death kills them twice as fast. Size took the table from 4.1 to 1.6 % on paper, and oak still fails.
+  So the next fault to find is oak's growth in a closed stand, not its deaths.
+why_beech: the counts let slow beech live longer than ForClim's 4.9 % a year, and twice the stems are left at 100 years
