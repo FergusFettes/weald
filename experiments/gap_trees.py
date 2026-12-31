@@ -12,9 +12,9 @@ import jax.numpy as jnp
 import numpy as np
 
 sys.path.insert(0, "experiments")
-from gap_light import floor_light  # noqa: E402
+from gap_light import floor_light
 
-from weald.processes import rates, registry  # noqa: E402
+from weald.processes import rates, registry
 
 ARMS = {"central": {}, "light": dict(leaf=3.0, crown=0.7, lat=50.0, sky="overcast"), "dark": dict(leaf=7.0, crown=0.3, lat=58.0)}
 arm, seed = sys.argv[1:3]

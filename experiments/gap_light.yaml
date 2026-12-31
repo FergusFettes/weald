@@ -38,3 +38,28 @@ sinks_it: |
   real and does not matter to weald, and the report says so.
 not_claimed: |
   Light is physics. What a birch does at 0.4 of open light is weald's borrowed curves. No death rate comes from here.
+run: |
+  uv run python experiments/gap_light.py check | inputs | size | seen
+  uv run python experiments/gap_trees.py none|central|light|dark seed      (END=low by default, END=high)
+result: |
+  Checks: errors against exact fall 0.0156, 0.0118, 0.0045, 0.0020 (opaque, sky) and 0.0168, 0.0097, 0.0052, 0.0015
+  (opaque, sun); closed wood within 0.0001. Below 0.005 at the finest grid.
+  1. 30 m opening, 20 m trees: 0.35 of open light. HELD for the middle. One at a time at 20 m trees: 0.32 to 0.41; all inputs
+     pushed together 0.29 and 0.51. MISSED for tree height: 0.58 at 10 m, 0.27 at 25, 0.21 at 30, outside 0.30 to 0.50.
+  2. HELD: height moves it by 0.37, the next (leaf area) by 0.08.
+  3. MISSED, too small: 0.9 is passed at 16 tree heights (11 to 17 over the inputs), about 320 m or 10 ha, 114 stands.
+     Half the open light at 2.5 tree heights.
+  4. HELD at year 50: the four light-demanders lose 8 to 12 points of crown share on each seed (none 0.64 to 0.66, shaded 0.54 to 0.56),
+     crown cover 1.21 to 0.58. With inputs pushed: cover 0.79 and 0.47. "Less by year 100" MISSED: 9 to 13 points still.
+     Pine alone 0.37-0.38 to 0.17-0.18 at year 100. With END=high: cover 1.28 to 1.00 at 50, pine 0.35 to 0.16; at year 100
+     the four together no longer lose, for birch takes pine's place.
+     Oak does not gain: 1.8 to 1.9 % of the ground under crowns at year 50 without shade, 1.5 to 1.8 with.
+  5. HELD: 0.029 against weald's 0.082, and 0.084 with leaf in separate crowns. K_LATT stands.
+measured: |
+  Seen after the forecast (librarian, openings-light-1.md). Not a proof: two openings.
+  Madingley, 20 m clearing, height unknown: trees of 21 to 22 m give its sky light (0.26) and 0.08 to 0.10 of the July sun
+  against 0.04. Suserup: shape along north-south r 0.66 and 0.74 for the two printed widths; north side brighter than
+  south by 1.5 to 1.7 against 2.15 measured.
+limits: |
+  The trees' test holds the walls at 20 m for a century, and every stand has its own ring. Light that the opening loses
+  goes to the trees round it; the test does not give it to them.

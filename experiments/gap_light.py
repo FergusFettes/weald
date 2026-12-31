@@ -1,6 +1,6 @@
 """How much light reaches the floor of an opening in a wood, against weald's full light (experiments/gap_light.yaml).
 Straight rays from the floor through leaf held between crown base and tree top, round one square opening.
-Run from the root: uv run python experiments/gap_light.py check | inputs | size | heights"""
+Run from the root: uv run python experiments/gap_light.py check | inputs | size | heights | seen"""
 import json
 import sys
 
@@ -9,9 +9,9 @@ import numpy as np
 CENTRAL = dict(width=30.0, height=20.0, leaf=5.0, crown=0.5, angle="round", diffuse=0.55, sky="even", lat=54.0, crowns=False)
 
 
-def sun(lat, days=12, hours=24):
-    """Unit vectors to the sun, April to September, weighted by beam on level ground (clear air, Meinel's 0.7^(AM^0.678))."""
-    day = 91 + (np.arange(days) + 0.5) * 183 / days
+def sun(lat, days=12, hours=24, first=91, span=183):
+    """Unit vectors to the sun, April to September if not told, weighted by beam on level ground (clear air, Meinel's 0.7^(AM^0.678))."""
+    day = first + (np.arange(days) + 0.5) * span / days
     hour = (np.arange(hours) + 0.5) * 2 * np.pi / hours - np.pi
     dec = np.radians(23.45) * np.sin(2 * np.pi * (284 + day) / 365)[:, None]
     phi = np.radians(lat)
@@ -67,7 +67,7 @@ def reach(points, z0, dirs, c, steps, dens=None):
     for k in range(steps):
         z = lo + (k + 0.5) * dz
         xy = points[:, None] + run[None] * (z - z0)
-        wood = (np.abs(xy) > c["width"] / 2).any(-1)
+        wood = (xy**2).sum(-1) > c["width"] ** 2 / 4 if c.get("disc") else (np.abs(xy) > c["width"] / 2).any(-1)
         if dens is not None:
             block, side, cell = dens
             i = ((xy % side) / cell).astype(int) % block.shape[0]
@@ -144,5 +144,29 @@ def heights():
     print(json.dumps(out))
 
 
+def seen():
+    """Against measured light (openings-light-1.md): Madingley's clearing by its two kinds of light, Suserup's gap by its shape."""
+    print("Madingley, 20 m round, near the centre. Measured July, Aug, Sept: sky 0.26 0.22 0.20 (photograph 0.26), sun 0.04 0.03 0.004 (0.04 0.04 0.02)")
+    at = np.zeros((1, 2))
+    for tall in (12.0, 15.0, 18.0, 20.0, 22.0, 25.0):
+        c = CENTRAL | dict(width=20.0, disc=True, height=tall, lat=52.2)
+        d, w = sky(32, 96)
+        months = [sun(52.2, 8, 96, first, 31) for first in (182, 213, 244)]
+        print(f"  trees {tall:4.0f} m: sky {(reach(at, 0.0, d, c, 80) @ w)[0]:.2f}  sun", *(f"{(reach(at, 0.0, v, c, 80) @ u)[0]:.3f}" for v, u in months))
+    north = np.array([36, 15, 11, 7, 4, 2, -3, -6, -9, -12, -17, -22.0])
+    got = np.array([3.2, 9.0, 10.5, 9.8, 12.4, 12.3, 4.1, 6.6, 5.8, 4.4, 1.1, 0.5])
+    print("Suserup, trees 31 m, 14-30 June, ball sensors; each line over its own mean, north 36 m to south 22 m")
+    print("  measured      ", (got / got.mean()).round(2))
+    pts = np.stack([0 * north, north], -1)
+    for wide in (18.0, 24.0):
+        c = CENTRAL | dict(width=wide, disc=True, height=31.0, lat=55.4)
+        (d, w), (v, u) = sky(32, 96), sun(55.4, 4, 96, 165, 17)
+        per = lambda q, x: x / q[:, 2]  # a ball sees a ray whatever its slope  # noqa: E731
+        lit = 0.55 * reach(pts, 0.6, d, c, 80) @ per(d, w) + 0.45 * reach(pts, 0.6, v, c, 80) @ per(v, u)
+        n, s = (north > 0) & (north < 12), (north < 0) & (north > -13)
+        print(f"  lab, {wide:.0f} m wide", (lit / lit.mean()).round(2), "agreement r", round(float(np.corrcoef(lit, got)[0, 1]), 2),
+              "north/south within 12 m:", round(float(lit[n].mean() / lit[s].mean()), 2), "measured", round(float(got[n].mean() / got[s].mean()), 2))
+
+
 if __name__ == "__main__":
-    {"check": check, "inputs": inputs, "size": size, "heights": heights}[sys.argv[1]]()
+    {"check": check, "inputs": inputs, "size": size, "heights": heights, "seen": seen}[sys.argv[1]]()
