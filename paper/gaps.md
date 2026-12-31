@@ -283,12 +283,14 @@ Numbered as in `methods.md`.
 - **The two young ends grow different woods** ([runs](../experiments/one_ruler.yaml), three seeds). At year 600 beech leads at the low end (53–58 % of
   trunk) and ash at the high (59–75 %). With every kind at one ruler's middle ash has 38–53 % and beech 22–35 %. Oak is lost at all three, and entry holds
   62–82 % of its shortfall. In 10 km boxes of pine and birch the middle stands within 4 points of the high end.
-- **On counts with the parents told** ([runs](../experiments/oak_counted.yaml), three seeds) oak still goes. Unhelped oak gives 0.001–0.006 a m², or 0.017
-  for French storm gaps on Labbra's steps. At 0.006 and 0.017, ash at 0.11 or 0.06, gaps or none, oak loses over half its trunk between years 300 and 600
-  in both woods. To keep even 5 % at 600 it needs about 0.009–0.017 without gaps, and with them 0.026 in the lowland and 0.087 in the Lakes. The marks were set
-  first: under 0.006 its failure stands as counted, over 0.02 it is weald's fault. The counts' middles stand at or under the first.
-- **Settle:** beech's young on the same plots as oak's. The bench gives beech 0.3 a m², 18–50 times oak; Swedish plots with parents counted give about twice,
-  by the tree. Then young oaks a year in gaps of known age with the oak crown round them mapped, and the same gap with and without a fence.
+- **At every number tried up to 0.017 oak falls, beside beech at 0.3** ([runs](../experiments/oak_counted.yaml), three seeds): with ash at 0.11 or 0.06, gaps
+  or none, it loses over half its trunk between years 300 and 600 in both woods. To keep even 5 % at 600 it needs about 0.009–0.017 without gaps, and with
+  them 0.026 in the lowland and 0.087 in the Lakes.
+- **Truth or weald's fault is open.** The marks, set first: under 0.006 the failure stands as counted, over 0.02 it is weald's fault. The counts no longer settle
+  it. Those of 0.001–0.002 are from standing woods, with shade in them, so they are no level for a number the light door then cuts. What is left is the
+  French storm gaps: 0.006, or 0.017 on Labbra's steps, under or between the marks.
+- **Settle:** beech and oak on one ruler. The bench gives beech 18–50 times oak; one Swedish inventory of standing wood gives about twice (0.6–5), beech counted
+  over its southern part only. Then young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
   from 10 to 25 % oak when stems under 5 m were spared.
 
