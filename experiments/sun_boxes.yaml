@@ -21,3 +21,26 @@ gaps:
   - "no trees have met `peat_evaporation='own'`, which is what the choice needs for any run through the past"
   - "nothing was set beside measured woods or measured water"
 so the page does not answer it: "three boxes, one more floodplain, and Breckland again by habitat, are to be run"
+
+design:  # written before any tree figure of this experiment was seen. A seed of 99 was run for time and memory alone, its trees not printed
+  run: "sun_boxes.py; the ground as a release run has it, today's map and river lines, HadUK years dealt by seed; both arms of a pair share years, storms and seeds. 200 years from bare ground, all 15 kinds, no people, no deer, bog thin, seedlings hill, edges wrapped, seeds from outside 5 % of the crop, as lake_district_sun.yaml"
+  boxes, south-west corner: "Rannoch 253000 749000; Carlisle 338000 552000, round the measured floodplain; the Fylde 340000 440000; Wicken 550000 265000; Breckland 582000 278000"
+  arms: "warmth with its drought line (`runs`), sun with its own (`sun`). Both young ends, seeds 1 to 3"
+  and on grown peat: "Rannoch, peat grown through time by warmth; warmth, and sun with peat_evaporation='own'. Low end, seeds 1 to 3"
+  the same boxes as before are not the same runs: "breckland_sun.md dealt TerraClimate years and grew its peat; this has HadUK years, the map, and banks that stand at the river's level"
+marks:  # at year 200, share of trunk area
+  past the seeds: "all pairs of one sign, and the smallest of them larger than the range of the warmth runs over seeds; the rule of breckland_sun.md"
+  worth telling: "past the seeds, and 2 points or more in the box or 5 in a habitat of 100 ha or more"
+  something breaks: "at both young ends, past the seeds: trunk in all moves by over a tenth in a box; or a kind with 5 % or more of a box by warmth loses half or doubles; or a kind under 1 % comes to 5 % or more"
+  toward or away, only where something open tells:
+    Rannoch: "pine's part of pine and birch, off the mapped bog, beside the Black Wood's plots, 65 and 77 % (pinewood_shares.yaml), and every other kind there 0. Browsed and felled woods chosen for their pine: a weak judge"
+    floodplain at Carlisle and Rannoch: "wold's summer water is too near the surface there by warmth and nearer by the sun (sun_wet_ground.yaml), so a gain of alder and willow on floodplain is away"
+    floodplain at Wicken: "wold's water is deeper than Godwin's usual year by warmth and deeper by the sun, so a loss of alder and willow there is away; by the wells of 2010 it is neither"
+    Breckland, the Fylde: "nothing open to judge by. Change only"
+forecast:
+  Rannoch: "pine down 3 to 8 points and alder up 1 to 4 in the box; on floodplain alder up 3 to 10. Trunk in all up by under a twentieth. So away on both marks, by little"
+  Carlisle, the Fylde: "within 2 points for every kind in the box; on floodplain alder up 1 to 5"
+  Wicken: "pine up 3 to 8 points and birch down as much, as at Breckland; alder on floodplain down 0 to 4"
+  Breckland: "pine up 5 to 10, birch down, beech down by a third or so. As before"
+  grown peat at Rannoch: "it runs; on bog nothing past the seeds, off it as on the map"
+  breaks: "nothing by the marks"
