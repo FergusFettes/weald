@@ -83,7 +83,7 @@ def test_compact_equals_dense():
     wooded = np.asarray([not c.treeless for c in g.classes])  # the compact step reports no floor on treeless ground
     assert np.allclose(np.asarray(a[1])[..., wooded, :, :], np.asarray(b[1])[..., wooded, :, :], rtol=1e-9, atol=1e-9)
     off = runner("individuals", g, **KW).run(range(25), seed=3)
-    assert not np.array_equal(off[1][..., RAW.index("n")], a[1][..., RAW.index("n")])
+    assert not np.array_equal(off[1][..., RAW.index("ba")], a[1][..., RAW.index("ba")])
 
 
 def test_settings_that_do_nothing_are_refused():
