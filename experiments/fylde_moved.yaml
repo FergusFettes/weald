@@ -33,3 +33,14 @@ option, forecast:  # before its runs: the Fylde, Carlisle and Rannoch, seed 1, l
 could sun against warmth turn: >
   Then no kind passed the seeds in either box. One warmth run each on today's preset, seed 1, low end. If sun less warmth for pine or alder on floodplain differs
   from the stored pair of the same seed by over 5 points, the finding could turn, and all 24 runs are made again. The Fylde then: pine +4.2, alder -4.4; Carlisle +1.0, -0.9
+
+what the guess gives a tree:  # fylde_growth.py: growth at full light, summer water at 0.2 m over 0.6 m, by the preset's own functions
+  units: "the guess goes inside a square root, so 0.1 leaves 0.32 of growth and 0.3 leaves 0.55. Both are told below as growth"
+  weald, pine and birch: "0.32 at 0.1, 0.55 at 0.3; uncapped 0.87 and 0.85 on ground that is not very poor"
+  weald, alder: "0.85 where wold's wetness is at its most; it reads that, not depth"
+  counted: "birch 0.41 by weight, first year, water at 14 cm over 45, fen peat and loam; alder beside it 0.66 (McVean 1956). Pine: none on mineral ground; 0.36 to 0.67 on fed peat at 10 cm (Huikari & Paarlahti 1967)"
+  so: "0.1 lies near birch's count and just under fed pine's range; 0.3 lies over birch's and inside pine's. That leans to 0.1 on floodplain, weakly: first-year weight and old trees on peat are neither of them weald's growth"
+  what 0.3 rests on: "no trial. It was taken for 0.1 because it met pinewood counts on Rannoch's deep peat, already seen (bog_trees.yaml). Nothing puts it on floodplain"
+  gaps, not changed:
+    alder: "0.85 for 0.66 counted by weight, so weald may favour alder on wet ground"
+    the uncapped curve: "yes, it should have been squared, as the drought line is: its rows are shares of growth (0.6 to 0.9), and the root turns 0.75 at 0.2 m into 0.87. The preset does not use its middle, but its end at 0.5 m is 1 either way"
