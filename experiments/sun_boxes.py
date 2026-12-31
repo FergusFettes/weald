@@ -116,7 +116,53 @@ def run(a):
             "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
 
 
+def read(files):
+    """Shares of trunk at year 200 by box, peat, young end and zone: warmth to sun, and which moves pass the marks of sun_boxes.yaml."""
+    rows = [json.loads(line) for f in files for line in open(f)]
+    by = {(r["site"], r["peat"], r["young"], r["arm"], r["seed"]): r for r in rows}
+    if len(by) != len(rows) or any(r["peak_slots"] >= r["slots"] or r["pet_form"] != SLOPES[r["arm"]] for r in rows):
+        raise ValueError("a run twice, with its slots full, or on a crossed evaporation")
+    wet = ("riverbank", "floodplain")
+
+    def pool(r, zones):
+        z = [r["at"]["200"][k] for k in zones if k in r["at"]["200"]]
+        ha = sum(v["ha"] for v in z)
+        add = lambda key: {k: sum(v["ha"] * v[key][k] for v in z) / ha for k in z[0][key]}  # noqa: E731
+        return ha, add("trunk"), add("stems"), z
+
+    def moved(w, s):
+        d = s - w
+        return bool((np.all(d > 0) or np.all(d < 0)) and np.abs(d).min() > np.ptp(w))
+
+    for site, peat, young in sorted({k[:3] for k in by}):
+        seeds = sorted({k[4] for k in by if k[:3] == (site, peat, young)})
+        pair = {arm: [by[site, peat, young, arm, q] for q in seeds] for arm in SLOPES}
+        names = list(pair["warmth"][0]["at"]["200"])
+        zones = {"box": names, "off bog": [n for n in names if n not in ("mapped bog", "bog")], "bog": [n for n in names if n in ("mapped bog", "bog")], "bank and floodplain": [n for n in names if n in wet], "valley floor": [n for n in names if n == "valley_floor"]}
+        print(f"\n{site}, {peat}, young {young}, seeds {seeds}; asked {np.mean([r['asked_mm'] for r in pair['warmth']]):.0f} to {np.mean([r['asked_mm'] for r in pair['sun']]):.0f} mm")
+        for zone, keys in zones.items():
+            if not any(k in names for k in keys):
+                continue
+            got = {arm: [pool(r, keys) for r in rs] for arm, rs in pair.items()}
+            total = {arm: np.array([sum(g[1].values()) for g in v]) for arm, v in got.items()}
+            tell = lambda key, got=got: " to ".join(f"{np.mean([np.average([z[key] for z in g[3]], weights=[z['ha'] for z in g[3]]) for g in got[a]]):.2f}" for a in SLOPES)  # noqa: E731
+            stems = {arm: np.mean([sum(g[2].values()) for g in v]) for arm, v in got.items()}
+            print(f"  {zone}, {got['warmth'][0][0]:.0f} ha: trunk {total['warmth'].mean():.1f} to {total['sun'].mean():.1f} m2/ha{' *' if moved(total['warmth'], total['sun']) else ''}; stems {stems['warmth']:.0f} to {stems['sun']:.0f}; summer water {tell('summer_m')} m, winter {tell('winter_m')}; index {tell('index')}")
+            said = []
+            for k in got["warmth"][0][1]:
+                w, s = (100 * np.array([g[1][k] for g in got[a]]) / total[a] for a in SLOPES)
+                if max(w.mean(), s.mean()) >= 1:
+                    said.append((-w.mean(), f"{k} {w.mean():.1f} to {s.mean():.1f}{'*' if moved(w, s) else ''} ({' '.join(f'{x:+.1f}' for x in s - w)})"))
+            print("     " + ", ".join(t for _, t in sorted(said)))
+            if site == "Rannoch" and zone == "off bog":
+                part = {a: [100 * g[1]["pine"] / (g[1]["pine"] + g[1]["birch"]) for g in got[a]] for a in SLOPES}
+                rest = {a: [100 - 100 * (g[1]["pine"] + g[1]["birch"]) / sum(g[1].values()) for g in got[a]] for a in SLOPES}
+                print(f"     pine of pine and birch {np.mean(part['warmth']):.1f} to {np.mean(part['sun']):.1f} %; other kinds {np.mean(rest['warmth']):.1f} to {np.mean(rest['sun']):.1f}. The Black Wood's plots: 65 and 77; 0")
+
+
 def main():
+    if sys.argv[1] == "read":
+        return read(sys.argv[2:])
     p = argparse.ArgumentParser()
     for k in ("store", "lines", "out"):
         p.add_argument(k)
