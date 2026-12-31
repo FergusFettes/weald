@@ -658,7 +658,7 @@ FIRE_CURVES = ("ryan1988", "ryan_amman1994")
 # of crown volume scorched, fitted on seven western North American conifers. Below in weald's form,
 # sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)) with B in cm and s a fraction: b1 = 4.862/2.54, b2 = -1.156/2.54^2,
 # b3 = -0.000535 x 100^2. (iLand's restatement, which weald ran until now, rounds these to 1.91, -0.1775, -5.41.)
-RR = (-1.466, 1.91417, -0.17919, -5.35)
+RR = (-1.466, 4.862 / 2.54, -1.156 / 2.54**2, -0.000535 * 100**2)
 # Ryan & Amman 1994 eq. 1, the authors' revision: the bark quadratic above turns up for thick
 # bark, so it is replaced by an exponential that saturates. In weald's form,
 # sigmoid(-(c0 + c1 (1 - exp(-c2 B)) + c3 s^2)), B in cm and s a fraction (c3 = -0.000535 x 100^2 as in RR).

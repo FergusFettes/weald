@@ -66,6 +66,18 @@ forecast: |
   33/32% +- 6 pts) will still pass. The Ryan & Amman form, added behind
   Config.fire_curve and off by default, will read 0.349 (oak) and 0.362 (pine)
   where the 1988 form reads 0.320/0.332.
+forecast_miss: |
+  The forecast above is preserved verbatim, and it missed for pine at
+  2000 kW/m: it puts a mid pine at 0.3329 -> 0.3323 "at every intensity up to
+  2000 kW/m", but at 2000 kW/m scorch height is 0.11 x 2000^0.667 = 17.51 m,
+  above the pine's crown base (2/3 x 23.22 m = 15.48 m), so 26% of its crown
+  is scorched and the exact-1988 arm reads 0.4182 (base_iland 0.4198), not
+  0.3323. The conversion's own move at 2000 kW/m is -0.0016, inside the
+  forecast's "at most 0.008 anywhere"; what missed is the bark-only level,
+  which holds only where scorch stays under the crown base (oak to
+  2000 kW/m: scorch 14.96 m under 16.76 m; pine to 500 kW/m in these arms).
+  The forecast commit's own arms already showed pine 0.420 at 2000 kW/m; the
+  forecast sentence overlooked it.
 design: |
   british15 traits as shipped. Mid-size = the height at which weald's own allometry
   gives dbh 35 cm (oak 25.14 m, pine 23.22 m); small = 8 m. Intensities 200, 500,
@@ -82,36 +94,51 @@ design: |
   this curve; palimpsest c1.5 stays shut.
 arms_mid_dbh35: |
   P(death | fire reaches the tree). Oak 25.14 m / pine 23.22 m, bark 1.32 / 1.29 cm.
-  At 200-2000 kW/m scorch height (3.2-14.9 m at F 0.094-0.11) stays under both
-  crown bases (16.8 / 15.5 m), so P is the bark-only baseline of the 1988 fit:
-  oak 0.321, pine 0.333 at any nonzero intensity (pine 0.420 at 2000 kW/m once
-  scorch reaches 26% of its crown). exact_1988 moves these by -0.001 to -0.002;
-  ryan_amman_1994 by +0.028 to +0.031; bark_x0.5 gives oak 0.570 / pine 0.577;
-  bark_x2 gives 0.087 / 0.094. CROWN_FRAC moves nothing until scorch reaches the
-  crown, then moves a lot: pine at 2000 kW/m is 0.333 (0.25), 0.420 (1/3),
-  0.669 (0.50). Pine on its TNE row: 0.314-0.318 (thicker bark slope wins over
-  lower F). Oak on the TBE bound: 0.894 at 500 kW/m, all from F = 0.371 - a
-  warning against borrowing that row, not a range for oak. At 5000 kW/m every
-  arm sits at 0.95-1.00.
+  Regenerated after the change, so every arm but base_iland rides on the exact
+  1988 default. Scorch height at 200-2000 kW/m is 3.2-15.0 m for oak (F 0.094)
+  and 3.8-17.5 m for pine (F 0.11): under oak's crown base (16.76 m) throughout,
+  but over pine's (15.48 m) at 2000 kW/m. Where scorch stays under the crown
+  base P is the bark-only baseline of the 1988 fit: exact_1988 oak 0.3201 /
+  pine 0.3323 (base_iland 0.3207 / 0.3329); at 2000 kW/m pine reads 0.4182
+  exact (0.4198 base) with 26% of its crown scorched. exact_1988 moves the
+  base by -0.0006 to -0.0016; ryan_amman_1994 sits +0.028 to +0.031 over base
+  (oak 0.3490, pine 0.3620 bark-only, pine 0.4504 at 2000 kW/m); bark_x0.5
+  gives oak 0.5691 / pine 0.5769; bark_x2 gives 0.0875 / 0.0936. CROWN_FRAC
+  moves nothing until scorch reaches the crown, then moves a lot: pine at
+  2000 kW/m is 0.3326 (0.25), 0.4182 (1/3), 0.6645 (0.50). Pine on its TNE
+  row: 0.314-0.318 (thicker bark slope wins over lower F). Oak on the TBE
+  bound: 0.8896 at 500 kW/m, all from F = 0.371 - a warning against borrowing
+  that row, not a range for oak. At 5000 kW/m every arm sits at 0.95-1.00.
 arms_small_8m: |
-  At 8 m the crown term bites at ordinary intensities: oak 0.697 (200 kW/m) to
-  0.752 (500), pine 0.650 to 0.930; ryan_amman_1994 adds +0.014 to +0.062;
-  crown_0.50 at 500 kW/m gives oak 0.891 / pine 0.972 against 0.752 / 0.930;
-  bark_x2 holds an 8 m pine at 200 kW/m down to 0.462.
+  At 8 m the crown term bites at ordinary intensities (exact_1988): oak
+  0.6969 (200 kW/m) to 0.7510 (500), pine 0.6496 to 0.9288 (base_iland within
+  0.002); ryan_amman_1994 adds +0.016 to +0.062 over exact; crown_0.50 at
+  500 kW/m gives oak 0.8892 / pine 0.9711 against 0.7510 / 0.9288; bark_x2
+  holds an 8 m pine at 200 kW/m down to 0.4615.
 stands_200_stems: |
-  Through Model.burn (bins, expected stems; bin centres put kills ~1.5 pts under
-  the point values): at 500 kW/m oak, beech and birch each lose 61.0 of 200 stems
-  (5.86 m2 of trunk area) and pine 63.8 (6.14 m2) - the model cannot tell a
-  thick-barked oak from a thin-barked birch today, because all broad kinds share
-  one borrowed bark row. exact_1988 changes kills by -0.1 stems; bark_x0.5 takes
-  113.9-115.5 stems; bark_x2 spares all but 17.5-18.7.
+  Through Model.burn (bins, expected stems), with trunk area counted on the
+  same represented elements and bin-centre diameters as the deaths (planted
+  at the height for allometric dbh 35 cm, represented at the 36.5 cm bin
+  centre for all four kinds; bin centres put kills ~1.5 pts under the point
+  values): at 500 kW/m oak, beech and birch each lose 61.0 of 200 stems
+  (6.38 m2 of trunk area) and pine 63.8 (6.67 m2) under base_iland - the
+  model cannot tell a thick-barked oak from a thin-barked birch today,
+  because all broad kinds share one borrowed bark row. exact_1988 changes
+  kills by -0.1 stems (60.9 / 63.7; 6.36 / 6.66 m2); at the same intensity
+  bark_x0.5, through the same bins, takes 111.7-113.6 stems; bark_x2 spares
+  all but 16.0-17.3.
 result: |
-  Forecast held. With the change in, the module default reads oak 0.3200 / pine
-  0.3321 at 500 kW/m (forecast 0.3201 / 0.3323; the last digit is the rounded
-  heights), and fire_curve="ryan_amman1994" reads 0.3488 / 0.3618 (forecast
-  0.349 / 0.362). tests/test_fire.py now pins both curves against transcriptions
-  of the source equations in their original units, and the palimpsest table
-  test still passes on the new default.
+  Held except for the pine level at 2000 kW/m (forecast_miss above). With the
+  change in, the module default at the arms' own heights (oak 25.1362 m,
+  pine 23.2155 m) reads oak 0.3201 / pine 0.3323 at 500 kW/m (forecast
+  0.3201 / 0.3323) and pine 0.4182 at 2000 kW/m, and
+  fire_curve="ryan_amman1994" reads 0.3490 / 0.3620 at 500 kW/m (forecast
+  0.349 / 0.362) and pine 0.4504 at 2000 kW/m. (An earlier printing of this
+  block gave 0.3200 / 0.3321 and 0.3488 / 0.3618, and said "Forecast held"
+  without the 2000 kW/m pine exception; superseded here.)
+  tests/test_fire.py now pins both curves against transcriptions of the
+  source equations in their original units, and the palimpsest table test
+  still passes on the new default.
 decision: |
   Default RR is now the exact conversion of the 1988 equation (the sourced
   number, move <= 0.008); Ryan & Amman (1994) sits behind Config.fire_curve,

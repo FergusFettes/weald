@@ -113,6 +113,10 @@ def main(out_dir):
         w.writerows(rows)
 
     # Planted stands burnt whole (expected stems): stems and trunk area killed per kind.
+    # Deaths come from Model.burn and trunk area from the same represented elements
+    # (_elements: bin-centre diameters), so both counts describe the same stems at the
+    # same diameters. rates.RR / CROWN_FRAC are set for the whole arm, burn included,
+    # and the bark arms ride the same plumbing through run.params.
     srows = []
     for kind in ("oak", "pine", "beech", "birch"):
         h = h_at_dbh(kind)
@@ -120,26 +124,36 @@ def main(out_dir):
                      number="expected", disturbance_interval=None)
         st = run.init_state(0)
         st, _ = run.plant(st, kind, 200, h)
-        dbh = float(rates.stem_dbh(jnp.asarray(h), p_of(kind)))
-        ba_one = math.pi * (dbh / 200.0) ** 2  # m2 of trunk area a stem
+        m = run.model
+        ti = run.lib.names.index(kind)
         for kw in (500.0, 2000.0):
             for arm in ("base_iland", "exact_1988", "bark_x0.5", "bark_x2", "crown_0.50"):
                 was_rr, was_cf = rates.RR, rates.CROWN_FRAC
+                was_bark = {k: run.params[k] for k in ("bark_slope", "bark_0")}
                 try:
-                    if arm == "exact_1988":
+                    if arm == "base_iland":
+                        rates.RR = RR_ILAND
+                    elif arm == "exact_1988":
                         rates.RR = RR_EXACT
-                    if arm == "crown_0.50":
+                    elif arm == "crown_0.50":
                         rates.CROWN_FRAC = 0.50
-                    # bark arms cannot ride the plant/burn plumbing; take P off the module
-                    p_dead = arm_p(kind, h, kw, arm)
-                    if arm not in ("bark_x0.5", "bark_x2"):
-                        _, killed = run.burn(st, 1.0, kw)
-                        p_dead = float(killed.sum()) / 200.0
+                    elif arm in ("bark_x0.5", "bark_x2"):
+                        f = 0.5 if arm == "bark_x0.5" else 2.0
+                        for k in was_bark:
+                            run.params[k] = was_bark[k].at[ti].set(was_bark[k][ti] * f)
+                    h_e, n_e, pe, _ = m._elements(st, m.live(run.params))
+                    _, killed = run.burn(st, 1.0, kw)
+                    gone = n_e * rates.fire_death(h_e, pe, kw)
+                    stems = float(np.asarray(killed).sum())
+                    assert abs(stems - float(gone.sum())) < 1e-4, (kind, kw, arm, stems, float(gone.sum()))
+                    dbh = float((n_e * rates.stem_dbh(h_e, pe)).sum() / n_e.sum())
+                    area = float((gone * rates.basal_area(h_e, pe)).sum())
                 finally:
                     rates.RR, rates.CROWN_FRAC = was_rr, was_cf
+                    run.params.update(was_bark)
                 srows.append({"kind": kind, "h_m": round(h, 2), "dbh_cm": round(dbh, 1), "kw": kw,
-                              "arm": arm, "stems_killed_of_200": round(200 * p_dead, 1),
-                              "trunk_area_killed_m2": round(200 * p_dead * ba_one, 3)})
+                              "arm": arm, "stems_killed_of_200": round(stems, 1),
+                              "trunk_area_killed_m2": round(area, 3)})
                 print(srows[-1])
     with open(out / "fire_death_stands.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(srows[0]))
