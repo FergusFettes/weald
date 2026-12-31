@@ -1,4 +1,4 @@
-"""Crown size and cover in the unthinned plots of three Finnish pine trials, from the laser points of each tree's crown (Saarinen et al.,
+"""Crown size and cover in the control plots of three Finnish pine trials, from the laser points of each tree's crown (Saarinen et al.,
 Zenodo 10.5281/zenodo.5783404, CC BY 4.0; plots 3, 3 and 7 of sites 1, 2 and 3). Reads only those plots' files out of the 2 GB archives, by
 byte range. Prints, a site: trees, the sum of their crowns' outlines (convex hull seen from above) and of the 10 cm squares holding a point.
 The plots are 1,000-1,200 m2 (which is which is not said), so cover is a range. Each tree's x and y are its own: no map of the plot.
