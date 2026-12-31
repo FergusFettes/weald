@@ -10,3 +10,24 @@ expected: >
   Oak of 15 to 30 cm: over half under 0.1, against about a quarter. Beech over 30 cm:
   about as the reserves or faster.
 proves_it_wrong: weald's share under 0.1 cm a year within 10 points of the reserves' for oak at 15 cm and up
+sum: uv run python experiments/growth_spread_sum.py adult-death-by-growth.csv <the runs' outputs>
+under_a_tenth_cm:  # share of stems growing under 0.1 cm a year; weald seeds 1 to 3 pooled at 100, 150, 200 years
+  oak_30_up: {reserves: 0.10, weald: [0.35, 0.35, 0.33]}
+  oak_15_30: {reserves: 0.24, weald: [1.0, 0.37, 0.13], stems_ha: [35, 4, 3]}
+  beech_30_up: {reserves: 0.07, weald: [0.19, 0.11, 0.02]}
+  beech_15_30: {reserves: 0.36, weald: [0.99, 0.13, 0.07], stems_ha: [39, 12, 16]}
+  pine_30_up: {reserves: 0.0, weald: [0.0, 0.12, 0.22]}
+  pine_15_30: {reserves: 0.32, weald: [0.71, 0.95, 0.96]}
+deaths_30_up:  # a year in 100. sized: the counts by growth and size. growth: rates.GROWTH_DEATH, by growth alone
+  oak: {reserves_sized: 0.79, weald_sized: [1.5, 1.6, 1.7], weald_growth: [4.1, 4.1, 4.1]}
+  beech: {reserves_sized: 0.37, weald_sized: [0.43, 0.38, 0.33], weald_growth: [0.57, 0.41, 0.31]}
+result: >
+  Building. For big oaks, yes, but it is the smaller part. A third of weald's oaks over 30 cm
+  grow under 0.1 cm a year against a tenth in the reserves, which doubles their deaths by the
+  counts (0.8 to 1.6). The table in the code then has no size in it, and it takes 4.1:
+  the 9.3 it gives a slow oak is mostly small, shaded oaks; counted over 30 cm it is 2.7.
+  Beech over 30 cm is near the reserves on both. Middle-sized oak and beech at 100 years have nearly
+  all stopped, but there are only 35 to 39 a ha. Pine of 15 to 30 cm grows slowly
+  too, and there are hundreds.
+  Reserves are mixed woods of all ages, in Switzerland and Germany, and weald's stands are of
+  one age, so part of the gap may be that.
