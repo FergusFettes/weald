@@ -16,3 +16,11 @@ expected:
   finn_gain: 7.4 to 8.4 of 9.5, sunshine taken as 9.4 to 9.84
   pieces: taking out the cold cut moves pine most, sunshine next, age least
 sinks_it: Finland under 8.5, or Rannoch's trunk made a year no nearer the book in two of the three windows
+rival: >
+  A second outside reader charges the light budget for wind and warmth (f_esc, 0.71
+  at Rannoch, 1.0 in Finland) and keeps 1.4 and its fall. That multiplies Rannoch's light
+  use by 0.71, which is 1.0 in place of 1.4: arm use1 of light_use.yaml, already
+  run (pine 50.6 to 52.3), with Finland at the preset's 9.2 to 9.4. It and the
+  cold cut read partly the same thing and are never run together. Finland parts
+  them: the cold cut is expected to give 7.4 to 8.4 there. On trunk gain the rival
+  should win. Neither gives Finland's wood (156 m3/ha measured, 102 under the preset).
