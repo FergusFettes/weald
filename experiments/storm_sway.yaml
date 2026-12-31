@@ -1,0 +1,53 @@
+issue: 119
+tier: building
+plan: |
+  Replace the common fitted 3.6 seconds in the stand pulse by the reciprocal
+  of Moore's genus and size dependent frequency (eq. 2.10). Expect the
+  shorter periods of small spruce to raise Carron's tallest class above
+  70%. If so, bound the best possible pine error at any common pulse
+  length consistent with that ceiling. Target 13.9 points. Check the
+  pooled equation 2.7 too. Keep the open cap, shelter and original winds.
+  No new growth batch for a rule that fails the stand marks.
+base: 8018c1c
+replay: uv run python -m experiments.storm_sway
+source: |
+  Mechanical behavior of coniferous trees subjected to wind loading,
+  chapter 2, Table 2.1 and equations 2.7 and 2.10, pp. 24–25.
+  https://www.researchgate.net/publication/277720809_Mechanical_behavior_of_coniferous_trees_subjected_to_wind_loading
+  Published regressions from measured conifer frequencies, read at source.
+  With x = diameter (cm) / height (m) squared, Hz = 0.0948 + 3.4317 x
+  for spruce, subtract 0.7765 x for pine. Pooled Hz = 0.0766 + 3.1219 x.
+  Using these at class mean diameter and pine top height or spruce
+  midpoint is an assumption. The frequencies are not measurements of
+  these stands. Duration in tree heights, zero damping, the moment floor
+  and treating the peak as a static load remain assumptions.
+results: |
+  Deterministic expected losses, sheltered, check 4.5b with open crown
+  cap. Pine mean absolute error in points at low, central and high wind,
+  then percent felled by height at Carron. One height of travel.
+  Common 3.6 s   17.4  13.3  15.6      0  0.0  37.7  46.2  66.6
+  By genus       16.7  14.2  21.2      0  5.6  88.3  94.4  98.7
+  Pooled         15.9  17.1  24.3      0  2.6  77.8  87.4  96.1
+  The common period was fitted on BOTH storms. Even there the 9.75 m
+  prediction misses 49–51%. At 36 m/s open oak and beech stay at 1.1%
+  and 16.4% against the 30% ceiling. Neither uses the stand pulse.
+bound: |
+  Hold the central winds and stand inputs fixed. Each moment increases
+  or stays flat as duration increases, since the sine stops at its
+  first maximum. The floor, cap and fall probability preserve this order.
+  At 0.644610 heights (genus) or 0.725992 (pooled) the tallest spruce
+  already exceeds 70%. At the failing end of the narrower bisection
+  bracket, the six pine percentages with genus scaling are only
+  0, 0, 2.3, 10.9, 16.3, 24.3. Averaging positive shortfalls alone
+  bounds mean absolute error from below at 34.55 points (23.14 pooled).
+  Even the constant mean scores 26.1. Neither scaling can reach lift's
+  13.9 with any shared length respecting that overall spruce ceiling.
+decision: |
+  Reject both substitutions before a growth run. The ceiling is an
+  exploratory guard from the observed range, stricter than the card's
+  height step. This comparison of stem probabilities to area lost
+  cannot exclude other pulse shapes or wind histories. The saved
+  three-seed spread results apply only to the earlier rules
+  (storm_pulse.yaml). Leave defaults unchanged and Lothar shut.
+  Resolve the wind tunnel response in FergusFettes/swarm#56 before
+  assigning physical meaning to any added amplification.

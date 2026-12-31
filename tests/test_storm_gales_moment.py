@@ -150,3 +150,13 @@ def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only():
             np.testing.assert_array_equal(stand[:, i] < lone[:, i], [True, True, False])
         expected = rates.gales_fall(jnp.minimum(stand, lone), anchor)
         np.testing.assert_array_equal(actual[:, i], expected[:, i])
+
+
+def test_pulse_periods_by_class_match_separate_stems():
+    args = (18., 4., 4., 6., 26.)
+    periods = np.array([2., 3.6, 5.])
+    expected = [rates.stand_moment(*args, period=t) for t in periods]
+    assert expected[0] > expected[1] > expected[2]
+    np.testing.assert_allclose(rates.stand_moment(*args, period=periods), expected, rtol=1e-6)
+    with np.testing.assert_raises(ValueError):
+        rates.stand_moment(*args, period=np.array([2., 0.]))

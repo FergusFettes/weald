@@ -781,7 +781,8 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
-    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop."""
+    the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop.
+    Pulse periods are fixed inputs in seconds, scalar or one per class."""
     r = RAUPACH
     c, n = _drag_curve(taxon)
     a = crown_breadth * crown_depth * (c * drag_scale) / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
@@ -800,7 +801,7 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
     gust = _interior_gust(spacing / h) if interior else jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
     if period is not None:
-        if interior or period <= 0:
+        if interior or np.any(np.asarray(period) <= 0):
             raise ValueError("pulse needs a positive period and replaces interior")
         gust = _pulse_gust(h, spacing, u10, gust, period)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
