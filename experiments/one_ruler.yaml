@@ -1,0 +1,67 @@
+# How far do the real boxes move if every kind's young stand at the middle of one ruler? After weald #9's first step. 31 December 2026
+status: building
+page: "tree-lib young-ruler-1.md and .csv: young passing 1.3 m a year for each m2 of ripe crown near, open ground. It warns: never one kind at its high beside another at its low"
+which number the preset's ends use:  # low | high, and the page's middle. rates.YOUNG_BY_SEED
+  pine: "0.083 its own low | 0.43 its own high; middle 0.19"
+  birch: "0.19 Foxenhole's middle, bare fill, off the storm ruler | 1.4 Halland's middle, trenched ground, off it too; middle 0.38, its own range 0.26 to 0.55"
+  oak: "0.0012 | 0.0028 Labbra's middle, its own high; middle 0.002"
+  hazel: "0.042 Halliku's middle, its own low | 0.29 Labbra's middle, its own high; middle 0.11"
+  beech: "0.16 its own low | 0.52 Labbra's middle, its own high; middle 0.3, the reviewer's"
+  ash: "0.026 Halliku's low | 0.52 Halliku's high; middle 0.11"
+  elm: "0.0083 Halliku's low | 0.17 Halliku's high; middle 0.036"
+  alder: "0.075 Halliku's low | 1.5 Halliku's high; middle 0.33"
+  willow: "0.0082 Halliku's low | 0.19 Halliku's high; middle 0.04"
+  aspen: "0.00014 | 0.019 Halliku's ends, ONE tree; middle 0.0023"
+  lime: "0.16 | 0.52 lent by beech; middle 0.05 a GUESS, under both ends"
+  juniper, holly, yew: "0.042 at both ends, hazel's low; middle 0.05 a GUESS"
+  rowan: "0.042 at both ends, hazel's low; NOT on the page, so left at 0.042. tree-lab's oak_first.py has 0.11"
+so the ends: "high: middles for oak, beech, hazel and birch beside tops for ash, elm, alder, willow, aspen and pine. low mixes too: lows for most, a middle for birch and hazel. Ash to oak 22 | 186, middle 55; birch to pine 2.3 | 3.3, middle 2.0; alder to pine 0.9 | 3.5, middle 1.7"
+option: "young_end middle, off: every kind at the page's middle, rates.YOUNG_MIDDLE"
+run: "sun_boxes.py: Rannoch, the Lakes, the Fylde, Breckland; sun, today's map, 200 years, seed 1; low, middle, high. wold f0fc203. Low is stored on today's code (gales_boxes.jsonl), high is not and is run"
+seen before: "the low runs, % of trunk: Rannoch pine 49.4, birch 44.3; Lakes 47.8, 44.4; Fylde 59.1, 22.2, alder 14.6; Breckland 72.5, 17.1. High on older code: Rannoch 58.8, 35.0; Fylde 56.0, 12.4, alder 25.1; Breckland 85.9, 6.9"
+forecast, year 200, % of trunk:
+  high: "Rannoch pine 60, birch 34; Lakes 60, 33; Fylde 69, 12, alder 15; Breckland 86, 7; each within 4"
+  middle: "Rannoch pine 55 [51, 59], birch 39; Lakes 54 [50, 58], 39; Fylde 65 [61, 69], 16, alder 14; Breckland 80 [76, 84], 11"
+  between: "every kind with 5 % or more lies between its low and high in all four boxes. Lime falls under both ends, but holds under 1 %"
+wrong if: "a kind with 5 % or more stands outside its two ends by over 1 point; then seeds 2 and 3 are run in that box, all three ways"
+why between: "pine and birch hold nine tenths of these boxes, and their two middles lie inside their ends. The mixing the page warns of is worst for ash, elm and oak, which hardly stand here; so these boxes cannot say the mixing is harmless in a wood of ash and oak"
+
+where ash and oak stand:  # asked by heartwood after the first forecast, written before these runs
+  bench: "tree-lab's oak_first.py, lakes and lowland: 8 x 8 stands of 30 m, 14 kinds sown alike, 600 years, seeds 1 to 3, no seed from outside, seedling_end lowland. `today` there is the high end; its stored runs are of 0d4288f, and src has since gained only the choice of the middle, off"
+  arms: "low; ruler (young_end middle). tree-lab's `middle` differs in rowan alone, 0.11 for 0.042"
+  seen before: "year 600, % of trunk. high: lowland ash 59, elm 32, beech 6, oak 2; lakes ash 75, elm 18, beech 3, oak 1. tree-lab's middle, lowland: ash 38, beech 33, elm 25, oak 3"
+  forecast, year 600:
+    ruler, lowland: "tree-lab's within 5: ash 38, beech 33, elm 25, oak 3"
+    ruler, lakes: "ash 50 [40, 60], beech 28 [18, 38], elm 14 [8, 20], oak 1.5"
+    low, lowland: "beech 70 [50, 85], lime 10 [3, 25], ash 12 [5, 25], elm under 5, oak 3 [1, 6]"
+    low, lakes: "beech 75 [55, 88], ash 12 [5, 25], lime 5, elm under 5, oak 2"
+    between: "ash, beech and elm at the middle stand between their ends in both woods. Lime does not: under both, as its number is"
+    leader: "ash at the high end, beech at the low; so the two ends name different woods, and the middle a mixed one"
+  why: "beech's young to ash's is 1.0 at the high end, 2.7 at the middle, 6.2 at the low"
+  wrong if: "the leader is the same at both ends, or ash, beech or elm at the middle lies outside its ends on two seeds of three"
+which tells more: "I expect the bench, for the kinds the mixing touches; the boxes for how far a real pine and birch wood moves"
+
+# ---- what the runs said; every forecast above stands as written ----
+result, boxes:  # one_ruler.jsonl, % of trunk at year 200, seed 1: low, middle, high. Tables by one_ruler.py
+  Rannoch: "pine 49.4, 60.0, 60.2; birch 44.3, 34.6, 34.5"
+  Lakes: "pine 47.8, 57.0, 57.1; birch 44.4, 36.0, 36.0"
+  Fylde: "pine 59.1, 69.1, 72.7; birch 22.2, 13.4, 11.1; alder 14.6, 13.8, 13.1"
+  Breckland: "pine 72.5, 82.5, 85.9; birch 17.1, 8.4, 7.0"
+  so: "every kind of 5 % or more lies between its ends, so no more seeds. The middle stands beside the high end, 0 to 4 points off, and 9 to 11 from the low"
+  check: "Breckland low run again with 6,144 slots: every share within 0.001 points"
+result, where ash and oak stand:  # one_ruler_bench.jsonl, year 600, means of three seeds: low, middle, high
+  lowland: "ash 23.9, 37.7, 59.4; beech 58.0, 34.8, 6.2; elm 14.7, 23.9, 31.6; oak 2.0, 2.7, 2.2"
+  lakes: "ash 25.0, 53.4, 74.7; beech 53.2, 22.0, 3.1; elm 13.9, 19.1, 18.3; oak 1.8, 1.6, 1.2"
+  so: "THE TWO ENDS GROW DIFFERENT WOODS, beech's and ash's, on every seed. The middle is mixed in the lowland and ash's in the Lakes"
+  oak: "lost at all three. Its young a m2 of crown hold 62 to 82 % of its shortfall behind ash and beech at the low end and the middle (62 to 73 at the high), so GAP 13 stands"
+forecast scored:
+  right: "high in all four boxes; between, in the boxes; the middle in both bench woods, every kind; the leaders; ash and beech between on every seed"
+  wrong: "I put the middle halfway in the boxes, and it stands at the high end: Rannoch's pine 60 over [51, 59]. Low end of the bench: elm 14 to 15 for under 5, lime under 1.5 for 3 to 25, lakes beech 53 under [55, 88]"
+  a wrong-if fired: "lakes elm at the middle stands over both its ends on two seeds of three, by 2.1 and 1.5 points"
+which tells more: "the bench, for what the mixing does: it turns the leader. The boxes say how little a pine and birch wood cares, past the low end"
+written findings that rest on the high end alone:
+  oak_first.yaml: "'ash takes what oak loses' and 'ash fills the gaps': gaps were never run at the low end, where beech leads. Entry as the losing step holds at all three"
+  ash_tolerance.yaml, ash_waiting.yaml: "how fast spared ash rises: its wood has ash's young at the top of its count, 0.52 for 0.11 [not run otherwise]"
+  disease.yaml: "each disease alone, disease in a wood of today, and moving one thing at a time. Its main runs have both ends"
+  weather_order.yaml: "its one setting is the high end [what it compares is order of weather, not kinds]"
+not shown: "one seed in the boxes; no deer, disease or seed from outside in the bench; lime, juniper, holly and yew are guesses; every ruler's level is itself a fifth to five times unsure"

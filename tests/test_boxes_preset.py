@@ -115,3 +115,15 @@ def test_interior_gust_reaches_box_stems():
     assert np.any(losses["gales_pulse"] != losses["gales_interior"])
     delta = losses["gales_interior"] - losses["gales"]
     assert np.all(delta >= 0) and np.any(delta > 0)
+
+
+def test_the_middle_is_one_ruler_and_named():
+    from weald.processes import rates
+    _, low = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="sun")
+    cfg, name = boxes(young_end="middle", seedling_end="hill", bog="none", drought_slopes="sun")
+    assert cfg["young_end"] == "middle" and name == low.replace("young_end=low", "young_end=middle")
+    names = list(NATIVES)
+    got, ends = rates.young_by_seed(names, "middle"), [rates.young_by_seed(names, e) for e in ("low", "high")]
+    assert set(got) == set(names) and round(got["ash"] / got["oak"]) == 55
+    outside = {k for k in names if not ends[0][k] <= got[k] <= ends[1][k]}
+    assert outside <= {"lime", "juniper", "holly", "yew"}  # the page's guesses, not counts
