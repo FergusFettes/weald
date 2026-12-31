@@ -1,0 +1,12 @@
+status: building
+question: Does the death table break weald's oak and beech because their stems thicken too slowly in a closed stand?
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/growth_spread.py oak 1
+beside: >
+  Counts of trees by ten-year growth and size in the 25 build reserves
+  (adult-death-by-growth.csv, librarian, 24 December 2026). Swiss and German
+  woods, all ages, mixed. Test and sealed reserves were dropped before that count.
+expected: >
+  Oak over 30 cm: weald has more stems under 0.1 cm a year than the reserves.
+  Oak of 15 to 30 cm: over half under 0.1, against about a quarter. Beech over 30 cm:
+  about as the reserves or faster.
+proves_it_wrong: weald's share under 0.1 cm a year within 10 points of the reserves' for oak at 15 cm and up
