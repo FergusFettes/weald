@@ -1,0 +1,40 @@
+issue: 9
+tier: building
+base: 5c841f3
+question: |
+  weald's box stands are 900 m2 and see only their own leaf (paper/methods.md 8.4: "No position, no side light").
+  An emptied stand has full light at the floor, whatever stands beside it. How much would reach the floor of a
+  30 m square opening in a closed wood, and does the difference move the trees that come up?
+lab: |
+  experiments/gap_light.py. Straight rays from points on the floor to sky and sun, through leaf held in the wood round
+  one square opening. Light left on a ray is exp(-G a s): leaf area density a, path s, leaf shadow G. Black leaves.
+  Light at a point = diffuse share x cosine-weighted sky + the rest along the sun's path, April to September.
+inputs: |
+  Tree height: weald's own state (10 to 30 m; 20 here). Leaf area 3 to 7 one-sided m2/m2 (measured in closed woods,
+  weald's rates.LAI_CLOSED range). Crown depth 0.3 to 0.7 of height. Leaf angle: spherical (G 0.5) and flat (G = cos
+  zenith), between which measured kinds lie. Diffuse share April-September 0.54 at 51.5 N, 0.55 at 53.5, 0.57 at 57 (NASA POWER climatology,
+  read 2026-12-31); 0.45 to 0.7 tried. Sky uniform or overcast (CIE). Latitude 50 to 58.
+  Leaf in separate crowns at the same leaf area, against leaf spread evenly.
+exact: |
+  Closed wood, spherical leaf, uniform sky: 2 E3(G x leaf area).
+  Opaque walls, uniform sky: mean over the floor = view factor between two facing equal squares.
+  Opaque walls, sun: lit share (1 - |x|/W)(1 - |y|/W) for a shadow shifted by (x, y).
+  Each error must fall as step, sky and floor grids are refined together, and end under 0.005.
+forecast: |
+  Written before the lab was coded or run, and before any measured gap light was seen. Known beforehand: weald's
+  GAP_LIGHT comment (0.2, "about a 20 m clearing"), and Canham 1990's text, not its gap figures.
+  1. 30 m opening, 20 m trees: mean floor light 0.40 of open (0.30 to 0.50 over the inputs one at a time). weald: 1.00.
+  2. Tree height moves it more than leaf area, leaf angle, sky or latitude do.
+  3. Mean floor light passes 0.9 only when the opening is 8 to 15 tree heights wide: 160 to 300 m, 2.6 to 9 ha,
+     30 to 100 of weald's stands.
+  4. Trees, on bench_box/mix_cell.py from bare, calm, with the lab's light by height laid over each stand (walls held
+     at 20 m), three paired seeds: at year 50 crown cover is lower, and birch, aspen, willow and pine together lose at
+     least 5 points of crown share on every seed. By year 100, with most tops near or over the walls, less.
+  5. Closed wood with even spherical leaf: the lab gives LESS floor light than weald's vertical-ray rule, by about
+     half at leaf area 5; leaf gathered in crowns gives much of it back. The inputs cannot decide between them.
+sinks_it: |
+  Floor light over 0.85 at any plausible input for 1; or the spread over inputs wider than its distance from 1; or
+  check errors that do not fall. For the trees: changes no larger than the spread between seeds. Then side shade is
+  real and does not matter to weald, and the report says so.
+not_claimed: |
+  Light is physics. What a birch does at 0.4 of open light is weald's borrowed curves. No death rate comes from here.
