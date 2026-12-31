@@ -26,6 +26,7 @@ for _from in (15.0, 20.0):  # the source's own light use up to this height, m, f
 COLD, SUN = 0.71, 8.55 / 9.84
 for _name, _light in {"given": (COLD * SUN, 0.0051), "no_age": (COLD * SUN, 0.0), "no_cold": (SUN, 0.0051), "no_sun": (COLD, 0.0051)}.items():
     ARMS[_name] = {"LIGHT_AGE": f"{_light[0]},{_light[1]},57"}
+ARMS["use1_slots"] = ARMS["base_slots"] | ARMS["use1"]
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),
