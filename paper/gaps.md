@@ -432,6 +432,23 @@ factor (paired seeds 1–3). This checks that the setting reaches trees.
 It cannot establish long-run losses or revise earlier Highland shares.
 
 
+## GAP 20. An opening gets full light whatever stands round it
+- **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
+  trees of any height.
+- **Matters:** what comes up where a storm or a death opens a stand, and any claim that a kind returns once gaps open.
+- **Move:** building ([rays round one opening](../experiments/gap_light.yaml)). In a 30 m opening in 20 m trees the ground gets
+  0.35 of open light, 0.29–0.51 with all inputs but tree height pushed one way or the other; 0.58 with 10 m trees and 0.21
+  with 30 m. Nine tenths needs an opening about 16 tree heights wide, 10 ha. Laid over the twelve-kind bench for three paired
+  seeds, this light cuts crown cover at year 50 from 121–122 to 57–58 % and pine from 23–24 to 12–13 % of crowns. Oak's
+  cover does not rise.
+- **Limit:** that test rings **every** stand with 20 m walls for a century and does not give the lost light to the trees
+  round it. It bounds what one opening does; it is not a forecast for a wood. Among stands of equal height side shade
+  should do nothing.
+- **Measured:** two openings, seen after the forecast. Suserup's light along its north–south line agrees in shape (r 0.66–0.74).
+  Madingley's tree height is not recorded. `GAP_LIGHT` (0.2) is sky light alone there; all light was about 0.15.
+- **Settle:** a height for the trees round a stand, taken from what the cell holds, and a rule that gives them the light the
+  opening loses; then measured light averaged over whole openings of known width and tree height.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
