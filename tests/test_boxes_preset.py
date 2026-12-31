@@ -17,6 +17,47 @@ def test_changes_only_to_what_the_preset_holds():
         boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes="thornthwaite", vigour_keep=0.9)
     cfg, name = boxes(young_end="high", seedling_end="lowland", bog="none", drought_slopes="thornthwaite", changes={"crown_elm": "own"})
     assert cfg["crown_elm"] == "own" and "changes" in name and "wet_slope" not in cfg
+    peat_cfg, peat_name = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="thornthwaite", changes={"poor_peat_entry": (("birch", 1.0),)})
+    assert peat_cfg["poor_peat_entry"] == (("birch", 1.0),) and HASH in peat_name
+
+
+def test_boxes_poor_peat_entry_restores_birch_on_peat_without_moving_pine():
+    import numpy as np
+
+    from weald.bench.common import boxes_runner, taxa
+
+    def _peat_ground(base):
+        from weald.ground.synthetic import SyntheticGround
+        g = SyntheticGround.sites([{"t_mean": 7.0, "precip": 1800.0}], patches=2, cell_m=100.0)
+
+        def forcing(years, read=g.forcing):
+            f = dict(read(years))
+            sh = np.shape(f["t_cold"]) + (len(g.classes),)
+            f |= {"gust": np.full(sh, 10.0), "gust_50": np.full(sh, 41.5), "dams": np.full(sh[:-1], 16.0),
+                  "gyc_share": np.full(sh[:-1], 0.8), "water_depth": np.full(sh + (12,), 0.17),
+                  "base_status": np.full(sh, base)}
+            return f
+        return type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": g.classes, "static": g.static,
+                              "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+
+    lib = taxa(["pine", "birch", "alder", "hazel"])
+    def _est(base, changes=None):
+        import jax.numpy as jnp
+        g = _peat_ground(base)
+        r = boxes_runner(g, lib=lib, young_end="low", seedling_end="hill", bog="thin",
+                         drought_slopes=g.pet_form, changes=changes, light_even=True)
+        st = r.init_state(0)
+        f = {k: jnp.asarray(v)[0] for k, v in g.forcing(range(1)).items()}
+        _, _, _, _, _, drv, *_ = r.model._rates(st, f, r.model.live(r.params))
+        return np.asarray(drv["est_ok"][0, 0, 1])
+
+    peat_half = _est(0.1)
+    peat_full = _est(0.1, {"poor_peat_entry": (("birch", 1.0),)})
+    mineral = _est(0.5)
+    np.testing.assert_allclose(peat_half[0], peat_full[0])  # pine unchanged
+    np.testing.assert_allclose(peat_half[1] * 2.0, peat_full[1])  # birch doubled back to mineral
+    np.testing.assert_allclose(peat_full[:2], mineral[:2])  # pine and birch match mineral once birch unhalved
+    assert peat_half[2] == 0.0 and peat_full[2] == 0.0  # alder still barred on peat
 
 
 NATIVES = ["pine", "birch", "rowan", "aspen", "willow", "alder", "oak", "hazel", "juniper", "holly", "ash", "elm"]

@@ -1,0 +1,53 @@
+status: building
+issue: 2
+question: >
+  On real bog peat (base_status = 0.1, where very_poor="entry" halves birch
+  entry via the guessed poor_peat_entry = 0.5), how much does that penalty add
+  to pine's share across water depths, and how does removing it compare with
+  seedling_wet="birch" at wet_slope_guess = 0.1 (current preset) and 0.3
+  (PR #131 candidate)?
+why: >
+  All prior synthetic Highland bog runs (highland_pine through highland_onset)
+  used SyntheticGround's default base_status = 0.5, so poor_peat_entry = 0.5
+  never fired. In wold.MapGround, mapped and grown bog carry base_status = 0.1
+  (<= VERY_POOR_BASE = 0.12), cutting birch entry twice: once for water depth
+  (wet_slope = "hard") and once for poor peat (bog_trees.yaml). Meanwhile
+  PR #131 proposes wet_slope_guess = 0.3 for 0.1 on Rannoch's bog trunk ratio,
+  which raises preset birch seedling pace from sqrt(0.1) = 0.316 to
+  sqrt(0.3) = 0.548 and has not been tested on the Highland bog factorial.
+cheaper_check: >
+  Local CPU seed-1 low-count probe (16 ha, 1,000 years, 5 and 17 cm) confirmed
+  base_status = 0.1 + poor_peat_entry=(("birch", 1.0),) matches base_status = 0.5
+  to every printed digit (86.0 / 76.8% at 5 cm; 84.6 / 65.8% at 17 cm), while
+  real-peat poor_peat_entry = 0.5 lifts pine to 92.2 / 94.6% (5 cm) and
+  89.7 / 86.3% (17 cm). At wet_slope_guess = 0.3, unhalving birch cuts pine by
+  8.9 / 35.0 points at 5 cm vs 4.3 / 10.7 for seedling_wet="birch", and at
+  17 cm by 8.8 / 23.7 vs 12.7 / 18.7. High-count 400-year seed-1 check with
+  4 birch cells, wet_slope_guess = 0.3, unhalved birch and seedling_wet="birch"
+  peaked at 1,590 of 6,144 slots (36.1% pine at 17 cm vs 71.6% at preset).
+expect: >
+  Across three paired seeds and both counts on real peat (base_status = 0.1):
+  1. Unhalving birch (poor_peat_entry = 1.0) costs pine roughly 5-10 points at
+     400 years and 15-35 points at 1,000 years at 5-17 cm.
+  2. Moving wet_slope_guess from 0.1 to 0.3 lifts bog trunk area across depths,
+     cuts pine sharply by year 1,000 at 17 cm (falling well below half even on
+     real peat), and weakens seedling_wet="birch" relative to unhalving birch
+     so that unhalving birch moves pine more than seedling_wet="birch" at 5 cm
+     and across all five depths at year 1,000.
+  Drop the claim that poor_peat_entry rivals seedling_wet="birch" under
+  wet_slope_guess = 0.3 if unhalving birch moves pine less than
+  seedling_wet="birch" at 5 cm or across all five depths at year 1,000.
+design: >
+  Synthetic whole+bog (16 ha, 12 Highland natives, boxes preset, same gust
+  checksum as highland_map.yaml, no deer) with base_status = 0.1 throughout.
+  Five constant depths (5, 10, 17, 25, 35 cm; 17 cm is Rannoch mapped bog's
+  summer median in bog_trees.yaml), four starts (2 or 4 birch cells x 1 or 4
+  rowan cells), both seedling counts (low at 3,072 slots, high at 6,144),
+  three paired seeds (1-3), read at 400 and 1,000 years. Full 2 x 2 x 2
+  factorial: wet_slope_guess (0.1 vs 0.3) x birch poor_peat_entry (0.5 vs 1.0)
+  x seedling_wet (preset vs birch). 480 woods per count (960 total).
+run: |
+  swarm jobs submit -p weald --mem 32 --gpus 1 peat-trial -- bash experiments/highland_map.sh peat_trial
+  swarm jobs submit -p weald --mem 32 --gpus 1 peat-low -- bash experiments/highland_map.sh peat_low
+  swarm jobs submit -p weald --mem 32 --gpus 1 peat-high -- bash experiments/highland_map.sh peat_high
+  uv run python experiments/highland_peat.py

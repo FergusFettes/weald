@@ -53,7 +53,7 @@ ENTRY = {"planted": "planted", "mean": "hard_mean", "shared": "hard_shared"}
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG, "peat", "unhalved", "wg03"}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -69,8 +69,12 @@ def parts(arm):
         raise ValueError("choose one summer and one entry rule")
     if on & {"sapcurve", *YOUNG} and len(on & {"sapcurve", *YOUNG}) > 1:
         raise ValueError("choose one seedling water rule")
-    if on & {"sapcurve", "treecurve", *YOUNG, *SUMMER, *ENTRY} and "bog" not in on:
+    if on & {"sapcurve", "treecurve", *YOUNG, *SUMMER, *ENTRY, "peat", "unhalved", "wg03"} and "bog" not in on:
         raise ValueError("depth curves need bog")
+    if "unhalved" in on and "peat" not in on:
+        raise ValueError("unhalved needs peat")
+    if "wg03" in on and "treecurve" in on:
+        raise ValueError("choose one bog growth guess")
     if "sapcurve" in on and not on & {"hill", "lowland"}:
         raise ValueError("sapcurve needs the seedling stage")
     return on
@@ -130,7 +134,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
         gust = gusts[np.asarray(list(years)) % len(gusts)][:, None, None, None]
         # DAMS and share of height: rannoch_ba.py's guess for an open hill. Unread unless "limits" is on
         return f | {"site_fraction": np.ones(sh + (1,)), "gust": np.broadcast_to(gust, sh + (1,)).copy(), "gust_50": np.full(sh + (1,), g50),
-                    "dams": np.full(sh, 18.0 if "windy" in on else 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.broadcast_to(depth, sh + (1, 12)).copy()} if "bog" in on else {})
+                    "dams": np.full(sh, 18.0 if "windy" in on else 16.0), "gyc_share": np.full(sh, 0.8)} | ({"water_depth": np.broadcast_to(depth, sh + (1, 12)).copy()} if "bog" in on else {}) | ({"base_status": np.full(sh + (1,), 0.1)} if "peat" in on else {})
 
     ground = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": (g.classes[cls],), "static": g.static,
                             "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
@@ -148,6 +152,10 @@ def one(arm, end, seed, *, audit=None, sources=None):
         changes["slots"] = int(os.environ["SLOTS"])
     if "treecurve" in on:
         changes["wet_slope_guess"] = None
+    if "wg03" in on:
+        changes["wet_slope_guess"] = 0.3
+    if "unhalved" in on:
+        changes["poor_peat_entry"] = (("birch", 1.0),)
     if "winter" in on:
         changes["storm_rule"] = "gales_winter"
     for key in on.intersection(ENTRY):
