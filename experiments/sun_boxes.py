@@ -58,8 +58,8 @@ def ground(a):
     how = {}
     if peat:
         how = {"grown": Grown.read(Path(a.peat[0]), Path(a.peat[1]), *first.squares, start=0, bare=True), "peat_evaporation": "own"}
-    if a.bog_water == "on":
-        how["bog_water"] = True
+    if a.bog_water:  # said either way: wold's own default went from off to on in 0.2.0
+        how["bog_water"] = a.bog_water == "on"
     mg = wold.MapGround(a.store, box, rivers=Path(a.lines), block=BLOCK, weather=weather, storms=a.seed, **how)
     f = wold.store.fetch(box, "open", a.store).fields
     lib = taxa()

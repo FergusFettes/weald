@@ -1,0 +1,20 @@
+# Which change moved the Fylde's pine from 45 to 59 % of trunk, and Carlisle's alder from 12 to 8? Issue 119's by-find. Building
+question: "sun_boxes.jsonl against the same runs on weald 144's branch: seed 1, sun, low young end, year 200"
+seen before the runs:  # the old and new runs by ground
+  the Fylde's floodplain, 4,003 ha: "pine 11.4 to 31.1 m2/ha, birch 1.1 to 4.0, alder 29.7 to 18.5; its summer water 0.385 and 0.384 m"
+  Carlisle's floodplain, 2,597 ha: "pine 18.3 to 27.6, birch 2.6 to 6.8, alder 23.4 to 15.0; water 0.452 and 0.455 m"
+  the Fylde's mapped bog, 2,068 ha: "water 2.9 to 0.2 m; rowan, beech and yew gone, pine 37.3 to 46.8"
+  drier ground: "within 1.3 m2/ha for every kind. Carlisle has no mapped bog"
+suspects:
+  weald 131: "growth of pine and birch with water at 0.1 to 0.3 m went from 0.1 to 0.3 of best in the preset, for bogs. It holds on any ground. Its record says valley floor and floodplain move by under a point 'here': Rannoch and the Lakes"
+  wold 228: "today's mapped bog keeps its water under trees, by default"
+found on the way: "--bog-water off of sun_boxes.py asked nothing of wold, so since wold 0.2.0 it meant on. Mended here; bog_trees.yaml's off runs are older and stand"
+arms, the Fylde: {a: "--wet-guess 0.1", b: "--bog-water off", c: "both", d: "wold ec6bbcb under today's weald, only if c does not bring the old run back"}
+arm, Carlisle: "--wet-guess 0.1"
+forecast:
+  a: "floodplain back within 1 m2/ha for each kind; bog thinner, under 40 m2/ha; box pine 43 to 48 %, alder 26 to 30"
+  b: "floodplain stays as today's; the bog gets its rowan, beech and yew back; box pine 53 to 57 %, alder 13 to 16"
+  c: "the old run: pine 45.4, alder 24.1, within 0.5"
+  Carlisle: "the old run: pine 51.2, alder 11.5, within 0.5"
+so: "131 did it, by a side effect on floodplain that it did not foresee"
+wrong if: "a leaves the Fylde's floodplain alder under 25 m2/ha, or Carlisle's box alder under 10 %"
