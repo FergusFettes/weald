@@ -2693,13 +2693,27 @@ class Model:
             u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_GAIN), state["n"].shape[-1:], None, slots=True))
             state = state | {"n": jnp.where(u < keep[..., None], state["n"], 0.0)}  # whole trees leave by chance, no slivers
         if "site_fraction" in f:  # a transfer with no change in fractions is the identity
-            moved = jnp.any(f["site_fraction"] != state["frac"])
+            old_frac = state["frac"]
+            moved = jnp.any(f["site_fraction"] != old_frac)
             state = jax.lax.cond(moved, lambda s: self.transfer(s, f["site_fraction"], gcell, seed, year),
                                  lambda s: s | {"frac": f["site_fraction"]}, state)
             # no trees on treeless ground or on a class with no area left
             keep = (1 - self.treeless) * (state["frac"] > 0)
             tail = (None, None) if self.cfg.representation == "bins" else (None,)
-            state = state | {"n": state["n"] * keep[(Ellipsis,) + tail]}
+            retained = state["n"] * keep[(Ellipsis,) + tail]
+            if self.cfg.dead_wood and gone is None:  # patch losses were already charged above
+                h, n, pe, _ = self._elements(state, p)
+                removed = n - retained
+                gone = self._per_taxon(state, removed)
+                drowned = self._wood_volume(state, removed, h, pe)
+                if self.cfg.representation == "individuals":
+                    # Unlike bins, slots stayed in the vanished class. Report them on the gained ground.
+                    gain = jnp.maximum(state["frac"] - old_frac, 0)
+                    total = gain.sum(-1, keepdims=True)
+                    to = gain / jnp.where(total > 0, total, 1)
+                    gone = gone.sum(-2, keepdims=True) * to[..., None]
+                    drowned = drowned.sum(-3, keepdims=True) * to[..., None, None]
+            state = state | {"n": retained}
         if self._sheltered(f):
             f = f | {"h_nb": self.neighbour_canopy(state, p)}
         state, f, deer = self._browse(state, f, p)

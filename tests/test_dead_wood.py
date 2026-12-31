@@ -95,3 +95,33 @@ def test_flood_moves_old_wood_and_adds_drowned_stems_at_patch_scale():
     assert (out["standing"].sum((-2, -1)) * scale).sum() == pytest.approx(flood * rates.STEM_FORM * np.pi * (15 / 200)**2 * 12)
     assert ((out["lying"] + out["decayed"]).sum((-2, -1)) * scale).sum() == pytest.approx(3.)
     assert out["lying"][..., 2, 1, 0].item() == pytest.approx(2 / 3 * np.exp(-0.04))
+
+
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_drowned_stems_enter_water_then_age_without_changing_compact_light(rep):
+    g = SyntheticGround.sites([{}], patches=1, cell_m=30.)
+    first = np.zeros((*g.grid.shape, 5))
+    first[..., 0:2] = 0.5
+    second = first.copy()
+    second[..., 1] = 0.
+    second[..., 4] = 0.5
+    g.fraction_schedule = lambda year: first if year == 0 else second
+    options = dict(lib=taxa(["ash", "pine"]), mortality=(), seed_rain=0., dispersal="none",
+                   disturbance_interval=None, observe_light=True, number="whole", bin_move="mean")
+    r = runner(rep, g, dead_wood=True, **options)
+    off = runner(rep, g, **options)
+    for seed in (1, 2, 3):
+        st, _ = r.plant(r.init_state(), "ash", 10. * (first > second), 12., dbh=15., seed=seed)
+        st, raw, _ = r.run(range(1, 2), state=st, seed=seed)
+        for field in ("flood", "deaths"):
+            assert raw[..., RAW.index(field)].sum() == pytest.approx(10)
+        initial = 10 * rates.STEM_FORM * np.pi * (15 / 200)**2 * 12
+        ash = r.lib.names.index("ash")
+        assert st["standing"][..., 4, ash, 1].item() == pytest.approx(initial)
+        assert st["n"].sum() == 0
+        base = {k: st[k] for k in off.init_state()}
+        _, expected, _ = off.run(range(2, 4), state=base, seed=seed)
+        st, actual, _ = r.run(range(2, 4), state=st, seed=seed)
+        np.testing.assert_array_equal(actual, expected)
+        assert st["standing"][..., 4, ash, 1].item() == pytest.approx(initial * np.exp(-0.26))
+        assert sum(st[k].sum() for k in ("standing", "lying", "decayed")) == pytest.approx(initial)

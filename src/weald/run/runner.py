@@ -433,9 +433,7 @@ class Runner:
             return None
         key = frac.tobytes()
         if key not in self._layouts:
-            # Even treeless classes can carry wood after a flood.
-            skip = np.zeros_like(self.model.treeless) if self.cfg.dead_wood else np.asarray(self.model.treeless)
-            lay = Layout(frac, skip, np.asarray(self.gcell), bucket=self.bucket if self.hold or self.padded else 0)
+            lay = Layout(frac, np.asarray(self.model.treeless), np.asarray(self.gcell), bucket=self.bucket if self.hold or self.padded else 0)
             lay.area = jnp.asarray(frac * self.model.cell_area)
             self._layouts = {key: lay}
         return self._layouts[key]
@@ -461,10 +459,18 @@ class Runner:
     def _expand_state(self, dense, st, lay, f, n_years):
         out = dict(dense)
         out.update({k: st[k] for k in rates.DISEASES if k in st})
+        if self.cfg.dead_wood:
+            # Age wood left on water without stepping trees or observing floor light there.
+            water = np.flatnonzero(self.model.treeless)
+            if water.size:
+                wood = {k: dense[k][..., water, :, :] for k in ("standing", "lying", "decayed")}
+                aged = jax.lax.fori_loop(0, n_years, lambda _, w: self.model._age_wood(w), wood)
+                for k, v in aged.items():
+                    out[k] = dense[k].at[..., water, :, :].set(v)
         for k in list(self.STAND) + ["soil"]:
             if k not in st:
                 continue
-            d = dense[k]
+            d = out[k]
             tail = d.shape[len(lay.lead) + 1 :]
             out[k] = d.reshape((-1,) + tail).at[lay.idx].set(st[k][:, 0]).reshape(d.shape)
         # soil of stands that were not stepped, as step() would have left it

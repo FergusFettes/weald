@@ -100,6 +100,11 @@ Volume is expressed as the equivalent amount of fresh wood. Roots and branches a
 
 Each year old wood decays, then a share of the surviving standing wood falls.
 Wind adds fallen stems. All other recorded deaths add standing stems, including fire kills.
+With the pool on, the model records flood deaths when size classes carry stems into water
+or when single trees lose all the ground in their class. Their wood stands on the ground
+that changed class and starts to decay the following year. With representative patches,
+flood deaths still follow the share of ground lost. Compact runs age wood on water
+without growing trees there.
 Between years, `burn` and `blow` add wood immediately and `clear` removes trees from the site.
 The model assumes full stem retention even after fire. Fall and decay rates by kind are
 priors (`WOOD_RATES` in `processes/rates.py`). No fire or disease rule reads these stocks yet.
