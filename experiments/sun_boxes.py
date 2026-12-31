@@ -96,6 +96,9 @@ def run(a):
     if a.peat is None:
         bog[mg.at] = mg.mapped_bog
         zones.append("mapped bog")
+    elif not mg.parted:  # peat grown on whole squares lies in the classes of the slopes; today's bog, as no century turns in a run
+        bog[mg.at] = mg.wet[:, None] & mg.under_bog
+        zones.append("bog")
     if a.bog_water:  # bog_trees.yaml: the rest of the squares that hold bog apart from the squares without any
         beside = np.zeros(mg.grid.shape, bool)
         beside[mg.at] = mg.mapped_bog.any(1) if a.peat is None else mg.wet
@@ -114,7 +117,7 @@ def run(a):
                     c, where = z.split(", ")
                     w = np.where(np.arange(len(classes)) == classes.index(c), land, 0) * ~bog * (beside == where.startswith("bog"))[..., None]
                 else:
-                    w = land * bog if z == "mapped bog" else np.where(np.arange(len(classes)) == j, land, 0) * ~bog
+                    w = land * bog if z in ("mapped bog", "bog") and z not in classes else np.where(np.arange(len(classes)) == j, land, 0) * ~bog
                 if (all_ := float(w.sum())) <= 0:
                     continue
                 mean = lambda v, w=w, all_=all_: float((np.nan_to_num(v) * w).sum() / all_)  # noqa: E731
@@ -122,6 +125,8 @@ def run(a):
                           "big_ha": round(mean(big), 1), "stems": {k: round(mean(stand[..., i, 0]), 2) for i, k in enumerate(lib.names)}, "trunk": {k: round(mean(stand[..., i, 1]), 4) for i, k in enumerate(lib.names)}}
             at[now] = out
     asked = round(float(np.mean([s[3][mg.at].mean() for s in g.seen])), 1)
+    if a.peat and not mg.parted and not np.array_equal(bog[mg.at], mg.wet[:, None] & mg.under_bog):
+        raise ValueError("the bog moved within the run")
     return {"site": a.site, "arm": a.arm, "peat": "grown, its own evaporation" if a.peat else "today's map", "young": a.young, "seed": a.seed, "years": a.years, "name": name, "pet_form": mg.pet_form, "asked_mm": asked,
             **({"bog_water": a.bog_water} if a.bog_water else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
 
@@ -147,7 +152,7 @@ def read(files):
     for site, peat, young in sorted({k[:3] for k in by}):
         seeds = sorted({k[4] for k in by if k[:3] == (site, peat, young)})
         pair = {arm: [by[site, peat, young, arm, q] for q in seeds] for arm in SLOPES}
-        names = list(pair["warmth"][0]["at"]["200"])
+        names = [n for n in pair["warmth"][0]["at"]["200"] if "," not in n]
         zones = {"box": names, "off bog": [n for n in names if n not in ("mapped bog", "bog")], "bog": [n for n in names if n in ("mapped bog", "bog")], "bank and floodplain": [n for n in names if n in wet], "valley floor": [n for n in names if n == "valley_floor"]}
         print(f"\n{site}, {peat}, young {young}, seeds {seeds}; asked {np.mean([r['asked_mm'] for r in pair['warmth']]):.0f} to {np.mean([r['asked_mm'] for r in pair['sun']]):.0f} mm")
         for zone, keys in zones.items():
