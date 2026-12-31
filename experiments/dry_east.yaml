@@ -1,0 +1,14 @@
+# The dry east told with both of birch's drought slopes: do the runs of birch_slope.yaml still hold on today's code? Issue 130
+why: "Wicken and Breckland were both run with oak's slope (birch_slope.yaml), on boxes@e27d3e5a and wold ec6bbcb. The preset is now boxes@76e451bf (growth on wet bog 0.3 for 0.1) and wold keeps mapped bog wet"
+run: "sun_boxes.py, sun, low young end, seed 1, Breckland and Wicken, birch on 2.68 and on 1.23: four runs beside the four as stored"
+rule: "if no kind's share of trunk at year 200 moves by over 1 point in any of the four, the stored 24 runs stand and are told. If one does, all of that box is run again"
+forecast: "Breckland the same digits, for it has no bog; Wicken under 1 point. Birch at 1.23 stays within 5 points of pine at the low end in both"
+result:  # dry_east.jsonl, 14 runs; table by dry_east.py
+  the four checks: "Breckland within 0.2 points for every kind, so its stored runs stand. Wicken's alder fell 1.2 and 1.1 points, past the rule, so all 12 of Wicken were run again"
+  Wicken, 12 runs beside the stored 12: "alder down 0.6 to 2.4 points, pine up 0.1 to 1.8, birch up 0.3 to 1.1; every pair the same way. By the wet-bog changes [not taken apart]"
+  Wicken now, year 200, beech's slope to oak's: "low end pine 62 to 42, birch 14 to 37; high end pine 71 to 52, birch 8 to 28"
+  forecast scored: "Breckland's digits moved a little, where none were to; Wicken moved by more than 1 point, wrong; birch within 5 points of pine at the low end: Breckland yes (1.2 to 2.9), Wicken in the mean (2.5 to 6.2)"
+does what weald draws from the dry east stand at both ends:
+  pine holds most trunk at 200 years: "yes, every seed, by as little as 1.2 points"
+  pine leads throughout: "no: on oak's slope birch leads at 50 years by 15 to 26 points, and at the low end the two are level at 100"
+  evaporation by the sun moves the dry east from birch to pine: "no: only with the slope lent today"

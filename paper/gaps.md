@@ -483,6 +483,39 @@ factor (paired seeds 1–3). This checks that the setting reaches trees.
 It cannot establish long-run losses or revise earlier Highland shares.
 
 
+### 31 December 2026, building (#119): why `gales` fells almost nothing
+
+Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spent: they build here and prove nothing.
+
+- **On the pine and oak benches the preset's woods have, in effect, no gales.** `gales` needs a gust of about 61 m/s to fell 1 pine in 100 on the pine bench,
+  20 m tall. The strongest there in 150 years are 43–53; 1987 was about 45. No tree fell on either.
+  The six 10 km boxes are the same ([count](../experiments/gales_boxes.yaml), one seed, 200 years): gales make under 0.1 % of late deaths in each. Rannoch,
+  the windiest, loses 5 stems a hectare of 3,012 in a century, though its highest ground once met 69 m/s. What weald has said from these boxes was
+  said without gales.
+- **The fault is the peak**, the largest turning moment over the mean. `gales` uses 2.6, ForestGALES's term for a tree at the
+  forest's edge, on the mean load of a tree inside, which is about four times smaller. The tunnel measured 4.0–8.3 inside
+  (Gardiner 1997), about 6 at the 1987 stands' spacing; `gales_interior` gives 4.8.
+- **`gales_interior` is no mend by itself.** It comes near 1987's middle classes only because two missing steps partly cancel:
+  the wind is not carried from the station to the wood (0.59 over one pine wood, measured), and the tunnel's peak is for 30 seconds or
+  10 minutes, not an hour (1.28 or 1.08 times more by theory, which its authors think low).
+- **With every number measured and none fitted, almost nothing falls** ([sum](../experiments/gale_numbers.yaml)). Pine loses 0–5 % in every
+  1987 class at the middle wind, Carron 0–1 % at the 29–31 m/s measured near it. The load falls short 1.5–3.1 times for pine and 1.9–2.5 for
+  the spruce that fell. The measured gust over a wood, twice the hourly mean, gives the same peak within a tenth.
+- **What could make up the twofold:** roots that start to give at 0.72 of the final pull (Latvian pine), trees by edges and gaps, at 2.2–2.3
+  times the inside peak, and soaked ground. None is in the rule. weald may also hold tall pine a quarter too firmly: Finnish and Latvian pulling
+  tests give 70–73 kNm where Nicoll's slope gives 94.
+- **Losses by height are not explained.** From 13 to 21 m load over anchorage would have to rise 1.87 times, and the classes share one
+  spacing for their height. Gusts that differed by district, 41 to 51 m/s, could give up to 1.55: planting years by district would test it.
+  Falling trees that open their neighbours steepen losses but do not order them by height.
+- **Shelter is wrong for whole stands.** `shelter` uses the wind inside a canopy for a stand beside one. In the 1987 check
+  it leaves the 5.9 and 9.8 m classes no wind; they lost 10 and 23 %.
+- **Carron cannot be tuned to.** Nobody measured its wind. The computed hourly mean of 79 knots was 1.4 times the measured one at Leuchars in the same hour; stations near Carron read 56–60 knots, 29–31 m/s, for weald's 38.
+- **`gales_pulse` counts sway twice:** the tunnel's model trees bent and swayed (swarm #56), and its 3.6 s was fitted on both storms.
+- **Settle:** (1) the largest moment in an hour on trees inside a wood, in gales, over its mean, within 20 %; (2) how a pine's hold falls
+  under many pulls short of failure, and on soaked soil, within 20 %; (3) how much of the 1987 and Carron woods stood within a tree height of an
+  edge; (4) pulling tests on British pine over 18 m, 30 trees on three sites or more; (5) 1987's planting years by district. Until then no rule
+  is built, and the peak and the carried wind go in together, never one alone.
+
 ## GAP 20. An opening gets full light whatever stands round it
 - **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
   trees of any height.
@@ -503,6 +536,27 @@ It cannot establish long-run losses or revise earlier Highland shares.
   126–132 %, pine 18–21 to 14–15 % of crowns, holly, hazel and rowan up. No default without refitting how kinds mix.
 - **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
   height differs inside a hectare against between hectares, after storms.
+
+## GAP 21. Birch's drought slope is borrowed, and it decides the dry east
+- **Unclear:** how much a dry year slows birch. Nobody has counted it over enough places: birch has rings from four, where 20
+  with 40 years each are wanted (wold `experiments/drought_birch.yaml`). On evaporation by the sun weald lends it beech's slope, 2.68, the steepest
+  counted. Oak's, 1.23, is the better guess by a rule set beforehand; birch's own three dry places lean to beech's.
+- **Matters:** any share of pine or birch in the dry east. Give both slopes, as two ends; neither stands alone.
+- **Move:** building ([runs](../experiments/birch_slope.yaml), [again on later code](../experiments/dry_east.yaml); table by `experiments/dry_east.py`). Per cent of trunk
+  area, birch on beech's slope then on oak's, 10 km boxes from bare ground, no people or deer, mean of three seeds:
+
+| Box | Young trees | Pine, 50 years | Birch, 50 years | Pine, 200 years | Birch, 200 years |
+|---|---|---:|---:|---:|---:|
+| Breckland | low end | 63 / 37 | 24 / 55 | 73 / 47 | 16 / 45 |
+| Breckland | high end | 71 / 37 | 24 / 60 | 86 / 58 | 7 / 37 |
+| Wicken | low end | 49 / 34 | 30 / 50 | 62 / 42 | 14 / 37 |
+| Wicken | high end | 53 / 33 | 25 / 50 | 71 / 52 | 8 / 28 |
+
+- **What stands:** pine holds the most trunk at 200 years on both slopes, on every seed; at Breckland's low end by only 1 to 3
+  points on oak's. **What does not:** that pine leads from the start (on oak's slope birch leads at 50 years in every
+  run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
+- **No judge:** nothing open counts trees in either box.
+- **Settle:** birch rings from 20 dry, open places or more, 40 years each.
 
 ## Where code and documents disagree
 
