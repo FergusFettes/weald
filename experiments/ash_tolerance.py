@@ -6,6 +6,7 @@ gust a year from a Gumbel whose 50-year gust is 36 m/s.
 uv run python experiments/ash_tolerance.py count M SEED    (the wood before the disease: ash trees and seconds)
 uv run python experiments/ash_tolerance.py run main|rest SEED [SEED...]    (a line of JSON an arm and seed, into ~/tmp/ash-tolerance/runs)
 uv run python experiments/ash_tolerance.py table           (what those lines say)
+uv run python experiments/ash_tolerance.py lag [M SEED]    (how far a newborn's inheritance lags the standing trees, by decade)
 uv run python experiments/ash_tolerance.py print            (fingerprint of 60 years with the disease, to hold a changed weald against)"""
 import hashlib
 import json
@@ -154,6 +155,35 @@ def table():
                   f"  ash {say(lambda y: y['all'][0], 0)}, over 25 cm {say(lambda y: y['over 25 cm'][0], 0)}, spared over 25 cm {say(lambda y: y['over 25 cm'][1], 0)}")
 
 
+def lag(m=4, seed=1, h2=0.45, start=0.03, years=160):
+    """How long weald takes to pass a chosen parent's tolerance to a tree of its own: ripe ash against newborns, by decade."""
+    from weald.processes import rates
+    from weald.processes.rates import DISEASES
+    from weald.run.boxes import BOXES
+    r0 = make(m, seed)
+    grown = r0.run(range(GROWN), state=sow(r0, m, seed), seed=seed)[0]
+    r = make(m, seed, disease="high", mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=(h2, start, 0.0, 0.0))
+    st = r.model.draw_tolerance(grown, r.gcell, seed, GROWN)
+    t = r.lib.names.index("ash")
+    h_mat = float(np.asarray(r.model.live(r.params)["h_mat"])[t])
+    print("year | ripe ash | mean a of ripe | spared of ripe | born | mean a born | mean a of the waiting seedlings")
+    for y in range(0, years, 10):
+        was = np.asarray(st["tol"])
+        st = r.run(range(GROWN + y, GROWN + y + 10), state=st, seed=seed)[0]
+        n, tx, h, a, tol = (np.asarray(st[k]) for k in ("n", "tx", "h", "ash_a", "tol"))
+        is_ash = (n > 0) & (tx == t)
+        ripe = is_ash & (h >= h_mat)
+        k = min(was.shape[-1], tol.shape[-1])
+        new = np.ones(tol.shape, bool)
+        new[..., :k] = tol[..., :k] != was[..., :k]
+        new &= is_ash
+        pool = np.asarray(st["ash_young"]).astype(float)
+        pn, pm = pool[..., 0::3, :].sum(), pool[..., 1::3, :].sum()
+        line = np.asarray(rates.spared_line(st["ash_a"], h2, start))
+        print(f"{y + 10:5d} | {ripe.sum():8d} | {a[ripe].mean():14.2f} | {(tol[ripe] < line[ripe]).mean():14.2f} | {new.sum():4d} |"
+              f" {a[new].mean() if new.sum() else float('nan'):11.2f} | {pm / max(pn, 1e-9):30.2f}")
+
+
 def fingerprint():
     import weald
     from weald.processes.rates import DISEASES
@@ -173,6 +203,8 @@ if __name__ == "__main__":
         count(int(sys.argv[2]), int(sys.argv[3]))
     elif sys.argv[1:2] == ["run"]:
         run({"main": MAIN, "rest": REST}[sys.argv[2]], [int(s) for s in sys.argv[3:]])
+    elif sys.argv[1:2] == ["lag"]:
+        lag(*(int(x) for x in sys.argv[2:4]))
     elif sys.argv[1:2] == ["table"]:
         table()
     elif sys.argv[1:2] == ["print"]:

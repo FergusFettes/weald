@@ -82,7 +82,7 @@ def fresh(n):
 # Deaths by cause, each a part of "deaths" and never on top of it; causes go after "deaths", in this order. The yearly
 # hazards (age and size, slow growth, cold, flood) share their deaths in proportion to their hazards.
 CAUSES = ("felled", "burnt", "reset", "browsed", "age", "slow", "cold", "flood", "drought", "disease")
-CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
+CAUSE_OF = {"background_max_age": "age", "slow_growth_forclim": "slow", "growth_table": "slow", "growth_size": "slow", "shade_light": "slow", "shade_young": "slow", "slow_young": "slow", "drought_young": "drought", "slow_growth_stress": "slow", "cold_dieback": "cold",
             "flood_stress": "flood", "elm_disease": "disease", "ash_dieback": "disease"}
 # "seeds": seeds set per stand and year (the seed rule's: ripe crowns, where seed sets); "could": what ripe crowns would set
 # in a year that lets them (neighbour blocks' seed, gated where it lands by seed_near).
@@ -213,7 +213,7 @@ class Config:
     young_slow_with_shade: bool = False  # slow_young beside shade_young counts overtopped deaths twice: refused unless this says so
     slow_mean: bool = False  # stems from SAPLING_D up to the table's (or every size without it) count slow by their five-year mean growth under SLOW_DD, not three slow years running
     young_slow: str | None = None  # None | kind | hard: stems under rates.SAPLING_D die by their five-year mean growth (mortality "slow_young"), not the three-year count
-    growth_mean: int = 0  # growth_table reads 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
+    growth_mean: int = 0  # growth_table and growth_size read 0: this year's diameter growth | N: each tree's running mean, weights 1/min(years, N), as counted between visits
     wet_winter: float = rates.WET_WINTER  # graded: weight of a dormant month's drowned roots
     wet_death: bool = False  # graded: yearly hazard WET_HAZARD x the growth lost to drowned roots
     wet_combine: str = "inside"  # f_wet inside the combine rule | outside it, multiplying growth in full
@@ -290,6 +290,9 @@ class Config:
     # aspen); young_p0 and young_m then hold for the rest. A class rule: the shade-bearers' pair rests on one elm count
     young_shade_light: tuple[float, float] | None = None
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
+    side_light: str = "none"  # none | swap: stands swap light with those of the eight cells round theirs, layer by layer (rates.swap_light)
+    side_b: float = rates.SIDE_B  # metres sideways per metre down
+    side_ground: float = rates.SIDE_GROUND  # weight of the swap between treeless ground and the rest; 1: as among wooded cells
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
     # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends) | forrester2017_stand: pine alone
@@ -564,8 +567,10 @@ class Model:
             raise ValueError("seeds_end: low | high, with counted_seed or counted_young")
         if counted:
             traits = traits | {"seed_m2": rates.counted_crop(list(taxa), traits["seed_m2"])}
-        if cfg.growth_mean and (cfg.cohort_sizes or "growth_table" not in cfg.mortality):
-            raise ValueError("growth_mean is the running mean of growth for growth_table: no cohort_sizes")
+        if cfg.growth_mean and (cfg.cohort_sizes or not {"growth_table", "growth_size"} & set(cfg.mortality)):
+            raise ValueError("growth_mean is the running mean of growth for growth_table or growth_size: no cohort_sizes")
+        if {"growth_table", "growth_size"} <= set(cfg.mortality):
+            raise ValueError("growth_table and growth_size are the same deaths counted two ways: give one")
         if cfg.entry_fit not in ("inside", "outside"):
             raise ValueError("entry_fit: inside | outside")
         if cfg.drought_form == "line":
@@ -716,6 +721,12 @@ class Model:
             self.params0 |= {"fol94_a1": jnp.asarray(a1), "fol94_a2": jnp.asarray(a2), "leaf_ba": jnp.asarray(slope)}
         elif cfg.leaf_stem != "off":
             raise ValueError("leaf_stem: off | forrester2017 | forrester2017_stand")
+        if cfg.side_light not in ("none", "swap"):
+            raise ValueError("side_light: none | swap")
+        if cfg.side_light == "none" and (cfg.side_b != rates.SIDE_B or cfg.side_ground != rates.SIDE_GROUND):
+            raise ValueError("side_b and side_ground belong to side_light swap")
+        if cfg.side_light == "swap" and cfg.patch_m2 is None:
+            raise ValueError("side_light swap: stands of one known width, so set patch_m2")
         if cfg.growth_budget not in ("off", "light"):
             raise ValueError("growth_budget: off | light")
         self.params0["gb_eps"] = jnp.asarray(rates.budget_eps(list(self.taxa)))
@@ -750,6 +761,9 @@ class Model:
         if "growth_table" in cfg.mortality:
             rows = rates.growth_death_rows(list(self.taxa))
             self.params0 |= {f"gd{i}": jnp.asarray(rows[:, i]) for i in range(rows.shape[1])}
+        if "growth_size" in cfg.mortality:
+            rows = rates.growth_death_size_rows(list(self.taxa))
+            self.params0 |= {f"gs{z}_{i}": jnp.asarray(rows[:, z, i]) for z in range(rows.shape[1]) for i in range(rows.shape[2])}
         lc = dict(cfg.leaf_crown)
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
@@ -1270,6 +1284,33 @@ class Model:
         else:
             la = n * rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
         return self._layer_sum(state, h, la, area)
+
+    def _light(self, state, tau, lay=None):
+        """Per stand: light at the middle of each layer, at the floor, and the share caught (None: all the floor lacks)."""
+        own, floor = get("light", "layered_beer_lambert").fn(tau)
+        if self.cfg.side_light == "none":
+            return own, floor, None
+        t = tau @ jnp.asarray(rates.LEAF_SPREAD, tau.dtype)
+        share = (state["frac"] if lay is None else lay.area / self.cell_area).astype(tau.dtype)
+        full = t if lay is None else lay(t)
+        mid, floor, caught = rates.swap_light(full, share, self.treeless.astype(tau.dtype), self.cfg.patch_m2 ** 0.5, self._near,
+                                              self.cfg.side_b, self.cfg.side_ground)
+        if lay is not None:
+            mid, floor, caught = (lay.gather(a) for a in (mid, floor, caught))
+        alone, _ = get("light", "layered_beer_lambert").fn(t)
+        return own * mid / jnp.maximum(alone, 1e-30), floor, caught
+
+    def _near(self, x):
+        """x (..., C) summed over C and each cell's eight neighbours, across tiles; none beyond a closed edge. Gives (..., 1)."""
+        x = x.sum(-1)
+        if self.cfg.tiles:
+            x = untile(x, *self.cfg.tiles, axis=x.ndim - 3)
+        ny, nx = x.shape[-2:]
+        pad = jnp.pad(x, [(0, 0)] * (x.ndim - 2) + [(1, 1), (1, 1)], mode="wrap" if self.cfg.edges == "wrapped" else "constant")
+        out = sum(pad[..., 1 + dy:1 + dy + ny, 1 + dx:1 + dx + nx] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+        if self.cfg.tiles:
+            out = tile(out, *self.cfg.tiles, axis=out.ndim - 2)
+        return out[..., None]
 
     def _light_at(self, light_mid, h):
         if self.fixed_h:
@@ -1813,12 +1854,12 @@ class Model:
         """Per cell and class if the ground supplies it, else the class value."""
         return (f["wetness"] if "wetness" in f else self._cw(self.wet, cls))[..., None]
 
-    def _rates(self, state, f, p, cls=None):
+    def _rates(self, state, f, p, cls=None, lay=None):
         cfg = self.cfg
         area = self.stand_area(state["frac"])
         h, n, pe, gather = self._elements(state, p)
         tau = self._tau(state, h, n, pe, area)
-        light_mid, floor = get("light", "layered_beer_lambert").fn(tau)
+        light_mid, floor, caught = self._light(state, tau, lay)
         env = self._env(f, state, tau.sum(-1), p, cls)
         if cfg.drought_form in ("graded", "graded_growth", "graded_est"):
             env = env | {"drought_graded": True, "drought_est_gate": cfg.drought_form == "graded_growth",
@@ -1898,12 +1939,14 @@ class Model:
             g, R = w * g_y + (1 - w) * g, w * R_y + (1 - w) * R
             pe = pe | {"_young_w": w, "_R_out": R_out}
         if cfg.growth_budget == "light" and cfg.growth_state != "diameter":
-            s = self._budget(state, f, h, n, g, L, pe, floor, area)
+            s = self._budget(state, f, h, n, g, L, pe, floor if caught is None else 1 - caught, area)
             g, R = g * s, R * s
         if cfg.canopy == "forclim2009":  # Didion et al. 2009 eqs. 6-7
             ga1 = self._ga1(state, h, n, pe, area)
             clgf = jnp.minimum(rates.A_CLGF * ga1 / pe["fol_a1max"] * pe["lc"] / self.lc_mean, 1.0)
             g, R, pe = g * clgf, R * clgf, pe | {"clgf": clgf}
+        if caught is not None:
+            drv = drv | {"_caught": caught}
         return area, h, n, pe, floor, drv, drv_e, L, g, R
 
     def _budget(self, state, f, h, n, g, L, pe, floor, area, dd=None):
@@ -2010,7 +2053,8 @@ class Model:
             causes["felled"] = blown
             if split:
                 losses["blow"] = standing - state["n"]
-        area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
+        area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls, lay)
+        missed = 1 - drv.pop("_caught") if "_caught" in drv else floor
         if cfg.wet_years > 1:
             state = state | {"wet_streak": drv.pop("_wet_streak")}
         seeds = get("seed", "per_crown_area").fn(h, drv_e, pe) * n
@@ -2063,7 +2107,7 @@ class Model:
                     dd_out = dd_out * jnp.exp(cfg.vigour_sd * state["vig"] - cfg.vigour_sd ** 2 / 2)
                 R_out = pe["_R_out"]
             if cfg.growth_budget == "light":  # price the wood the stem lays on: its own diameter gain, with the height that follows
-                s = self._budget(state, f, h, n, dh if split else fh * dd_d, L, pe, floor, area, dd_d)
+                s = self._budget(state, f, h, n, dh if split else fh * dd_d, L, pe, missed, area, dd_d)
                 if young:  # the young under taller crowns go nearly free, a thicket that is its own top pays (s**L)
                     s_l = s ** L
                     dd_out, R_out = dd_out * s_l, R_out * s_l
@@ -2113,10 +2157,11 @@ class Model:
                 if "ash_a" not in state:
                     raise ValueError("ash_inherit: these trees grew without it; give them draw_tolerance first")
                 drv_e = drv_e | {"spared_line": rates.spared_line(state["ash_a"], cfg.ash_inherit[0], pe["dis_spared"])}
-        slow_on = (d_e < rates.GROWTH_DEATH_D) if "growth_table" in cfg.mortality else jnp.ones_like(d_e, bool)
+        counted_from = rates.GROWTH_DEATH_SIZES[0] if "growth_size" in cfg.mortality else rates.GROWTH_DEATH_D if "growth_table" in cfg.mortality else None
+        slow_on = jnp.ones_like(d_e, bool) if counted_from is None else d_e < counted_from  # the counts hold every cause: no slow death on top (shade_young ends at YOUNG_D)
         if cfg.young_slow:
             slow_on = slow_on & (d_e >= rates.SAPLING_D)
-        if "growth_table" in cfg.mortality or cfg.young_slow:
+        if counted_from is not None or cfg.young_slow:
             drv_e = drv_e | {"slow_on": slow_on.astype(d_e.dtype)}
         slow_read = slow
         spans = {k: v for k, v in (("dd_bar", cfg.growth_mean), ("dd_bar5", rates.YOUNG_SLOW_YEARS if cfg.young_slow or cfg.slow_mean else 0)) if v}
@@ -2679,8 +2724,8 @@ class Model:
             placed,
         )
 
-    def _light_obs(self, state, h, n, pe, area):
-        light_mid, floor = get("light", "layered_beer_lambert").fn(self._tau(state, h, n, pe, area))
+    def _light_obs(self, state, h, n, pe, area, lay=None):
+        light_mid, floor, _ = self._light(state, self._tau(state, h, n, pe, area), lay)
         L = self._light_at(light_mid, h)
         first = jax.nn.one_hot(0, self.T, dtype=floor.dtype)
         open_at = (light_mid[..., rates.layer_of(jnp.asarray(GAP_H))] >= GAP_LIGHT).astype(floor.dtype)
@@ -2704,7 +2749,7 @@ class Model:
         ] + [deaths.get(c, jnp.zeros_like(deaths["deaths"])) for c in CAUSES]
         cols.append(jnp.zeros_like(rec) if seeds is None else seeds)
         cols.append(jnp.zeros_like(rec) if could is None else could)
-        cols += self._light_obs(state, h, n, pe, area) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
+        cols += self._light_obs(state, h, n, pe, area, dense) if self.cfg.observe_light else [jnp.zeros_like(rec)] * 3
         if deer is None or dense is not None:
             cols += [jnp.zeros_like(rec)] * 4
         else:

@@ -87,6 +87,9 @@ constant,rates.KTRMAX,30000.0,,published,"huber2019projections ch. 3 App. S1 pp.
 constant,rates.DROUGHT_HALF,0.75,,adapted,drought_form graded only: half where ForClim's sqrt(1 - dr) is half (bugmann1996forclim),,
 constant,rates.DROUGHT_N,4.0,,assumed,"drought_form graded only: steepness of a Hill curve, the form of 3-PG's soil-water modifier (Landsberg & Waring 1997, secondhand); value not from a source",,
 constant,rates.HUBER_DD,1225.0,,adapted,"huber2019projections ch. 3 App. S1 p. 180, Fig. S3 (degree-day cut of kTrMax; on weald's degree days, not his sum); establishment huber2019 only",,
+constant,rates.SIDE_B,2.3,,fitted,"fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season's light by geometry gives 1.9",,"[1.9, 2.9]"
+constant,rates.SIDE_GROUND,0.4,,assumed,prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare,,"[0.4, 1.0]"
+constant,rates.SIDE_CROWN,0.5,,assumed,"prior: crowns half the tree deep, inside the swap only",,"[0.33, 0.75]"
 constant,rates.GROWTH_DEATH_SCALE,1.0,,fitted,"as counted; closed-stand-today (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today's entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry's stem cap",,"[0.5, 2.0]"
 constant,rates.GROWTH_DEATH_SIZE,0.0,,fitted,"fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm",,"[0.0, 1.2]"
 constant,rates.GROWTH_DEATH_REF,20.0,,assumed,"the table's middle size, about",,

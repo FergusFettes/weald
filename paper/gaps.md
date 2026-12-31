@@ -313,6 +313,7 @@ Oak and beech use the low end for young trees only. The last four rows are singl
 | pine's crowns half as wide again (low end) | 60–62 | | cover goes 1.0 → 1.5 and trunk area does not move: shade comes from leaf by trunk, not from crowns |
 | deaths by growth (`growth_table`, ten-year mean) | 54–55 | 30 low end, 34–35 high | oak at 200 yr 34–39 → 22–26 (mark 30–41); beech at 100 yr 44–46 → 56–57 (mark 47); in the mixed high end two kinds are left at 300 yr, of three to five |
 | the same, falling with trunk size | 52–55 | 27–28 low end, 31 high | birch passes at the low end and sits on its mark at the high; oak 27–31, beech and mixing fail as above |
+| deaths by growth and size as counted (`growth_size`) | 52–54 | 26 low end, 28 high | oak at 200 yr 21–26, beech at 100 yr 57–58, two kinds left at the high end; pine's floor keeps 3–6 % of light |
 | leaf by trunk as measured (`leaf_stem`, Forrester 2017) | 64–65 | 25–28 | birch passes at both ends, beech is untouched and three to five kinds stay mixed; but oak falls to 11–15 at 200 yr, and pine rises |
 | light use as its sources give it (1.0, not 1.4; 1 seed) | 52 | 42 | grows the Finnish pines too slowly |
 | the same, with deaths by growth of the year (1 seed) | 44 | 29 | passes both marks for the wrong reason: the Finnish pines reach 30 m²/ha, measured 37 |
@@ -379,6 +380,12 @@ Finland's control plots make 0.55 g a MJ, 1.6 times the source, [by hand](../exp
 **Three cautions on this bench.** The trials ran 13, 12 and 12 years, not 13 (mean 12.3), so every gain weald shows there is about 5 % too kind: 8.6–8.8 m²/ha is 8.2–8.3 and the preset's 9.2–9.4 is 8.7–8.9, against 9.5. The controls lost about 30 % of their stems to a thinning in the early 1990s and may still have been answering it. Their deaths are soft, 87 stems/ha by one paper and 24 by another: the runs above on which pines die and when had the loss of 87 imposed or judged against it, but no default was set from it. Fit nothing to it.
 
 **Open question: does pine's light use fall with age, and how fast?** The source's fall is slow, 0.5 % a year, across stands of many ages. A steeper one would fit the book, but only the book asks for it, so it is not tried. **Settle:** stem wood and light caught in one unthinned pine stand as it ages from 40 to 100 years, or in stands of several ages on like ground, to 15 %.
+
+**Deaths by growth and size, building** ([runs](../experiments/growth_size.yaml), `growth_size`, off by default). The build reserves' deaths, counted by growth in three steps of thickness, with nothing fitted, sink by the rule set beforehand on all three seeds: oak, beech and the high-end mixture all fail, and Finland's wood falls to 74–76 m³/ha of 156. Taking the counts' low or high end, or filling thin cells another way, sinks too. On today's code the older slope by size (`GROWTH_DEATH_SIZE` 1) leaves oak 27–31 and beech 57–58, so counting adds nothing to it: the counts kill big oaks growing 0.2–0.5 cm a year twice as fast as the slope. Beech gains trunk because slow beech die at 3–4 % a year by the counts and 4.9 % by ForClim's rule. No gale fells a tree in 150 years on the oak or pine bench, so gales are not counted twice there. Birch passes, but mostly on the older table's numbers: only 5 of its 18 cells have counts from three reserves.
+
+**Overtopped oaks nearly stop, building** ([split](../experiments/growth_spread.yaml), `experiments/oak_growth.py`). Set beside the 25 build reserves by thickness over the stand's mean tree, weald's leading oaks over 30 cm grow as measured: at 100 and 150 years 0–6 % of them grow under 0.1 cm a year, against 7–9 %. Of those thinner than the mean, 87 % and 59 % do, against 27 %. That is a lead and not proof: the reserves have 89 such oaks, two thirds in one reserve. Shade slows them, 9–11 % of light at their tops; the stand's wood limit adds a little. They stand on in deep shade with their leaf, as overtopped pines do. **Settle:** yearly growth and light at the top of overtopped oaks in closed one-age stands, 100 trees or more in at least five woods.
+
+**More deaths do not open the canopy.** Light at the floor, `boxes` then `growth_size`: pine at 100 years 5 % then 6 % (low end); the mixture at 300 years 6 % then 6 % (low end) and 3 % then 3 % (high end). Measured under pine from 39 years on: 10–22 % of usable light, those stands thinned (closed-wood-light-3.md, librarian).
 
 **Tree slots do not bind.** With 4,608 slots a patch in place of 1,536, the preset and light use 1.0 give the same numbers to 200 years at both ends (one seed). They bind only under equation 4.
 
@@ -474,8 +481,12 @@ It cannot establish long-run losses or revise earlier Highland shares.
   should do nothing.
 - **Measured:** two openings, seen after the forecast. Suserup's light along its north–south line agrees in shape (r 0.66–0.74).
   Madingley's tree height is not recorded. `GAP_LIGHT` (0.2) is sky light alone there; all light was about 0.15.
-- **Settle:** a height for the trees round a stand, taken from what the cell holds, and a rule that gives them the light the
-  opening loses; then measured light averaged over whole openings of known width and tree height.
+- **Move:** `side_light="swap"`, off ([record](../experiments/side_shade.yaml), building). Stands swap light layer by layer with
+  those of the eight cells round theirs, so no wall height is needed and light is kept. Of weald's own floors, 144 of 144 and
+  188 of 192 fall within 0.05 of rays. It moves closed woods too: at year 100 from a closed start, crown cover 103–112 to
+  126–132 %, pine 18–21 to 14–15 % of crowns, holly, hazel and rowan up. No default without refitting how kinds mix.
+- **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
+  height differs inside a hectare against between hectares, after storms.
 
 ## Where code and documents disagree
 

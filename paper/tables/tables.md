@@ -81,6 +81,9 @@
 | processes.rates.ESC_LOANS | warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew | assumed |  | none | in the code |
 | processes.rates.SOIL_FOOD | third of the yield range by soil food | published | pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv | secondhand | in the code |
 | processes.rates.GROWTH_DEATH | deaths a year in 100 by diameter growth step, by kind; empty cells from the neighbouring step | published | hulsmann2018mortality via librarian adult-death-by-growth-1.md | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_BY_SIZE | deaths a year in 100 by diameter growth step and thickness, by kind; None where missing or from under three reserves | published | hulsmann2018mortality via librarian adult-death-by-growth.csv | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_SIZES | cm | published | the size steps of adult-death-by-growth.csv | secondhand | in the code |
+| processes.rates.GROWTH_DEATH_THIN | what a cell without a count takes | assumed | weald's choice; next is run as its other end (experiments/growth_size.yaml) | none | pooled |
 | processes.rates.GROWTH_DEATH_DD | cm/yr | assumed | the steps' middles; outer two placed | none | in the code |
 | processes.rates.GROWTH_DEATH_AS | kinds without a row | assumed | librarian's guesses (elm, alder, willow, hazel), weald's (aspen, juniper, yew, holly) | secondhand | in the code |
 | processes.rates.SEEDS_PER_TREE | seeds fallen for one young tree of 1.3 m, open ground | published | librarian seeds-to-young-tree-1.md via palimpsest: oak 200 (100-700), pine 600 (300-3,500), birch 900 (70-9,000), hazel 1,000 (200-2,500); ash 55 withdrawn (rested on 7.1 cm a year in shade, 7.1 mm in tapper1992) | secondhand | in the code |
@@ -102,6 +105,7 @@
 | processes.rates.ASH_DIEBACK | yearly share of ash killed by trunk size, low and high end | adapted | high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end's step (35 / 10.5), a guess | source | in the code |
 | processes.rates.ASH_TOLERANT | share of ash the disease never kills, low and high end | adapted | high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602 | source | in the code |
 | processes.rates.SHADE_DEAD | saplings dead in 3 years at 5 % and 10 % light | adapted | petritan2007 p. 406 via librarian light-by-tree-1.md | source | in the code |
+| processes.rates.LEAF_SPREAD | share of the leaf held in each layer that lies in each layer once spread over the top SIDE_CROWN of a tree that tall; used by side_light swap only | assumed | SIDE_CROWN | none | in the code |
 | processes.rates.SCORE_LIGHT | shade score and the low edge of its light band | adapted | janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5 | source | in the code |
 | processes.rates.WOOD_EDGES | Diameter boundaries in cm at death for small, medium and large stems. Boundary goes to the larger class. | assumed | prior | none | in the code |
 | processes.rates.WOOD_RATES | Annual hazards for standing decay, lying decay and snag fall by kind. Three illustrative durability groups. Assume twice the decay rate in ground contact. | assumed | prior pending swarm #53 | none | in the code |
