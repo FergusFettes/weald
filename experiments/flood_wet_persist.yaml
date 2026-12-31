@@ -254,3 +254,4 @@ decision: |
   gives 7-year beaver-pond mortality for alder only; Glenz 2006 single-event extraction remains
   open in FergusFettes/swarm#24, Dister/Rhine bibliography check in FergusFettes/swarm#27,
   Salix caprea annual limit in FergusFettes/swarm#41, and river forcing in FergusFettes/wold#11/#109).
+switch taken out: "flood_square and fnr_willow; those arms run at 243eeb7"
