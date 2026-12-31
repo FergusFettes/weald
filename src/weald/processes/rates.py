@@ -1773,12 +1773,14 @@ def cold_dieback(R, drv, p):
     return drv["cold_hazard"] + 0 * R
 
 
-# Diseases of today's Britain, off unless Config.disease names an end. Both are taken as present everywhere: no arrival, no spread,
+# Diseases of today's Britain, off unless Config.disease names an end. Without disease_arrival both start everywhere,
 # no waves. Yearly shares that die.
 # Elm: greig1983 (Greig & Gibbs, FC Bulletin 60, pp. 14-15), marked trees counted 1977 to 1980: six 1 km2 plots in Scotland with
 # no control, 1 to 3 % dead in all (0.7 % a year); one rural plot in north-west England, 2 to 65 % (29 % a year).
 # Between them, all southern England, elms over 6 m: about 4 % dead or dying in 1971 and 70 % in 1978, 15 % a year.
 DISEASES = ("elm_disease", "ash_dieback")
+# Prior (#113), near radii in km per year in DISEASES order. Actual speed depends on living hosts.
+DISEASE_REACH = {"slow": (3, 30), "middle": (6, 50), "fast": (10, 70)}
 ELM_DISEASE = {"low": 0.007, "high": 0.29}
 ELM_DISEASE_D = 10.0  # cm: below it elms are passed over
 # Ash, by trunk under 5 cm, 5 to 25, over 25. High: marcais2017, France and Belgium, 6 to 9 years after the disease came. Low:

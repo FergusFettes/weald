@@ -415,7 +415,7 @@ class Runner:
 
     def _layout(self, frac, f):
         """A Layout when this chunk's fractions equal the state's, else None (step densely)."""
-        if not self.cfg.compact or self.cfg.number != "whole" or "site_fraction" not in f:
+        if self.cfg.disease_arrival is not None or not self.cfg.compact or self.cfg.number != "whole" or "site_fraction" not in f:
             return None
         frac = np.asarray(frac)
         if not np.array_equal(np.asarray(f["site_fraction"]), np.broadcast_to(frac, f["site_fraction"].shape)):
@@ -709,7 +709,7 @@ class Runner:
         return (f"weald settings: rep={c.representation} establishment={c.establishment} room={c.entry_room} entry_fit={c.entry_fit}"
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
-                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
+                f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{' arrival=' + str(c.disease_arrival) if c.disease_arrival else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:
         """What the trees hand the ground: crown cover per stand (ny, nx, C), from one year's raw and area as the step
