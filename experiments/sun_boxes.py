@@ -87,13 +87,10 @@ def run(a):
 
     t0 = time.time()
     g, mg, lib = ground(a)
-    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess} if a.wet_guess else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
+    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess} if a.wet_guess else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
         cfg["drought_b"] = tuple((k, a.lent) for k in lib.names if k not in ("oak", "beech", "pine", "alder"))
         name += f" bench: drought_b {a.lent} for kinds not counted"
-    if a.birch:
-        cfg["drought_b"] = (("birch", a.birch),)
-        name += f" bench: birch's drought_b {a.birch}"
     model = make(recipe(REP), g, lib=lib, chunk=BLOCK, **cfg)
     state, peak, at = model.init_state(0), 0, {}
     classes, dry = [c.name for c in model.classes], np.array([not c.treeless for c in model.classes])
