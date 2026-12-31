@@ -29,3 +29,26 @@ forecast:
   by the sun as well: "bog the same as by warmth within the seeds, for its water stands within 0.2 m either way"
   grown peat: "no kind moves past the seeds; floodplain a little wetter"
   answer: "sensible"
+
+result:  # bog_trees.py, year 200, means of three seeds, low | high young end, by warmth, off to on
+  elsewhere: "MET. On squares without bog no kind moves by over 0.3 points in any pair, and trunk in all by under 0.2 %. The rest of the squares with bog is 1 to 2 ha in each box: too little to tell"
+  kinds that cannot stand in water: "MET. All but pine, birch and alder together: Rannoch 4.98 | 1.63 m2/ha to 0.00, Lakes 4.19 | 2.23 to 0.00. All past the seeds"
+  none gains that should not: "MET. Only shares rise, birch's; no kind has more trunk than before, pine and birch included"
+  against open counts, Rannoch: "MISSED. Bog over the rest of the box goes 0.67 | 0.71 to 0.17 | 0.27, for 0.48 and 0.61 counted. It was a little above the counts and is now further below them"
+  trunk on mapped bog, m2/ha: {Rannoch: "36.5 | 41.4 to 9.4 | 15.7", Lakes: "48.8 | 52.9 to 18.7 | 25.8"}
+  the Lakes' ratio, no counts there: "0.89 | 0.90 to 0.34 | 0.44"
+  pine's share on mapped bog: {Rannoch: "40 | 42 to 30 | 23 %", Lakes: "43 | 45 to 41 | 37"}
+  by the sun as well: "the same as by warmth: trunk on bog within 0.2 m2/ha"
+  peat grown through time, Rannoch: "sending the bog's shed water to its stream moves no tree: 0.7 points at most, on 162 ha beside bogs. That bog, wet before and after, holds 0.34 of the rest"
+  books: "the off runs at Rannoch give the digits of sun_boxes.jsonl in every zone, 6 of 6, on the newer wold"
+sensible: "NO, by the marks as written: one of four is missed. The option stays off"
+care:  # said after the result, so none of it changes the mark
+  - "the counts are a weak judge. Deep peat there is an organic layer of 40 cm or more, not water at 0.17 m, as pinewood_shares.yaml says itself; the woods were browsed and felled"
+  - "the ratio also holds the hill: mapped bog had 0.67 of the rest while it was dry. Beside itself when dry the bog keeps 0.26 | 0.38 of its trunk: still under 0.48"
+  - "the size of the thinning hangs on a guess of weald's: `bog` thin sets growth of pine and birch to 0.1, before the square root, with water at 0.1 to 0.3 m, and that is where this bog's water stands. Its author's other end is 0.3"
+  - "birch, not pine, is what is left at Rannoch, though its entry has two brakes. So the brake that may count twice is not what makes the bog too thin of birch beside pine"
+  - "off is not right either: water at 33 m under a bog, and rowan and yew on it"
+against the forecast:
+  right: "nothing elsewhere; rowan, yew and beech gone; the sun and warmth alike; the grown peat"
+  wrong: "trunk on Rannoch's bog 9 and 16 m2/ha, for 20 to 35; ratio 0.17 and 0.27, for 0.4 to 0.7; pine 23 to 41 % of it, for 60 to 90; and the answer"
+cost: "42 runs, five at a time, 33 minutes, 2.5 hours of processor"
