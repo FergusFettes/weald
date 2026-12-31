@@ -51,6 +51,58 @@ def test_death_curve_matches_palimpsest_table():
         assert float(rates.fire_death(h, p, 200.0)) == pytest.approx(want, abs=0.06)
 
 
+def _p_at(bark_cm, s, f=0.11, h=25.0):
+    """(p, kw) so fire_death sees exactly bark_cm of bark and crown share s scorched."""
+    crown = h / 3
+    kw = ((h - crown + s * crown) / f) ** (1 / 0.667)
+    return {"fire_f": f, "bark_slope": 0.0, "bark_0": bark_cm, "h_max": 30.0}, kw
+
+
+def test_ryan1988_is_the_exact_source_conversion():
+    """Reinhardt & Ryan 1988 (Fire Mgmt Notes 49(4) p. 31), bark inches, crown volume percent,
+    against the module in cm and fractions; thick bark is capped at the quadratic's vertex."""
+    import math
+
+    def source(bark_cm, s):
+        b_in = min(bark_cm / 2.54, 4.862 / (2 * 1.156))
+        return 1 / (1 + math.exp(-(1.466 - 4.862 * b_in + 1.156 * b_in**2 + 0.000535 * (100 * s) ** 2)))
+
+    for bark, s in ((0.3, 0.0), (1.0, 0.5), (2.5, 0.8), (8.0, 0.5)):
+        p, kw = _p_at(bark, s)
+        got = float(rates.fire_death(jnp.asarray(25.0), {k: jnp.asarray(v) for k, v in p.items()}, kw))
+        assert got == pytest.approx(source(bark, s), abs=2e-4), (bark, s)
+
+
+def test_ryan_amman1994_matches_hood_eq1():
+    """Ryan & Amman 1994 eq. 1 (as Hood et al. 2007 eq. 1): bark cm, crown volume percent; no cap needed."""
+    import math
+
+    def source(bark_cm, s):
+        return 1 / (1 + math.exp(-1.941 + 6.316 * (1 - math.exp(-0.3937 * bark_cm)) - 0.000535 * (100 * s) ** 2))
+
+    for bark, s in ((0.3, 0.0), (1.0, 0.5), (8.0, 0.5)):
+        p, kw = _p_at(bark, s)
+        got = float(rates.fire_death(jnp.asarray(25.0), {k: jnp.asarray(v) for k, v in p.items()}, kw, "ryan_amman1994"))
+        assert got == pytest.approx(source(bark, s), abs=2e-4), (bark, s)
+    p, kw = _p_at(1.0, 0.5)
+    with pytest.raises(ValueError, match="fire curve"):
+        rates.fire_death(jnp.asarray(25.0), {k: jnp.asarray(v) for k, v in p.items()}, kw, "nope")
+
+
+def test_fire_curve_setting_runs_the_1994_curve_through_the_model():
+    run = runner("bins", SyntheticGround.sites([{}], patches=1), disturbance="fire", number="expected",
+                 disturbance_interval=None, fire_curve="ryan_amman1994")
+    st = run.init_state(0)
+    st, _ = run.plant(st, "beech", 100, 12.0)
+    _, killed = run.burn(st, 0.5, 500.0)
+    m = run.model
+    h, n, pe, _ = m._elements(st, m.live(run.params))
+    want = float((n * 0.5 * rates.fire_death(h, pe, 500.0, "ryan_amman1994")).sum())
+    assert float(killed.sum()) == pytest.approx(want, rel=1e-9)
+    with pytest.raises(ValueError, match="fire_curve"):
+        runner("bins", SyntheticGround.sites([{}], patches=1), disturbance="fire", fire_curve="nope")
+
+
 def test_burn_call_equals_expected_kill():
     run = runner("bins", SyntheticGround.sites([{}], patches=1), disturbance="fire", number="expected",
                  disturbance_interval=None)

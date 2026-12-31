@@ -54,7 +54,7 @@ def h_at_dbh(kind, target=35.0):
 
 
 def ra1994(h, p, kw, crown_frac):
-    """Ryan & Amman (1994), Hood et al. 2007 eq. 1: BT cm, crown scorched as a fraction."""
+    """Ryan & Amman (1994) eq. 1: BT cm, crown scorched as a fraction."""
     crown = crown_frac * h
     s = min(max((float(p["fire_f"]) * kw**0.667 - h + crown) / crown, 0.0), 1.0)
     bt = float(p["bark_slope"]) * float(rates.stem_dbh(jnp.asarray(h), p)) + float(p["bark_0"])

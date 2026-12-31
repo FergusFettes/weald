@@ -26,11 +26,14 @@ primary_sources: |
     fir. All North American conifers; no broadleaf, no Scots pine, no oak. The pooled
     equation assumes kinds differ only through bark thickness. Heights 6.1-67 m,
     dbh 7.6-165 cm, computed bark 0.25-10.9 cm.
-  - Ryan & Amman (1994) revision, as printed by Hood et al. (2007, Int. J. Wildland
-    Fire 16:679-689, eq. 1; Ryan and Reinhardt are co-authors): the bark quadratic
-    (which turns up for thick bark) is replaced by 6.316 (1 - exp(-0.3937 BT)),
-    BT in cm, intercept -1.941, crown term -0.000535 CVS^2 (percent). This is the
-    form FOFEM / FFE-FVS / BehavePlus run today; Hood et al. evaluated it on 13
+  - Ryan & Amman (1994, in Despain (ed.), Plants and their Environments,
+    NPS/NRYELL/NRTR-93/xx, pp. 259-271) eq. 1, read at source: after publication
+    the 1988 model "was reformulated by changing the functional form for including
+    the effect of increasing bark thickness" - the quadratic (which turns up for
+    thick bark) becomes 6.316 (1 - exp(-0.3937 BT)), BT in cm, intercept -1.941,
+    crown term -0.000535 CVS^2 (percent), same 2,356 trees, "fits the data as well
+    and is more robust". This is the form FOFEM / FFE-FVS / BehavePlus run today;
+    Hood et al. (2007, Int. J. Wildland Fire 16:679-689) evaluated it on 13
     western USA conifers (stand-level within +-20% for 9 of 13).
   - Thonicke et al. (2010). Biogeosciences 7:1991-2011 (open PDF read whole).
     Scorch height SH = F I^0.667 (eq. 16, exponent after Peterson & Ryan 1986,
@@ -102,14 +105,21 @@ stands_200_stems: |
   thick-barked oak from a thin-barked birch today, because all broad kinds share
   one borrowed bark row. exact_1988 changes kills by -0.1 stems; bark_x0.5 takes
   113.9-115.5 stems; bark_x2 spares all but 17.5-18.7.
+result: |
+  Forecast held. With the change in, the module default reads oak 0.3200 / pine
+  0.3321 at 500 kW/m (forecast 0.3201 / 0.3323; the last digit is the rounded
+  heights), and fire_curve="ryan_amman1994" reads 0.3488 / 0.3618 (forecast
+  0.349 / 0.362). tests/test_fire.py now pins both curves against transcriptions
+  of the source equations in their original units, and the palimpsest table
+  test still passes on the new default.
 decision: |
-  To be taken in the change commit: default RR becomes the exact conversion of
-  the 1988 equation (the sourced number, move <= 0.008); Ryan & Amman (1994)
-  enters behind Config.fire_curve, default "ryan1988", because it is the authors'
-  own repair of the quadratic turn-up weald now caps by hand, but no British
-  judge in hand can pick between the forms. Every kind's fire traits stay on the
-  two Thonicke PFT rows - no per-kind bark source was read in this pass - and are
-  marked borrowed per kind, with the factor-two bark range above as the declared
+  Default RR is now the exact conversion of the 1988 equation (the sourced
+  number, move <= 0.008); Ryan & Amman (1994) sits behind Config.fire_curve,
+  default "ryan1988", because it is the authors' own repair of the quadratic
+  turn-up weald capped by hand, but no British judge in hand can pick between
+  the forms. Every kind's fire traits stay on the two Thonicke PFT rows - no
+  per-kind bark source was read in this pass - and are marked borrowed per kind
+  in the taxa libraries, with the factor-two bark range above as the declared
   sensitivity. Next step after this: a per-kind European bark-thickness source
-  (library ask), since bark, not the curve, is where the death chance is won
-  and lost (+- 24 pts against <= 3 pts for the curve forms).
+  (library ask FergusFettes/swarm#50), since bark, not the curve, is where the
+  death chance is won and lost (+- 24 pts against <= 3 pts for the curve forms).

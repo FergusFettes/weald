@@ -241,17 +241,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.08
@@ -506,17 +506,17 @@ taxa:
       fire_f:
         value: 0.11
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, boreal needleleaved evergreen (BNE) row, F after Hely et al. 2003 there; read at source; no per-kind scorch factor; the temperate needle (TNE) row also fits Scots pine (F 0.1, bark 0.0367/0.0592; experiments/fire_death_source.yaml)'
         method: prior
       bark_slope:
         value: 0.0292
         unit: 'cm/cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind; the temperate needle (TNE) row also fits Scots pine (F 0.1, bark 0.0367/0.0592; experiments/fire_death_source.yaml)'
         method: prior
       bark_0:
         value: 0.2632
         unit: 'cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind; the temperate needle (TNE) row also fits Scots pine (F 0.1, bark 0.0367/0.0592; experiments/fire_death_source.yaml)'
         method: prior
       fol94_a1:
         value: 0.17
@@ -761,17 +761,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -1032,17 +1032,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -1302,17 +1302,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -1577,17 +1577,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -1848,17 +1848,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -2118,17 +2118,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -2374,17 +2374,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -2628,17 +2628,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.08
@@ -2888,17 +2888,17 @@ taxa:
       fire_f:
         value: 0.11
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, boreal needleleaved evergreen (BNE) row, F after Hely et al. 2003 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0292
         unit: 'cm/cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.2632
         unit: 'cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.23
@@ -3143,17 +3143,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
@@ -3402,17 +3402,17 @@ taxa:
       fire_f:
         value: 0.11
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, boreal needleleaved evergreen (BNE) row, F after Hely et al. 2003 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0292
         unit: 'cm/cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.2632
         unit: 'cm'
-        src: 'prior: needle PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, BNE row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.23
@@ -3656,17 +3656,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor; holly is evergreen, but the evergreen broad row of that table (TBE, F 0.371) is not taken'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind; holly is evergreen, but the evergreen broad row of that table (TBE, F 0.371) is not taken'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind; holly is evergreen, but the evergreen broad row of that table (TBE, F 0.371) is not taken'
         method: prior
       fol94_a1:
         value: 0.06
@@ -3927,17 +3927,17 @@ taxa:
       fire_f:
         value: 0.094
         unit: 'm (kW/m)^-0.667'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor'
         method: prior
       bark_slope:
         value: 0.0347
         unit: 'cm/cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       bark_0:
         value: 0.1086
         unit: 'cm'
-        src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald'
+        src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind'
         method: prior
       fol94_a1:
         value: 0.06
