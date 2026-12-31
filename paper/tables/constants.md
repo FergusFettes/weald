@@ -10,6 +10,7 @@
 | rates.GB_SEASON | 0.78 | published | secondhand | wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land |
 | rates.GB_FORM | 0.5 | assumed | none | assumed:  |
 | rates.GB_PAR | 0.5 | published | secondhand | librarian stand-growth-light-1.md (halve for all sunlight) |
+| rates.GB_FALL_FROM | 0.0 | assumed | none | assumed: none: a switch for experiments/light_use.yaml; 0 leaves the fall as fitted |
 | rates.RSDS | 9.84 | published | secondhand | wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010), yearly mean over Britain's land; 4-6 % over the Met Office's hours of sun |
 | rates.LEAF_STEM_OFF | 0.3333333333333333 | assumed | source | assumed: the librarian's give or take a third on such rules (leaf-area-1.md) |
 | rates.SCORE_BAND | 1.0 | assumed | source | assumed: one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance) |

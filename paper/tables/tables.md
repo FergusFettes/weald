@@ -76,6 +76,8 @@
 | processes.rates.SHADE_SCORE | shade scores of the trees with a measured death curve | published | niinemets2006tolerance Appendix A | source | in the code |
 | run.national.GRASS_ROUND_KM | side of the block over which open grass is averaged | borrowed | wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec) | secondhand | 5.0 |
 | processes.rates.LEAF_STEM | (a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders | published | forrester2017 Table A.5 via librarian leaf-area-1.md | secondhand | in the code |
+| processes.rates.LEAF_STAND | (a, b, C, s) of pine's leaf by breast-height thickness and stand trunk area | published | forrester2017 Table A.5 eq. 4 (N 518, via librarian, swarm #7) | secondhand | in the code |
+| processes.rates.LEAF_STAND_HELD | m2/ha, ends within which stand trunk area moves pine's leaf; the whole line by default | assumed |  | none | in the code |
 | processes.rates.SOIL_FOOD_MEASURED | rows that replace the guide's | adapted | reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md | secondhand | in the code |
 | processes.rates.ESC_LOANS | warmth and wind by analogy. Downy birch for rowan, willow, white willow and juniper, alder for hazel, cherry for crab apple, beech for holly and yew | assumed |  | none | in the code |
 | processes.rates.SOIL_FOOD | third of the yield range by soil food | published | pyatt2001esc Fig. 14 p. 33 via librarian tree-soil-suitability-1.csv | secondhand | in the code |
