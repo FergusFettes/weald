@@ -1,6 +1,6 @@
 """Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
 
-WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN]
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on]
 uv run python experiments/sun_boxes.py read OUT.jsonl ...
 
 Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
@@ -16,7 +16,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 BLOCK, READ = 5, (50, 100, 200)
-SITES = {"Rannoch": (253000, 749000), "Carlisle": (338000, 552000), "Fylde": (340000, 440000), "Wicken": (550000, 265000), "Breckland": (582000, 278000)}
+SITES = {"Rannoch": (253000, 749000), "Lakes": (327000, 507000), "Carlisle": (338000, 552000), "Fylde": (340000, 440000), "Wicken": (550000, 265000), "Breckland": (582000, 278000)}
 SLOPES = {"warmth": "runs", "sun": "sun"}
 SUMMER, WINTER = [4, 5, 6, 7, 8], [11, 0, 1]
 
@@ -58,6 +58,8 @@ def ground(a):
     how = {}
     if peat:
         how = {"grown": Grown.read(Path(a.peat[0]), Path(a.peat[1]), *first.squares, start=0, bare=True), "peat_evaporation": "own"}
+    if a.bog_water == "on":
+        how["bog_water"] = True
     mg = wold.MapGround(a.store, box, rivers=Path(a.lines), block=BLOCK, weather=weather, storms=a.seed, **how)
     f = wold.store.fetch(box, "open", a.store).fields
     lib = taxa()
@@ -94,6 +96,10 @@ def run(a):
     if a.peat is None:
         bog[mg.at] = mg.mapped_bog
         zones.append("mapped bog")
+    if a.bog_water:  # bog_trees.yaml: the rest of the squares that hold bog apart from the squares without any
+        beside = np.zeros(mg.grid.shape, bool)
+        beside[mg.at] = mg.mapped_bog.any(1) if a.peat is None else mg.wet
+        zones += [f"{c}, {w}" for w in ("no bog in the square", "bog in the square") for c in classes]
     for year in range(0, a.years, BLOCK):
         state, raw, area = model.run(range(year, year + BLOCK), state=state, seed=a.seed)
         peak = max(peak, int((np.asarray(state["n"]) > 0).sum(-1).max()))
@@ -104,7 +110,11 @@ def run(a):
             water = [np.mean([s[k] for s in g.seen[-6:]], 0) for k in range(4)]  # the last thirty years
             out = {}
             for j, z in enumerate(zones):
-                w = land * bog if z == "mapped bog" else np.where(np.arange(len(classes)) == j, land, 0) * ~bog
+                if "," in z:
+                    c, where = z.split(", ")
+                    w = np.where(np.arange(len(classes)) == classes.index(c), land, 0) * ~bog * (beside == where.startswith("bog"))[..., None]
+                else:
+                    w = land * bog if z == "mapped bog" else np.where(np.arange(len(classes)) == j, land, 0) * ~bog
                 if (all_ := float(w.sum())) <= 0:
                     continue
                 mean = lambda v, w=w, all_=all_: float((np.nan_to_num(v) * w).sum() / all_)  # noqa: E731
@@ -113,7 +123,7 @@ def run(a):
             at[now] = out
     asked = round(float(np.mean([s[3][mg.at].mean() for s in g.seen])), 1)
     return {"site": a.site, "arm": a.arm, "peat": "grown, its own evaporation" if a.peat else "today's map", "young": a.young, "seed": a.seed, "years": a.years, "name": name, "pet_form": mg.pet_form, "asked_mm": asked,
-            "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
+            **({"bog_water": a.bog_water} if a.bog_water else {}), "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
 
 
 def read(files):
@@ -173,6 +183,7 @@ def main():
     p.add_argument("--years", type=int, default=200)
     p.add_argument("--slots", type=int, default=3072)
     p.add_argument("--peat", nargs=2)
+    p.add_argument("--bog-water", choices=("off", "on"))
     a = p.parse_args(sys.argv[2:])
     r = run(a)
     if r["peak_slots"] >= a.slots:

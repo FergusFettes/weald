@@ -1,0 +1,31 @@
+# Trees on today's mapped bog when the bog has its water: MapGround(bog_water=True), wold PR 215. Fergus lets it become wold's default if the trees look sensible. 31 December 2026
+status: building
+question: "do weald's trees thin on mapped bog as its own rules and open counts say, and stay as they were elsewhere?"
+known before:
+  - "wold bog_water.yaml: mapped bog's middle depth to water goes from 9.6 m to 0.12 at Rannoch, 96 to 0.13 in the Lakes; no digit changes on squares without bog"
+  - "lake_peat.yaml: on bog grown through time, which had its water already, trees held 28 m2/ha of trunk beside 53 off it, pine and birch"
+  - "rannoch_seedling_death.yaml: with water at 5 cm all year and no deer, 24 to 37 m2/ha at 200 years"
+is wetness counted twice: >
+  weald reads the bog in two ways. By base status at 0.12 or under (wold's peat is 0.1) the ground is Very Poor; the preset takes that at entry only (`very_poor` entry), never in growth.
+  By depth to water it brakes growth and entry of pine and birch (`bog` thin), and bars every other kind but alder once water stands within 0.3 m for more days than it can bear.
+  Alder is shut out by the soil already (0, counted: planted on heather peat it failed), so water changes nothing for it. Pine has no soil brake (1, counted on peat that is not waterlogged). Birch has both: its entry is halved for the soil, a guess, and cut again by the water.
+  So for birch alone, at entry alone, part of the wetness may be counted twice; how much cannot be told, as the half is a guess. The other kinds have one brake each. Bog is not kept treeless
+design:
+  run: "sun_boxes.py with --bog-water off or on; Rannoch and the Lakes (327000 507000), today's map with rivers, 200 years, seeds 1 to 3, both young ends, slots 3072 and 6144; all else as sun_boxes.yaml"
+  arms: "off by warmth; on by warmth; on by the sun with its own drought line. And on peat grown through time at Rannoch, by warmth, low end: off and on"
+  off is run again: "it now tells squares with bog from squares without, and shows whether this wold gives the digits of the sun runs"
+marks:  # by warmth, on beside off, year 200, at both young ends. `Past the seeds` as in sun_boxes.yaml
+  elsewhere: "on squares without mapped bog no kind of 1 % or more moves past the seeds and by over 1 point, and trunk in all by no more than 2 %. The rest of the squares with bog is told, not judged"
+  on mapped bog:
+    - "every kind but pine, birch and alder, together, falls past the seeds and ends under 1 m2/ha"
+    - "no kind but pine and birch has more trunk than before by over 0.1 m2/ha"
+  against open counts: >
+    pinewood_shares.yaml: on deep peat the native trunk was 6.1 beside 12.7 m2/ha on shallower soil of the same woods in 1971, and 10.4 beside 17.0 in 2018-22: 0.48 and 0.61 of it.
+    The same ratio, bog over the rest of the box, must come nearer to 0.48 to 0.61 at Rannoch. Not the amounts: those woods were browsed and felled. The Lakes have no counts
+  sensible: "all of these, in both boxes where they can be asked"
+forecast:
+  mapped bog: "trunk 40 to 50 m2/ha before, 20 to 35 after; the ratio about 1 before, 0.4 to 0.7 after. Rowan, yew, beech and oak go; what is left is pine and birch, pine 60 to 90 % of it at the low end"
+  elsewhere: "within the seeds; a little less rowan or pine near bogs, as fewer seeds come off them"
+  by the sun as well: "bog the same as by warmth within the seeds, for its water stands within 0.2 m either way"
+  grown peat: "no kind moves past the seeds; floodplain a little wetter"
+  answer: "sensible"
