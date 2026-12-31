@@ -46,3 +46,69 @@ limits: >
   No real wood was read, so this tells what the rules do, not whether the woods look right. Both diseases are everywhere at
   one steady rate: no arrival, no spread, and none of elm's waves of about 20 years. The seedlings of a spared ash are no more
   tolerant than others. Elm does not sucker. The 10 cm is assumed. Ash rates by size come from France, Belgium and Switzerland.
+
+arrival_strip:
+  status: building
+  question: How long does infection take to cross 210 km and how much crown does a late arrival spare downstream?
+  code: 9397cf8
+  run: NUMBA_NUM_THREADS=4 uv run python experiments/disease_arrival.py 211
+  job: 20261231T002407Z-a16d-i113-compact
+  Cost: 65 seconds on CPU, 901 MB peak, three paired seeds. Dense spread check 2d0d0d5 took 58 seconds and 1136 MB with the same printed results.
+  design: >
+    Seeds 1, 2, 3 paired. In each of 211 synthetic 1 km cells, eight each of elm, ash and oak on a
+    240 m2 patch, 12 m tall and 16 cm across. No entry or other deaths. Both diseases at high.
+    Compare everywhere from year zero with disease_arrival=(50, ((0, 0),), "middle") and both ends
+    of the spread range. Positions are zero-based (row, column) within one untiled grid.
+    The first hazard is in year 50, first outward transmission in year 51. Endpoints count completed years.
+  prior: >
+    Slow, middle and fast Gaussian radii are 3, 6 and 10 km for elm, 30, 50 and 70 km for ash.
+    Beyond each disk, exponential jumps at one ten-thousandth strength reach twice as far.
+    Each m2/ha of susceptible trunk in an infected cell gives ten effective contacts before weighting by
+    distance. Use a uniform wood across the width of this one-cell strip. These are guesses pending swarm 44.
+  years_from_introduction_to_last_cell:
+    slow: {elm: [71, 71, 70], ash: [7, 7, 8]}
+    middle: {elm: [36, 36, 36], ash: [5, 5, 5]}
+    fast: {elm: [22, 22, 22], ash: [3, 4, 4]}
+  speed: >
+    Distance divided by years to first presence in the last cell gives 2.96 to 9.55 km/year for elm
+    and 26.25 to 70 for ash. The slow ash front took one more year than seven in one pair.
+  columns: >
+    Last 43 cells pooled. Stems/ha, trunk m2/ha, then elm, ash and oak shares of summed crown area.
+    Baseline shares in percent, paired differences in percentage points. Means across seeds.
+  everywhere:
+    year_60: [363.05, 44.41, 0, 6.74, 93.26]
+    year_100: [352.39, 56.48, 0, 5.67, 94.33]
+    year_130: [349.48, 62.73, 0, 5.45, 94.55]
+  edge_minus_everywhere:
+    slow:
+      year_60: [607.56, 23.98, 20.53, 35.58, -56.12]
+      year_100: [407.30, -5.74, 25.22, 16.78, -41.99]
+      year_130: [28.75, -23.16, 0.23, 10.21, -10.45]
+    middle:
+      year_60: [584.62, 20.86, 21.19, 33.74, -54.93]
+      year_100: [67.83, -17.68, 0.08, 22.47, -22.54]
+      year_130: [23.90, -22.89, 0, 9.42, -9.42]
+    fast:
+      year_60: [573.64, 19.41, 21.51, 32.82, -54.33]
+      year_100: [65.57, -17.62, 0, 21.93, -21.93]
+      year_130: [23.26, -22.68, 0, 9.12, -9.12]
+  middle_minus_everywhere_by_seed:
+    year_60:
+      - [584.30, 20.75, 20.93, 32.53, -53.46]
+      - [577.52, 19.91, 21.48, 33.39, -54.87]
+      - [592.05, 21.93, 21.16, 35.30, -56.46]
+    year_130:
+      - [24.22, -22.49, 0, 10.04, -10.04]
+      - [27.13, -21.28, 0, 9.98, -9.98]
+      - [20.35, -24.89, 0, 8.25, -8.25]
+  result: >
+    At 60 years the middle run retains an extra 3644 m2/ha of elm crowns in each pair and
+    5871, 5798 and 6206 m2/ha of ash crowns. By 130 years elm has gone in that arm.
+    Oak has 7265 to 8003 m2/ha less crown area than with disease from the start.
+    Faster spread matters most while the front crosses the downstream cells. At 100 years fast minus slow
+    costs 24.79 to 25.61 points of elm share. At 130 years it costs 0 to 0.52 points of elm and
+    0.86 to 1.49 points of ash, with 0.19 to 0.93 m2/ha more total trunk area.
+  limits: >
+    The strip tests a mechanism in an even wood. Crown areas can overlap. This gives neither a measured
+    speed nor a forecast for Britain. Presence persists even if hosts die, but only live susceptible trees
+    transmit. Both diseases start together. No temperature effect, reinfection waves or recovery rule.
