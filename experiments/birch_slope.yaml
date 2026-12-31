@@ -1,0 +1,12 @@
+# Birch lent oak's drought slope in place of beech's, on evaporation by the sun: what the boxes do. Issue 130
+why: "birch's own slope cannot be had from open rings: four places, three dry, where 20 of 40 years are wanted (wold experiments/drought_birch.yaml). By a rule fixed before the count, oak's is the better guess to borrow, 1.23 for 2.68. A GUESS; the default stays beech's until Fergus says"
+option: "boxes(..., changes={'drought_b': (('birch', 1.23),)}) on ground by the sun; 1.01 on ground by warmth. Off"
+against it: "birch's own hard end came to 2.47 on those three places, nearest beech's; and young birch died in numbers at Freiburg. The wold record holds the list"
+known before: "with every kind not counted at 1.87, birch at year 200 is 31.6 % at Breckland and 24.1 at Wicken, low end, for 16.5 and 13.1 (sun_boxes.yaml)"
+run: "sun_boxes.py --birch 1.23; Breckland, Wicken, Rannoch, by the sun, both young ends, seeds 1 to 3: 18 runs. Beside the sun runs of sun_boxes.jsonl. wold ec6bbcb; one old run made again on it gave the same digits"
+marks: "none can pass or refuse it. Breckland and Wicken have nothing open to judge birch by. Rannoch is told beside the Black Wood, pine 65 and 77 % of pine and birch, a weak judge. A move counts as past the seeds by the rule of sun_boxes.yaml"
+forecast:  # share of trunk at year 200, low | high
+  Breckland: "birch 16.5 to 40-50 | 6.8 to 18-28; pine 72.8 to 42-52 | 85.7 to 65-75"
+  Wicken: "birch 13.1 to 28-36 | 7.2 to 14-20; pine 61.2 to 40-48 | 70.1 to 58-64"
+  Rannoch: "wet, so little: birch up 1 to 4 points; away from the Black Wood, by no more than the seeds or just past them"
+  other kinds: "oak and beech lose under 2 points in all"
