@@ -17,7 +17,6 @@ def main():
 
     from weald.bench import common
     from weald.core.model import RAW
-    from weald.run.runner import per_ha
 
     p = argparse.ArgumentParser()
     for k in ("store", "lines", "out", "site"):
@@ -25,7 +24,7 @@ def main():
     p.add_argument("seed", type=int)
     p.add_argument("--years", type=int, default=200)
     a = p.parse_args()
-    gusts, lost = [], []
+    gusts, lost, land = [], [], []
     ground, make = sun_boxes.ground, common.make
 
     def watched(args):
@@ -48,8 +47,9 @@ def main():
         def step(*b, **k):
             state, raw, area = run(*b, **k)
             for y in range(len(raw)):
-                z, w = np.nan_to_num(per_ha(raw[y], area[y])), np.asarray(area[y])[..., None] / 1e4
-                lost.append([(z[..., RAW.index(c)] * w).sum((0, 1, 2)) for c in ("felled", "deaths")])
+                z = np.nan_to_num(np.asarray(raw[y], float))
+                lost.append([z[..., RAW.index(c)].sum((0, 1, 2)) for c in ("felled", "deaths", "stems")])
+                land.append(float(np.asarray(area[y]).sum()) / 1e4)
             return state, raw, area
 
         r.run = step
@@ -57,12 +57,13 @@ def main():
 
     sun_boxes.ground, common.make = watched, counted
     r = sun_boxes.run(argparse.Namespace(store=a.store, lines=a.lines, site=a.site, arm="sun", young="low", seed=a.seed, years=a.years, slots=3072, peat=None, lent=None, wet_guess=None, birch=None, bog_water=None))
-    lost, gusts = np.array(lost), np.array(gusts)  # (years, felled | deaths, kinds) stems in the box; (years, strongest | middle)
+    lost, gusts = np.array(lost), np.array(gusts)  # (years, felled | deaths | standing, kinds) stems in the box; (years, strongest | middle)
     late = lost[a.years // 2 :].sum(0)
     names = list(next(iter(r["at"][a.years].values()))["trunk"])
     out = {"site": a.site, "seed": a.seed, "years": a.years, "name": r["name"], "peak_slots": r["peak_slots"], "slots": r["slots"],
            "gust_top": round(float(gusts[:, 0].max()), 1), "gust_middle_of_places_top": round(float(gusts[:, 1].max()), 1), "years_over_61": int((gusts[:, 0] > 61).sum()), "years_over_45": int((gusts[:, 0] > 45).sum()),
            "felled": round(float(lost[:, 0].sum()), 1), "deaths": round(float(lost[:, 1].sum())), "felled_late": round(float(late[0].sum()), 1), "deaths_late": round(float(late[1].sum())), "late_share_pct": round(100 * float(late[0].sum() / late[1].sum()), 4),
+           "ha": round(land[-1]), "standing_ha": round(float(lost[-1, 2].sum()) / land[-1], 1), "felled_ha_late": round(float(late[0].sum()) / land[-1], 4),
            "felled_by_kind": {k: round(float(v), 1) for k, v in zip(names, lost[:, 0].sum(0), strict=True) if v > 0}, "gusts": gusts.round(1).tolist()}
     with open(a.out, "a") as f:
         f.write(json.dumps(out, allow_nan=False) + "\n")
