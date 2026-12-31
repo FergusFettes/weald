@@ -375,6 +375,7 @@ class Config:
     # smallest sprouting size: age (open-grown diameter at the source's youngest age) | recruit (any recruit)
     sprout_from: str = "recruit"  # recruit: any stem from D_REC sprouts (no lower limit found: johansson1992 birch of 1.6 cm, oak seedlings) | age: from the open-grown width at the youngest age
     sprout_taxa: tuple[str, ...] = ()  # taxa that sprout, of the table's; () all of them
+    top_kill: str = "off"  # off | split | all (upper bound), for annual fire and storm fields with stump sprouting
     sprout_rates: tuple = ()  # ((taxon, recruits_per_stump), ...): replace the rate and diameter curve for listed taxa (needs resprout="stump")
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
@@ -858,6 +859,10 @@ class Model:
             raise ValueError(f"unknown height_growth {cfg.height_growth!r}")
         if cfg.resprout not in ("none", "stump"):
             raise ValueError("resprout: none | stump")
+        if cfg.top_kill not in ("off", "split", "all"):
+            raise ValueError("top_kill: off | split | all")
+        if cfg.top_kill != "off" and cfg.resprout != "stump":
+            raise ValueError("top_kill needs resprout='stump'")
         if cfg.sprout_rates and cfg.resprout != "stump":
             raise ValueError("sprout_rates needs resprout='stump'")
         if cfg.resprout == "stump":
@@ -1888,18 +1893,36 @@ class Model:
         origin[tuple(np.asarray(cells).T)] = True
         return present | ((year == start) & origin) | (draw < -jnp.expm1(-dose))
 
+    def _sprout_rate(self, state, d_now, pe):
+        """Expected recruits per viable stump, using the diameter before the stem was lost."""
+        cfg = self.cfg
+        in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
+        p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
+        for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
+            is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
+            p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
+        return in_w * p_sp
+
     def phase_a(self, state, f, p, year, seed, gcell, cls=None, *, lay=None, grid_cells=None):
         """Light, rates, seed production, mortality, growth. Returns state, seeds per stand
         (..., C, T), the stand floor light and drivers, and deaths per stand (..., C, T): all, and by cause."""
         cfg = self.cfg
         burnt, causes = 0.0, {}
+        before = state
+        losses = {}
+        split = cfg.top_kill != "off"
         if "fire" in cfg.disturbance and "burned" in f:
             state, burnt = self._burn(state, f["burned"], f["fire_intensity"], p, gcell, seed, year, cls)
             causes["burnt"] = burnt
+            if split:
+                losses["burn"] = before["n"] - state["n"]
         if "storm" in cfg.disturbance and "gust" in f:
+            standing = state["n"]
             state, blown = self._blow(state, f["gust"], f.get("gust_50"), p, gcell, seed, year, cls, f)
             burnt = burnt + blown
             causes["felled"] = blown
+            if split:
+                losses["blow"] = standing - state["n"]
         area, h, n, pe, floor, drv, drv_e, L, g, R = self._rates(state, f, p, cls)
         if cfg.wet_years > 1:
             state = state | {"wet_streak": drv.pop("_wet_streak")}
@@ -2156,12 +2179,14 @@ class Model:
         deaths_t = deaths_t + burnt
         causes = causes | dict(zip(named, by))
         if cfg.resprout == "stump":  # handed to phase_b within the step, never carried between steps
-            in_w = (d_now >= pe["sprout_d0"]) & (d_now <= pe["sprout_d1"])
-            p_sp = jnp.broadcast_to(pe["sprout_p"], d_now.shape)
-            for i, (xs, ys) in getattr(self, "_sprout_by_d", []):  # taxa whose share falls with stump size
-                is_i = (jnp.arange(self.T) == i)[:, None] if cfg.representation == "bins" else state["tx"] == i
-                p_sp = jnp.where(is_i, jnp.interp(d_now, jnp.asarray(xs), jnp.asarray(ys)) * pe["sprout_p"], p_sp)
-            state = state | {"sprouts": self._per_taxon(state, stumps * in_w * p_sp)}
+            sprouts = self._per_taxon(state, stumps * self._sprout_rate(state, d_now, pe))
+            if losses:
+                h0, _, pe0, _ = self._elements(before, p)
+                rate = self._sprout_rate(before, rates.stem_dbh(h0, pe0), pe0)
+                for cause, lost in losses.items():
+                    _, _, shoots = rates.disturbance_fates(lost, cause, cfg.top_kill, rate)
+                    sprouts = sprouts + self._per_taxon(before, shoots)
+            state = state | {"sprouts": sprouts}
         return state, seeds_t, floor, drv, {"deaths": deaths_t, "could": could_t} | causes, area
 
     @staticmethod

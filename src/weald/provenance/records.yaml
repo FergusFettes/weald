@@ -417,6 +417,13 @@ rules:
     cite: 'components: storm, quine; storm, lift; storm, gales; fire death'
     read: none
     how: 'on ground part gleyed (gleyed, 0-1, from the ground or the call) that share of a stand''s stems falls with the chance on soil group B (CREG_SOIL, nicoll2006anchorage) and the rest with its own; within the year when the ground sends gust or burned (disturbance storm, fire), or between years when called; fire also burns the ground layer''s live and dead by kind'
+  sprouting after fire and storm:
+    code: [processes.rates.disturbance_fates]
+    equation: 'viable stumps = lost stems × viable share. Expected shoots = viable stumps × shoots per stump. Returning plants = min(viable stumps, expected shoots). Whole deaths = lost stems − returning plants.'
+    status: assumed
+    cite: 'STUMP_LEFT, SPROUT_STUMPS and SPROUT_BY_D. Sensitivity in experiments/top_kill.py'
+    read: none
+    how: 'Annual shocks with stump sprouting use species and diameter before the event. The viable share is zero by default, STUMP_LEFT by cause for split and one for all. Only snapped trees retain roots in split mode. Above one shoot per viable stump, every viable stump is assumed to return.'
   fire death:
     code: [processes.rates.fire_death]
     equation: 'P = sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)); s = clip((F kw^0.667 - h + crown) / crown), crown = CROWN_FRAC h; B = bark_slope dbh + bark_0, at most b1 / (-2 b2)'
@@ -1045,7 +1052,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.ASH_TOLERANT: {status: adapted, cite: 'high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602', read: source, what: 'share of ash the disease never kills, low and high end'}
   processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
-  processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'whether a death leaves a live stump that can sprout, by cause (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
+  processes.rates.STUMP_LEFT: {status: assumed, cite: 'browsed 0: harmer2001 via librarian browsed-sprouts-1.md (wights KILL counts whole plants dead after every shoot was cut); the rest assumed', read: none, what: 'share of lost stems leaving viable roots by cause (burn 0.8 assumes most roots survive per weald #112, blow 0.5 assumes equal snapping and uprooting, both prior with 0 and 1 sensitivity in experiments/top_kill.py, swarm #52) (age and cold yes; slow growth, flood, the reset and browsing no); the causes other than browsing assumed: no source found (librarian stumps-1.md)'}
 constants:
   rates.CROP_CUT: {value: 0.5, cite: 'treemigdoc2025 (TreeMigDocu 2023): the crop is a most, halved for good and bad years', status: published, read: source}
   rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: 'as counted; closed-stand-today (25 building reserves'' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today''s entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry''s stem cap', status: fitted, read: secondhand, range: [0.5, 2.0]}

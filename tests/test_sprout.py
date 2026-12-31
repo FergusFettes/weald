@@ -90,3 +90,68 @@ def test_oak_rate_replaces_the_diameter_curve():
     deaths = np.asarray(raw)[..., RAW.index("age")].sum()
     assert deaths > 0
     np.testing.assert_allclose(np.asarray(raw)[..., RAW.index("recruits")].sum(), 2 * deaths)
+
+
+def test_top_kill_requires_stump_sprouting_and_a_known_split():
+    import pytest
+
+    g = SyntheticGround.sites([{}])
+    for option in ("split", "all", "unknown"):
+        with pytest.raises(ValueError, match="top_kill"):
+            runner("bins", g, top_kill=option)
+
+
+class _Shock(SyntheticGround):
+    def forcing(self, years):
+        shape = (len(years),) + self.grid.shape
+        return super().forcing(years) | {
+            "burned": np.full(shape, 0.5), "fire_intensity": np.full(shape, 3000.), "gust": np.full(shape, 80.)
+        }
+
+
+def test_fire_then_wind_sprout_disjoint_losses_and_keep_stem_accounts():
+    from weald.core.model import RAW
+
+    g = _Shock.sites([{}])
+    for mode, fire, snap in (("off", 0., 0.), ("split", 0.8, 0.5), ("all", 1., 1.)):
+        r = runner("bins", g, lib=load("british15").subset(["birch", "pine"]), growth_state="diameter",
+                   number="expected", resprout="stump", mortality=(), est_cap=0., disturbance="storm+fire",
+                   storm_rule="quine", top_kill=mode)
+        state = r.init_state()
+        for kind in r.lib.names:
+            state, _ = r.plant(state, kind, np.full(g.grid.shape, 20.), 20.)
+        _, raw, _ = r.run(range(1), state=state)
+        burnt, felled, lost, new = (raw[..., RAW.index(k)].reshape(-1, 2).sum(0)
+                                    for k in ("burnt", "felled", "deaths", "recruits"))
+        assert (burnt > 0).all() and (felled > 0).all()
+        np.testing.assert_allclose(lost, burnt + felled)
+        assert (lost <= 20.000001).all()
+        np.testing.assert_allclose(new, [0.87 * (fire * burnt[0] + snap * felled[0]), 0.])
+
+
+def test_snapped_oaks_use_the_diameter_before_slots_are_cleared():
+    from weald.core.model import RAW
+    from weald.processes.rates import SPROUT_BY_D
+
+    g = _Shock.sites([{}])
+    r = runner("individuals", g, lib=load("british15").subset(["oak"]), growth_state="diameter",
+               resprout="stump", mortality=(), est_cap=0., disturbance="storm", storm_rule="quine",
+               top_kill="split")
+    for d, p in zip(*SPROUT_BY_D["oak"]):
+        if d < 20:
+            continue
+        st, _ = r.plant(r.init_state(), "oak", np.full(g.grid.shape, 50.), 21., dbh=d)
+        _, raw, _ = r.run(range(1), state=st)
+        assert raw[..., RAW.index("felled")].sum() == 50
+        assert abs(raw[..., RAW.index("recruits")].sum() - 25 * p) < 1
+
+
+def test_roots_and_shoots_are_different_counts():
+    from weald.processes.rates import disturbance_fates
+
+    # Pine, a partial sprouter, a stool with two shoots. No extra plant for the second shoot.
+    for cause, share in (("burn", 0.8), ("blow", 0.5)):
+        live, dead, shoots = disturbance_fates(10., cause, "split", np.array([0., 0.5, 2.]))
+        np.testing.assert_allclose(live, share * np.array([0., 5., 10.]))
+        np.testing.assert_allclose(live + dead, 10.)
+        np.testing.assert_allclose(shoots, share * np.array([0., 5., 20.]))
