@@ -535,6 +535,27 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
   height differs inside a hectare against between hectares, after storms.
 
+## GAP 21. Birch's drought slope is borrowed, and it decides the dry east
+- **Unclear:** how much a dry year slows birch. Nobody has counted it over enough places: birch has rings from four, where 20
+  with 40 years each are wanted (wold `experiments/drought_birch.yaml`). On evaporation by the sun weald lends it beech's slope, 2.68, the steepest
+  counted. Oak's, 1.23, is the better guess by a rule set beforehand; birch's own three dry places lean to beech's.
+- **Matters:** any share of pine or birch in the dry east. Give both slopes, as two ends; neither stands alone.
+- **Move:** building ([runs](../experiments/birch_slope.yaml), [again on later code](../experiments/dry_east.yaml); table by `experiments/dry_east.py`). Per cent of trunk
+  area, birch on beech's slope then on oak's, 10 km boxes from bare ground, no people or deer, mean of three seeds:
+
+| Box | Young trees | Pine, 50 years | Birch, 50 years | Pine, 200 years | Birch, 200 years |
+|---|---|---:|---:|---:|---:|
+| Breckland | low end | 63 / 37 | 24 / 55 | 73 / 47 | 16 / 45 |
+| Breckland | high end | 71 / 37 | 24 / 60 | 86 / 58 | 7 / 37 |
+| Wicken | low end | 49 / 34 | 30 / 50 | 62 / 42 | 14 / 37 |
+| Wicken | high end | 53 / 33 | 25 / 50 | 71 / 52 | 8 / 28 |
+
+- **What stands:** pine holds the most trunk at 200 years on both slopes, on every seed; at Breckland's low end by only 1 to 3
+  points on oak's. **What does not:** that pine leads from the start (on oak's slope birch leads at 50 years in every
+  run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
+- **No judge:** nothing open counts trees in either box.
+- **Settle:** birch rings from 20 dry, open places or more, 40 years each.
+
 ## Where code and documents disagree
 
 | Where | Document says | Code does |
