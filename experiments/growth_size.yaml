@@ -1,0 +1,85 @@
+status: building
+question: Do deaths counted by growth AND thickness bring closed pine and birch to their marks without breaking oak, beech and the mixture (#1)?
+rule: >
+  mortality growth_size with a ten-year mean of growth, off by default. The file's three
+  size steps (7, 15, 30 cm) and six growth steps as counted in the 25 build reserves
+  (adult-death-by-growth.csv, librarian). By growth it reads straight between the steps'
+  middles, as growth_table does; by size it steps. Nothing fitted.
+thin_cells: >
+  A cell is thin when it is missing or from under three reserves. It takes the kind's
+  pooled row; the other choice (sized_next) takes the nearest size with a count. Few deaths among
+  many trees is a count: pine over 30 cm growing over 0.5 cm a year lost none of 86.
+birch_still_pooled: >
+  All of birch over 30 cm, and birch of 15 to 30 cm growing under 0.1 cm a year, are thin and
+  keep the old table. Only 5 of its 18 cells are its own counts, two of them for slow birch
+  of 7 to 15 cm. So most of birch's answer is still the old table's, and passing birch is no new
+  evidence.
+oak: the file's oak, sessile and common together; downy oak is left out
+other_deaths: >
+  slow_growth_forclim is off from 7 cm and shade_young ends at 5 cm, so neither is added. The age
+  death is taken off the count. Gales are drawn apart and are counted twice;
+  sized_nogale, with none, bounds it.
+arms: {sized: 3 seeds, sized_next: seed 1, sized_low: seed 1, sized_high: seed 1, sized_nogale: seed 1}
+run: |
+  uv run python experiments/growth_size.py adult-death-by-growth.csv ends.json
+  SIZE_ENDS=ends.json GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 sized
+marks: pine at 100 yr at most 51 for class 6's height (46 as first set); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47; several kinds at 300 yr; Finland's gain 9.5 in 12.3 years and 156 m3/ha of wood
+seen_before: >
+  growth_table (54-55, 30-35, 22-26, 56-57, two kinds at the high end) and the same falling with
+  size as d^-1 (52-55, 27-31, 27-31, beech and mixing fail). So this is not blind.
+expected:
+  pine_100yr: 53 to 57 both ends; over its mark
+  pine_made_a_year: within 0.05 of the preset's 1.60, 0.99, 0.82 at 40-60, 60-80, 80-100 (book 1.04, 0.73, 0.40), so growth stays wrong
+  birch_80yr: 27 to 31 low, 30 to 35 high
+  oak_200yr: 28 to 34 from thick young trees
+  beech_100yr: 52 to 57, over its mark, since stopped beech dies slower by the counts than by ForClim's rule
+  kinds_300yr: 4 or 5 low, 2 or 3 high
+  finland: trunk gain 6.5 to 7.5, stems 1190 to 1230
+sinks_it: oak outside 30 to 41 or beech over 47 on two seeds of three, or fewer than three kinds at 300 years at either end
+if_it_passes: a candidate only. The counts come from the build reserves, so those cannot judge it; adopting it wants a held test and is Fergus's call
+rows:  # sized, seeds 1, 2, 3; trunk m2/ha from 7 cm
+  pine_100yr: {low: [52.9, 51.5, 51.9], high: [52.9, 52.9, 53.6], floor_light_low: [0.059, 0.062, 0.062], floor_light_high: [0.033, 0.034, 0.034]}
+  pine_made_a_year: [[1.63, 1.06, 0.91], [1.63, 1.06, 0.91], [1.65, 1.07, 0.91]]
+  birch_80yr: {low: [26.2, 26.0, 26.4], high: [27.6, 28.3, 28.1], floor_light_low: [0.122, 0.128, 0.124], floor_light_high: [0.066, 0.067, 0.066]}
+  oak_200yr: {thick: [24.3, 23.9, 25.8], closed: [24.0, 23.6, 21.3], preset_thick: [37.7, 37.7, 41.1], floor_light_thick: [0.22, 0.228, 0.214]}
+  beech_100yr: {sized: [56.8, 58.0, 57.5], preset: [46.4, 44.3, 45.2], floor_light: [0.016, 0.014, 0.015], stems_7cm: [616, 627, 631], preset_stems_7cm: [285, 285, 285]}
+  kinds_300yr: {low: [3, 5, 4], high: [2, 2, 2]}
+  finland: {trunk_gain: [6.1, 5.9, 6.0], wood_m3: [76, 74, 76], stems: [1146, 1144, 1138], floor_light: [0.171, 0.173, 0.172]}
+measured_floor_light: >
+  Closed-wood-light-3.md, librarian. Pine, usable light: 5.5 to 8.5 % at 20 years, 10 to
+  22 % from 39 years on, those stands thinned. Birch 6 to 11 % in the denser Swedish stands of 19 to 31 years, most thinned.
+result: >
+  It sinks, on all three counts and every seed: oak falls to 21 to 26, beech rises to 57 to 58,
+  and two kinds are left at the high end. Pine still stands over 51 and makes more trunk
+  than the preset, not less, and its floor stays at 3 to 6 % of light. Birch passes, mostly on the
+  old table. Finland loses 190 stems a ha and its wood falls to 74 to 76 m3/ha.
+  Forecasts missed: oak (28 to 34) and Finland (6.5 to 7.5, 1190 to 1230 stems) came out lower,
+  and pine and birch a little under their ranges.
+why_oak: >
+  From stem counts, the preset's oaks over 30 cm already die at 0.9 % a year from 100 to 150
+  years and 0.6 % from 150 to 200; the reserves' die at 0.8 %. The counts would take about 1.6 % of them.
+  weald's leading oaks grow as the reserves' do; its overtopped ones, a third to 0.4 of the class, are slow
+  (growth_spread.yaml, like_with_like), and the counts also take big oaks growing 0.2 to 0.5 cm a year
+  twice as fast as the older slope does.
+why_beech: the counts let slow beech live longer than ForClim's 4.9 % a year, and twice the stems are left at 100 years
+against_the_slope: >  # forecast, before the run
+  growth_table with GROWTH_DEATH_SIZE 1 (deaths falling as 1/thickness) and without it, on today's
+  code, oak and beech, 3 seeds. For weald's oaks over 30 cm at 100 years the slope gives about 2.0 %
+  a year at 40 cm and the counts 1.5, so by that alone the counts should spare oak more, yet the
+  old run had oak at 27 to 31. Expected: the slope within 2 m2/ha of the counts on both kinds, the
+  old gap being older code or the counts' start at 7 cm in place of 10.
+ends:  # seed 1
+  oak_200yr: {next: 24.3, low: 27.2, high: 23.1, no_gale: 24.3}
+  beech_100yr: {next: 56.9, low: 61.9, high: 50.0, no_gale: 56.8}
+  pine_100yr: {low: 58.2, high: 47.6, no_gale: 52.9}
+  birch_80yr: {next: [26.5, 28.0], low: [29.4, 32.6], high: [22.4, 22.6]}  # low, high end of young trees
+  kinds_300yr: {next: [4, 2], low: [4, 2], high: [4, 2]}
+  finland_wood: {next: 76, low: 90, high: 55}
+  verdict: every end sinks; how the thin cells are filled hardly matters
+against_the_slope_rows:  # today's code, seeds 1, 2, 3
+  oak_200yr: {counted: [24.3, 23.9, 25.8], slope: [27.3, 27.8, 30.5], table: [23.4, 24.5, 23.6]}
+  beech_100yr: {counted: [56.8, 58.0, 57.5], slope: [57.6, 57.5, 58.1], table: [57.2, 56.3, 57.1]}
+against_the_slope_result: >
+  The slope gives oak what it gave before, so the old gap was not older code: counting by size
+  costs oak 3 to 5 m2/ha against the slope, and is no better than the table without size. My
+  forecast (within 2) was wrong. Counting adds nothing to the slope on either kind.

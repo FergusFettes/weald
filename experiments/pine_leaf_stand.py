@@ -26,6 +26,9 @@ for _place, _sun, _cold, _mild in (("", 8.55 / 9.84, 0.76, 0.83), ("finn_", 8.72
                           "no_cold": (_sun, 0.0051), "no_sun": (_cold, 0.0051)}.items():
         ARMS[_place + _name] = {"LIGHT_AGE": f"{_light[0]},{_light[1]},57"}
 ARMS["use1_slots"] = ARMS["base_slots"] | ARMS["use1"]
+# deaths by growth and size as counted, and the ends of growth_size.py
+if os.path.exists(_ends := os.path.expanduser(os.environ.get("SIZE_ENDS", ""))):
+    ARMS |= json.load(open(_ends))
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),
@@ -34,6 +37,7 @@ BENCH = {
     "mix_low": ({}, "mix_cell.py", "low"),
     "mix_high": ({}, "mix_cell.py", "high"),
     "oak": ({"PLACE": "lowland", "START": "thick", "READ": LONG}, "rannoch_ba.py", "oak", "low"),
+    "oak_closed": ({"PLACE": "lowland", "START": "closed", "READ": LONG}, "rannoch_ba.py", "oak", "low"),
     "beech": ({"PLACE": "lowland", "START": "thick", "READ": LONG}, "rannoch_ba.py", "beech", "low"),
     "birch": ({"READ": "60,80,100"}, "rannoch_ba.py", "birch", "low"),
     "birch_high": ({"READ": "60,80,100"}, "rannoch_ba.py", "birch", "high"),
