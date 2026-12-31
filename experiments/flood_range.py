@@ -1,6 +1,6 @@
 """Building #11. Riverside stands on wold's water under a low and a high flood limit for each kind (flood_range.yaml).
 
-uv run python experiments/flood_range.py run GROUND_DIR LIMITS.csv OUT.csv SEED ends|kinds [--place floodplain|riverbank] [--years 100] [--no-deaths] [--small]
+uv run python experiments/flood_range.py run GROUND_DIR LIMITS.csv OUT.csv SEED ends|kinds [--place floodplain|riverbank] [--years 100] [--no-deaths] [--wet-days direct|direct_or_flood] [--small]
 uv run python experiments/flood_range.py read OUT.csv ...
 uv run python experiments/flood_range.py limits LIMITS.csv
 
@@ -105,7 +105,7 @@ def run(a):
     g = Bank(Grid(len(rows), len(DAYS), 100.0), classes=(RIPARIAN,), site_fraction=np.ones(1),
              class_overrides={"scour": 0.0, "base_status": np.array([r["base"] for r in rows])[:, None, None]})
     lib = load("british15+riparian")
-    r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none", wet_slope="hard", wet_slope_guess=0.3, wet_adults=not a.no_deaths)
+    r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none", wet_slope="hard", wet_slope_guess=0.3, wet_adults=not a.no_deaths, wet_days=a.wet_days)
     todo = arms(lib, a.limits, a.what)
     if a.small:
         todo = {k: todo[k] for k in list(todo)[:5]}
@@ -173,6 +173,7 @@ def main():
     r.add_argument("--years", type=int, default=100)
     r.add_argument("--small", action="store_true")
     r.add_argument("--no-deaths", action="store_true")
+    r.add_argument("--wet-days", default="direct")
     s.add_parser("read").add_argument("files", nargs="+")
     s.add_parser("limits").add_argument("limits")
     a = p.parse_args()
