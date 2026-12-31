@@ -1,0 +1,23 @@
+# Do the trees hold up when wold's water takes its evaporation from the sun and not from warmth? Boxes of 10 km, both ways, each with its own drought line. Asked by Fergus, 31 December 2026
+status: building
+question: "which trees change, where, and are they nearer to or further from what is known? wold's page of the choice is experiments/sun_for_fergus.yaml"
+
+known before:  # nothing in this part is new. Points are points of trunk area
+  on the drought line of today, both ends hard:
+    Breckland, dry, no bog: >
+      breckland_sun.md, 200 years, three seeds, both young ends. Pine 58 to 68 % at the low end and 77 to 83 at the high; birch pays for it, 29 to 21 and 13 to 9.
+      Beech 2.8 to 2.3 and 1.6 to 1.0; oak under 1 % by either. Trunk in all within 2 %. Pine passes the seeds at both ends, beech at the high one only
+    Lakes, today's map: "lake_district_sun.yaml, low end. Pine 40.5 to 38.9, alder 1.7 to 2.6, birch 47.6 to 48.2; trunk in all the same, 51.1 to 50.9 m2/ha"
+    Lakes, peat grown on each evaporation: "lake_peat.yaml. Alder off the bog 2.7 to 4.6; trunk in all 40.1 to 38.4, as bog took 1,206 ha more. That is the choice not advised: there the peat follows the sun"
+  on the older rules, of 25 December, before the drought line:  # commits 55891ba, f5121cc, aeb3307, 258842c
+    alder, oak and pine alone, 300 years: "Wicken, the Fylde and Breckland: nothing past the seeds, but Wicken's oak 6.1 to 5.5 m2/ha. Rannoch: pine 6.4 to 5.1, alder 0.7 to 2.4, oak 2.4 to 3.0"
+    all kinds but rowan, 300 years: "Rannoch: pine 21 to 16 %, birch 7 to 6, elm 0 to 3, alder 4 to 6, oak 3 to 4. Lakes: every kind within 2 points"
+  by habitat: "never told. Every run gave the box whole, or bog and the rest"
+  against what is known of trees: "never asked"
+  guard: "a crossed evaporation is refused, by MapGround's name and by check_sun_ground.py"
+gaps:
+  - "Rannoch, a fen and a northern floodplain have not been run on the drought line of today"
+  - "no run told the wet ground apart, where the sun makes wold's summer water 0.1 to 0.2 m further off"
+  - "no trees have met `peat_evaporation='own'`, which is what the choice needs for any run through the past"
+  - "nothing was set beside measured woods or measured water"
+so the page does not answer it: "three boxes, one more floodplain, and Breckland again by habitat, are to be run"

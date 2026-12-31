@@ -1,0 +1,140 @@
+"""Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
+
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN]
+uv run python experiments/sun_boxes.py read OUT.jsonl ...
+
+Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
+Arms: warmth, sun; with --peat, on peat grown through time by warmth: warmth, sun (the peat keeps its own evaporation)."""
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+BLOCK, READ = 5, (50, 100, 200)
+SITES = {"Rannoch": (253000, 749000), "Carlisle": (338000, 552000), "Fylde": (340000, 440000), "Wicken": (550000, 265000), "Breckland": (582000, 278000)}
+SLOPES = {"warmth": "runs", "sun": "sun"}
+SUMMER, WINTER = [4, 5, 6, 7, 8], [11, 0, 1]
+
+
+def today(store, raw, at, by):
+    """Today's means at squares `at` of the national map, as wold's peat_own_air.py has them. `aged` gives the same for year 0 but reads past climates first."""
+    from wold.grid import Grid
+    from wold.history.guard import BRITAIN
+    from wold.sources.climate import sunny
+    from wold.store import fetch
+
+    f = fetch(BRITAIN, "open", store).fields
+    sun = sunny(raw, Grid("EPSG:27700", 1000.0, *BRITAIN), np.nan_to_num(f["elevation"].astype(float)))[at]
+    warmth = f["pet"][at].astype(float)
+    v = {k: f[k][at].astype(float) for k in ("tas", "pr")} | {"pet": warmth if by == "warmth" else np.where(np.isfinite(sun), sun, warmth), "pet_peat": warmth}
+
+    def base(year):
+        return v
+
+    base.evaporation, base.peat_evaporation = by, "warmth"
+    return base
+
+
+def ground(a):
+    import wold
+    from lake_district_sun import BoxGround
+    from wold.exchange import Dealt
+    from wold.history.grown import Grown
+    from wold.sources import Raw
+
+    from weald.bench.common import taxa
+    from weald.processes import rates
+
+    x, y = SITES[a.site]
+    box, raw = (x, y, x + 10000, y + 10000), Raw.default(download=False)
+    first = wold.MapGround(a.store, box, rivers=Path(a.lines))
+    peat = a.peat is not None
+    weather = Dealt(raw, *first.squares, first.fields["dtr"], today(a.store, raw, first.squares, a.arm), a.years + BLOCK, seed=a.seed)
+    how = {}
+    if peat:
+        how = {"grown": Grown.read(Path(a.peat[0]), Path(a.peat[1]), *first.squares, start=0, bare=True), "peat_evaporation": "own"}
+    mg = wold.MapGround(a.store, box, rivers=Path(a.lines), block=BLOCK, weather=weather, storms=a.seed, **how)
+    f = wold.store.fetch(box, "open", a.store).fields
+    lib = taxa()
+    crop = np.asarray(rates.counted_crop(list(lib.names), lib.arrays(("seed_m2",))["seed_m2"]), float)
+
+    class Ground(BoxGround):
+        """BoxGround, which refuses a crossed evaporation, keeping the water by class and season."""
+
+        def forcing(self, years):
+            f = super().forcing(years)
+            d = np.asarray(f["water_depth"], float)
+            self.seen.append((d[..., SUMMER].mean((0, -1)), d[..., WINTER].mean((0, -1)), np.asarray(f["aet_pet_tm"], float).mean(0), np.asarray(f["pet"], float).sum(-1).mean(0)))
+            return f
+
+    g = Ground(mg, crop, np.nan_to_num(f["elevation"].astype(float)), f["aspect"].astype(float))
+    g.seen = []
+    return g, mg, lib
+
+
+def run(a):
+    from weald.bench.common import make, recipe
+    from weald.processes import rates
+    from weald.run.boxes import REP, boxes
+    from weald.run.runner import per_ha
+
+    t0 = time.time()
+    g, mg, lib = ground(a)
+    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots}, edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
+    model = make(recipe(REP), g, lib=lib, chunk=BLOCK, **cfg)
+    state, peak, at = model.init_state(0), 0, {}
+    classes, dry = [c.name for c in model.classes], np.array([not c.treeless for c in model.classes])
+    zones = list(classes)
+    bog = np.zeros((*mg.grid.shape, len(classes)), bool)
+    if a.peat is None:
+        bog[mg.at] = mg.mapped_bog
+        zones.append("mapped bog")
+    for year in range(0, a.years, BLOCK):
+        state, raw, area = model.run(range(year, year + BLOCK), state=state, seed=a.seed)
+        peak = max(peak, int((np.asarray(state["n"]) > 0).sum(-1).max()))
+        if (now := year + BLOCK) in READ or now == a.years:
+            stand, land = per_ha(raw[-1], area[-1]), np.asarray(area[-1]) * dry
+            h, n, q, _ = model.model._elements(state, model.model.live(model.params))
+            big = (np.asarray(n) * (np.asarray(rates.stem_dbh(h, q)) >= 10)).sum(-1) / cfg["patch_m2"] * 1e4
+            water = [np.mean([s[k] for s in g.seen[-6:]], 0) for k in range(4)]  # the last thirty years
+            out = {}
+            for j, z in enumerate(zones):
+                w = land * bog if z == "mapped bog" else np.where(np.arange(len(classes)) == j, land, 0) * ~bog
+                if (all_ := float(w.sum())) <= 0:
+                    continue
+                mean = lambda v, w=w, all_=all_: float((np.nan_to_num(v) * w).sum() / all_)  # noqa: E731
+                out[z] = {"ha": round(all_ / 1e4, 1), "summer_m": round(float(np.median(water[0][w > 0])), 3), "winter_m": round(float(np.median(water[1][w > 0])), 3), "index": round(mean(water[2]), 4),
+                          "big_ha": round(mean(big), 1), "stems": {k: round(mean(stand[..., i, 0]), 2) for i, k in enumerate(lib.names)}, "trunk": {k: round(mean(stand[..., i, 1]), 4) for i, k in enumerate(lib.names)}}
+            at[now] = out
+    asked = round(float(np.mean([s[3][mg.at].mean() for s in g.seen])), 1)
+    return {"site": a.site, "arm": a.arm, "peat": "grown, its own evaporation" if a.peat else "today's map", "young": a.young, "seed": a.seed, "years": a.years, "name": name, "pet_form": mg.pet_form, "asked_mm": asked,
+            "peak_slots": peak, "slots": a.slots, "at": at, "seconds": round(time.time() - t0, 1)}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for k in ("store", "lines", "out"):
+        p.add_argument(k)
+    p.add_argument("site", choices=SITES)
+    p.add_argument("arm", choices=SLOPES)
+    p.add_argument("young", choices=("low", "high"))
+    p.add_argument("seed", type=int)
+    p.add_argument("--years", type=int, default=200)
+    p.add_argument("--slots", type=int, default=3072)
+    p.add_argument("--peat", nargs=2)
+    a = p.parse_args(sys.argv[2:])
+    r = run(a)
+    if r["peak_slots"] >= a.slots:
+        print("SLOTS FULL", a.site, a.arm, a.young, a.seed)
+    with open(a.out, "a") as f:
+        f.write(json.dumps(r, allow_nan=False) + "\n")
+    print(a.site, a.arm, a.young, a.seed, f"{r['seconds']} s, slots {r['peak_slots']} of {a.slots}, asked {r['asked_mm']} mm", {z: (v["ha"], v["summer_m"], round(sum(v["trunk"].values()), 1)) for z, v in r["at"][a.years].items()}, flush=True)
+
+
+if __name__ == "__main__":
+    main()
