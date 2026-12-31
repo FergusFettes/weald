@@ -1,15 +1,19 @@
 """Fire traits by leaf type: SPITFIRE's scorch-height factor F and bark thickness = bark_slope dbh + bark_0 (cm),
-Thonicke et al. 2010 Table 1 (boreal needleleaf, temperate broadleaf) as palimpsest's models/burnt.py gives them; the
-paper itself not read here, so every value is prior until a per-species bark source replaces it. Run once to add them
-to british15.yaml and riparian.yaml; the other builders import fire_traits.
+Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, boreal needleleaved evergreen (BNE) and temperate
+broadleaved summergreen (TBS) rows, read at source (#110). F is after Hely et al. 2003 (BNE) / Dickinson &
+Johnson 2001 (TBS) there; bark is after Reinhardt, Keane & Brown 1997 (FOFEM) there. Every kind borrows its
+row: no per-kind scorch factor or bark measurement is in weald. Run once to add them to british15.yaml and
+riparian.yaml; the other builders import fire_traits.
 
 uv run python tools/fire/fire_traits.py
 """
 
 from pathlib import Path
 
-SRC = "Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald"
+TH = "Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1"
 PFT = {"needle": (0.11, 0.0292, 0.2632), "broad": (0.094, 0.0347, 0.1086)}
+ROW = {"needle": ("boreal needleleaved evergreen (BNE)", "F after Hely et al. 2003 there"),
+       "broad": ("temperate broadleaved summergreen (TBS)", "F after Dickinson & Johnson 2001 there")}
 UNITS = {"fire_f": "m (kW/m)^-0.667", "bark_slope": "cm/cm", "bark_0": "cm"}
 NEEDLE = {"pine", "juniper", "yew"}
 NEEDLE_GENERA = {"Abies", "Larix", "Picea", "Pinus", "Taxus", "Juniperus"}
@@ -17,7 +21,11 @@ NEEDLE_GENERA = {"Abies", "Larix", "Picea", "Pinus", "Taxus", "Juniperus"}
 
 def fire_traits(needle: bool):
     kind = "needle" if needle else "broad"
-    return {k: (v, f"prior: {kind} PFT value; {SRC}", "prior") for k, v in zip(UNITS, PFT[kind])}
+    row, f_ref = ROW[kind]
+    src = {"fire_f": f"borrowed: {TH}, {row} row, {f_ref}; read at source; no per-kind scorch factor",
+           "bark_slope": f"borrowed: {TH}, {row.split('(')[1].rstrip(')')} row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind",
+           "bark_0": f"borrowed: {TH}, {row.split('(')[1].rstrip(')')} row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind"}
+    return {k: (v, src[k], "prior") for k, v in zip(UNITS, PFT[kind])}
 
 
 def main():
