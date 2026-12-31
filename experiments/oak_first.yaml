@@ -37,3 +37,13 @@ sum by hand against open counts, done before the runs, both already in the libra
   Labbra: "48 a ha after 40 years in a cleared oak wood; it SET 0.0028 and cannot judge it"
   so: "the open counts disagree with each other by tens of times, and the preset stands at the lowest"
 run: "~/orchestrator/heartwood/slot uv run python experiments/oak_first.py run WOOD ARM SEED; then table"
+
+# ---- second question, written after the 48 runs above were read and before any run of these arms ----
+why: "in every wood ash takes what oak loses, 97 % of the trunk with gaps. Ash's 0.52 is the top of its count, on a guessed crown near; oak's 0.0028 is the middle of Labbra's. Does oak still lose with every kind at its middle?"
+arms on one ruler: "middle: every kind at young-ruler-1.csv's middle, oak 0.002. middle_entry: the same, oak 0.065. middle_gaps and middle_both: with the gaps above. lowland, seeds 1 to 3"
+forecast on one ruler, lowland, year 600, oak stems over 7 cm a ha:  # on the preset, today 1, entry 10, gaps 0, both 5
+  middle: "2 [0, 5]"
+  middle_entry: "25 [10, 50]"
+  middle_gaps: "0 [0, 2]"
+  middle_both: "40 [10, 100], trunk 20 % [5, 40]"
+second question wrong if: "middle_both leaves oak under 10 a ha: ash's number is not what holds oak down once its own is raised"
