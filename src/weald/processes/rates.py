@@ -652,10 +652,20 @@ def crown_area(h, p):
 
 
 DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at reset_besides_wind for all else
-CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (palimpsest models/burnt.py)
-# Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
-# (via palimpsest models/burnt.py; not read by weald)
+# Crown length as a share of height: Thonicke et al. 2010 Table 1 gives 1/3 for every woody PFT but tropical
+# raingreen (1/10), with no reference, so this stays an assumption (range 0.25-0.5 in the records). Used for
+# fire scorch and as the gales crown depth.
+CROWN_FRAC = 1 / 3
+FIRE_CURVES = ("ryan1988", "ryan_amman1994")
+# Ryan & Reinhardt 1988 (Can. J. For. Res. 18:1291-1297), Table 4, model 1, as printed: P = 1/(1+exp(-1.466 +
+# 1.910 BT - 0.1775 BT^2 - 0.000541 CK^2)), BT bark in cm, CK percent of crown volume killed, fitted on seven western
+# North American conifers. Here sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)) with s a fraction. The inch version in
+# Reinhardt & Ryan 1988 (Fire Mgmt Notes 49(4) p. 31) differs by up to 1.2 %.
 RR = (-1.466, 1.91, -0.1775, -5.41)
+# Ryan & Amman 1994 eq. 1, the authors' revision: the bark quadratic above turns up for thick
+# bark, so it is replaced by an exponential that saturates. In weald's form,
+# sigmoid(-(c0 + c1 (1 - exp(-c2 B)) + c3 s^2)), B in cm and s a fraction (c3 = -0.000535 x 100^2).
+RA = (-1.941, 6.316, 0.3937, -5.35)
 
 # Storms: a year's strongest gust (m/s, 10 m, open ground) fells trees above a start gust (Quine et al. 1995, FC Bulletin
 # 114 p. 13: damage likely above 30 m/s, widespread above 40). The start may rise with the place's 50-year gust
@@ -853,14 +863,24 @@ def disturbance_fates(lost, cause, mode, shoots_per_stump):
     return returning, lost - returning, shoots
 
 
-def fire_death(h, p, kw):
+def fire_death(h, p, kw, curve="ryan1988"):
     """Chance that a tree loses its top in a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
-    F kw^0.667 against the crown, and bark from dbh."""
+    F kw^0.667 (Thonicke et al. 2010 eq. 16) against a cylindrical crown (eq. 17; the scorched length
+    share stands for the crown-volume share Ryan & Reinhardt fitted), bark from dbh (eq. 21), then the
+    1988 logistic (RR, bark capped where its quadratic turns up) or its Ryan & Amman 1994 revision (RA)."""
     crown = CROWN_FRAC * h
     scorched = jnp.clip((p["fire_f"] * kw**0.667 - h + crown) / jnp.maximum(crown, 1e-9), 0.0, 1.0)
-    b0, b1, b2, b3 = RR
-    bark = jnp.minimum(p["bark_slope"] * stem_dbh(h, p) + p["bark_0"], b1 / (-2 * b2))  # the curve turns up beyond
-    return jax.nn.sigmoid(-(b0 + b1 * bark + b2 * bark**2 + b3 * scorched**2)) * (kw > 0)
+    bark = p["bark_slope"] * stem_dbh(h, p) + p["bark_0"]
+    if curve == "ryan_amman1994":
+        c0, c1, c2, c3 = RA
+        logit = -(c0 + c1 * (1 - jnp.exp(-c2 * bark)) + c3 * scorched**2)
+    elif curve != "ryan1988":
+        raise ValueError(f"unknown fire curve {curve!r}")
+    else:
+        b0, b1, b2, b3 = RR
+        bark = jnp.minimum(bark, b1 / (-2 * b2))  # the 1988 quadratic turns up beyond its vertex
+        logit = -(b0 + b1 * bark + b2 * bark**2 + b3 * scorched**2)
+    return jax.nn.sigmoid(logit) * (kw > 0)
 
 
 def crown_projection(h, p, which):
