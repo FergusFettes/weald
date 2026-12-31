@@ -51,3 +51,90 @@ run: |
   swarm jobs submit -p weald --mem 32 --gpus 1 peat-low -- bash experiments/highland_map.sh peat_low
   swarm jobs submit -p weald --mem 32 --gpus 1 peat-high -- bash experiments/highland_map.sh peat_high
   uv run python experiments/highland_peat.py
+code: ad6b0bf
+pilot: >
+  5 and 17 cm, low count, all four starts, 384 stands per arm for 50 years
+  (wg01_ppe05, wg01_ppe10, wg03_ppe05, wg03_ppe10; preset growth). Warm scans
+  on CudaDevice (RTX 3060 Ti) took 2.008, 2.008, 2.001, 1.999 s (9,561,
+  9,562, 9,596, 9,604 stand-years/s; 571 MB peak device allocation) vs
+  CpuDevice (16 cores) 19.836, 48.025, 47.955, 42.478 s (968, 400, 400, 452
+  stand-years/s). Byte-identical CSVs (highland_peat_trial.csv). Peak 269 of
+  3,072 slots. Cost: 605 s wall including environment setup and CPU check,
+  2,632 MB peak host memory.
+cost_low: 480 woods x 16 stands x 1,000 years, 3,072 slots, 1,510 s wall on one RTX 3060 Ti (5,665-5,699 stand-years/s), 662 MB peak device, 3,276 MB peak host, 3 seeds
+cost_high: 480 woods x 16 stands x 1,000 years, 6,144 slots, 2,340 s wall on one RTX 3060 Ti (3,498-3,558 stand-years/s), 1,441 MB peak device, 3,218 MB peak host, 3 seeds
+capacity: >
+  All 1,920 wood-year readings passed with finite, positive stocks. Peak
+  occupancy was 1,000 of 3,072 slots (low) and 2,289 of 6,144 (high).
+# Equal weight per wood (120 woods per arm: 5 depths x 2 counts x 4 starts x 3 seeds). Stems/ha and area in m2/ha.
+map_columns: [year, entry, growth, pine_pct, birch_pct, rowan_pct, stems_ha, area_ha, pine_majorities_of_120]
+map:
+  - [400, wg01_ppe05, preset, 82.47, 17.12, 0.42, 4593.06, 40.90, 120]
+  - [400, wg01_ppe10, preset, 74.30, 25.39, 0.31, 6252.57, 41.44, 120]
+  - [400, wg01_ppe05, birch, 51.67, 47.94, 0.38, 6405.95, 39.50, 58]
+  - [400, wg01_ppe10, birch, 41.57, 58.14, 0.30, 8803.23, 39.88, 43]
+  - [400, wg03_ppe05, preset, 78.09, 21.75, 0.16, 2950.76, 48.08, 120]
+  - [400, wg03_ppe10, preset, 68.72, 31.17, 0.10, 3989.77, 48.35, 120]
+  - [400, wg03_ppe05, birch, 62.18, 37.65, 0.17, 4223.23, 47.37, 95]
+  - [400, wg03_ppe10, birch, 51.80, 48.09, 0.10, 6112.54, 47.78, 72]
+  - [1000, wg01_ppe05, preset, 60.35, 34.69, 4.96, 5274.10, 37.18, 81]
+  - [1000, wg01_ppe10, preset, 41.49, 55.58, 2.93, 7696.71, 37.44, 37]
+  - [1000, wg01_ppe05, birch, 33.78, 62.13, 4.09, 6803.84, 36.16, 30]
+  - [1000, wg01_ppe10, birch, 18.80, 79.09, 2.11, 9214.44, 36.51, 6]
+  - [1000, wg03_ppe05, preset, 20.99, 78.09, 0.92, 4852.53, 43.36, 6]
+  - [1000, wg03_ppe10, preset, 8.41, 91.44, 0.15, 6326.35, 43.62, 0]
+  - [1000, wg03_ppe05, birch, 11.99, 87.43, 0.58, 5140.67, 43.18, 6]
+  - [1000, wg03_ppe10, birch, 5.03, 94.88, 0.09, 6361.75, 43.42, 0]
+# Each seed averages 40 paired differences across all 5 depths, 2 counts and 4 starts (or 8 per single depth).
+paired_columns: [year, base, change, all5_pine_pts_s123, cm5_pine_pts_s123, cm17_pine_pts_s123, all5_area_m2ha_s123]
+paired:
+  - [400, wg01_ppe05, ppe_birch=1.0, [-8.63, -7.50, -8.39], [-7.64, -7.04, -7.48], [-8.34, -7.47, -9.08], [0.24, 1.00, 0.38]]
+  - [400, wg01_ppe05, seedling_wet=birch, [-31.65, -29.34, -31.38], [-23.98, -21.07, -22.94], [-38.47, -35.79, -38.23], [-1.78, -0.99, -1.43]]
+  - [400, wg01_ppe05, both, [-41.90, -39.08, -41.72], [-35.41, -32.46, -35.18], [-48.14, -46.12, -48.74], [-1.43, -0.46, -1.16]]
+  - [400, wg03_ppe05, ppe_birch=1.0, [-9.95, -8.39, -9.76], [-9.03, -8.79, -9.52], [-9.36, -8.36, -11.01], [-0.10, 0.61, 0.29]]
+  - [400, wg03_ppe05, seedling_wet=birch, [-16.36, -14.62, -16.75], [-6.04, -6.21, -7.67], [-19.88, -18.39, -21.93], [-0.85, -0.63, -0.67]]
+  - [400, wg03_ppe05, both, [-27.36, -24.87, -26.63], [-18.69, -17.31, -18.21], [-31.28, -29.03, -31.14], [-0.68, -0.23, -0.02]]
+  - [400, wg01_ppe05, wg03_ppe05, [-4.07, -4.10, -4.97], [-3.89, -2.26, -3.43], [-5.04, -4.92, -6.22], [6.47, 7.80, 7.29]]
+  - [1000, wg01_ppe05, ppe_birch=1.0, [-19.91, -18.33, -18.33], [-24.37, -22.17, -22.44], [-22.84, -22.70, -21.14], [0.36, 0.36, 0.06]]
+  - [1000, wg01_ppe05, seedling_wet=birch, [-27.73, -25.43, -26.55], [-25.75, -20.80, -26.18], [-35.45, -34.37, -34.98], [-0.87, -0.94, -1.25]]
+  - [1000, wg01_ppe05, both, [-43.00, -40.76, -40.90], [-49.86, -47.02, -49.06], [-52.63, -49.83, -49.89], [-0.61, -0.56, -0.85]]
+  - [1000, wg03_ppe05, ppe_birch=1.0, [-11.90, -11.57, -14.27], [-19.96, -21.15, -24.83], [-10.57, -10.77, -15.89], [0.44, 0.42, -0.07]]
+  - [1000, wg03_ppe05, seedling_wet=birch, [-8.30, -8.83, -9.88], [-4.95, -8.76, -8.65], [-10.47, -10.87, -14.40], [-0.09, -0.06, -0.39]]
+  - [1000, wg03_ppe05, both, [-15.34, -15.35, -17.20], [-24.87, -26.73, -28.15], [-14.76, -14.34, -19.37], [0.24, 0.07, -0.11]]
+  - [1000, wg01_ppe05, wg03_ppe05, [-39.60, -40.52, -37.96], [-42.68, -40.46, -39.94], [-50.78, -53.41, -47.13], [6.29, 5.99, 6.26]]
+rowan_35cm_year_1000_low:
+  wg01_ppe05_preset: 44.94
+  wg01_ppe10_preset: 27.91
+  wg03_ppe05_preset: 9.18
+  wg03_ppe10_preset: 1.47
+reading: >
+  Every forecast was met on all three paired seeds.
+  1. Real peat matters: restoring base_status = 0.1 turns on the guessed
+     poor_peat_entry = 0.5 for birch, which all earlier synthetic bog runs
+     missed. Removing that half costs pine 7.50-8.63 points at 400 and
+     18.33-19.91 at 1,000 under wet_slope_guess = 0.1 (cutting year-1,000
+     pine majorities from 81 to 37 of 120), and 8.39-9.95 at 400 and
+     11.57-14.27 at 1,000 under wet_slope_guess = 0.3 (6 to 0 of 120).
+  2. Moving wet_slope_guess from 0.1 to 0.3 (PR #131) lifts bog trunk area
+     by 6.47-7.80 m2/ha at 400 and 5.99-6.29 at 1,000, collapses year-1,000
+     pine share by 37.96-40.52 points (81 to 6 majorities of 120; at 17 cm
+     pine falls 47.13-53.41 points to 29.2% low / 10.3% high), and cuts
+     seedling_wet="birch"'s effect roughly in half at 400 and by two-thirds
+     at 1,000.
+  3. Under wet_slope_guess = 0.3, removing the guessed poor_peat_entry = 0.5
+     beats seedling_wet="birch" on every seed at 5 cm (year 400: -8.79 to
+     -9.52 vs -6.04 to -7.67; year 1,000: -19.96 to -24.83 vs -4.95 to -8.76)
+     and across all five depths at year 1,000 (-11.57 to -14.27 vs -8.30 to
+     -9.88).
+  4. At 35 cm (low count, year 1,000), real-peat wg=0.1 reproduces a 44.9%
+     late rowan surge because rowan is unrated in poor_peat_entry (1.0) and
+     free of wet limits past 30 cm while birch is halved and slowed. Moving
+     to wg=0.3 cuts that to 9.2%, and unhalving birch too cuts it to 1.5%.
+limits: >
+  Synthetic constant-water bog with no deer and no mapped terrain or seed
+  sources. Defaults unchanged; poor_peat_entry is now an opt-in change in
+  boxes. Independent confirmation of Highland pine share remains blocked
+  after swarm #37 closed with no qualifying unused wood (decision requested
+  in FergusFettes/swarm#58).
+requests:
+  unused_mixture_decision: https://github.com/FergusFettes/swarm/issues/58
