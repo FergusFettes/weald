@@ -7,7 +7,7 @@ def test_every_end_must_be_named():
     with pytest.raises(ValueError):
         boxes(young_end="low", seedling_end="hill", drought_slopes="thornthwaite")
     cfg, name = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="thornthwaite")
-    assert cfg["wet_slope_guess"] == 0.1 and HASH in name
+    assert cfg["wet_slope_guess"] == 0.3 and HASH in name
 
 
 def test_changes_only_to_what_the_preset_holds():
