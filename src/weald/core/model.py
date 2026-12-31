@@ -419,7 +419,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse")
+        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -792,7 +792,7 @@ class Model:
             raise ValueError("shade_young needs young_light counted")
         for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
             self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
-        if cfg.storm_rule == "gales_winter":
+        if cfg.storm_rule in ("gales_winter", "gales_pulse_winter"):
             unknown = set(self.taxa) - rates.WINTER_DRAG.keys()
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
@@ -1394,11 +1394,11 @@ class Model:
             b = 2 * jnp.sqrt(rates.crown_area(hs, pe) / jnp.pi)
             depth = rates.CROWN_FRAC * hs
             g = gust * rates.shelter(hs, nb)
-            drag = pe["drag_scale"] if self.cfg.storm_rule == "gales_winter" else 1.0
+            drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
                                    drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
-                                   period=rates.PULSE_PERIOD if self.cfg.storm_rule == "gales_pulse" else None),
+                                   period=rates.PULSE_PERIOD if self.cfg.storm_rule in ("gales_pulse", "gales_pulse_winter") else None),
                 rates.open_moment(hs, b, depth, g, drag_scale=drag),
             )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)

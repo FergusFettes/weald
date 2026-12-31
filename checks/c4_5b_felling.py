@@ -97,17 +97,17 @@ def _gales(data):
     return out
 
 
-def _park_scores():
+def _park_scores(*, winter=False):
     out = {"park36_pct": {}}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
-        out["park36_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, PARK_GUST, tx), rates.anchorage(hh, d, cr))), 1)
+        out["park36_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, PARK_GUST, tx, drag_scale=rates.WINTER_DRAG[tx] if winter else 1.0), rates.anchorage(hh, d, cr))), 1)
     out["park_pct"] = {}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
-        out["park_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, GUST, tx), rates.anchorage(hh, d, cr))), 1)
+        out["park_pct"][k] = round(100 * float(rates.gales_fall(rates.open_moment(hh, b, dep, GUST, tx, drag_scale=rates.WINTER_DRAG[tx] if winter else 1.0), rates.anchorage(hh, d, cr))), 1)
     return out
 
 
@@ -123,3 +123,4 @@ if __name__ == "__main__":
     for period in (3.4, rates.PULSE_PERIOD, 3.8):
         print("gales_pulse", period, json.dumps(_stand_scores(directory.joinpath, period=period)))
     print("open crowns", json.dumps(_park_scores()))
+    print("open winter crowns", json.dumps(_park_scores(winter=True)))

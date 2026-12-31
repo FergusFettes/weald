@@ -18,7 +18,12 @@ run_stand(){
     if [[ $N == 9 && $kind == oak && $seed == 1 ]]; then
         gpu "${args[@]}" > "$dest"
     else
-        CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu .venv/bin/python -c 'import os,sys; a=sorted(os.sched_getaffinity(0)); i=2*int(os.environ["SLOT"]); os.sched_setaffinity(0,{a[i%len(a)],a[(i+1)%len(a)]}); os.execv(sys.executable,[sys.executable,*sys.argv[1:]])' "${args[@]}" > "$dest"
+        CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu .venv/bin/python -c '
+import os, sys
+available = sorted(os.sched_getaffinity(0))
+start = 2 * int(os.environ["SLOT"])
+os.sched_setaffinity(0, [available[i % len(available)] for i in (start, start + 1)])
+os.execv(sys.executable, [sys.executable, *sys.argv[1:]])' "${args[@]}"
     fi
 }
 export -f run_stand gpu
@@ -27,8 +32,10 @@ for n in 9 4 1; do
         for seed in 1 2 3; do
             for spread in 0 .15 .18 .24999799999199993; do
                 echo "$kind $seed $n gales_pulse $spread"
+                if [[ $kind == oak ]]; then echo "$kind $seed $n gales_pulse_winter $spread"; fi
             done
             echo "$kind $seed $n gales .15"
+            if [[ $kind == oak ]]; then echo "$kind $seed $n gales_winter .15"; fi
         done
     done
 done > out/arms

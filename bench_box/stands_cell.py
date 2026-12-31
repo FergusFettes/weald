@@ -92,7 +92,11 @@ for t in READ:
     young = ((d < 7) & (n > 0) & (h >= 1.3)) * n
     big = (d >= 7) * n
     ba = big * np.pi * (d / 200) ** 2  # m2 a stand, (M, M, N, T, bins) or as _elements gives
-    cell_ba = ba.reshape(M, M, -1, *ba.shape[-2:]).sum((2, 4))  # (M, M, T)
+    # Individuals have a slot axis in place of the taxon and bin axes.
+    cell_ba = np.asarray(m._per_taxon(st, jnp.asarray(ba))).sum(2)
+    cell_young = np.asarray(m._per_taxon(st, jnp.asarray(young))).sum(2)
+    np.testing.assert_allclose(cell_ba.sum(), ba.sum(), rtol=1e-5)
+    np.testing.assert_allclose(cell_young.sum(), young.sum(), rtol=1e-5)
     share = cell_ba / np.maximum(cell_ba.sum(-1, keepdims=True), 1e-9)
     frac = np.asarray(st["frac"]) * A
     lm, _ = get("light", "layered_beer_lambert").fn(m._tau(st, jnp.asarray(h), jnp.asarray(n), q, jnp.asarray(frac)))
@@ -103,10 +107,10 @@ for t in READ:
     rows[t] = {"felled_share_yr": round(felled / max(float(n.sum()) + felled, 1e-9) / (t - y0), 4), "crown_cover": round(cover, 2), "d_classes_ha": {f"{lo}-{hi}": round(float((n * ((d >= lo) & (d < hi))).sum() / (M * M))) for lo, hi in ((1, 7), (7, 20), (20, 40), (40, 60), (60, 200))}, "stems7_ha": round(nb / (M * M)), "qmd_cm": round(float(np.sqrt((big * d ** 2).sum() / max(nb, 1e-9))), 1),
                "top_h": round(float(h[n > 0].max()), 1) if (n > 0).any() else 0.0, "stems_all_ha": round(float(n.sum() / (M * M))),
                "dead_ha_yr": died, "entries_ha_yr": round(per("recruits"), 1),
-               "young_ha": round(float(young.sum() / (M * M))), "ba_ha": round(float(ba.sum() / (M * M)), 1),
+               "young_ha": round(float(young.sum() / (M * M))), "ba_ha": round(float(ba.sum() / (M * M)), 1), "ba_unrounded": float(ba.sum() / (M * M)),
                "light13_p10_50_90": [round(float(x), 1) for x in np.percentile(at13, [10, 50, 90])],
                "light13_open_share": round(float((at13 > 40).mean()), 3),
-               "young_by_kind": {k: round(float(young[..., j, :].sum() / (M * M))) for j, k in enumerate(r.lib.names)},
+               "young_by_kind": {k: round(float(cell_young[..., j].mean())) for j, k in enumerate(r.lib.names)},
                "ba_by_kind": {k: round(float(cell_ba[..., j].mean()), 1) for j, k in enumerate(r.lib.names)},
                "cells_one_kind_80": round(float((share.max(-1) >= 0.8).mean()), 3) if len(KINDS) > 1 else None}
 print(json.dumps({"rule": r.model.cfg.storm_rule, "kind": kind, "seed": seed, "rep": REP, "gplace": GPLACE, "spread": float(os.environ.get("SPREAD", 0)),  "bins": os.environ.get("BINS", "10,mean"), "entry": os.environ.get("ENTRY", "today"), "start": START, "N": N, "M": M, "birds": os.environ.get("BIRDS", "off"), "place": PLACE, "at": rows, "seconds": round(time.time() - T0)}), flush=True)

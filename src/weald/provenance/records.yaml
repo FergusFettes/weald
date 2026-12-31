@@ -408,7 +408,7 @@ rules:
     status: adapted
     cite: 'fgr as for interior gust. Rectangular pulse response, Structural Dynamics p. 82 https://www.shiv-prakash.in/assets/course-resources/Dynamics_Lectures.pdf#page=82'
     read: source
-    how: 'Derived from two opposite steps on an undamped oscillator. Prior assumptions: one height of travel at sheltered mean speed, peak treated as an applied load from rest, base as floor. The wind tunnel moment may already include sway.'
+    how: 'Derived from two opposite steps on an undamped oscillator. Prior assumptions: one height of travel at sheltered mean speed, peak treated as an applied load from rest, base as floor. The wind tunnel moment may already include sway. gales_pulse_winter also applies WINTER_DRAG to both loads.'
   storm, interior gust:
     code: [processes.rates._interior_gust]
     equation: 'gales_interior replaces the gust factor alone by peak / mean bending moment at nine tree heights inside the stand'
