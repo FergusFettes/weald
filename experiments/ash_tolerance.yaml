@@ -1,0 +1,53 @@
+# If ash passes its tolerance of dieback on by seed, how far does the tolerant share rise in 100 and 300 years, and does pollen from outside matter more than heritability? weald #115, 31 December 2026
+status: building
+issue: 115  # its "#43" for heritability should read swarm #42
+code: "src/weald: Config.ash_inherit. Written after this forecast's first version (f7949b7); no wood had been run with inheritance on when it was mended"
+mended before any run, after the geneticist's review:
+  seed from outside: "kept as a pool of its own until it recruits, and seed of outside pollen too. One pool for all is up to 2 points out by generation 4 in a million trees, separate pools 0.2. No forecast moves"
+  fathers: "by ripe crown, not seed. weald's sick ash seed in full, so the two are the same here but for years of failed seed. No forecast moves"
+  seeds: "ten for the four main arms, three for the rest, in place of three for all"
+  arms: "0.7 of pollen from outside added, alone and with 0.2 of seed: the box's own figure for even country"
+  born: "over the last 20 years, not 10"
+  heritability: "0.45 is the middle and 0.2 the floor. Going from damage to death as r squared x h2 takes r as the correlation between trees as seen, and holds only if death has no inherited part of its own"
+  seen since the first forecast: "the reviewer's own simulation of single trees with overlapping generations: born, year 300, closed 0.45, 54 % at the high end and 7.6 at the low. Ours stays as it was, 30 and 5, so the two can be told apart"
+known before:  # sums and one count, no run with inheritance
+  rule: "a hidden score A + E a tree, A passed on with variance h2, E luck. Spared if over a line that spares the starting share. A seedling's A is half of each parent's plus a draw of variance h2/2"
+  hand sum, only spared trees breeding, start 3 %, h2 0.45, generations 1, 2 and 4: "closed wood 18, 37, 64 %; all pollen from outside 8, 10, 11 %"
+  the wood before the disease: "8 x 8 cells of 900 m2, 150 years, seed 9: 282 ash over 25 cm, 534 of 5 to 25, 6,688 under 5. So 3 % is about 8 big trees and 16 middling ones"
+  old trees go on seeding: "over 25 cm the killable die at 3.4 % a year at the high end, a half-life of 21 years. By that sum the spared are 5 % of the parents after 20 years, 25 at 40, 40 at 60, 60 at 85 and 71 at 100"
+runs:
+  wood: "ash_tolerance.py's: 9.5 C and 750 mm, made-up gusts, 14 kinds, grown 150 years without the disease, then on for 300. Seeds 1 to 10 for the main arms, 1 to 3 for the rest; every arm from the same grown wood and the same draws"
+  main arms: "start 3 %, high end: h2 0; closed 0.45; closed 0.2; all pollen from outside 0.45"
+  arms, disease at the high end:
+    start 3 %: "h2 0; h2 0.2 and 0.45, each with 0 and all pollen from outside; h2 0.45 with 0.7 of pollen, with 0.7 and 0.2 of seed, and with all pollen and 0.2 of seed from outside"
+    start 1, 5 and 40 %: "h2 0; h2 0.45 with 0 and all pollen from outside. 40 % is trees alive on a curve of deaths, another quantity than the 1 to 5 % nearly unharmed; it is run to show what #7's low end would do"
+  arms, disease at the low end, start 3 %: "h2 0; h2 0.45 with 0 and all pollen from outside"
+  outside ash: "unselected, at the starting mean. If the country changed in step with the wood, that is the closed wood again"
+told:
+  born: "of ash that reached 1.3 m in the last 20 years, the mean chance of being spared at birth. h2 0 holds it at the start, so it is the setting's own effect"
+  standing: "spared share of living ash, by size. It rises with no inheritance at all, as the killable die; so it is told only against h2 0"
+  ash: "ash's share of the wood's trunk area, against h2 0, seed by seed"
+forecast, disease high:  # born, %, mean of three seeds [range I would not be surprised by]
+  year 100, start 3 %: {closed 0.45: "10 [6, 15]", closed 0.2: "5 [4, 8]", outside pollen 0.45: "6 [4, 8]", outside pollen 0.2: "4 [3, 5]", 0.7 of pollen 0.45: "7 [5, 10]"}
+  year 300, start 3 %: {closed 0.45: "30 [18, 45]", closed 0.2: "11 [7, 18]", outside pollen 0.45: "9 [7, 12]", outside pollen 0.2: "5.5 [4, 7]", "outside pollen and 0.2 of seed, 0.45": "8 [6, 10]", 0.7 of pollen 0.45: "15 [10, 21]", "0.7 of pollen and 0.2 of seed, 0.45": "12 [8, 17]"}
+  year 300, h2 0.45: {start 1 % closed: "15 [3, 35], or no ash left in a seed", start 5 % closed: "40 [28, 55]", start 40 % closed: "70 [62, 78]", start 1 % outside pollen: "4 [2, 7]", start 5 % outside pollen: "13 [10, 16]", start 40 % outside pollen: "50 [46, 53]"}
+  is 300 the only year that matters: "for the wood, yes; for the seedlings, no. At 100 years there has been less than one full generation of choosing, for old killable ash seeded through the first sixty. The young are already 2 to 4 times as often tolerant in a closed wood, but ash's share of trunk area is within 3 points of h2 0 in every arm. At 300 closed 0.45 holds at least 1.5 times the ash trunk of h2 0, and outside pollen under 1.5 times"
+  pollen against heritability: "at 300, start 3 %: sending all pollen from outside takes about as much off closed 0.45 as cutting h2 to 0.2 does, 20 points each. So the design page's 'more than heritability' may hold only for where the share ends, not for 300 years"
+forecast, disease low, start 3 %, year 300: {closed 0.45: "5 [3.5, 9]", outside pollen 0.45: "4 [3, 5]"}
+wrong if:
+  - "born at h2 0 leaves the starting share: the code is wrong"
+  - "closed 0.45 passes 37 % at 100 years (two full generations) or outside pollen passes 14 % at any time: something but the rule raises it"
+  - "closed 0.45 is not over h2 0 at 300 years in every seed: inheritance does not matter in a wood this size, and luck does"
+  - "outside pollen does not lower closed 0.45 at 300 in every seed"
+todays output, to hold the code against: "ash_tolerance.py print at cf6b621, on the machine that wrote this: low 92e27b3c28f558f0, high 4b73f5e3c84d99dc"
+what the runs said, added after they ran (the forecast above is as it was written):
+  year 100, start 3 %, high end: "born: closed 0.45, 4.2 % [3.6, 5.2 over ten seeds], under the 6 to 15 foretold. h2 0.2, 3.4; all pollen from outside, 3.5. Ash's trunk share is within 1.1 points of h2 0 in every arm, as foretold"
+  year 300, start 3 %, high end: "born: closed 0.45, 19.1 [17.6, 20.8], inside the 18 to 45 foretold; h2 0.2, 7.6 (7 to 18); all pollen from outside, 8.2 (7 to 12). Trunk share over h2 0 by 4.0 points closed and 1.5 with outside pollen; ash alive 4,562 against 2,088"
+  why 100 was too high: "a generation here is not 35 years but about 120. Ripe ash are almost all spared by year 40 (mean a 0.60) and wholly by 60, but a newborn's own inheritance only catches up at about year 130 (mean a 0.73 at 140 against 0.97 standing). The brake is the seedling bank: ash waits decades under shade before passing 1.3 m, and those waiting seedlings were set before their parents were chosen. The geneticist's ceiling of about half the hand sum is in the same direction and larger than I allowed"
+  the trunk share is noisy: "the 4.1 points closed 0.45 gains at 300 is a mean: +2.5 to +6.8 over my ten seeds, -0.1 to +7.6 over heartwood's thirteen. The count of ash, about twice, is the firm number"
+  the measures held apart as meant: "born stays at 3.0 % at h2 0 in every seed, while the standing share rises to 61 % by year 100 on sorting alone"
+  no seed lost its spared ash: "the 8 x 8 wood keeps about 1,700 ash and 260 over 25 cm; the geneticist's warning bites under about 150"
+  the rest of the arms, year 300, born: "start 1 % closed 0.45, 11.7 (foretold 3 to 35); start 5 %, 23.1, under the 28 to 55 foretold; start 40 %, 57.4, under the 62 to 78: the same lag as at 100 years. With all pollen from outside all three are inside: 3.9, 11.6, 48.5. Low end of deaths, closed 0.45, 7.7 (3.5 to 9); with outside pollen 5.1, just over the 3 to 5 foretold"
+  pollen against heritability, settled: "at 300, start 3 %: cutting h2 from 0.45 to 0.2 costs 11.4 points of the share born, sending all pollen outside costs 10.8. Equal, as the correction said, not pollen first"
+which commit each run was made on: "every arm in the table was run on 2461f8b's code (model.py as at 9ae8e7f). 9f9d0f5 then moved the ash pools out of _seedlings' return, to leave that function's two returns alone; it changes no arithmetic, and the arm high 0.45 0.03 0 0 seed 1 comes out the same to the bit on both. The merge of origin/master after #139 was checked the same way"
+stop: "when born, standing and ash's trunk share at 100 and 300 years are told by heritability, starting share, pollen and seed from outside. No default moves"
