@@ -88,12 +88,13 @@ for t in READ:
     h, n, q, _ = m._elements(st, p)
     h = np.asarray(h); n = np.broadcast_to(np.asarray(n), h.shape) * np.asarray(m.speaks(st["frac"]))[..., None]
     ca = n * np.asarray(rates.crown_area(jnp.asarray(h), q)) * (h >= 1.3)
+    lay = np.asarray(m._tau(st, jnp.asarray(h), st["n"], q, m.stand_area(st["frac"]))).sum(-1)
     tx = np.asarray(st["tx"])
     by = np.stack([(ca * (tx == j)).sum((-1, -2)) for j in range(len(names))], -1)  # (M, M, T) crown m2 a ha
     tot = by.sum(-1, keepdims=True)
     share = by / np.maximum(tot, 1e-9)
     whole = by.sum((0, 1)) / max(float(by.sum()), 1e-9)
-    rows[t] = {"cover": round(float(tot.mean() / 1e4), 2),
+    rows[t] = {"cover": round(float(tot.mean() / 1e4), 2), "floor_light": round(float(np.exp(-lay).mean()), 3),
                "whole_share": {k: round(float(v), 3) for k, v in zip(names, whole) if v >= 0.01},
                "kinds_5pct_ha_mean": round(float((share >= 0.05).sum(-1).mean()), 2), "kinds_5pct_whole": int((whole >= 0.05).sum()),
                "leader": names[int(whole.argmax())], "leader_share": round(float(whole.max()), 3),
