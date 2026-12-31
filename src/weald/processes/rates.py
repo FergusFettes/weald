@@ -729,8 +729,15 @@ GUST_MEAN = 1.7  # gust / hourly mean wind; FC Bulletin 87 p. 5: 1.6-1.8 in the 
 GALES_H_MIN = 2.0  # m; shorter stems are not felled; assumed
 
 
+def _drag_curve(taxon):
+    """A named curve for single-species checks, or per-slot (C, n) arrays in mixed stands."""
+    if isinstance(taxon, str):
+        return DRAG_CN.get(taxon, DRAG_CN["pine"])
+    return taxon
+
+
 def _drag(u, taxon="pine"):
-    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    c, n = _drag_curve(taxon)
     return c * _drag_pow(jnp.clip(u, 10.0, 25.0), n)
 
 
@@ -741,7 +748,9 @@ PHI_POLY = (0.4999963343143463, -0.041642624884843826, -5.401294765761122e-05, 0
 
 def _drag_pow(u, n):
     """u ** -n; for n 3/4 as one reciprocal square root."""
-    return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
+    if isinstance(n, float):
+        return jax.lax.rsqrt(u * jnp.sqrt(u)) if n == 0.75 else u**-n
+    return jnp.where(n == 0.75, jax.lax.rsqrt(u * jnp.sqrt(u)), u**-n)
 
 
 def _interior_gust(ratio):
@@ -774,7 +783,7 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
     the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop."""
     r = RAUPACH
-    c, n = DRAG_CN.get(taxon, DRAG_CN["pine"])
+    c, n = _drag_curve(taxon)
     a = crown_breadth * crown_depth * (c * drag_scale) / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
     c0 = math.log(r["cw"]) - 1 + 1 / r["cw"]
     top = math.log(10.0) - jnp.log(h)

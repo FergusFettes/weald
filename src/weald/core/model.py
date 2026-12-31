@@ -257,9 +257,10 @@ class Config:
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
-    # gales_winter treats each annual maximum as a winter gust on bare deciduous crowns.
-    # gales_pulse fits a finite gust duration. gales_pulse_winter combines both.
-    storm_rule: str = "gales"  # gales: no ground gley where the ground gives no gleyed share; quine (Quine 1995 start at 30 m/s, quadratic, height ramp) | lift (gust^2 x height, Carron 1968 step) | gales (ForestGALES moment, shelter, Nicoll anchorage)
+    # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
+    # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
+    # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
+    storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
     # Leaf area that shades: weald (a_adult crowns, LAI_CROWN, k from cast) | pretzsch_l1 | pretzsch_l2 (crown projection
     # from Pretzsch 2014, Huber 2019 Table S4) | forclim1994 (Bugmann 1994: mean foliage curve, double-sided area
@@ -798,6 +799,9 @@ class Model:
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
+        if cfg.gales and "spruce" in self.taxa:
+            curves = jnp.asarray([rates._drag_curve(t) for t in self.taxa], float)
+            self.params0["drag_c"], self.params0["drag_n"] = curves.T
         self.params0["creg"] = jnp.asarray([rates.creg(t) for t in self.taxa], float)
         if cfg.seedling_wet is not None and not cfg.seedling_stage:
             raise ValueError("seedling_wet slows seedlings: it needs seedling_stage")
@@ -1396,11 +1400,12 @@ class Model:
             depth = rates.CROWN_FRAC * hs
             g = gust * rates.shelter(hs, nb)
             drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
+            curve = (pe["drag_c"], pe["drag_n"]) if "spruce" in self.taxa else "pine"
             m = jnp.minimum(
-                rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
+                rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, curve,
                                    drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
                                    period=rates.PULSE_PERIOD if self.cfg.storm_rule in ("gales_pulse", "gales_pulse_winter") else None),
-                rates.open_moment(hs, b, depth, g, drag_scale=drag),
+                rates.open_moment(hs, b, depth, g, curve, drag_scale=drag),
             )
             anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
             if z is None:
