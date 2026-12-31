@@ -602,6 +602,12 @@ everywhere from the first year, at steady rates; there is no spread and there ar
 - Ash dies at a yearly rate by trunk, under 5 cm, 5 to 25, and over 25: 35, 10.5 and 3.2 % (high, Marçais et al. 2017),
   or 5.3, 1.6 and 0.6 % (low, from Klesse et al. 2021; the first a guess). 5 % (high) or 40 % (low) of ash are never
   killed. Each tree draws this once and keeps it, but does not pass it on to its seedlings.
+- `ash_inherit`, off by default, passes it on: (heritability, starting share, share of pollen from outside, share of seed
+  from outside). A hidden score is $A + E$, with variances $h^2$ and $1 - h^2$, and a tree is spared if it is over the
+  line that spares the starting share. A seedling's $A$ is half of each parent's plus a draw of variance $h^2/2$.
+  Mothers count by the seed that lands, fathers by ripe crown over the whole wood; ash outside is unselected. Trials
+  give 0.4 to 0.5 for crown damage; for death that holds only if death has no inherited part of its own. Seedlings under
+  1.3 m do not die of dieback here, so the rise is too slow; nothing makes tolerance costly, so it may also run too far.
 - The rules for ash need single trees, since they follow each tree's draw.
 
 ### 7.8 Stand-replacing disturbance
