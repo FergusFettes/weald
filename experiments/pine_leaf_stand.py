@@ -7,10 +7,13 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import exp, pi
 
+ONE_CORE = {"XLA_FLAGS": "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
 ARMS = {"base": {}, "stand": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand"})},
         "thickness": {"ALSO": json.dumps({"leaf_stem": "forrester2017"})},
         "base_slots": {"ALSO": json.dumps({"slots": 4608})},
         "stand_slots": {"ALSO": json.dumps({"leaf_stem": "forrester2017_stand", "slots": 4608})}}
+for _top in (30, 40):  # eq. 4's trunk area held at this many m2/ha beyond it
+    ARMS[f"held{_top}"] = ARMS["stand_slots"] | {"RATES": json.dumps({"LEAF_STAND_HELD": [0.0, _top]})}
 LONG = "100,150,200,250,300"
 BENCH = {
     "pine_low": ({"READ": "60,80,100,150,200"}, "rannoch_ba.py", "pine", "low"),
@@ -43,8 +46,8 @@ def by_hand():
 def one(job):
     seed, arm, bench = job
     env, script, *args = BENCH[bench]
-    out = subprocess.run(["nice", sys.executable, f"bench_box/{script}", *args, seed], capture_output=True, text=True,
-                         env=os.environ | {"OMP_NUM_THREADS": "2"} | env | ARMS[arm])
+    out = subprocess.run(["nice", "-n", "15", sys.executable, f"bench_box/{script}", *args, seed], capture_output=True, text=True,
+                         env=os.environ | ONE_CORE | env | ARMS[arm])
     if out.returncode:
         raise RuntimeError(f"{job}: {out.stderr[-500:]}")
     row = {"seed": seed, "arm_name": arm, "bench": bench} | json.loads(out.stdout.splitlines()[-1])

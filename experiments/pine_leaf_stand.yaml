@@ -29,3 +29,9 @@ after_seed_1: >
   the 36 m2/ha. Arms base_slots and stand_slots give 4,608. Arm thickness is the old
   cut, run to see who lives longer. Expected: more slots leave more small trees and
   move trunk area by under 4 m2/ha; if by more, the 36 is an artefact.
+held_arms: >
+  Eq. 4's trunk area held at 30 or 40 m2/ha beyond that point, with 4,608 slots, seed 1,
+  in case the fitted trees stop there. By hand, 20 cm pines at 60 m2/ha then
+  carry 4.1 or 2.4 m2 of leaf a m2, so held30 is close to the thickness-only line.
+  Expected at 100 years: held30 55 to 64 m2/ha, held40 40 to 55. Wrong if held30
+  passes 46 or held40 fills with small stems as eq. 4 did.
