@@ -1,0 +1,10 @@
+what: "building #1. 83 % of weald's crowded young stems have stopped (under 0.3 mm a year). Is that so in woods like the reserves, and which cut in growth stops them? Heartwood's yes, 1 January 2027. Nothing is changed"
+command: uv run python experiments/stopped_trees.py run mixed|oak|beech SEED; table
+runs: "mixed lowland wood with gales, seeds 1 to 3, 510 years; planted oak and beech, seed 1"
+beside: "the 25 building reserves only, counted by the librarian: trees from 7 cm, growth between two visits, by thickness over the plot's mean. Known before this was written: oak-growth-split-1.md (oaks over 30 cm, 12 % under the mean stopped) and growth_spread.yaml"
+like with like: "reserves are mixed, old and uneven, so the mixed wood is the comparison; the planted benches are shown beside and judge nothing. Growth is a mean over ten years in both, trees alive at both ends"
+weald stops too many where: "its share under 0.03 cm a year, trees thinner than their stand's mean, is over 1.5 times the reserves' and over the highest single reserve of 20 trees or more"
+not so if: "it is inside the reserves' range for both beech and oak: then the 83 % is a mark of planted one-age woods, and the lead is dropped for old woods"
+forecast: {beech under the mean, stopped: "weald 45 % [30, 60], reserves 20 %", oak under the mean, stopped: "weald 50 % [30, 70], reserves 15 %", planted oak and beech at 32 to 42 years, from 7 cm: "60 %, less than 83 as stems from 7 cm leave out the smallest"}
+forecast, lifts: "no shade frees the most, nine in ten of the stopped; no dead stop a third; no wood limit under a tenth"
+what a lift is not: "a run. Each tree is given back one cut with its neighbours as they were, so a lift says what stops it and not what the wood would become"
