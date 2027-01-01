@@ -263,7 +263,7 @@ class Config:
     storm_spread: float = 0.0
     # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
     # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
-    # gales_roots uses conifer sway and first root damage for pine. Other taxa retain gales_pulse.
+    # gales_roots adds conifer sway and first damage for pine. Like gales_pulse it counts sway twice.
     # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
     storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s

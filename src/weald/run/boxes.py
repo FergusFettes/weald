@@ -54,6 +54,7 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     (22.2 points). The fitted gales_pulse reaches 13.3 but leaves too little oak
     in repeated storms (experiments/storm_pulse.yaml). The fitted gales_roots reaches 13.25
     by assuming first root damage finishes every pine (experiments/storm_roots.yaml).
+    Both pulse rules count sway twice, so use them only for sensitivity runs.
     See paper/gaps.md, gap 19, before drawing conclusions about disturbance."""
     ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
     for k, v in ends.items():

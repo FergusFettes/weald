@@ -46,3 +46,18 @@ def test_gradual_recovery_after_two_survivors(monkeypatch):
     # probabilities of zero, one and two standing predecessors are .48, .24, .28.
     third = .48 * .6 + .24 * .3 + .28 * .1
     np.testing.assert_allclose(gradual(np.array([[.6], [.3], [.1]])), (.6 + .48 + third) / 3)
+
+
+def test_first_damage_changes_pine_alone_at_matched_cap(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.gale_edge import probabilities
+
+    stands = [(18., 625., 25., 0.)]
+    for kind in ("pine", "spruce"):
+        full = probabilities(kind, stands, 26., matched_cap=True)
+        damaged = probabilities(kind, stands, 26., matched_cap=True, pine_hold=.72)
+        for before, after in zip(full[1:], damaged[1:], strict=True):
+            if kind == "pine":
+                assert np.all(after > before)
+            else:
+                np.testing.assert_array_equal(before, after)

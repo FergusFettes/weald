@@ -56,3 +56,46 @@ spread: |
   .15 with nominal .25 (tree SD .001 to reproduce the old floor).
   Score at year 200 on unrounded trunk area from 7 cm in m²/ha.
   Pine below 56.5, oak 30 to 41. Three paired seeds per subdivision.
+results: |
+  At .15 then nominal .25, mean area and marks met out of three.
+  stands          pine                 oak
+  1         19.90 (3)   8.79 (3)    34.82 (3)   7.98 (0)
+  4         21.33 (3)  20.77 (3)    29.52 (2)  25.89 (1)
+  9         21.79 (3)  21.56 (3)    28.86 (1)  29.04 (1)
+
+  Paired .15 minus .25 for seeds 1–3, averaging subdivisions within seed.
+             area m²/ha              all stems/ha
+  pine      -0.47 +5.02  +7.35       +15 +86.7 +135.3
+  oak      +11.04 +7.44 +11.80      +149 +78.0 +148.3
+
+  Oak passes six of nine against two. Three extra passes come from
+  single stands. With one stand and .25 two seeds per kind lose every
+  stem. No other runs do. Even empty pine stands pass the ceiling.
+  An isolated hectare has no neighbours left to reseed it after total
+  loss. This result cannot choose a split for a connected forest.
+cost: |
+  Local CPU, three seeds, one stand 69 s 701 MB, four and nine together
+  195 s 765 MB. Before the longer run the stand check cleared 13.9,
+  50 years of pine left 10.1 m²/ha and two single stands went empty
+  at .25. The larger run tested whether subdivision prevented that.
+physical_control: |
+  Reject the physical interpretation. As paper/gaps.md gap 19 records,
+  tunnel trees already swayed. The fitted pulse counts sway twice and
+  omits the station transfer. Open pine at 36 m/s also jumps from 3.6
+  to 31.2%. Only oak and beech have a parkland mark.
+  Repeat with sway counted once (uv run python -m experiments.gale_edge).
+  Use 0.59 station transfer, five-height peak, 1.28 hourly correction,
+  no crown weight on either load. Same ten rows as gale_edge.yaml.
+  At middle wind, full strength then first damage, errors in points.
+                    Nicoll          Finland
+  inside          43.41 40.03     41.56 25.02
+  immediate       31.00 19.33     13.57 38.51
+  gradual         15.63 32.43     26.62 40.65
+  Nicoll immediate at the wind bounds gives 28.60 and 40.35 with
+  first damage. At Carron the upper three still lose 73, 95, 100%
+  at 38 m/s with immediate shelter, 5, 17, 47% at 30 m/s.
+decision: |
+  Keep gales_roots for sensitivity only. Reject both as physical fixes.
+  Next test the fraction of upwind rows exposed to gaps at the
+  transferred wind, with partial damage and no extra oscillator.
+  Leave Lothar shut and defaults unchanged.
