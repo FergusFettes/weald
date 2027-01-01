@@ -815,8 +815,16 @@ class Model:
             raise ValueError("young_light: forclim | counted")
         elif "shade_young" in cfg.mortality:
             raise ValueError("shade_young needs young_light counted")
-        for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
-            self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(float(v))
+        if cfg.poor_peat_entry:
+            if cfg.very_poor not in ("entry", "both"):
+                raise ValueError("poor_peat_entry needs very_poor in ('entry', 'both')")
+            for t, v in cfg.poor_peat_entry:  # tests of an assumed entry share against the library's
+                if t not in self.taxa:
+                    raise ValueError(f"poor_peat_entry: unknown taxon {t!r}")
+                fv = float(v)
+                if not np.isfinite(fv) or not 0.0 <= fv <= 1.0:
+                    raise ValueError(f"poor_peat_entry: share for {t!r} must be in [0, 1], not {v!r}")
+                self.params0["poor_peat_entry"] = self.params0["poor_peat_entry"].at[list(self.taxa).index(t)].set(fv)
         if cfg.storm_rule in ("gales_winter", "gales_pulse_winter"):
             unknown = set(self.taxa) - rates.WINTER_DRAG.keys()
             if unknown:

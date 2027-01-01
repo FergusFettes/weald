@@ -144,8 +144,34 @@ def onset_batch(end, trial, writer, *, small=False):
             batch(runner, states, cases, 1000, writer, (end, "hard", label), False)
 
 
+def peat_batch(end, trial, writer):
+    """Compare poor_peat_entry (birch 0.5 vs 1.0) and seedling_wet='birch' at wet_slope_guess 0.1 and 0.3 on real peat (base_status=0.1)."""
+    depths = (5, 17) if trial else (5, 10, 17, 25, 35)
+    arms = [
+        ("wg01_ppe05", "preset", "whole+bog+peat+wg01"),
+        ("wg01_ppe10", "preset", "whole+bog+peat+wg01+unhalved"),
+        ("wg01_ppe05", "birch", "whole+bog+peat+wg01+birchonly"),
+        ("wg01_ppe10", "birch", "whole+bog+peat+wg01+unhalved+birchonly"),
+        ("wg03_ppe05", "preset", "whole+bog+peat+wg03"),
+        ("wg03_ppe10", "preset", "whole+bog+peat+wg03+unhalved"),
+        ("wg03_ppe05", "birch", "whole+bog+peat+wg03+birchonly"),
+        ("wg03_ppe10", "birch", "whole+bog+peat+wg03+unhalved+birchonly"),
+    ]
+    if trial:
+        arms = [arms[0], arms[1], arms[4], arms[5]]
+    states = {}
+    for (b, row), seed in product(STARTS, SEEDS):
+        _, states[b, row, seed] = setup(arms[0][2], end, seed, (b, row))
+    cases = list(product(depths, (2, 4), (1, 4), SEEDS))
+    for entry, growth, arm in arms:
+        runner, check = setup(arm, end, 1, (2, 1))
+        jax.tree.map(np.testing.assert_array_equal, states[2, 1, 1], check)
+        for i in range(0, len(cases), 30):
+            batch(runner, states, cases[i : i + 30], STEP if trial else 1000, writer, (end, entry, growth), trial)
+
+
 def run(mode):
-    if mode not in ("onset", "onset_high", "onset_small_cpu", "onset_trial", "onset_cpu", "sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
+    if mode not in ("peat_trial", "peat_cpu", "peat_low", "peat_high", "onset", "onset_high", "onset_small_cpu", "onset_trial", "onset_cpu", "sown", "sown_trial", "sown_cpu", "map", "trial", "cpu", "pine", "birch", "birch_trial", "birch_cpu", "entry", "entry_trial"):
         raise ValueError(mode)
     print(jax.devices(), flush=True)
     if not mode.endswith("cpu") and "cuda" not in str(jax.devices()).lower():
@@ -154,6 +180,10 @@ def run(mode):
     with (Path(os.environ["SWARM_JOB_SUMMARY"]) / f"{mode}.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
+        if mode.startswith("peat"):
+            end = "high" if mode == "peat_high" else "low"
+            peat_batch(end, trial, writer)
+            return
         if mode == "onset_high":
             onset_batch("high", False, writer)
             return

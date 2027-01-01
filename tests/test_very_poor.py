@@ -23,6 +23,8 @@ def test_very_poor_entry_acts_on_peat_only():
 
 
 def test_poor_peat_entry_can_be_set_by_config():
+    import pytest
+
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
@@ -32,6 +34,13 @@ def test_poor_peat_entry_can_be_set_by_config():
     p = runner("bins", g, lib=lib).model.params0["poor_peat_entry"]
     q = runner("bins", g, lib=lib, poor_peat_entry=(("birch", 1.0),)).model.params0["poor_peat_entry"]
     assert np.allclose(p, [0.0, 0.5, 1.0]) and np.allclose(q, [0.0, 1.0, 1.0])
+    with pytest.raises(ValueError, match="very_poor"):
+        runner("bins", g, lib=lib, very_poor="off", poor_peat_entry=(("birch", 1.0),))
+    with pytest.raises(ValueError, match="unknown taxon"):
+        runner("bins", g, lib=lib, poor_peat_entry=(("oak", 1.0),))
+    for bad in (-0.1, 1.1, float("nan")):
+        with pytest.raises(ValueError, match="in \\[0, 1\\]"):
+            runner("bins", g, lib=lib, poor_peat_entry=(("birch", bad),))
 
 
 def test_default_bars_alder_on_bog_and_not_beside_the_line():
