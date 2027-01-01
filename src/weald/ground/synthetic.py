@@ -90,7 +90,7 @@ class SyntheticGround:
     lat: float = 52.0  # degrees north, for Thornthwaite day length
     pet: str = "thornthwaite"  # thornthwaite | degree (PET_PER_DEG x T, the v0-v0.3 prior)
     melt: str = "forclim"  # snowmelt in the ForClim bucket: forclim | degree_days (water.thaw)
-    forclim_draw: str = "forclim"  # ForClim bucket draw rule: forclim | stabilize | full_access (water.DRAW_RULES)
+    forclim_draw: str = "stabilize"  # ForClim bucket draw rule: forclim | stabilize | full_access (water.DRAW_RULES)
     pet_form: str | None = None  # the evaporation its drought index is worked on; None: its own pet. A bench laying another index by hand names it
 
     def __post_init__(self):

@@ -27,3 +27,92 @@ marks: |
   Reject nonfinite results or capacity hits. No universal depth ordering test.
   These are regression checks on spent and synthetic inputs, not field
   validation of soil depth or of any taxon's share.
+
+run: |
+  At e0da9b6 (forecast), with the original defaults and explicit paired arms,
+  uv run python experiments/forclim_draw_coupled.py grow brit.json britain_bins
+  uv run python experiments/forclim_draw_coupled.py grow plots.json reserves_boxes_03m
+  Score with uv run python experiments/forclim_default.py brit.json plots.json
+  Use CPU or XLA_FLAGS=--xla_gpu_deterministic_ops=true for the exact grid check.
+  On the compute box use uv run --no-sync --with 'jax[cuda12]==0.12.2' python
+  -W 'error:single-tree stand reached' after uv sync --frozen.
+cheap_check: |
+  At 850 mm and 0.1 m AET/PET rose from 0.580211 to 0.766828.
+  At 0.8 m both gave 0.914301. The earlier 50-year pilot on the same
+  benches found finite outputs and at most 661 occupied slots at reads.
+britain_bins:
+  old_ba_850mm_10cm: [0, 0, 0]
+  paired_ba_850mm_10cm: [33.909, 37.195, 28.706]
+  old_shallow_mean_ba: [24.995, 25.170, 24.531]
+  paired_shallow_mean_ba: [5.362, 5.976, 5.546]
+  old_shallow_mean_stems: [316.29, 318.00, 346.60]
+  paired_shallow_mean_stems: [59.36, 71.26, 72.54]
+  exact_check: |
+    The first CUDA run failed exact equality on one of 675 deep shares.
+    Hazel at 850 mm, 0.8 m, seed 3 differed by 4.34e-19. AET/PET, area
+    and stems matched exactly. We kept the mark and checked repeatability.
+    Repeating the grid with RULES=(forclim, stabilize, forclim), comparing
+    batch_table rows at every deep site against the first arm, even forclim
+    against itself differed in 230 annual taxon areas, at most 1.78e-15 m²/ha.
+    Switching rules differed in 185 at the same maximum. With deterministic
+    XLA operations both comparisons matched in every annual area and stem
+    count. All deep summaries matched exactly on deterministic CUDA and in
+    a separate CPU run of all three original arms. No tolerance applied.
+reserves_boxes_03m:
+  cost: |
+    Compute box, one Tesla T4 (CudaDevice 0), 16 threads requested, 3 paired seeds.
+    2443 s wall including setup and British grid, 2338 s reserve growth and scoring,
+    peak 3504 MB host RAM. Repeatability runs 49 and 55 s GPU, grid 142 s CPU.
+  coverage: 20 plots in 12 build reserves, 180 rows including full_access. No capacity warnings. Sampled peak 812 of 3072.
+  order: [stems_per_ha, quadratic_mean_diameter_cm, stand_density_index, trunk_area_m2_per_ha]
+  constant_median_error: [0.54519, 0.32417, 0.16901, 0.13509]
+  forclim_error_by_seed:
+    - [0.50646, 0.29521, 0.13937, 0.17860]
+    - [0.48706, 0.32134, 0.12175, 0.17915]
+    - [0.48645, 0.30970, 0.13364, 0.17033]
+  stabilize_minus_forclim_error:
+    - [-0.03325, -0.01422, 0.00815, -0.03708]
+    - [-0.04600, -0.05352, 0.01666, -0.04764]
+    - [-0.04529, -0.04652, 0.01815, -0.03822]
+  mean_error_change: [-0.04151, -0.03809, 0.01432, -0.04098]
+  leave_one_reserve_out_min: [-0.05603, -0.04977, 0.00500, -0.05410]
+  leave_one_reserve_out_max: [0.01766, -0.01234, 0.03561, -0.02833]
+  paired_stems_per_ha: [61.97, 57.88, 59.16]
+  paired_area_m2_per_ha: [2.864, 2.925, 2.935]
+  plot_changes: |
+    Mean change over seeds, area (m²/ha), stems/ha and area shares (percentage points).
+    Adenberg 2               +1.07  +21.6  beech -0.15, birch +0.15
+    Franzhorn 1             +35.40 +626.8  beech +0.00
+    Königsbuche 1            +2.31  -25.8  beech +0.00
+    Meinsberg 1              +1.27   +9.3  beech +0.00
+    Meinsberg 2              +5.88  +40.0  beech +0.00
+    Pfynwald 1               +1.40  +32.5  birch +0.00, pine +0.00
+    Pfynwald 2               +2.09  -41.2  pine +0.00
+    Stöberhai 1              +0.13  -42.6  beech +0.00
+    Tariche Bois Banal 1     +0.15 +102.9  ash +8.40, beech -8.40
+    Tariche Bois Banal 2     -0.40   -1.2  ash +13.41, beech -13.41
+    Tariche Bois Banal 3     -0.22  +24.4  ash +8.53, beech -8.53
+    Tariche Bois Banal 7     +0.17  +25.9  ash +0.15, beech +2.04, lime -2.20
+    Tariche Bois Banal 9     -0.01  +16.0  beech +0.00
+    Thurspitz 2              +7.63 +197.8  alder +0.00, ash +0.12, hazel -0.12
+    Tutschgenhalden 13       +0.41  +44.4  beech +0.00
+    Unterwilerberg 1         +0.66  +25.0  beech +0.00
+    Unterwilerberg 2         -0.55  +20.6  ash +10.12, beech -10.12
+    Unterwilerberg 3         +0.52  +56.7  beech +0.00
+    Vorm Stein 3             +0.26  +60.1  beech -0.56, pine +0.56
+    Weidel 1                 +0.00   +0.0  alder +0.00, beech +0.00, pine +0.00
+verdict: |
+  Pass on deterministic calculations. Adopt stabilize. At Franzhorn the old
+  draw left about 0.01 m²/ha against 27.68 observed. The new draw overshoots
+  at 34.82 to 35.85. Area error falls whichever reserve is left out, though
+  the stabilized error (0.132 to 0.142) is close to the constant's 0.135.
+  The stem improvement can reverse on omission. Density index error rises
+  in all three pairs, by less than the allowed 0.04879. Soil depth and
+  wind are stand-ins. Shares describe simulated mixtures only.
+credit: |
+  Contains information from Calibration data for empirical mortality models of 18 European tree species
+  (Hülsmann, L., Bugmann, H., Cailleret, M., Brang, P., Meyer, P.; EnviDat, 2017;
+  https://doi.org/10.16904/envidat.27), which is made available here under the Open Database License
+  (ODbL) v1.0, https://opendatacommons.org/licenses/odbl/1-0/. Individual contents are under the
+  Database Contents License (DbCL) v1.0, https://opendatacommons.org/licenses/dbcl/1-0/.
+  Hülsmann et al. 2018, Ecological Applications 28:522-540, https://doi.org/10.1002/eap.1668.

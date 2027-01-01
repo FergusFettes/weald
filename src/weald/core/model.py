@@ -257,7 +257,7 @@ class Config:
     disturbance: str = "reset"
     fire_curve: str = "ryan1988"  # fire death logistic: ryan1988 (rates.RR, bark capped where it turns up) | ryan_amman1994 (rates.RA, the authors' saturating revision)
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
-    forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
+    forclim_draw: str = "stabilize"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
@@ -1790,8 +1790,7 @@ class Model:
             elif di == "annual_supply":
                 swi = water.annual_supply_index(*args, xp=jnp)
             elif di == "forclim":
-                override = self.cfg.water == "tracked" and self.cfg.forclim_draw != "forclim"
-                index = "tracked_aet_pet_tm" if override else "aet_pet_tm"
+                index = "tracked_aet_pet_tm" if self.cfg.water == "tracked" else "aet_pet_tm"
                 if index in f:
                     tm = f[index]
                 else:  # No matching ground index. Only this year's weather is available.

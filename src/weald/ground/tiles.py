@@ -79,7 +79,7 @@ class TileGround:
     habitats: str = "mosaic"
     fallbacks: dict = field(default_factory=dict)
     soil_maturity: float = 1000.0
-    forclim_draw: str = "forclim"
+    forclim_draw: str = "stabilize"
 
     def __post_init__(self):
         if self.forclim_draw not in water.DRAW_RULES:
