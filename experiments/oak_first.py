@@ -87,8 +87,10 @@ def sow(r, wood, seed):
         A.KINDS = A_KINDS
 
 
-def run(wood, arm, seed, years=YEARS, step=5):
-    """step: years between looks at single trees; a tree that passes 7 cm and dies between two looks is missed."""
+def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
+    """step: years between looks at single trees; a tree that passes 7 cm and dies between two looks is missed.
+    then: (year, arm) from which another arm's rules hold, as ash dieback's; each ash draws then whether it is spared.
+    thin: m2 of trunk a ha kept; at each look trees over 15 cm are taken by lot, whatever their kind, until the whole bench is down to it."""
     from weald.core.model import RAW
     from weald.processes import rates
     t0, r = time.time(), make(wood, arm, seed)
@@ -100,27 +102,39 @@ def run(wood, arm, seed, years=YEARS, step=5):
         h, n, q, _ = r.model._elements(st, live)
         return rates.stem_dbh(h, q)
     col = {"landed": "e_seed", "offered": "e_offer", "past_light": "e_light", "let_in": "e_fit", "past_1.3m": "recruits",
-           "crown": "ca", "trunk": "ba", "reset": "reset", "felled": "felled", "slow": "slow", "age": "age"}
-    got = {k: np.zeros((years, T)) for k in (*col, "past_7cm", "stems_7cm", "waiting", "young")}
+           "crown": "ca", "trunk": "ba", "reset": "reset", "felled": "felled", "slow": "slow", "age": "age", "disease": "disease"}
+    got = {k: np.zeros((years, T)) for k in (*col, "past_7cm", "stems_7cm", "waiting", "young", "young_4.9cm", "grown_15cm")}
     floor, full = np.zeros(years), 0
     was_d, was_n = np.asarray(thick(st)), np.asarray(st["n"])
     for y in range(0, years, step):
-        st, raw, area = r.run(range(y, y + step), state=st, seed=seed)
+        if then and y == then[0]:
+            r = make(wood, then[1], seed)
+            st = r.model.draw_tolerance(st, r.gcell, seed, y)
+        st, raw, area = r.run(range(y, y + step), state=st, seed=seed, continuing=thin is not None and y > 0)
         w = slice(y, y + step)
         raw = np.asarray(raw).reshape(step, -1, T, len(RAW))
         for k, c in col.items():
             got[k][w] = raw[..., RAW.index(c)].sum(1) / ha
         floor[w] = raw[:, :, 0, RAW.index("floor")].sum(1) / np.asarray(area).reshape(step, -1).sum(1)
         d, n, tx = np.asarray(thick(st)), np.asarray(st["n"]), np.asarray(st["tx"])
+        if thin is not None:
+            ba = np.pi / 4e4 * d**2 * n / ha
+            lot = np.random.default_rng([15, seed, y]).permutation(np.flatnonzero((n > 0) & (d > 15)))
+            over = ba.sum() - thin
+            take = lot[:np.searchsorted(np.cumsum(ba.ravel()[lot]), over) + 1] if over > 0 else lot[:0]
+            n = n.copy()
+            n.ravel()[take] = 0
+            st = st | {"n": jax.numpy.asarray(n)}
         up = (n > 0) & (d >= BIG) & ~((was_n > 0) & (was_d >= BIG)) if y else np.zeros(n.shape, bool)
-        for k, v in (("past_7cm", n * up / step), ("stems_7cm", n * (d >= BIG)), ("young", n * (d < BIG))):
+        for k, v in (("past_7cm", n * up / step), ("stems_7cm", n * (d >= BIG)), ("young", n * (d < BIG)),
+                     ("young_4.9cm", n * (d <= 4.9)), ("grown_15cm", n * (d > 15))):
             got[k][w] = np.bincount(tx.ravel(), weights=v.ravel(), minlength=T)[:T] / ha
         got["waiting"][w] = np.asarray(st["sdl"]).sum(-1).reshape(-1, T).sum(0) / ha
         full = max(full, int((n > 0).sum(-1).max()))
         was_d, was_n = d, n
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / f"{wood}-{arm}-{seed}.npz", names=names, floor=floor, full=full, **{k.replace(".", "_"): v.astype(np.float32) for k, v in got.items()})
-    print(wood, arm, seed, f"{years} years, fullest stand {full} of {SLOTS} slots, {time.time() - t0:.0f} s", flush=True)
+    np.savez_compressed(OUT / f"{wood}-{name or arm}-{seed}.npz", names=names, floor=floor, full=full, **{k.replace(".", "_"): v.astype(np.float32) for k, v in got.items()})
+    print(wood, name or arm, seed, f"{years} years, fullest stand {full} of {SLOTS} slots, {time.time() - t0:.0f} s", flush=True)
 
 
 def load_runs(wood, arm):
