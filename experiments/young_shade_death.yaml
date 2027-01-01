@@ -1,0 +1,35 @@
+# Building #1/#9. How young trees die in shade: does the rule decide who owns the wood? Forecast written and pushed before any run.
+status: building
+asked: "heartwood, briefs/young-shade-death.md, after my answer on young_p0 and the librarian's young-deaths-by-light-2.md"
+honesty: "one smoke run (lowland meas_hi seed 1) was made before this forecast to see the arm start at all. I read its timing line and nothing else; its file was deleted and it is run again below"
+the rules:
+  preset: "young_shade_p: p0 at the counted darkest living light l0, straight on log light to nought at min(m l0, 1). The preset takes p0 0.05 and m 10, the soft end of an ASSUMED range [0.05, 0.30] (records.yaml config.young_p0), so with ash's l0 of 0.009 at 2 m the hazard is exactly nought at 9 % light by construction"
+  hard: "the same rule at p0 0.30, the other end of that range. m stays 10 (the one earlier test, hazel_chain on Arran, used m 3.0, which for ash ends the deaths at 2.7 % light and is GENTLER than the preset at 5 %)"
+  measured: "hazard = floor + amp exp(-(L - 0.05) / s) by kind. ash and beech high petritan2007 p. 405 (a fitted growth-death model, never checked against counts); beech low and oak kunstler2005, counted in plots seen yearly. Oak does NOT fade to nought: 9 % a year at 20 % light, 5 % in the open. Downy oak stands in for ours, a loan below 20 % light"
+  every other kind: "keeps the counted rule in the measured arms. Eleven of the fourteen are in that group, so their rise there is a consequence of whose deaths we know, not a finding"
+from what height the arm acts: "1.3 m up, in every arm. Trees are set down and enter at YOUNG_ENTRY_H = 1.3 m, and young_m2 counts young REACHING 1.3 m in real woods, so deaths below that height are in the count already and none of these rules can count them twice"
+every death a shaded young tree meets: "shade_young is the only one that reads the light. Under 4 cm (YOUNG_SLOW_D) weald judges slowness on dd_out and _R_out, which are growth at FULL light, so darkness cannot make a young tree slow and slow_growth_forclim cannot fire from it. background_max_age, cold_dieback and flood_stress do not read light either. So the shade rule carries the whole of the young's light-driven death, and p0 and m carry the whole of the shade rule"
+the near-immortal band: "by 6 m a stem is 4.7 cm, over YOUNG_SLOW_D but still 0.14 of the way into young_weight, so the shade rule has faded to a seventh while the ordinary slow-growth rule has only just returned. The sums table shows it"
+sums, dead in 3 years at 5 % light (young_weight applied, lowland bench):
+  ash: "preset 0 to 9 by height, hard 0 to 44, measured 40 flat"
+  beech: "preset 1 to 2, hard 7 to 14, measured high 32, measured low 6"
+  oak: "preset 10 to 21, hard 52 to 84, measured 41 to 45; and at 20 % light preset 2 to 8, hard 10 to 41, measured 25"
+  what that says before any run: "the preset is gentlest for ash and beech and harshest for oak, because l0 does the work and oak's l0 is four to seven times ash's. The measured sources reverse it at 20 % light, where oak alone still dies"
+arms: "lowland and Lakes of oak_first.py, every kind's young at the middle of its own count, no gaps, 600 years, 4,096 slots, three seeds: preset, hard, meas_hi, meas_lo. 24 runs, two at a time"
+drought loan: "left as the preset has it, beech's slope lent to the eleven. Said here so no one reads these arms against the moved-loan ones"
+seen before, lowland preset (oak_first's middle arm, stored): "year 600 trunk ash 37.9 %, beech 33.2, elm 25.3, oak 2.8; stems over 7 cm a ha oak 1, ash 213, beech 307, elm 121; floor light 4.3 %. Year 300: ash 36.5, beech 14.1, elm 20.2, oak 7.9, ash 262 stems"
+what I expect, lowland, year 600, % of trunk:
+  preset: "as stored, within the seeds' spread"
+  hard: "oak 0.5 [0, 2], ash 25 [10, 40], beech 25 [10, 40], elm 45 [25, 65]. Elm gains because its l0 is the lowest of the counted kinds, so a higher p0 bites it least"
+  meas_hi: "oak 0.2 [0, 1.5], ash 8 [2, 20], beech 7 [1, 20], elm 75 [55, 90]. All three measured kinds are hit at once and the eleven are not"
+  meas_lo: "oak 0.2 [0, 1.5], ash 8 [2, 20], beech 45 [25, 65], elm 40 [20, 60]. Beech at Kunstler's 2 % a year is the gentlest counted kind in the wood"
+  ash's wait: "at a floor of 4.3 % the measured rule kills 16 % of young ash a year, so over the 59-year wait ash_waiting measured, about four in 100,000 live. Ash under a closed roof should end, and what ash remains should be gap-born. Ash stems over 7 cm a ha at 300: preset 262, hard 80 [20, 160], measured 15 [0, 60] at both beech ends"
+  oak: "stays dead in every arm. Nothing here adds young oak, and two arms kill more of it"
+  floor light: "within 1 point of 4.3 % everywhere: the wood is refilled by whoever is spared, not thinned"
+  the Lakes: "the same order, beech stronger throughout; I give no figures, only that the arms rank alike in both woods"
+what would show the choice does not matter: "if one kind owns the wood at 600 within 10 points of trunk share in all four arms, AND ash's stems at 300 stay within a factor of two, AND oak is dead everywhere. I expect all three to fail but the last"
+wrong if:
+  - "the preset and meas_hi give the same owner within 10 points: then the rule does not decide the wood and this whole line of work is noise"
+  - "ash's stems at 300 move by less than a factor of two between preset and meas_hi: then the wait is not where the rule bites"
+  - "elm does not gain in meas_hi: then I have misread which kinds keep the counted rule"
+  - "oak rises above 4 % of trunk in any arm: then a harsher shade rule helps oak, which would bear on Fergus's choice of oak's young number"
