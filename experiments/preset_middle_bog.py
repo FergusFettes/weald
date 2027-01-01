@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).with_suffix(".jsonl")
+LENT = {"lent": "kinds not counted", "lentbirch": "birch", "lentashelm": "ash and elm"}  # drought slope 1.23, oak's, for these
 YEARS, ENDS = ("100", "200", "300", "600"), ("low", "middle", "high")
 
 
@@ -20,7 +21,7 @@ def gather(folder):
     for f in sorted(Path(folder).glob("*-*-*-*.jsonl")):
         site, young, seed, wet = f.stem.split("-")
         r = json.loads(f.read_text().splitlines()[-1])
-        if r["peak_slots"] >= r["slots"] or (r["site"], r["young"], r["seed"]) != (site, young, int(seed)) or (r.get("wet_guess") == 0.3) != (wet == "old") or ("bench: drought_b 1.23" in r["name"]) != (wet == "lent"):
+        if r["peak_slots"] >= r["slots"] or (r["site"], r["young"], r["seed"]) != (site, young, int(seed)) or (r.get("wet_guess") == 0.3) != (wet == "old") or r["name"].partition(" bench: drought_b 1.23 for ")[2] != LENT.get(wet, ""):
             raise ValueError(f"{f.name}: slots full, or not the run its name says")
         zones = {y: {k: {q: v[q] for q in ("ha", "trunk", "floor", "floor_by_oak") if q in v} for k, v in r["at"][y].items() if "," not in k} for y in YEARS}
         rows.append({"site": site, "young": young, "seed": int(seed), "wet": wet, "name": r["name"], "peak_slots": r["peak_slots"], "at": zones})
