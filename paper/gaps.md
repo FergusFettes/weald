@@ -285,10 +285,17 @@ Numbered as in `methods.md`.
 - **Restoring acorns brings back young oaks but little trunk area** ([building runs](../experiments/oak_replay.yaml)).
   Under stronger storms each stand received the acorns that landed there in the same year under ordinary gales.
   Over 600 years another 10–16 oaks a hectare reached 1.3 m with beech present and another 12–17 without it.
-  That took the count above ordinary gales in all six pairs. Yet oak gained at most 0.035 percentage points of trunk area
-  over stronger storms alone. With beech present, the average trunk area per surviving oak at year 600 corresponded to
-  a diameter of 3–9 cm against 70–117 cm under ordinary gales. We cannot tell how much of the loss came from wind
-  killing trees directly and how much from changes in the wood around them.
+  That brought recruitment back to about the ordinary level (0.35–3.65 more oaks per hectare). Yet oak gained at most
+  0.035 percentage points of trunk area over stronger storms alone. With beech present, the average trunk area per
+  surviving oak at year 600 corresponded to a diameter of 3–9 cm against 70–117 cm under ordinary gales.
+  Only one to three oaks survived on the 5.76 ha with the restored crop, against three to five under ordinary gales.
+- **Oak benefits when wind fells its neighbours, but loses more when wind fells oak too** ([building runs](../experiments/oak_wind.yaml)).
+  Keeping oak on ordinary gales and applying the stronger rule to all other trees raised oak’s share at year 600 by
+  0.60–0.87 percentage points with beech and 1.43–3.10 without, compared with ordinary gales throughout.
+  Oak itself gained 0.16–1.07 m² of trunk area per hectare. Even so, its share fell from 7.4–10.5 % at year 300
+  to 1.7–5.1 % at year 600. Applying the stronger rule to oak alone left no standing oak
+  in five of six runs. Four oaks survived in one wood without beech (0.83 % of trunk area).
+  These differences include the effect of losing seed trees. The stronger rule is a diagnostic trial (GAP 19).
 - **Jays help oak reach bare ground beside a wood.** On a made-up strip with oak, ash, birch and beech at one end, carrying 10 % of the crop
   adds 1.6–3.7 standing oaks a hectare on the bare side by year 100. Oak gains 0.36–1.73 points of trunk, beech 13.6–15.2.
   At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too, the high rate gives oak another

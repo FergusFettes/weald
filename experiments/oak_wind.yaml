@@ -1,0 +1,85 @@
+issue: 9
+status: building
+code: 62b107f
+question: |
+  Does the stronger storm rule remove oak because it fells oak itself?
+  If so, changing oak alone should cut its year-600 trunk share, and
+  leaving oak on ordinary gales should let it benefit from the gaps.
+design: |
+  Synthetic GAP 13 bench as in oak_edge.yaml. Preset c9e2930c, middle
+  counts and lowland seedling end. Same 64 stands, starts, gusts and
+  random seeds (1, 2, 3) within each wood. Compare within woods because
+  leaving out beech redistributes the starting trees.
+  Take the two controls from oak_replay.csv (944673d, unchanged library):
+  gales on every tree and gales_pulse on every tree. Add pulse_oak
+  (stronger gust loading on oak alone) and pulse_others (stronger on
+  every other kind). Compute both risks in each year's actual canopy,
+  select by the current occupant of each slot before the single storm
+  draw. All subsequent changes including seed supply feed back freely.
+  Pulse counts sway twice (GAP 19). The split is a diagnostic what-if,
+  with no claim that oak really differs this way.
+reproduce: |
+  mkdir wind
+  for wood in lakes nobeech; do
+    for arm in pulse_oak pulse_others; do
+      uv run python experiments/oak_edge.py "$wood" "$arm" > "wind/$wood-$arm.csv"
+    done
+  done
+  uv run python experiments/oak_reduce.py wind/*.csv > experiments/oak_wind.csv
+readout: |
+  Same columns as oak_replay.csv. Stocks per hectare at years 300 and
+  600, total trunk area in m2/ha, each kind's share in percent. Felling,
+  recruits past 1.3 m and acorns landed per hectare are cumulative.
+  Differences below in seed order at year 600.
+lakes:
+  pulse_others minus gales:
+    oak share in points: [0.6, 0.87, 0.7]
+    oak trunk area in m2 per ha: [0.158, 0.341, 0.233]
+    oak reaching 1.3 m per ha: [2.95, 2.78, 5.21]
+    all stems per ha: [1079.86, 694.1, 669.97]
+    total trunk area in m2 per ha: [-3.52, -1.54, -3.64]
+  pulse_oak minus gales:
+    oak share in points: [-2.2, -0.8, -1.27]
+    oak trunk area in m2 per ha: [-0.94, -0.335, -0.555]
+    oak reaching 1.3 m per ha: [-14.76, -10.94, -13.54]
+    all stems per ha: [65.8, -17.71, 146.53]
+    total trunk area in m2 per ha: [0.05, 0.62, -0.64]
+  gales_pulse minus pulse_others:
+    oak share in points: [-2.8, -1.67, -1.97]
+    oak trunk area in m2 per ha: [-1.098, -0.676, -0.787]
+    oak reaching 1.3 m per ha: [-14.93, -12.33, -17.53]
+    all stems per ha: [118.75, 7.12, 269.27]
+    total trunk area in m2 per ha: [-0.15, 0.29, -0.5]
+nobeech:
+  pulse_others minus gales:
+    oak share in points: [3.1, 1.43, 1.86]
+    oak trunk area in m2 per ha: [1.067, 0.491, 0.615]
+    oak reaching 1.3 m per ha: [4.51, 2.78, 6.77]
+    all stems per ha: [2271.53, 2200.87, 2567.36]
+    total trunk area in m2 per ha: [-4.1, -4.51, -6.31]
+  pulse_oak minus gales:
+    oak share in points: [-1.21, -0.93, -0.59]
+    oak trunk area in m2 per ha: [-0.489, -0.389, -0.242]
+    oak reaching 1.3 m per ha: [-13.19, -13.37, -17.36]
+    all stems per ha: [-52.43, 98.26, 60.24]
+    total trunk area in m2 per ha: [1.25, -0.25, -0.1]
+  gales_pulse minus pulse_others:
+    oak share in points: [-4.18, -2.37, -2.45]
+    oak trunk area in m2 per ha: [-1.557, -0.88, -0.857]
+    oak reaching 1.3 m per ha: [-16.49, -14.58, -22.57]
+    all stems per ha: [1.56, 123.26, -61.63]
+    total trunk area in m2 per ha: [-0.63, -0.47, 0.31]
+finding: |
+  Changing oak alone reproduces all five cases with no oak standing at
+  600 under pulse. The sixth retains four oaks (0.83% of trunk area)
+  against two (0.96%) under pulse. Stronger storms on neighbours alone
+  raise both oak area and share in every pair against ordinary gales.
+  Even there, shares fall from 7.4–10.5% at 300 to 1.7–5.1% at 600.
+  The effect of changing oak's wind risk includes later seed loss and
+  competition. These are not counts of individual causes of death.
+  Park #9 until #119 settles, then repeat both woods against ordinary
+  gales using the chosen storm rule on all kinds.
+cost: |
+  The 50-year pulse_others trial with beech felled 26–38 stems/ha,
+  enough to exercise the contrast. Four local CPU runs of three seeds
+  each took 86–147 seconds apiece, peak RSS under 0.9 GB. No GPU.
