@@ -174,8 +174,10 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
         st = r.init_state()
         p = r.model.live(r.params)
         env = r.model._env(rf, st, np.zeros(st["frac"].shape), p)
-        env_with_field = r.model._env(g_f, st, np.zeros(st["frac"].shape), p)
-        np.testing.assert_allclose(env["moisture"], env_with_field["moisture"], rtol=1e-6)
+        # With no index at all, repeated weather here gives the same one-year result.
+        weather_only = {k: v for k, v in g_f.items() if k != "aet_pet_tm"}
+        env_weather = r.model._env(weather_only, st, np.zeros(st["frac"].shape), p)
+        np.testing.assert_allclose(env["moisture"], env_weather["moisture"], rtol=1e-6)
         tracked[rule] = np.asarray(env["moisture"])[:, 0, 1, 0]
     assert tracked["stabilize"][0] > tracked["forclim"][0] + 0.15
     np.testing.assert_allclose(tracked["stabilize"][1], tracked["forclim"][1], rtol=1e-6)
@@ -232,6 +234,27 @@ def test_tracked_draw_keeps_seed_and_patch_areas(wrapper):
     np.testing.assert_allclose(f["site_fraction"], np.repeat(expected["site_fraction"], 2, -1) / 2)
     np.testing.assert_allclose(f["tracked_aet_pet_tm"], np.repeat(expected["aet_pet_tm"], 2, -1))
     assert "aet_pet_tm" in g.forcing(years)
+
+
+@pytest.mark.parametrize("rule", water.DRAW_RULES)
+def test_tracked_water_with_legacy_ground(monkeypatch, rule):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    g = SyntheticGround.sites([{"t_mean": 10., "precip": 120., "soil_depth": 1.}], patches=1)
+    # Like LandsimGround, supply a climate index independent of the requested draw.
+    fields = g.forcing(range(1))
+    fields["aet_pet_tm"] = np.full_like(fields["aet_pet_tm"], 0.25)
+    monkeypatch.setattr(g, "forcing", lambda years: fields)
+    r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
+    f = {k: v[0] for k, v in r.forcing(range(1)).items()}
+    st = r.init_state()
+    args = (f, st, np.zeros(st["frac"].shape), r.model.live(r.params))
+    if rule == "forclim":
+        np.testing.assert_array_equal(r.model._env(*args)["moisture"], 0.25)
+    else:
+        with pytest.raises(ValueError, match=f"forclim_draw={rule!r}"):
+            r.model._env(*args)
 
 
 def test_tracked_draw_keeps_previous_dry_year():

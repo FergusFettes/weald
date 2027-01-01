@@ -382,9 +382,11 @@ colder, drier climates even on unchanged deep soils: at 5 °C mean, 10 °C ampli
 The ground may supply $m$ as `aet_pet_tm`. SyntheticGround and TileGround compute it with this bucket and a previous
 year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald, the runner asks
 the ground for the configured `forclim_draw` (as `tracked_aet_pet_tm`), so SyntheticGround and TileGround keep their
-previous-year spin-up, including through Patched and PartedGround. Any other ground that supplies `aet_pet_tm` without
-reading `tracked_draw` (such as `LandsimGround`) has its `aet_pet_tm` ignored—even under `forclim_draw="forclim"`—and
-silently gets a one-year bucket starting full, with no previous year (GAP 3).
+previous-year spin-up, including through Patched and PartedGround.
+If the ground supplies only `aet_pet_tm`, as LandsimGround does, tracked water keeps that index under
+`forclim_draw="forclim"`. It raises an error for `"stabilize"` or `"full_access"` because the ground cannot
+confirm which draw it used. Only when neither index is available does weald start the year with a full bucket
+and use that year's weather alone (GAP 3).
 
 Alternatives, not defaults:
 - **`forclim_draw="forclim"` and `forclim_draw="full_access"`.** `"forclim"` uses ForClim's original fractional draw

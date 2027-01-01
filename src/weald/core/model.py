@@ -1790,10 +1790,17 @@ class Model:
             elif di == "annual_supply":
                 swi = water.annual_supply_index(*args, xp=jnp)
             elif di == "forclim":
-                index = "tracked_aet_pet_tm" if self.cfg.water == "tracked" else "aet_pet_tm"
-                if index in f:
-                    tm = f[index]
-                else:  # No matching ground index. Only this year's weather is available.
+                tracked = self.cfg.water == "tracked"
+                if tracked and "tracked_aet_pet_tm" in f:
+                    tm = f["tracked_aet_pet_tm"]
+                elif "aet_pet_tm" in f:
+                    if tracked and self.cfg.forclim_draw != "forclim":
+                        raise ValueError(
+                            f"Tracked water with forclim_draw={self.cfg.forclim_draw!r} requires "
+                            "tracked_aet_pet_tm. Use forclim_draw='forclim' to keep the ground's aet_pet_tm."
+                        )
+                    tm = f["aet_pet_tm"]
+                else:  # No ground index. Only this year's weather is available.
                     two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]
                     tm = water.forclim_bucket(
                         *two, water.AWC_PER_M * depth, years=1, xp=jnp, melt=self.cfg.melt, draw=self.cfg.forclim_draw
