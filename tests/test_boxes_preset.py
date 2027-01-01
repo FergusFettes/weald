@@ -1,6 +1,6 @@
 import pytest
 
-from weald.run.boxes import HASH, boxes
+from weald.run.boxes import ENDS, HASH, YOUNG_MAIN, boxes
 
 
 def test_every_end_must_be_named():
@@ -8,6 +8,21 @@ def test_every_end_must_be_named():
         boxes(young_end="low", seedling_end="hill", drought_slopes="thornthwaite")
     cfg, name = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="thornthwaite")
     assert cfg["wet_slope_guess"] == 0.3 and HASH in name
+
+
+def test_the_main_young_end_is_named_and_never_a_default():
+    assert YOUNG_MAIN == "middle" and YOUNG_MAIN in ENDS["young_end"]
+    with pytest.raises(ValueError, match="young_end"):
+        boxes(seedling_end="hill", bog="thin", drought_slopes="sun")
+
+
+def test_the_higher_wet_growth_is_for_bog_alone():
+    ends = dict(young_end="middle", seedling_end="hill", drought_slopes="sun")
+    cfg, _ = boxes(**ends, bog="thin")
+    assert (cfg["wet_slope_guess"], cfg["wet_slope_guess_fed"]) == (0.3, 0.1)
+    before, name = boxes(**ends, bog="thin", changes={"wet_slope_guess_fed": 0.3})
+    assert before["wet_slope_guess_fed"] == 0.3 and "wet_slope_guess_fed" in name
+    assert "wet_slope_guess_fed" not in boxes(**ends, bog="none")[0]
 
 
 def test_changes_only_to_what_the_preset_holds():

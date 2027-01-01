@@ -595,7 +595,7 @@ YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
 YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
 YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
 # every kind at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between kinds hold; the two ends above mix rows'
-# middles with their tops. Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
+# middles with their tops. The main case in boxes (run.boxes YOUNG_MAIN). Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
 YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.002, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
                 "aspen": 0.0023, "lime": 0.05, "juniper": 0.05, "holly": 0.05, "yew": 0.05, "rowan": 0.042, "spruce": 0.19}
 
@@ -1749,7 +1749,7 @@ def wet_growth(water_depth, depth, p):
     return 1 - (1 - jnp.minimum(p["sat_growth"], 1.0)) * jnp.minimum(sat / p["sat_lim"], 1.0)
 
 
-VERY_POOR_BASE = 0.12  # wold's grown bog is 0.1, its most acid rock 0.15; mapped peat, half peat and half rock, is 0.125 and over
+VERY_POOR_BASE = 0.12  # wold's bog, mapped or grown, is 0.1 (mapped since wold 3f55288; before it, or with bog_soil=False, mapped peat is mixed with rock, 0.125 and over), its most acid rock 0.15
 # pyatt2001esc (FC Bulletin 124) Fig. 9 (AT5, day-degrees over 5 C) and Fig. 11 (DAMS, quine1993revised): each kind's (very
 # suitable from, unsuitable below) in AT5 and (very suitable below, unsuitable from) in DAMS, edges read off the figures where a
 # class ends inside a column. POK matches oak's degree-day traits. SS stays suitable to the cold edge plotted.

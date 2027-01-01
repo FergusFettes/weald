@@ -79,6 +79,17 @@ whole boxes, 200 years, low young end:  # half beside today; same digits means e
   double: "the same digits at Wicken and at Carlisle, seed 1"
   half, floodplain: "Wicken 5.6 and 4.6 points, Carlisle 0.3 and 0.4, seeds 1 and 2: as expected. Lime, rowan and yew go, and beech and pine take their place. With birch on beech's lent drought slope: paper/gaps.md GAP 21"
   half, riverbank: "Wicken 8.1 and 7.6, Carlisle 7.7 and 9.0, the same kinds"
+again on the preset of 1 January 2027:  # wet growth 0.1 off bog; all above ran at 0.3 there, its boxes at the low young end on boxes@76e451bf
+  so: "the finding stands: at wold's own days double, low and high change nothing, and the wet boxes do not part at any number of days"
+  high beside low, floodplain, by days: {10: 7.4, 20: 7.7, 40: 30.3, 80: 33.2}
+  high beside low, bank: "as before to a tenth of a point"
+  half at 2.2 days: "8.9 on floodplain for 8.4, lime 8.2 of it; 12.5 on banks as before"
+  pine decides less: "29 points for 34 at 20 days, 37 for 42 at 40; birch 6.5 for 7.9 and 12.6 for 15.4; ash 11.8 for 11.2 and 18.2 for 18.2"
+  soil judged by the flood limit: "high beside low 28.7 for 27.5 at 2.2 days; Rannoch 33, Carlisle 57, the Fylde 49, Wicken and Breckland 0.0"
+  boxes at the middle end: "double gives today's digits at Wicken and Carlisle. Half moves Wicken's floodplain by 2.5 and 2.8 points and its bank by 5.5 and 4.0; Carlisle's floodplain by 0.2 and 0.4, its bank by 6.1 and 5.5"
+  Wicken at the low end, half: "floodplain 5.5 for 5.6 before, bank 8.3 for 8.1. So the smaller step at the middle is the young set's, lime and rowan being nearly gone there, and not the wet growth's"
+  control: "Wicken at the low end on the old preset, seed 1, gives the stored run's every number at year 200, so nothing else has moved since"
+  forecast: "right, in preset_middle_bog.yaml"
 growing season at the gauges: "of wold's 141 build gauges three have over 2 flood days a year in April to September, two of them about 2 to 3 and one 33, on their means over years. So days at which the ends part are rare on English rivers by this count, whose bank is a set flood and not a surveyed one, and which leaves out water that stays behind"
 flood days by river, wold's answer of 31 December: "an option to come, by place and year. It tops out near 78 days a year, about 9 of them in April to September, so it reaches no more than the edge of where the ends part. It counts the river over its bank, not water left lying"
 remake: "experiments/flood_range.sh"
