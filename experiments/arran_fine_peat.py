@@ -33,6 +33,7 @@ AIR = "hadcm3_fine"  # the old run's
 TREED = 0.1  # crown over ground, as the viewer's leading tree
 COLOURS = {"birch": "#b9c56a", "pine": "#1f5a4c", "hazel": "#b08a45", "oak": "#6d7d2a", "elm": "#5c9a4a", "alder": "#3f6f8f", "lime": "#97c955", "ash": "#b3c29a", "beech": "#b85f3a",
            "yew": "#17392f", "willow": "#7db3a6", "holly": "#1c7d4a", "juniper": "#5f6aa0", "aspen": "#d9bb4e"}  # palimpsest's models/trees.py
+OTHER = "#888888"  # a kind the viewer has no colour for
 FEW = "#e8e5dd"  # its "Few trees"
 
 
@@ -368,22 +369,27 @@ def picture(path, files):
     from matplotlib.colors import to_rgb
     from matplotlib.patches import Patch
 
-    fig, axes = plt.subplots(-(-len(files) // 2), 2, figsize=(11, 5.9 * -(-len(files) // 2)), squeeze=False)
+    fig, axes = plt.subplots(2, len(files), figsize=(5.5 * len(files), 12), squeeze=False)
     seen = set()
-    for ax, p in zip(axes.flat, files, strict=False):
+    for (ax, low), p in zip(axes.T, files, strict=True):
         z = np.load(p)
         names, ca = [str(t) for t in z["taxa"]], z["ca"]
         lead = np.where(ca.sum(-1) > TREED * 1e4, ca.argmax(-1), -1)
-        img = np.array([to_rgb(FEW)] + [to_rgb(COLOURS[t]) for t in names])[lead + 1]
+        img = np.array([to_rgb(FEW)] + [to_rgb(COLOURS.get(t, OTHER)) for t in names])[lead + 1]
         img[~z["land"]] = 1
         ax.imshow(img, interpolation="nearest")
-        ax.set_xticks(np.arange(0, ca.shape[1] + 1, 10) - 0.5, [])
-        ax.set_yticks(np.arange(0, ca.shape[0] + 1, 10) - 0.5, [])
+        crown = low.imshow(np.where(z["land"], ca.sum(-1) / 1e4, np.nan), cmap="Greens", vmin=0.6, vmax=1.6, interpolation="nearest")
+        for a in (ax, low):
+            a.set_xticks(np.arange(0, ca.shape[1] + 1, 10) - 0.5, [])
+            a.set_yticks(np.arange(0, ca.shape[0] + 1, 10) - 0.5, [])
         ax.set_title(f"{int(z['bp']):,} years ago, {'peat by kilometre squares (old)' if str(z['peat']) == 'old' else 'peat by 100 m cells (new)' if str(z['peat']) == 'new' else str(z['peat'])}", fontsize=11)
         seen |= {names[i] for i in np.unique(lead) if i >= 0}
-    fig.legend(handles=[Patch(color=FEW, label="few trees")] + [Patch(color=COLOURS[t], label=t) for t in COLOURS if t in seen], loc="lower center", ncol=8, frameon=False)
-    fig.text(0.5, 0.055, "Leading tree by hectare. Ticks are kilometres. One seed, 300 years from bare ground; a try of the ground, not Arran's history.", ha="center", fontsize=8.5, color="#555555")
-    fig.subplots_adjust(left=0.02, right=0.98, top=0.95, bottom=0.09, wspace=0.04, hspace=0.1)
+    axes[0, 0].set_ylabel("leading tree")
+    axes[1, 0].set_ylabel("crowns over the ground")
+    fig.subplots_adjust(left=0.05, right=0.98, top=0.96, bottom=0.13, wspace=0.04, hspace=0.04)
+    fig.colorbar(crown, cax=fig.add_axes([0.3, 0.095, 0.4, 0.012]), orientation="horizontal", extend="both")
+    fig.legend(handles=[Patch(color=FEW, label="few trees")] + [Patch(color=COLOURS.get(t, OTHER), label=t) for t in names if t in seen], loc="lower center", bbox_to_anchor=(0.5, 0.025), ncol=8, frameon=False)
+    fig.text(0.5, 0.012, "By hectare; ticks are kilometres. One seed, 300 years from bare ground: a try of the ground, not Arran's history.", ha="center", fontsize=8.5, color="#555555")
     fig.savefig(path, dpi=130)
     print(path)
 
