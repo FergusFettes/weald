@@ -1,0 +1,61 @@
+issue: 119
+tier: building
+base: 13a41ba
+replay: uv run python -m experiments.gale_edge
+question: Can a fresh edge moving downwind supply the missing load and reach 13.9 points without overshooting Carron?
+rule: |
+  Use gale_numbers.py's station transfer (0.59), five-height peak and
+  hourly correction (1.28), with the open crown cap of check 4.5b.
+  Keep the interior mean as the reference. Multiply by Gardiner 2000's
+  peak at the new distance divided by the peak at five heights.
+  Taking peak/mean at the edge instead would discard the higher mean there.
+  No extra sway or cross-class shelter. Pine uses Nicoll or Peltola 2000,
+  spruce uses Nicoll. The cap uses station gust, inferred as 1.7 times
+  hourly wind for Carron. See gale_numbers.yaml for the sources.
+priors: |
+  One exposed front, independent anchorage, one pass downwind. Even a
+  single fall gives the next tree the full edge peak. After a survivor
+  try immediate interior shelter, then gradual recovery over five heights
+  by counting successive survivors times spacing. Ten rows is a short
+  illustrative strip, 100 a depth sensitivity. Neither is measured.
+  Sum conditional probabilities exactly, no random seeds. Compare the
+  expected fraction of trees to the observed fraction of area.
+pine: |
+  Mean absolute error in points over six classes at 41/1.8, 45/1.7,
+  51/1.6 m/s. Ten rows. Same observed mean scores 26.1.
+                         low     middle   high
+  immediate Nicoll       41.80   31.00   24.92
+  immediate Peltola      33.81   13.57   39.52
+  gradual Nicoll         40.72   15.63   34.83
+  gradual Peltola        21.74   26.62   41.13
+  The 13.57 gives 0.3, 19.6, 54.9, 60.3, 71.4, 77.5 percent.
+  The middle two overshoot 28.8 and 34.6. At 100 rows gradual
+  Nicoll and Peltola score 37.65 and 22.49 at the middle wind.
+carron: |
+  At 30 m/s ten rows give 0.3, 1.5, 5.3, 17.3, 47.4 percent with
+  immediate shelter and 0.5, 2.4, 10.4, 39.5, 79.3 with gradual.
+  At the card's 38 m/s even immediate shelter gives 73, 95 and 100
+  percent in the upper three classes against 37–70 observed.
+  No common positive integer row count meets both the card's >30%
+  at 8.25 m and the exploratory 70% ceiling at 11.25 m at any of
+  the three station scenarios below. Percentages rounded.
+  At 29 m/s even the edge gives only 25.3 at 8.25 m.
+  At 30 the edge gives 85.4 at 11.25 m and from two rows even
+  gradual gives at most 28.7 at 8.25 m.
+  At 31 through two rows immediate gives at least 86.4 at 11.25 m.
+  From three rows immediate gives at most 24.6 at 8.25 m. Gradual
+  through ten rows gives at least 88 at 11.25 and thereafter at
+  most 17.7 at 8.25. These bounds hold because starting at the
+  edge maximises fall probability. With identical uniform draws
+  a more sheltered file stays at least as sheltered after each row,
+  so each extra row can only lower expected average loss.
+parkland: |
+  Unchanged 4.5b open crowns at 36 m/s give 1.1% oak and 16.4% beech,
+  both under 30%. At 45 they give 30.4% and 79.1%.
+decision: |
+  Reject both before a growth batch. The three paired spread scores
+  in storm_pulse.yaml belong to the fitted pulse alone. Its 46.2%
+  at 9.75 m is already the equation 6 floor, below 49–51%.
+  Keep defaults and Lothar shut. Next try partial root failure before
+  the peak using the 0.72 first-damage ratio in gale_numbers.yaml as
+  a pine sensitivity, keeping spruce anchorage separate.
