@@ -61,7 +61,7 @@ PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
-def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1):
+def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, pine_hold=1.0):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     # A period model takes genus, height (m) and diameter (cm) by class.
     out = {}
@@ -71,6 +71,8 @@ def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1):
     out["constant_mean"] = float(np.mean(np.abs(seen - seen.mean())))
     D = np.sqrt(1e4 / n)
     anchor = rates.anchorage(h, dbh, rates.CREG_A["pine"])
+    # Fraction of ultimate anchorage at which repeated loading finishes a pine.
+    anchor = anchor * pine_hold
     periods = period("pine", h, dbh) if callable(period) else period
     winds = (("lo", BAND[0], 1.8), ("mid", GUST, rates.GUST_MEAN), ("hi", BAND[1], 1.6))
     for key, share in (("stands", 1.0), ("stands_shelter", rates.shelter(h, float(np.mean(h))))):
@@ -106,11 +108,13 @@ def _gales(data):
     return out
 
 
-def _park_scores(*, winter=False):
+def _park_scores(*, winter=False, pine_hold=1.0):
     out = {"park36_pct": {}, "park_pct": {}}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
         cr = rates.CREG_A.get(tx, rates.CREG_BROADLEAF)
+        if tx == "pine":
+            cr *= pine_hold
         drag = rates.WINTER_DRAG[tx] if winter else 1.0
         for key, gust in (("park36_pct", PARK_GUST), ("park_pct", GUST)):
             moment = rates.open_moment(hh, b, dep, gust, tx, drag_scale=drag)
@@ -130,5 +134,8 @@ if __name__ == "__main__":
     for period in (3.4, rates.PULSE_PERIOD, 3.8):
         print("gales_pulse", period, json.dumps(_stand_scores(directory.joinpath, period=period)))
     print("pulse capped", json.dumps(_stand_scores(directory.joinpath, period=rates.PULSE_PERIOD, capped=True)))
+    roots = _stand_scores(directory.joinpath, period=lambda _, h, d: rates.sway_period(h, d),
+                          capped=True, pine_hold=rates.PINE_HOLD)
+    print("gales_roots", json.dumps(roots), json.dumps(_park_scores(pine_hold=rates.PINE_HOLD)))
     print("open crowns", json.dumps(_park_scores()))
     print("open winter crowns", json.dumps(_park_scores(winter=True)))

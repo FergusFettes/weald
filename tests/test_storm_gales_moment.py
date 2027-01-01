@@ -2,6 +2,7 @@
 
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from weald.processes import rates
 
@@ -118,14 +119,15 @@ def test_pulse_uses_travel_time_and_stops_at_first_peak():
     assert pulse[-1] == base[-1]
 
 
-def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only():
+@pytest.mark.parametrize("rule", ["gales_pulse", "gales_roots"])
+def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only(rule):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
 
     ground = SyntheticGround.sites([{"t_mean": 8., "precip": 1400.}], patches=1, cell_m=30.)
     lib = load("british15+british_more").subset(["pine", "spruce", "oak"])
-    r = runner("individuals", ground, lib=lib, disturbance="storm", storm_rule="gales_pulse")
+    r = runner("individuals", ground, lib=lib, disturbance="storm", storm_rule=rule)
     m = r.model
     # Reverse the first two slots. Both sparse and closed stands see the same wind.
     tx = jnp.tile(jnp.array([1, 0, 2]), (3, 1))
@@ -142,13 +144,19 @@ def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only():
     depth = rates.CROWN_FRAC * h
     anchor = rates.anchorage(h, rates.stem_dbh(h, pe), pe["creg"] * rates.CREG_REF)
     for i, taxon in enumerate(("spruce", "pine", "oak")):
+        period = rates.PULSE_PERIOD
+        hold = 1.
+        if rule == "gales_roots" and taxon in ("pine", "spruce"):
+            period = 1 / (.63 * (.0766 + 3.1219 * rates.stem_dbh(h, pe) / h**2))
+            if taxon == "pine":
+                hold = .72
         stand = rates.stand_moment(h, spacing, jnp.minimum(b, spacing), depth,
-                                   gust / rates.GUST_MEAN, taxon, period=rates.PULSE_PERIOD)
+                                   gust / rates.GUST_MEAN, taxon, period=period)
         lone = rates.open_moment(h, b, depth, gust, taxon)
-        if taxon == "spruce":
+        if taxon == "spruce" and rule == "gales_pulse":
             # In the tall stand the open crown limits the load.
             np.testing.assert_array_equal(stand[:, i] < lone[:, i], [True, True, False])
-        expected = rates.gales_fall(jnp.minimum(stand, lone), anchor)
+        expected = rates.gales_fall(jnp.minimum(stand, lone), anchor * hold)
         np.testing.assert_array_equal(actual[:, i], expected[:, i])
 
 
