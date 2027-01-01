@@ -170,8 +170,8 @@ def grown(a, y, root=True, crown=False, ash=None, stop=None):
     usual = y["base"] * (y["light"])**.5 * others
     own = np.where(usual.sum(0) > 1e-6, y["pace"].sum(0) / np.maximum(usual.sum(0), 1e-6), 1.0)
     pace = y["base"] * others * own * (f**.5 if root else f / y["sun"]**.5)
-    h = a[:, 5] + np.r_[np.zeros((1, len(a))), np.cumsum(y["fh"] * y["pace"] * y["met"], 0)[:-1]] / 100
-    want = y["number"] * GB_FORM * np.pi / 40000 * ((y["d"] + pace)**2 * (h + y["fh"] * pace / 100) - y["d"]**2 * h)
+    h = a[:, 5] + np.r_[np.zeros((1, len(a))), np.cumsum(y["fh"] * y["pace"] * y["met"], 0)[:-1]]
+    want = y["number"] * GB_FORM * np.pi / 40000 * ((y["d"] + pace)**2 * (h + y["fh"] * pace) - y["d"]**2 * h)
     may = y["may"]
     if crown:
         who = np.unique(a[:, 1], return_inverse=True)[1]
