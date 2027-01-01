@@ -400,8 +400,8 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
     leading, 0.42–0.57 in oak and 0.48–0.61 in beech; birch 0.4–0.6, down to 0.25 in the most crowded (Hasenauer & Monserud 1996, Ilomäki 2003,
     Johansson 1996, via librarian crown-depth-1.md).
 - **Crowded crowns losing shaded leaf, height spared, girth by Pressler: a second toy, outside weald, fails** (1 January 2027, `building`, [runs](../experiments/toy_stand.yaml)).
-  Against Finnish pines and oaks at eight spacings, crowns came out far too shallow (oak 0.20 and 0.25 of height for 0.51 and 0.72). Crowded oaks came out thin with leaf loss or without:
-  more stems share the light.
+  Against Finnish pines and oaks at eight spacings, crowns came out far too shallow (oak 0.20 and 0.25 of height for 0.51 and 0.72). With crowns so wrong it says nothing for or against
+  leaf loss in real trees. Crowded oaks came out thin with every step off, but the stems were fed, and equal trunk a hectare alone makes them 48 % thinner (measured: 38).
 - **Upkeep charged by leaf and height, leaf left at the top: tried in the same toy, not built** (31 December 2026, `building`). Pine's measured
   costs bring it to 48 m²/ha (39–56) and the floor to 0.21 of open light, but growth stops at 60 years: 0.59, 0.11 and 0.01 m²/ha a year at
   40–60, 60–80 and 80–100 against the book's 1.04, 0.73 and 0.40. Birch comes to 40–69 and oak to 18–42, their costs unknown.

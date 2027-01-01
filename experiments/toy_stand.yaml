@@ -33,7 +33,9 @@ mark 2: {verdict: fail, "inner four thinner than the outermost, %, deaths early,
 mark 3: {verdict: fail, "pine controls at limit 0.22, 0.15, 0.09": [0.11, 0.15, 0.19], "oak inner four and outermost": [0.20, 0.25], measured: [0.51, 0.72], "27 settings of limit, dimming and leaf": "none passes; deepest 0.32 and 0.41"}
 too much trunk: {pine: none, oak: "a fail: 5 to 7 rings of 8 over"}
 "oak %, thinner, deaths even, by step off": {none: 54, leaf loss: 52, height spared: 50, Pressler: 54, all three: 48}
-verdict: "the idea fails. Crowded trees are thin because more stems share the light, with or without leaf loss. Height spared keeps them tall, and it is fed. Leaf loss only holds down wood and trunk"
+verdict: "fails all three marks. In this toy leaf loss is not needed for thin crowded trees, and as built it gives the wrong crowns, so it neither proves nor refutes leaf loss in real trees. Leaf loss does hold down wood and trunk"
+mark 2 was a poor mark: "the stems left are fed. Equal trunk area a hectare in every ring, with no toy, makes the inner four 48 % thinner (size as 1 / root of stems), so the toy's 48 to 56 is mostly the counts. All three steps off passes it on every death path: 45, 48, 48. The toy does not show why crowded trees are thin. Kuehne's 38 says his wide ring holds less trunk than an equal share"
+rerun by heartwood: "every number the same; finer classes and layers change nothing"
 not counted: "pine passes marks 1 and 3 at dimming 0.34 and limit 0.09 (black pine), one of 8 settings with leaf loss on, said beforehand to decide nothing"
 missing, a reading: "crowded crowns must be narrower and thinner, not only shorter: crowded pines carry 2 to 3 m2 of leaf a metre of crown, those in a thin stand 6 to 11"
 scoring me: "right: marks 1 and 2 cannot prove leaf loss; pine too shallow; no rise with loss off. Wrong: oak 54 for 40; outermost crown 0.25 for 0.43; on against off 2 points for 5 to 9; height spared as the step that thins"
