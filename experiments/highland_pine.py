@@ -89,7 +89,7 @@ def split_wet_growth(m, sapcurve):
     from weald.run.boxes import BOG
 
     young = copy(m)
-    young.cfg = replace(m.cfg, wet_slope_guess=None if sapcurve else BOG["thin"]["wet_slope_guess"])
+    young.cfg = replace(m.cfg, **{k: None if sapcurve else BOG["thin"][k] for k in ("wet_slope_guess", "wet_slope_guess_fed")})
     slope, seedlings = m._wet_slope, m._seedlings
 
     def both(*args):
@@ -152,7 +152,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
     if "SLOTS" in os.environ:
         changes["slots"] = int(os.environ["SLOTS"])
     if "treecurve" in on:
-        changes["wet_slope_guess"] = None
+        changes |= {"wet_slope_guess": None, "wet_slope_guess_fed": None}
     for key in on.intersection(BOG_GUESSES):
         changes["wet_slope_guess"] = BOG_GUESSES[key]
     if "unhalved" in on:

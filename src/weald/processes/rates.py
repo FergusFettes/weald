@@ -595,7 +595,7 @@ YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
 YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
 YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
 # every kind at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between kinds hold; the two ends above mix rows'
-# middles with their tops. Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
+# middles with their tops. The main case in boxes (run.boxes YOUNG_MAIN). Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
 YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.002, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
                 "aspen": 0.0023, "lime": 0.05, "juniper": 0.05, "holly": 0.05, "yew": 0.05, "rowan": 0.042, "spruce": 0.19}
 

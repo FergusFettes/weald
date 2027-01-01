@@ -1,0 +1,37 @@
+# The box preset's two changes: higher wet growth on bog alone, and the middle young set as the main case. weald #9, GAP 13 and 22, 1 January 2027
+status: building
+approved: "Fergus, 1 January 2027"
+change:
+  wet growth: "BOG thin: wet_slope_guess 0.3 stays on very poor ground (base status 0.12 or less), wet_slope_guess_fed 0.1 is new off it. Inside the square root, so 0.55 and 0.32 of best growth"
+  young: "run.boxes YOUNG_MAIN = middle; low and high are its range. boxes() still refuses a run that names no young end"
+  name: "boxes@251aa285 before, boxes@c9e2930c after. By name, the old one: changes={'wet_slope_guess_fed': 0.3}; in sun_boxes.py, --wet-guess 0.3"
+old preset means: "wet growth 0.3 everywhere, at the low and at the high young end, with no main one"
+seen before, 0.3 everywhere, year 200, seed 1, % of trunk:
+  the Fylde, low / middle / high: "pine 59.1 / 69.1 / 72.7, alder 14.6 / 13.8 / 13.1, birch 22.2 / 13.4 / 11.1; low with 0.1 off bog: pine 49.5, alder 24.1"
+  the Lakes, low / middle / high: "pine 47.8 / 57.0 / 57.1, birch 44.4 / 36.0 / 36.0, alder under 3"
+  Wicken, low / high: "pine 39.6 / 49.6, birch 37.1 / 29.8, alder 15.7 / 14.6 (fw_dry, another birch slope on trial)"
+  no box was run past year 200
+cheap check, first: "tests and sums to the bit: very poor ground and ground without water near the top, old against new, give the same bits; fed ground with water at 0.1 to 0.3 m does not"
+runs:  # wold f0fc203, sun, 600 years, read at 100, 200, 300, 600; 6,144 slots
+  each of Wicken, the Fylde, the Lakes: "new at the middle, seeds 1 to 3; new at low and high, seed 1; old at low and high, seed 1"
+  flood_range again: "its bench and boxes (Wicken, Carlisle) on the new preset, boxes at the middle end"
+  stored, not run: "the lowland and Lakes of oak_first.py, three seeds, three ends (one_ruler_bench.jsonl, gaps_low.jsonl). That bench has no wet ground, so the wet change cannot touch it"
+  left until told: "Breckland, Rannoch, Mar"
+why not taken from store: "every box holds fed floodplain, which the wet change touches, and no stored run reaches 300 years"
+forecast, new against old at the same end and seed, year 200:
+  the Fylde: "floodplain pine down by 15 to 22 m2/ha, alder up by 8 to 13; box alder up by 8 to 11 points, pine down by 8 to 12; mapped bog within 1 m2/ha"
+  Wicken: "box alder up by 1 to 3 points, pine and birch down by 0 to 2 each; slopes the same to the bit or near"
+  the Lakes: "floodplain is 91 of 9,700 ha: no kind of the box by over 1 point; its floodplain turns to alder"
+forecast, new middle against new low and high, year 200:
+  pine: "the Fylde 59 to 63 %, the Lakes 55 to 58, Wicken 44 to 50; each nearer the high end than the low"
+  birch: "the other way about, and alder by under 2 points between the ends"
+forecast, years 300 and 600, weakly held:
+  woods: "pine leads at 300 in all three. By 600 beech, ash and lime have 15 to 50 % in the Fylde's and Wicken's drier ground, beech most at the low end, ash at the high; the middle between. In the Lakes pine and birch still hold over 60 %"
+  oak: "under 2 % of the box at 600, at every end"
+forecast, flood_range: "at wold's own days low, high and double still give today's digits; the wet boxes still do not part; pine decides less at 20 and 40 days on fed floodplain by 0 to 15 points"
+a mistake if:
+  - "mapped bog moves by over 1 m2/ha between old and new at one end and seed, or dry slopes by over 1 (the years dealt are the same)"
+  - "alder falls on fed floodplain"
+  - "anything moves on ground that is bog alone or has no water near the top"
+  - "slots fill"
+wrong if: "the middle of a kind over 5 % of trunk stands outside low to high by over 5 points at 200, on all seeds: then low and high are not its range"

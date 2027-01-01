@@ -9,7 +9,7 @@ slot=(${SLOT:-nice -n 15})
 mkdir -p "$OUT/box"
 onwold() { "${slot[@]}" uv run --frozen --with-editable "$WOLD" python "$@"; }
 bench() { "${slot[@]}" uv run --frozen python experiments/flood_range.py run "$OUT" "$LIMITS" "$OUT/$1-$2.csv" "$2" "${@:3}"; }
-box() { onwold experiments/flood_range_box.py run "$2" "$WOLD_STORE" "$WOLD_LINES" "$OUT/box/$1-$2-$3.jsonl" "$1" sun low "$3" --bog-water on; }
+box() { onwold experiments/flood_range_box.py run "$2" "$WOLD_STORE" "$WOLD_LINES" "$OUT/box/$1-$2-$3.jsonl" "$1" sun "${YOUNG:-middle}" "$3" --bog-water on; }
 case "${1:?}" in
     ground) for site in Rannoch Carlisle Fylde Wicken Breckland; do onwold experiments/flood_range_ground.py "$WOLD_STORE" "$WOLD_LINES" "$OUT/ground-$site.npz" "$site"; done ;;
     bench)
