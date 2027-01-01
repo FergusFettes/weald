@@ -1,0 +1,32 @@
+# Given a wood of about the right mixture at the start, do today's rules hold it, or does one kind take it? Dorset, 10 km, from 6,000 BP
+asked: "heartwood, for Fergus, 1 January 2027 (pollen-start.md)"
+label: building
+preset: "boxes() as weald#187 runs it, one stand of 900 m2 a habitat and km2, float32, places fitted up to 6,144; wold f0fc203, store gb-a1ade48-coast, river lines britain-recorded-3f8ee24f"
+pollen:
+  read: "counts of five open Neotoma sites of the New Forest, 6,500 to 5,500 BP, 44 to 65 km east of the square: Cranes Moor, Hive Garn Bottom, Rakes Brakes Bottom, Church Moor, The Noads Bog (palimpsest checks/data/pollen_england.csv; Neotoma Paleoecology Database, CC BY 4.0). Nine of the file's 37 sites are in landsim's holdout and were not read. Written in the ledger before opening"
+  the square is no test: "pollen made the start, so nothing here tests weald against pollen"
+  bias: "all five are bogs on acid, sandy ground, where the square is mostly chalk, clay and loam: too much birch, oak and alder is likely and too little elm, ash and lime. Alder and willow grow on a bog's own edge, and say least about the country round"
+  used before: "the five are among the 37 that palimpsest's checks 3.1 and 3.2 scored and its look by site read (24 December). Those set off the trial on hazel's leaf and stool. No number fitted to them was found; the search was steered by them"
+  correction: "pollen of a kind over what it sheds for each unit of cover (Githumbi et al. 2022; range Mazier 2012, Wieczorek 2020, Bunting 2005, as in landsim's priors/pollen.yaml), each site once. No weighing by distance or by the bog's size: a plain ratio, not the full REVEALS sum"
+  shares of tree cover, %: {middle: "hazel 40, alder 20, oak 19, lime 8, elm 6, ash 3, birch 2, willow 2, pine 0.3, beech 0.1", most oak: "oak 35, hazel 35, alder 14, lime 8, elm 4", least oak: "hazel 50, alder 16, lime 9, oak 8, elm 6, willow 4"}
+start:
+  trees: "each kind is grown alone on the same square in the time's own climate for 300 years from bare, with seed every year, so its wood has trees of every size. A tree of a kind's wood is then kept by chance, so that the kind has its share of the crown and the woods' parts of the ground sum to one. Seedlings by the same chance. Trees keep their size, slowness and vigour"
+  ages: "a guess that matters: a second arm takes the woods at 150 years"
+  ground: "alder and willow on riverbank and floodplain alone, three quarters of it (a guess). That ground is 3 % of the square, so the square starts with far less alder than the pollen has. Dry ground: hazel 51 %, oak 24, lime 11, elm 7, ash 4, birch 3, pine 0.4, beech 0.1"
+arms:  # 2,000 years each, read at 100, 300, 600, 1,000, 2,000
+  then: "climate of 6,000 BP going on century by century (hadcm3_fine), seed from outside by the pollen's shares: a twentieth of each kind's crop times its share, every year. Seeds 1 to 3"
+  closed: "the same, no seed from outside. Seeds 1 to 3"
+  today: "the same trees and seed from outside, today's climate. Seeds 1 to 3"
+  ends: "most oak, least oak; and woods of 150 years. Seed 1 each"
+not in it: "deer, people, fire, disease; yew, holly, rowan, juniper and aspen, which the corrected pollen does not tell; the ground of 6,000 BP (today's map without drains)"
+known before: "the same square from bare in today's climate with even seed: beech 60 % of crown at 600, oak under 2 %, hazel 0.05 % (weald#187). A different, older set of rules had lime at 93 % of Dorset's trunk by 6,000 BP (ee2d6bb)"
+forecast:  # share of crown, whole square, arm `then`
+  year 100: "hazel 15 to 40 %, oak 20 to 35"
+  year 600: "hazel under 5 %, oak 10 to 30, elm 20 to 45, ash 10 to 30, lime 10 to 35, beech 1 to 12, pine and birch under 5"
+  year 2000: "oak under 5 %, hazel under 1, beech 15 to 65 and rising, elm, ash and lime the rest"
+  closed: "as then within 5 points for each kind at 600, for the wood's own seed is far more than what comes in; beech the same or less"
+  today against then: "beech and the leader within 10 points of each other at 600: the rules move the wood more than the climate does"
+  ends and ages: "change oak's share at 600 by up to 10 points, and not who wins"
+  what moves it: "hazel dies of slow growth under the taller kinds; oak holds as old trees and hardly any come in after it; elm, ash and lime come in; beech rises from almost nothing by entry"
+the rules cannot hold a mixed wood if: "in all three seeds of `then`, at year 600, any kind that started with 5 % of the crown or more has under a third of its starting share, or one kind has over 75 % of the crown"
+the rules hold it if: "in all three seeds every such kind keeps at least half its share at 600 and at 2,000"
