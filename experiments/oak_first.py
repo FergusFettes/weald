@@ -87,9 +87,10 @@ def sow(r, wood, seed):
         A.KINDS = A_KINDS
 
 
-def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None):
+def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
     """step: years between looks at single trees; a tree that passes 7 cm and dies between two looks is missed.
-    then: (year, arm) from which another arm's rules hold, as ash dieback's; each ash draws then whether it is spared."""
+    then: (year, arm) from which another arm's rules hold, as ash dieback's; each ash draws then whether it is spared.
+    thin: m2 of trunk a ha kept; at each look trees over 15 cm are taken by lot, whatever their kind, until the whole bench is down to it."""
     from weald.core.model import RAW
     from weald.processes import rates
     t0, r = time.time(), make(wood, arm, seed)
@@ -109,13 +110,21 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None):
         if then and y == then[0]:
             r = make(wood, then[1], seed)
             st = r.model.draw_tolerance(st, r.gcell, seed, y)
-        st, raw, area = r.run(range(y, y + step), state=st, seed=seed)
+        st, raw, area = r.run(range(y, y + step), state=st, seed=seed, continuing=thin is not None and y > 0)
         w = slice(y, y + step)
         raw = np.asarray(raw).reshape(step, -1, T, len(RAW))
         for k, c in col.items():
             got[k][w] = raw[..., RAW.index(c)].sum(1) / ha
         floor[w] = raw[:, :, 0, RAW.index("floor")].sum(1) / np.asarray(area).reshape(step, -1).sum(1)
         d, n, tx = np.asarray(thick(st)), np.asarray(st["n"]), np.asarray(st["tx"])
+        if thin is not None:
+            ba = np.pi / 4e4 * d**2 * n / ha
+            lot = np.random.default_rng([15, seed, y]).permutation(np.flatnonzero((n > 0) & (d > 15)))
+            over = ba.sum() - thin
+            take = lot[:np.searchsorted(np.cumsum(ba.ravel()[lot]), over) + 1] if over > 0 else lot[:0]
+            n = n.copy()
+            n.ravel()[take] = 0
+            st = st | {"n": jax.numpy.asarray(n)}
         up = (n > 0) & (d >= BIG) & ~((was_n > 0) & (was_d >= BIG)) if y else np.zeros(n.shape, bool)
         for k, v in (("past_7cm", n * up / step), ("stems_7cm", n * (d >= BIG)), ("young", n * (d < BIG)),
                      ("young_4.9cm", n * (d <= 4.9)), ("grown_15cm", n * (d > 15))):

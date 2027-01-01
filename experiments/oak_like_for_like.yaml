@@ -26,3 +26,14 @@ wrong if: "oak holds anywhere without dieback; or dieback lifts oak by under 2 p
 a second match, by trunk area: "the years, from 50 on, with 25 to 35 m2 of trunk a ha. Nearest measured woods: 25 old oak woods of the same region, 30.5 m2 a ha (SD 4.9) and 14 % of sky open from the ground (SD 3.5); weald's stand at 41 m2 and 4 to 5 % floor light. Picked for old oaks and with little beech: a likeness, no judge. The inventory's own light, age and trunk area are not printed"
 sky open beside floor light: "not the same thing. weald's floor light is the share of full light that comes through the crowns overhead, averaged over the stand; sky open is the share of the whole dome seen from the ground, sides and all. Set side by side as equal, for want of better, and tried at 10 % as well as 14"
 guess: "in those years floor light 8 % [5, 13], and oak at 0.037 reaches the Swedish middle"
+
+# ---- a thinned wood, forecast written after the 42 runs above were read and before any thinned run ----
+why: "the years with 25 to 35 m2 of trunk are 7 to 15 a run, about years 50 to 70: a young wood filling up, no likeness of an old one. And no run comes within a factor of 2 of Sweden's grown oak and ash, so by the rule above there is no match by trees"
+thinned arms: "low, middle and high ends and oak 0.037, ash 0.42, beech 0.22; both woods, no gaps, no dieback, seeds 1 to 3. Every five years trees over 15 cm are taken by lot, whatever their kind, until 30 m2 of trunk a ha stand. Read over years 300 to 600"
+forecast, thinned:
+  floor light: "10 % [7, 14]"
+  oak past 1.3 m a m2 of crown: {low: "0.0003", middle: "0.0005", high: "0.0007 [0.0004, 0.0012], still about three times short", at 0.037: "0.0085 [0.005, 0.013], over the Swedish middle"}
+  ash: {middle: "0.029, on the Swedish middle", high: "0.10, over the range"}
+  beech: {low: "0.010", middle: "0.02, over the range", high: "0.03, over"}
+  nearest end: "by the mean of the three, the middle; kind by kind ash middle, beech low, oak high"
+wrong if, thinned: "the high end is nearest for ash, or any end reaches the Swedish low for oak (0.0009)"

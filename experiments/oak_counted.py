@@ -5,6 +5,7 @@ Every kind but oak and ash (and beech, where given) at the middle of its own cou
 uv run python experiments/oak_counted.py run WOOD OAK ASH GAPS SEED [BEECH [dieback]]   (WOOD lakes | lowland; OAK, ASH, BEECH young a m2 of crown a year; GAPS 0 | 1;
     dieback: ash dieback, high end of its deaths, 5 % of ash spared and not by seed, from year 150)
 uv run python experiments/oak_counted.py end WOOD ARM SEED     (ARM low | ruler | today: the preset at its low end, every kind at its middle, the high end)
+uv run python experiments/oak_counted.py thin WOOD ARM SEED    (the same, or sweden: 0.037, 0.42, 0.22; thinned by lot to 30 m2 of trunk a ha every five years)
 uv run python experiments/oak_counted.py table
 uv run python experiments/oak_counted.py roof      (woods without gaps: young past 1.3 m a year a m2 of crown, years 300 to 600, to set beside counts in standing woods)
 """
@@ -74,8 +75,11 @@ if __name__ == "__main__":
         name, ill = arm(oak, ash, gaps, *sys.argv[7:8]), sys.argv[8:] == ["dieback"]
         sick = dieback(name) if ill else None
         O.run(wood, name, int(seed), int(os.environ.get("YEARS", O.YEARS)), then=(ILL_FROM, sick) if ill else None, name=sick)
-    elif sys.argv[1:2] == ["end"] and len(sys.argv) == 5:
-        O.run(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(os.environ.get("YEARS", O.YEARS)))
+    elif sys.argv[1:2] in (["end"], ["thin"]) and len(sys.argv) == 5:
+        name, thinned = sys.argv[3], sys.argv[1] == "thin"
+        if name == "sweden":
+            name = arm("0.037", "0.42", "0", "0.22")
+        O.run(sys.argv[2], name, int(sys.argv[4]), int(os.environ.get("YEARS", O.YEARS)), name=name + "_thin" * thinned, thin=30.0 if thinned else None)
     elif sys.argv[1:] == ["table"]:
         table()
     elif sys.argv[1:] == ["roof"]:
