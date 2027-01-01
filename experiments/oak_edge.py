@@ -1,11 +1,12 @@
 """Building #9. Run one paired comparison arm per invocation, CSV on stdout.
 
-uv run python experiments/oak_edge.py lakes|nobeech gales|gales_pulse
+uv run python experiments/oak_edge.py lakes|nobeech gales|gales_pulse|pulse_oak|pulse_others
 uv run python experiments/oak_edge.py edge off|low|high|both_low|both_high
 """
 import csv
 import sys
 
+import jax.numpy as jnp
 import numpy as np
 import oak_first as bench
 
@@ -28,7 +29,20 @@ def edge_start(r, seed):
     return state
 
 
-def run(wood, arm):
+def split_wind(model, pulse, oak_only):
+    """Building only. Evaluate both risks in the same canopy before the one storm draw."""
+    ordinary = model._gales
+    oak = list(model.taxa).index("oak")
+
+    def fall(state, *args):
+        use_pulse = (state["tx"] == oak) == oak_only
+        return jnp.where(use_pulse, pulse._gales(state, *args), ordinary(state, *args))
+
+    model._gales = fall
+
+
+def run(wood, arm, years=600):
+    split = arm in ("pulse_oak", "pulse_others")
     edge = wood == "edge"
     changes = dict(young_end="middle", disperse_method="fft")
     if edge:
@@ -36,11 +50,14 @@ def run(wood, arm):
         changes.update(edges="wrapped_y", support_m=4000.0,
                        bird_carry=arm.removeprefix("both_"), rook_oak=arm.startswith("both_"))
     else:
-        changes.update(storm_rule=arm)
+        changes.update(storm_rule="gales" if split else arm)
     bench.SLOTS = BOXES["slots"]
     bench.ARMS[arm] = changes
     site = "lakes" if edge else wood
     r = bench.make(site, arm, 1)
+    if split:
+        bench.ARMS["pulse"] = changes | dict(storm_rule="gales_pulse")
+        split_wind(r.model, bench.make(site, "pulse", 1).model, arm == "pulse_oak")
     names = list(r.lib.names)
     oak = names.index("oak")
     out = csv.writer(sys.stdout)
@@ -51,7 +68,7 @@ def run(wood, arm):
         if seed != 1:
             r.ground = bench.make(site, arm, seed).ground
         state = edge_start(r, seed) if edge else bench.sow(r, site, seed)
-        for year in range(50, (100 if edge else 600) + 1, 50):
+        for year in range(50, (100 if edge else years) + 1, 50):
             state, raw, area = r.run(range(year - 50, year), seed=seed, state=state)
             raw = np.asarray(raw)
             if r.slot_cap_hit or not np.isfinite(raw).all():
@@ -71,4 +88,4 @@ def run(wood, arm):
 
 
 if __name__ == "__main__":
-    run(*sys.argv[1:])
+    run(*sys.argv[1:3], *map(int, sys.argv[3:]))
