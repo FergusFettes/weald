@@ -307,7 +307,8 @@ Numbered as in `methods.md`.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
   at 7.7 %, under the 8 % set for a verdict, so it gave none. Oak is gone by year 600 at every end.
 - **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
-  3–4 % of trunk at the middle and 1–3 % at the ends, thickest on the drier ground, where pine still leads. At the middle and high ends it was still rising there. Why is not worked out.
+  3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
+  while the mean trunk thickens from about 33 to 54–64 cm. Why is open.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
