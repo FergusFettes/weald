@@ -10,7 +10,7 @@ seen before, 0.3 everywhere, year 200, seed 1, % of trunk:
   the Fylde, low / middle / high: "pine 59.1 / 69.1 / 72.7, alder 14.6 / 13.8 / 13.1, birch 22.2 / 13.4 / 11.1; low with 0.1 off bog: pine 49.5, alder 24.1"
   the Lakes, low / middle / high: "pine 47.8 / 57.0 / 57.1, birch 44.4 / 36.0 / 36.0, alder under 3"
   Wicken, low / high: "pine 39.6 / 49.6, birch 37.1 / 29.8, alder 15.7 / 14.6 (fw_dry, another birch slope on trial)"
-  no box was run past year 200
+  length: "no box was run past year 200"
 cheap check, first: "tests and sums to the bit: very poor ground and ground without water near the top, old against new, give the same bits; fed ground with water at 0.1 to 0.3 m does not"
 runs:  # wold f0fc203, sun, 600 years, read at 100, 200, 300, 600; 6,144 slots
   each of Wicken, the Fylde, the Lakes: "new at the middle, seeds 1 to 3; new at low and high, seed 1; old at low and high, seed 1"
