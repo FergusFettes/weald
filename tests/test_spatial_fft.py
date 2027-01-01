@@ -63,6 +63,10 @@ def test_birds_carry_a_share_of_oak_out_to_their_hop_and_rooks_only_onto_open_gr
     kw = dict(lib=lib, dispersal="two_dt", support_m=12000.0, seed_rain=0.0, n_bins=6, bin_move="mean")
     off = runner("bins", g, **kw).model
     on = runner("bins", g, bird_carry="high", **kw).model
+    jays = runner("bins", g, bird_carry="high", rook_oak=False, **kw).model
+    assert jays.K_rook is None and np.isclose(jays.K[1].sum(), 1.0)
+    assert np.allclose(jays.K[1] * (1 - on.rook_share[1]), on.K[1])
+    assert not np.array_equal(jays.K[1], off.K[1])
     assert np.array_equal(off.K[0], on.K[0])  # birch: no birds
     R = on.radius
     yy, xx = np.mgrid[-R : R + 1, -R : R + 1] * float(g.grid.cell_m)
