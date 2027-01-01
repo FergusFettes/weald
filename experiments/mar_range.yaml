@@ -1,0 +1,79 @@
+issue: 4
+status: building
+commit: 82d256c
+question: >
+  How far apart are pine and birch shares of trunk area under the two
+  assumptions about birch height growth on bog, with the thin bog input
+  now 0.3? Expect less pine under kind in shallow water and identical
+  woods at 43 cm, where both curves reach full growth.
+run: |
+  uv run python experiments/mar_range.py trial
+  uv run python experiments/mar_range.py > experiments/mar_range.csv
+  uv run python experiments/mar_range.py report
+range: >
+  Pine below 1.3 m follows the shoots of planted pine in Pearson et al.
+  2011 in both runs. Hard gives birch the same curve. Kind assumes full
+  growth from 11.7 cm down because planted downy birch gained at least as
+  much mass there as at 34.3 cm in Lanta and Hazukova 2005. Mass gain
+  cannot tell us the change in height. Both surface values are guesses.
+  Birch remains unsettled. These are scenarios, with no probability
+  attached and no new fit (wet_seedlings.yaml).
+setup: >
+  boxes@251aa285, thin, hill, both young ends, seeds 1 to 3. Mar Lodge's
+  synthetic weather and classes (mar_lodge.py), calm as in mar_water.yaml,
+  no browsing. One wrapped hectare in sixteen 25 m cells. As a prior put
+  one pine and one birch together at 18 m in the first cell, equal access
+  to the bare ground. Two kinds only, no outside seed. Use FFT for seed
+  dispersal. Hold poor peat throughout Derry (base status 0.1 as in
+  highland_peat.yaml, so birch entry is halved). Lui keeps the synthetic
+  ground's 0.5. The two controls use class alone, no depth rule. Comparing
+  Derry with Lui changes climate and soil as well. Comparing depth with
+  class changes entry and tree growth too. Only kind minus hard at the
+  same depth isolates the birch seedling assumption.
+depth: >
+  Repeat 7, 35 and 43 cm from Pearson's trial as in mar_water.yaml,
+  plus the intermediate 17 cm from highland_peat.yaml, constant each
+  month. The wet Derry scenario uses 7 cm as in rannoch_seedling_death.yaml.
+  No matching Derry water series was supplied (swarm issue 18).
+  These are assumed water tables below ground, not local readings.
+cheap_check: >
+  Before adding poor peat, seed 1 low at 7 cm with hard gave 53.786631%
+  pine at 50 years by direct summation and FFT alike. With poor peat,
+  hard gave 53.79% and kind 43.84% at 50 years, with 5 and 21 stems/ha.
+  The first high entry Lui run hit all 512 slots in seed 1. Discarded
+  that capped run and repeated high entry throughout with 2048.
+measure: >
+  mar_range.csv gives year 30 (length of the original bench) and 100
+  (time for the young trees to contribute trunk area). Pine and birch
+  are percentages of trunk area, stems are trees per ha including parents
+  and excluding seedlings, area is total m2/ha, peak is the most trees
+  in one cell over the whole run. Each pair shares a seed and starting
+  trees. The single hectare and sparse parents can amplify chance.
+Cost: >
+  60 woods x 16 cells x 100 years on two local CPU cores, 3 seeds.
+  79 s low including the capped attempt, 122 s high. Peak occupancy
+  157/512 and 801/2048 respectively. No compute box was running.
+# Each triplet follows seed order 1, 2, 3. Birch gains exactly what pine loses.
+columns: [entry, cm, pine_points_kind_minus_hard_year100, birch_points_kind_minus_hard_year100]
+pairs:
+  - [low, 7, [-23.91, -22.46, -19.29], [23.91, 22.46, 19.29]]
+  - [low, 17, [-23.14, -19.98, -21.58], [23.14, 19.98, 21.58]]
+  - [low, 35, [-2.47, -3.59, -1.93], [2.47, 3.59, 1.93]]
+  - [low, 43, [0, 0, 0], [0, 0, 0]]
+  - [high, 7, [-25.94, -22.44, -25.01], [25.94, 22.44, 25.01]]
+  - [high, 17, [-20.99, -21.05, -18.22], [20.99, 21.05, 18.22]]
+  - [high, 35, [-5.79, -4.77, -5.71], [5.79, 4.77, 5.71]]
+  - [high, 43, [0, 0, 0], [0, 0, 0]]
+result: >
+  At 7 cm after 30 years pine lost 0.06–0.59 points at low entry and
+  1.61–3.30 at high. By 100 years the paired losses reached 19–26 points.
+  At low entry kind added 20–40 stems/ha and 0.37–0.57 m2/ha of trunk
+  while pine's own area changed by less than 0.004 m2/ha in each pair.
+  High entry added 575–843 stems/ha and 2.77–3.43 m2/ha while pine lost
+  0.12–0.16 m2/ha. At 43 cm all recorded outputs agreed in every pair.
+limits: >
+  This tests sensitivity. In the earlier open single-year check the common
+  pine curve gave 0.84 cm/year for a 10–20 cm seedling at 7 cm without
+  browsing, against 0.48 for six browsed Derry pines at unknown depth
+  (wet_seedlings.yaml). That cannot select a birch response. Keep both
+  until a separate wet and dry height trial can judge them (swarm issue 33).
