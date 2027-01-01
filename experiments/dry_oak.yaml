@@ -13,3 +13,11 @@ wrong if: "H in all is 0.8 or more of the preset's: drought's gap between kinds 
 borne out if: "H in all is half the preset's or less. Between: undecided"
 the loan's doing: "1 - H in loan / H in preset. Half or more: oak's hold is mostly the loan's doing. Under 0.2: hardly. Between: in part"
 forecast: {preset: "5 m2 [2, 9]", all: "1.5 [0.5, 3]", loan: "2.5 [1, 5], so the loan's doing is about 0.5, just over or under the line", floor at 600: "preset 6 %, the others 4.5", young oaks: "under 0.05 past 7 cm a hectare a year in every arm, so what holds is old trees"}
+
+# ---- results, read 1 January 2027: 9 runs, no failures ----
+oak trunk at 600, m2: {preset: [2.18, 2.43, 1.55], all: [0.60, 0.98, 0.65], loan: [0.59, 0.98, 0.64], the same bench at 750 mm: 1.18}
+verdict: "VOID by the mark set before. The dry bench holds 1.74 times the wetter one's oak, for the 2 asked, and its oak falls from 5.8 m2 at 300 to 2.05 at 600, where Wicken's rises. So the bench does not show what Wicken does"
+what it shows of itself, no verdict on Wicken: "all / preset 0.36 and loan's doing 0.64 (0.58 to 0.73 by seed). all and loan give the same oak, so beech's own counted slope adds nothing: in this bench the whole effect is the kinds that borrow"
+floor, %, at 300 and 600: {preset: [6.8, 5.0], all: [5.2, 3.9], loan: [5.3, 5.1]}
+young oaks past 7 cm a ha a year, 300 to 600: {preset: 0.011, all: 0.0006, loan: 0.0006}
+scoring me: "wrong: preset 2.05 m2 for 5; all 0.74 for 1.5; loan 0.74 for 2.5 and I had expected it between the two. Right: few young oaks in every arm; the loan's doing near half or over"
