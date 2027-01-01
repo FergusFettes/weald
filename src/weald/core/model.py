@@ -2645,10 +2645,7 @@ class Model:
         the smallest relative gap times pair leaf area first; disjoint pairs per pass. Stems, basal area kept."""
         h, n, pe, _ = self._elements(state, p)
         d = rates.stem_dbh(h, pe)
-        if self.cfg.leaf_stem in ("forrester2017_stand", "forrester2017_density"):
-            la = n * self._leaf94(h, n, pe, self.stand_area(state["frac"]))
-        else:
-            la = n * rates.foliage_area(h, pe, pe["fol94_a1"], pe["fol94_a2"])
+        la = n * self._leaf94(h, n, pe, self.stand_area(state["frac"]))
         for _ in range(MERGE_PASSES):
             occ = n > 0
             sup = state["slow"] > 0
