@@ -622,7 +622,8 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **Settled by choice, 1 January 2027:** the preset keeps 0.3 to bog (base status 0.12 or less) and takes 0.1 elsewhere. The 0.1 is a guess too; the evidence above leans to it weakly.
 - **What it moves** ([runs](../experiments/preset_middle_bog.yaml), one seed, year 200): on the Fylde's floodplain pine −20 m²/ha at the low end and −30 at the high, alder +11 and +16; in the box pine
   −10 and −13 points of trunk, alder +10 and +13. In the Lakes' wet valley floor and floodplain pine −5 to −10, no kind of the box by over 0.4 points. Wicken under 1.1 points.
-  Bog stays within 0.4 m²/ha and dry slopes within 0.2. By year 600 they drift by up to 1.6 and 1.8, about as far as seeds differ, likely through seed from changed neighbours.
+  Bog stays within 0.4 m²/ha and dry slopes within 0.2. By year 600 they drift by up to 1.6 and 1.8, about as far as seeds differ. Only seed and wind shelter
+  link them to the wet ground in the model; how much each gives is not shown.
 - **Left as they are:** alder gets 0.85 for 0.66 counted by weight, so weald may favour it on wet ground. The curve under the square root, used where no guess stands, has shares of growth in it and should have been squared.
 - **Settle:** growth of pine, birch and alder side by side on wet mineral soil with the water measured, over five years or more, within 0.1 of
   best growth; or open counts of the three on undrained floodplain with its water known.
