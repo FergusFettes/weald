@@ -317,7 +317,7 @@ Numbered as in `methods.md`.
   By sums, light without the root suits beech (26 % stopped) and pine and breaks ash (45 % for 6). The leading beech and pines are held back by the stand's wood limit, and ash and oak by it and shade together,
   not by dry years ([sums](../experiments/wood_share.yaml)). To match the reserves, big beech and pines would need a far larger part of the stand's wood.
   A beech's gain rises with its trunk area to the power 0.7 in weald's lowland wood and 1.5 in the reserves ([count](../experiments/ash_stop.yaml)).
-  Ten ways were tried by sums on those reserves and none passed. Young ash in deep shade die too seldom: 4 to 13 % in three years at 5 % light, where a fitted model has 85.
+  Ten ways were tried by sums on those reserves and none passed. Young ash in deep shade die too seldom: 4 to 13 % in three years at 5 % light, where a fitted model has 40.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
