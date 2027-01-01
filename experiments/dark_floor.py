@@ -4,7 +4,7 @@ uv run python experiments/dark_floor.py run KIND SEED     (KIND oak | beech | as
 uv run python experiments/dark_floor.py table
 
 oak_first.py's lowland bench, 64 stands of 30 m, every kind at the preset's middle, planted with one kind alone at 5,000 a hectare, 2 m tall, or sown with all. At year 120
-a copy loses 30 % of its trunk area, by lot among trees over 15 cm; it and the whole wood then run 30 years with the same draws.
+a copy loses 30 % of its trunk area, by lot among trees over 15 cm; it and the whole wood then run 30 years with the same draws. No gales.
 catenaia, champenoux: the same as two measured cuts, beech at 57 years from below and oak at 43 from the biggest down.
 """
 import os
@@ -22,11 +22,18 @@ CUTS = {k: (k, 120, .3, "lot") for k in ("oak", "beech", "ash", "pine", "birch",
 CUTS |= {"catenaia": ("beech", 57, .29, "small"), "champenoux": ("oak", 43, .35, "big")}  # as two measured cuts (light-after-thinning-1.md)
 
 
+def calm(wood, seed, gusts=O.gusts):
+    """No gale: the measured woods tell of none, and one blows down half a young beech wood here."""
+    blow, blow_50 = gusts(wood, seed)
+    return np.ones_like(blow), blow_50
+
+
 def run(name, seed):
     import jax
 
     from weald.processes import rates
     kind, cut_at, share, first = CUTS[name]
+    O.gusts = calm
     t0, r = time.time(), O.make("lowland", "ruler", seed)
     if kind == "mixed":
         st = O.A.sow(r, O.M, seed)
