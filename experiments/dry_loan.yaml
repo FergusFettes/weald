@@ -31,7 +31,7 @@ result:  # dry_loan.jsonl; uv run python experiments/dry_loan.py
     oak by seed: "4.01 3.46 3.50 | 1.75 2.19 2.45 | 0.71 0.52 1.26 | 0.00 0.01 0.00"
     others: "pine 30.9, 12.7, 0.8, 0.4; beech 15.0, 10.6, 1.5, 1.2; birch 0.1, 24.9, 0.0, 0.0; ash 1.7, 1.0, 25.2, 24.8; elm 1.0, 0.7, 12.4, 11.6"
   Wicken, oaks a hectare at 50 and at 600: "3.4 and 13.7 as stored; 2.0 and 6.6, birch alone; 3.4 and 2.7, ash and elm; 1.4 and 1.3, all eleven"
-  Breckland, ash and elm alone: "ADDED AFTER THE FORECASTS, on heartwood's word, AND RUN WITH NO FORECAST: a lapse of mine. Seeds 2 and 3 are still running"
+  Breckland, ash and elm alone: "ADDED AFTER THE FORECASTS, on heartwood's word, AND RUN WITH NO FORECAST: a lapse of mine. The box at 600: pine 1.7, beech 16, ash 57, elm 22, oak 0.6 %: all eleven's wood within 2 points. At 200 pine holds 79 % and birch 7, for 54 and 35 with all eleven"
 marks scored:
   a kind alone does it: "ash and elm: MET, oak down 77 % and lower in all three seeds. Birch: NOT MET, down 42 % for the half asked, though lower in all three"
   early light is the road: "NOT MET. Birch alone fails the first mark and leaves 57 % of the stored oaks at year 50, not under half. Ash and elm leave year 50 as it was, as asked"
