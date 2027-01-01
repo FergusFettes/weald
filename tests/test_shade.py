@@ -70,13 +70,14 @@ def test_leaf_stem_mends_only_lines_that_are_off_and_gives_the_measured_leaf():
 
 
 @pytest.mark.parametrize("rep", ["bins", "individuals"])
-def test_leaf_by_stand_trunk_area_moves_pine_alone_and_gives_the_measured_line(rep):
+@pytest.mark.parametrize("line", ["forrester2017_stand", "forrester2017_density"])
+def test_leaf_by_stand_moves_pine_alone_and_gives_the_measured_line(rep, line):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
 
-    kw = dict(lib=load("british15").subset(["pine", "oak"]), canopy="forclim1994")
-    off, on = (runner(rep, SyntheticGround.sites([{}], patches=1), leaf_stem=x, **kw).model for x in ("off", "forrester2017_stand"))
+    kw = dict(lib=load("british15").subset(["pine", "oak"]), canopy="forclim1994", light_even=True, growth_budget="light")
+    off, on = (runner(rep, SyntheticGround.sites([{}], patches=1), leaf_stem=x, **kw).model for x in ("off", line))
     assert "leaf_ba" not in off.params0
     p_off, p_on = off.live(off.params0), on.live(on.params0)
     pe = lambda p: {k: (v[:, None] if rep == "bins" else v) for k, v in p.items()}  # noqa: E731
@@ -89,8 +90,28 @@ def test_leaf_by_stand_trunk_area_moves_pine_alone_and_gives_the_measured_line(r
     B = float((np.asarray(n) * np.pi * (d / 200) ** 2).sum())
     i = (0, 0, 0) if rep == "bins" else (0, 0)
     j = (0, 1, 0) if rep == "bins" else (0, 1)
-    assert np.isclose(float(a[i]) / 2, 1.0326 * np.exp(-0.9469 - 0.0536 * B) * d.ravel()[0] ** 1.8664, rtol=1e-5)
+    if line == "forrester2017_stand":
+        expected = 1.0326 * np.exp(-0.9469 - 0.0536 * B) * d.ravel()[0] ** 1.8664
+    else:
+        expected = 1.0350 * np.exp(-3.8863) * d.ravel()[0] ** 1.9074 * 900 ** 0.1812
+    assert np.isclose(float(a[i]) / 2, expected, rtol=1e-5)
     assert float(jnp.broadcast_to(a, n.shape)[j]) == float(jnp.broadcast_to(b, n.shape)[j])
+
+    # In a mixture the stand factor changes pine's share of light relative to oak.
+    h = jnp.broadcast_to(h, n.shape)
+    g, light, floor = jnp.ones_like(h), jnp.ones_like(h), jnp.array([0.05])
+    actual = on._budget({"frac": jnp.ones_like(area)}, {}, h, n, g, light, pe(p_on), floor, area)
+    args = (h, n, g, light, pe(p_on), area.ndim, floor, area, rates.RSDS)
+    np.testing.assert_allclose(actual, rates.light_budget(*args, leaf=a))
+    assert not np.allclose(actual, rates.light_budget(*args))
+
+
+def test_leaf_density_counts_within_each_patch_and_handles_empty_ground():
+    n = jnp.array([[70., 20.], [70., 20.], [0., 0.]])
+    area = jnp.array([900., 1800., 0.])
+    factors = rates.leaf_density_factor(jnp.array([0.1812, 0.]), n, area)
+    np.testing.assert_allclose(factors[:, 0], np.array([1000., 500., 1.]) ** 0.1812, rtol=1e-6)
+    np.testing.assert_array_equal(factors[:, 1], 1.)
 
 
 def test_rows_ends_hold_for_fitted_trees_after_a_kind_without_a_curve():

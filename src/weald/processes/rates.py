@@ -917,6 +917,19 @@ LEAF_STAND = {"pine": (-0.9469, 1.8664, 1.0326, -0.0536)}
 LEAF_STAND_HELD = (0.0, float("inf"))
 
 
+# Table A.5 eq. 6, projected needle area in m2 = C exp(a) d^b N^s.
+LEAF_DENSITY = {"pine": (-3.8863, 1.9074, 1.0350, 0.1812)}
+
+
+def leaf_density_factor(slope, n, area):
+    """N^s for each tree, counting live stems of all kinds per hectare within its patch."""
+    total = n.sum(tuple(range(area.ndim, n.ndim)), keepdims=True)
+    ground = area.reshape(total.shape)
+    # Empty stands have no leaf to scale. Keep the power defined there too.
+    density = total * 1e4 / jnp.where(ground > 0, ground, 1.0)
+    return jnp.where(total > 0, density, 1.0) ** slope
+
+
 def leaf_stand_factor(slope, h, n, p, area):
     """exp(s B) for each element, B the trunk area of its stand in m2/ha held within LEAF_STAND_HELD."""
     x = n * basal_area(h, p)
@@ -965,7 +978,7 @@ def light_budget(h, n, g, L, p, frac_ndim, floor, area, rsds, dd=None, leaf=None
     """Scale each element's height growth so its stem wood stays within its share of the stand's caught light: the stand's
     caught usable light (1 - floor) shared by leaf in light (n x leaf x L); s = min(1, share x eps / potential wood). dd: the
     stem's own diameter gain where it grows by diameter, else read from the height gain g. leaf: each element's leaf area
-    where the canopy's leaf is not the 1994 leaf (forclim2009's leaf at its ga1, from Model._budget), else the 1994 leaf."""
+    supplied by Model._budget where it varies with shade or stand, otherwise the 1994 leaf."""
     stand = lambda x: x.sum(tuple(range(frac_ndim, x.ndim)), keepdims=True)  # noqa: E731
     lead = lambda x: x.reshape(x.shape + (1,) * (h.ndim - x.ndim))  # noqa: E731
     d0 = stem_dbh(h, p)
