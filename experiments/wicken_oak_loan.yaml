@@ -1,0 +1,19 @@
+# Does oak hold at Wicken because other kinds are lent beech's drought slope? weald #9, GAP 13 and 21, 1 January 2027
+status: building
+why: "the one box where oak lasts to year 600 (preset_middle_bog.yaml). tree-lab's bench gave oak's whole gain on dry ground to the loan, but was void for Wicken by its own mark"
+loan: "by the sun, hard end: counted are oak 1.23, beech 2.68, pine 1.48. Every kind without a count is lent beech's 2.68: birch, ash, elm, lime, hazel, willow, aspen, juniper, yew, holly, rowan. Alder keeps its own rule"
+run: "sun_boxes.py --lent 1.23: those eleven on oak's slope, nothing else changed. Wicken, middle, seeds 1 to 3, 600 years, 6,144 slots, wold f0fc203, boxes@c9e2930c; beside the same seeds in preset_middle_bog.jsonl. Light at the floor is read too"
+seen before:
+  oak at 600, the two slopes, 2,234 ha: "4.01, 3.46, 3.50 m2/ha; the box 1.21, 1.60, 1.38"
+  others there: "pine 30 to 32, beech 14 to 16, ash 1.6 to 1.9, elm 0.7 to 1.1, birch under 0.1"
+  birch alone on oak's slope, low and high end, to year 200: "pine down by about 20 points, birch up by as much (GAP 21)"
+measure: "the loan's share of oak = 1 - oak on oak's slope / oak as stored, trunk on the two slopes at year 600, mean of three seeds"
+forecast:
+  the loan's share: "70 %, 40 to 90: oak 0.4 to 2.2 m2/ha there"
+  on the way: "birch takes 15 to 25 points from pine on the slopes at 200; ash and elm together 8 to 20 m2/ha there at 600; beech down by 2 to 8"
+  light: "floor on the slopes at 300 within 2 points of the stored run's 7.6 to 8.4 %"
+marks:
+  the loan is the main cause: "share 50 % or more, and oak lower in all three seeds"
+  it is not: "share under 25 %, or oak not lower in all three"
+  between: "part of it, and the rest is open"
+what it cannot show: "what ash, elm or birch really lose to drought: nobody has counted it over enough places. Nor whether real oak holds on such ground"
