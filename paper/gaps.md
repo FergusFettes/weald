@@ -318,7 +318,8 @@ Numbered as in `methods.md`.
   at 7.7 %, under the 8 % set for a verdict, so it gave none. Oak is gone by year 600 at every end.
 - **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
   3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
-  while the mean trunk thickens from about 33 to 54–64 cm. Why is open.
+  while the mean trunk thickens from about 33 to 54–64 cm. **It rests on a loan** ([runs](../experiments/wicken_oak_loan.yaml), three seeds): with birch, ash, elm and eight more kinds on oak's
+  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. On beech's slope birch hardly grows, the floor has 25 % of light at year 50 against 7, and oak comes in then.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
@@ -595,11 +596,11 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
   height differs inside a hectare against between hectares, after storms.
 
-## GAP 21. Birch's drought slope is borrowed, and it decides the dry east
+## GAP 21. Birch's drought slope is borrowed, as are ash's and elm's, and they decide the dry east
 - **Unclear:** how much a dry year slows birch. Nobody has counted it over enough places: birch has rings from four, where 20
   with 40 years each are wanted (wold `experiments/drought_birch.yaml`). On evaporation by the sun weald lends it beech's slope, 2.68, the steepest
   counted. Oak's, 1.23, is the better guess by a rule set beforehand; birch's own three dry places lean to beech's.
-- **Matters:** any share of pine or birch in the dry east. Give both slopes, as two ends; neither stands alone.
+- **Matters:** any share of any tree in the dry east. Give both slopes, as two ends; neither stands alone.
 - **Move:** building ([runs](../experiments/birch_slope.yaml), [again on later code](../experiments/dry_east.yaml); table by `experiments/dry_east.py`). Per cent of trunk
   area, birch on beech's slope then on oak's, 10 km boxes from bare ground, no people or deer, mean of three seeds:
 
@@ -613,8 +614,10 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **What stands:** pine holds the most trunk at 200 years on both slopes, on every seed; at Breckland's low end by only 1 to 3
   points on oak's. **What does not:** that pine leads from the start (on oak's slope birch leads at 50 years in every
   run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
+- **By year 600 it decides the whole wood** ([runs](../experiments/wicken_oak_loan.yaml), Wicken, middle, three seeds). With birch, ash, elm and the other kinds without a count moved from
+  beech's slope to oak's, the box goes from pine 27 %, beech 27, ash 14 and elm 4 to pine 1, beech 9, ash 43 and elm 16. Ash's and elm's slopes are as uncounted as birch's. Breckland has not been run so.
 - **No judge:** nothing open counts trees in either box.
-- **Settle:** birch rings from 20 dry, open places or more, 40 years each.
+- **Settle:** birch rings from 20 dry, open places or more, 40 years each; ash and elm the same.
 
 ## GAP 22. Growth on wet floodplain rests on a figure chosen on bog
 
