@@ -2,9 +2,9 @@ what: "building #1. A toy stand of one kind and one age, outside weald. If a cro
 command: uv run python experiments/toy_stand.py
 each year: "light falls through the stand's leaf, spread evenly over the ground; a crown's foot rises to where light falls under the leaf limit and never comes down; the climb is fed and slows only by the light at a tree's own top (weald's K_LIGHT: pine 0.29, oak 0.09); stem wood = light caught x light use; the wood goes on by Pressler: one ring area down the bare stem, falling evenly to nought at the top"
 inputs (toy-stand-inputs-1.md unless named):
-  leaf of an uncrowded tree: "m2 a m2 of its crown's shadow, spread evenly down a crown 0.9 of its height. Pine 5.8 (the two 15-year trees in a thin stand; band 2.8 to 6.5), half the needle's whole surface. Oak 4.7 (one tree in a closed wood, so after some loss; band 4.7 to 6.2)"
+  leaf of an uncrowded tree: "m2 a m2 of its crown's shadow, spread evenly down a crown 0.9 of its height. Pine 5.8 (the two 15-year trees in a thin stand; band 2.8 to 6.5), half the needle's whole surface. Oak 1.0 a m3 of crown, an egg of a lone tree's width and depth (one tree in a closed wood; band 0.75 to 1.5, whose top is a guess)"
   crown width: "lone trees in Austria, by thickness: pine exp(-0.1797 + 0.6267 ln d), oak exp(-0.3973 + 0.7328 ln d); crown foot by height: pine exp(-1.8706 + 0.7922 ln H), oak exp(-2.6635 + 1.1522 ln H)"
-  dimming: "pine 0.63 (Molchanov, closed-wood-light-2.md); 0.34 beside it, my sum from the stand that gives the leaf limit (22 % left through 4.5). Oak 0.395, band to 0.6"
+  dimming: "pine 0.63 (Molchanov, closed-wood-light-2.md); 0.34 beside it, my sum from the stand that gives the leaf limit (22 % left through 4.5). Oak 0.4, band to 0.6"
   leaf limit: "pine 0.22 (Palmroth, one stand, one clear day), band down to 0.09, which is BLACK pine (Wiesner). Oak 0.08 (Kull), band down to 0.04 (Wiesner). Oak's 0.08 and 0.395 are one stand, so their agreeing proves nothing"
   wood: "pine 0.35 g a MJ x its own site rule, 1.13 (finn_site.py, mean of its middle row): 0.395; 0.35 beside it. Sun 8.72 MJ a day, half of it usable, x 0.74 for cold; 420 kg a m3. Oak 0.6, beech's, lent; 580 kg; 0.78 of the year's sun in leaf; 11.3 MJ a day at Freiburg is from memory and unchecked"
   climb: "FED. Pine 4.93 m in 12.3 years, the mean of the seven plots, to every plot alike. Oak: 0.76 m two years after planting, then Booklet 34 class 8 (10.2 m at 20 years from seed, 12.5 at 25)"
@@ -12,16 +12,17 @@ inputs (toy-stand-inputs-1.md unless named):
   first sizes: "pine as measured, mean and spread of thickness and height, the two in step; the first crown foot in every plot is the controls' own, where the limit puts it, as the plots were one wood until cut. Oak from 2 m tall at a lone tree's thickness, spread 20 % in thickness and 10 % in height (a guess; 10 and 30 % beside it)"
 marks:
   1 pine girth gained: "cm of mean thickness 2005 to 2018: control 3.3; moderate below, above, systematic 4.6, 4.0, 4.0; intensive 7.1, 6.0, 6.0. Each within a quarter, and control < every moderate < every intensive. Three verdicts: pass; fail; cannot tell, where a plot's wood made is more than a quarter under the 12.7, 11.6, 11.2, 10.3, 7.1, 6.6, 6.7 m3 a ha a year put on"
-  2 oak: "at 24 years the leaders (thickest 0.64 of the living) at 30,780 planted are 37 % thinner than at 1,020, give or take 10 points. Leaders level within 5 % is a wiring check only"
-  3 crown depth: "crown over height at the end. Pine controls 0.30 to 0.45. Oak leaders 0.45 to 0.55 in the four inner rings alone; the outer four are printed beside 0.60, 0.64, 0.65, 0.72 and not judged. Fail if the whole leaf limit band misses; weak pass if only an end of it touches"
-  too much trunk: "a fail if any pine plot ends over 1.25 x 37.1, 28.4, 28.3, 27.6, 15.9, 16.1, 15.9 m2 or gains over 1.25 x its gain. Oak has no measured figure: printed beside a rough 15 to 33, no verdict"
-refuted if: "marks 1 or 2, passed with leaf loss on, are passed as well with it off. Mark 3 cannot pass with it off and does not count for this"
+  2 oak, heartwood's: "leaders (thickest 0.64 of the living) of the four inner rings together, by living trees (8, 14, 18, 22), against the outermost at 24 years: 38 % thinner, give or take 10 points. Leaders level within 5 % is a wiring check only. The inner ring alone is printed, not judged"
+  3 crown depth, heartwood's: "pine controls 0.30 to 0.45; fail if the whole leaf limit band misses, weak pass if only an end touches. Oak leaders: inner four together 0.51 and outermost 0.72, each within 0.05, at the SAME leaf limit and k. All eight printed"
+  deaths, oak: "an early path (all lost by year 12) and a late one (all after year 12), and an even one shown. If a verdict turns on which, it is cannot tell"
+  too much trunk: "a fail if any pine plot ends over 1.25 x 37.1, 28.4, 28.3, 27.6, 15.9, 16.1, 15.9 m2 or gains over 1.25 x its gain. Oak: a fail if any ring holds over 1.25 x its stems times its leaders' thickness (11.2, 9.8, 11.8, 11.3, 12.5, 13.5, 14.5, 17.8 cm); passing that is weak"
+refuted if: "marks 1 or 2, passed with leaf loss on, are passed as well with it off. Mark 3 tests leaf loss itself; oak's rise from 0.51 to 0.72 is printed with it off"
 each step off: {leaf loss: "crowns keep a lone tree's foot", height spared: "the climb is cut by the mean light on all the leaf a lone tree would hold", Pressler: "wood laid on at a fixed form, 0.5"}
 forecast, from sums by hand before any code:
   on against off, pine: "girth of all plots about half as great with loss on; the intensive plots' gain over the controls' 2.4 times on, 2.9 off, where 2.15 was measured. That is about a fifth: too small to see against a quarter"
   on against off, oak: "the crowded are 5 to 9 points thinner with loss on. Also too small against 10 points. Light shared among more stems thins them whether or not they lose leaf, so I expect mark 2 to pass or fail alike on and off, and the idea as written to be refuted or untested"
   mark 1: "cannot tell in the controls: wood about 30 % short"
   mark 2: "40 % thinner [25, 55]"
-  mark 3: "pine 0.17 deep at 0.22, 0.26 at 0.09: fails; 0.31 if dimming is 0.34. Oak inner rings 0.3 [0.2, 0.5]"
+  mark 3: "pine 0.17 deep at 0.22, 0.26 at 0.09: fails; 0.31 if dimming is 0.34. Oak inner four 0.27 [0.15, 0.45] and outermost 0.43 [0.3, 0.6]: both too shallow, but the rise outward comes out. With loss off both 0.9 and no rise"
   the step that does the work: "height spared"
 chosen knowing: "I did these sums before fixing pine's dimming. 0.63 is the library's figure and the worse for the toy; it is the main case, and 0.34 is shown and decides nothing"
