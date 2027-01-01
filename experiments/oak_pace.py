@@ -1,6 +1,7 @@
 """Building #9, #1. Pure oak's pace beside measured stands: height, thickness and all the wood it grows, the dead put back. (oak_pace.yaml)
 
-uv run python experiments/oak_pace.py run THICK SEED     (THICK oaks a hectare planted 2 m tall: 5000 | 10000; OAK_OUT, ~/tmp/oak-pace; about a minute)
+uv run python experiments/oak_pace.py run THICK SEED [KIND PEAK]     (THICK a hectare planted 2 m tall: 5000 | 10000; KIND oak | beech; PEAK 2.0 cm of trunk a year
+    at a tree's best, Huber's, or another for the bench: young_pace.yaml; OAK_OUT, ~/tmp/oak-pace; about a minute)
 uv run python experiments/oak_pace.py table
 
 dark_floor.py's pure oak (lowland bench, 64 stands of 30 m, no gales), 100 years, every tree followed by slot; a tree's wood counts as grown until the year before it dies.
@@ -19,14 +20,19 @@ YEARS, HA = 100, O.M**2 * .09
 COLS = ("age", "stems_3", "stems_7", "cm_3", "trunk", "top_m", "top_cm", "volume", "trunk_grown", "volume_grown")
 
 
-def run(thick, seed):
+def name(thick, kind, peak):
+    return f"{thick}" if (kind, peak) == ("oak", 2.0) else f"{kind}{peak}-{thick}"
+
+
+def run(thick, seed, kind="oak", peak=2.0):
     import jax
 
     from weald.processes import rates
     O.gusts = D.calm
+    rates.KG_PEAK = (rates.KG_PEAK[0], peak)  # every tall kind, read as the model is made
     t0, r = time.time(), O.make("lowland", "ruler", seed)
     st = r.init_state(0)
-    st, _ = r.plant(st, "oak", thick * .09 * (np.asarray(st["frac"]) > 0), 2.0, seed=seed, year=0)
+    st, _ = r.plant(st, kind, thick * .09 * (np.asarray(st["frac"]) > 0), 2.0, seed=seed, year=0)
     live = r.model.live(r.params)
 
     @jax.jit
@@ -50,22 +56,22 @@ def run(thick, seed):
         if y < YEARS:
             st = r.run(range(y, y + 1), state=st, seed=seed, continuing=y > 0)[0]
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / f"{thick}-{seed}.npz", rows=np.array(rows))
-    print(thick, seed, f"{time.time() - t0:.0f} s", flush=True)
+    np.savez_compressed(OUT / f"{name(thick, kind, peak)}-{seed}.npz", rows=np.array(rows))
+    print(name(thick, kind, peak), seed, f"{time.time() - t0:.0f} s", flush=True)
 
 
 def table():
-    for thick in (5000, 10000):
-        zs = [np.load(p)["rows"] for p in sorted(OUT.glob(f"{thick}-[0-9].npz"))]
+    for which in [(5000, "oak", 2.0), *((10000, k, v) for k in ("oak", "beech") for v in (2.0, 1.0))]:
+        zs = [np.load(p)["rows"] for p in sorted(OUT.glob(f"{name(*which)}-[0-9].npz"))]
         if zs:
-            print(f"\n{thick} a ha, {len(zs)} seeds\n  " + " ".join(f"{c:>12s}" for c in COLS) + "  grown m3 a year")
-            for r in np.mean(zs, 0)[[0, 10, 15, 19, 20, 25, 30, 40, 42, 50, 57, 60, 70, 80, 90, 100]]:
+            print(f"\n{which[1]}, {which[0]} a ha, peak {which[2]} cm a year, {len(zs)} seeds\n  " + " ".join(f"{c:>12s}" for c in COLS) + "  grown m3 a year")
+            for r in np.mean(zs, 0)[[0, 10, 15, 20, 25, 30, 37, 40, 42, 45, 50, 55, 57, 60, 65, 80, 100]]:
                 print("  " + " ".join(f"{v:12.1f}" for v in r) + f"  {r[-1] / max(r[0], 1):.1f}")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["run"] and len(sys.argv) == 4:
-        run(int(sys.argv[2]), int(sys.argv[3]))
+    if sys.argv[1:2] == ["run"] and len(sys.argv) in (4, 6):
+        run(int(sys.argv[2]), int(sys.argv[3]), *((sys.argv[4], float(sys.argv[5])) if sys.argv[4:] else ()))
     elif sys.argv[1:] == ["table"]:
         table()
     else:
