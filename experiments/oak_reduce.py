@@ -6,19 +6,21 @@ from pathlib import Path
 
 from weald.run.boxes import HASH
 
+NAMES = (HASH, "c9e2930c")  # today's preset, and the one the stored oak_edge, oak_replay and oak_wind runs were written under
 STOCK = ("stems", "ba", "oak_stems")
 FLOW = ("felled", "oak_recruits", "ash_recruits", "oak_seed")
 
 
 def summaries(path):
-    groups = defaultdict(dict)
+    groups, name = defaultdict(dict), None
     with path.open() as stream:
         reader = csv.DictReader(stream)
         kinds = reader.fieldnames[reader.fieldnames.index("pine"):]
         for row in reader:
             key = row["wood"], row["arm"], int(row["seed"])
             location = int(row["year"]), int(row["column"])
-            if row["hash"] != HASH or location in groups[key]:
+            name = name or row["hash"]
+            if name not in NAMES or row["hash"] != name or location in groups[key]:
                 raise ValueError((path, key, location))
             groups[key][location] = {k: float(row[k]) for k in (*STOCK, *FLOW, *kinds)}
     if len({key[:2] for key in groups}) != 1 or {key[2] for key in groups} != {1, 2, 3}:

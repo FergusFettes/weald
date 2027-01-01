@@ -6,7 +6,7 @@ Woods: lakes (GAP 13's bench: 8.5 C, 1,800 mm, its gusts + 10 m/s), nobeech (the
 uv run python experiments/oak_first.py run WOOD ARM SEED [YEARS [STEP]]   (a file into ~/tmp/oak-first)
 uv run python experiments/oak_first.py table [WOOD]                (what those lines say)
 
-ARM: today | entry (oak's young a m2 of crown 0.065, not 0.0028) | gaps (a stand's stems over 5 m felled once in 100 years)
+ARM: today | entry (oak's young a m2 of crown 0.065, not 0.0028, the preset's high end before 1 January 2027) | gaps (a stand's stems over 5 m felled once in 100 years)
 | both | gaps_clean, both_clean (gaps fell the small stems too) | gaps_swap, both_swap (stands shade their neighbours)
 | low, ruler, low_gaps, ruler_gaps (every kind at the preset's low end; at one ruler's middle, rates.YOUNG_MIDDLE)
 | middle, middle_entry, middle_gaps, middle_both (every kind's young at the middle of its own count, not the preset's high end)
@@ -23,6 +23,7 @@ import numpy as np
 OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/oak-first"))
 M, YEARS, CELL, SLOTS, BIG = 8, 600, 30.0, 4096, 7.0
 WOODS = {"lakes": (8.5, 5.5, 1800.0), "nobeech": (8.5, 5.5, 1800.0), "lowland": (9.5, 6.2, 750.0)}
+OLD_OAK = True  # every arm here and in the benches built on this file ran at the preset's oak before 1 January 2027, 0.0012 | 0.002 | 0.0028, and is pinned to it; oak_preset.py turns this off
 OAK = {"young_oak": "by_seeds"}
 GAPS = {"disturbance": "storm+reset", "reset_besides_wind": 100.0, "reset_spares_below": 5.0}
 CLEAN, SWAP = {"reset_spares_below": 0.0}, {"side_light": "swap"}
@@ -54,6 +55,7 @@ def gusts(wood, seed):
 def make(wood, arm, seed):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
+    from weald.processes.rates import old_oak
     from weald.run.boxes import BOXES
     from weald.taxa.library import load
     t, amp, rain = WOODS[wood]
@@ -73,6 +75,8 @@ def make(wood, arm, seed):
     cfg = {k: v for k, v in BOXES.items() if not k.startswith(("exposure_", "esc_"))}  # flat ground: no exposure
     cfg |= dict(drought_slopes=g.pet_form, light_even=True, young_end="high", seedling_end="lowland", edges="wrapped", seed_rain=0.0,
                 climate="fixed", wet_rule="limits", slots=SLOTS, observe_entry=True, observe_light=True) | ARMS[arm]
+    if OLD_OAK and "young_oak" not in cfg and "oak" not in dict(cfg.get("young_m2", ())):
+        cfg |= old_oak(cfg["young_end"], kinds(wood))
     return runner("individuals", ground, lib=load("british15").subset(kinds(wood)), **cfg)
 
 

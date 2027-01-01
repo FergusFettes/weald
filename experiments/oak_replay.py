@@ -33,7 +33,7 @@ def run(wood, arm, folder, years=600):
         r.ground = bench.make(wood, arm, seed).ground
         path = folder / f"{HASH}-{wood}-{seed}.npy"
         if arm == "replay":
-            crop = np.load(path)
+            crop = np.load(path if path.exists() else folder / f"c9e2930c-{wood}-{seed}.npy")  # crops kept under the preset's name before 1 January 2027, same oak
 
             def forcing(span, read=r.ground.forcing, crop=crop):
                 incoming = np.zeros((*crop[span].shape, len(names)), dtype=crop.dtype)

@@ -60,7 +60,7 @@ def make(place, seed, end, arm):
     g, kinds = ground(place, seed)
     cfg = {k: v for k, v in BOXES.items() if not k.startswith(("seedling_", "exposure_", "esc_"))}  # mix_cell's rules, older than those three
     cfg |= dict(mortality=(*BOXES["mortality"], *deaths), disease=disease, drought_slopes=g.pet_form, light_even=True, young_end=end,
-                edges="wrapped", seed_rain=0.0, climate="fixed", wet_rule="limits")
+                edges="wrapped", seed_rain=0.0, climate="fixed", wet_rule="limits") | rates.old_oak(end, kinds)  # oak as the stored runs had it
     return runner("individuals", g, lib=load("british15").subset(kinds), **cfg), kinds
 
 

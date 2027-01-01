@@ -167,6 +167,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:
         changes["seedling_pace"] = None
+    changes |= rates.old_oak(end, lib.names)  # oak as the stored runs had it
     cfg, name = boxes(young_end=end, seedling_end="lowland" if "lowland" in on else "hill", bog="thin" if "bog" in on else "none", drought_slopes=g.pet_form,
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, climate="fixed")
     r = make(recipe(REP), ground, lib=lib, **cfg)

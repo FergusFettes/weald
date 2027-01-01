@@ -30,9 +30,14 @@ LEAD = {("Pfynwald", "1"): "pine", ("Pfynwald", "2"): "pine", ("Vorm Stein", "3"
 def job(a):
     arm, seed, r = a
     import card2
+
+    from weald.processes.rates import old_oak
     taxa = r["taxa"].split(";")
     site = next((v for k, v in SITE.items() if arm.endswith(k)), {})
-    t = card2.looks(taxa, [{"t_mean": float(r["t_mean"]), "precip": float(r["precip"])} | site], AT, seed, **ARMS[arm])[0]
+    rules = dict(ARMS[arm])
+    if rules:  # oak as the stored runs had it
+        rules["changes"] = rules.get("changes", {}) | old_oak(rules["young_end"], taxa)
+    t = card2.looks(taxa, [{"t_mean": float(r["t_mean"]), "precip": float(r["precip"])} | site], AT, seed, **rules)[0]
     return {"arm": arm, "seed": seed, "reserve": r["reserve"], "plot": r["plot"], "taxa": taxa, "looks": t.round(3).tolist()}
 
 

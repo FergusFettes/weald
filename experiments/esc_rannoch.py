@@ -47,7 +47,7 @@ for seed in (1, 2, 3):
     ground = Ground(SyntheticGround.sites(sites, patches=1, cell_m=500.0), kinds,
                     wind | {"dams": dams[:, None]}, seed, keep=[1])
     cfg, name = boxes(young_end="low", seedling_end="hill", bog="none", drought_slopes=ground.pet_form,
-                      edges="wrapped", light_even=True, seed_rain=0.0, observe="stand", changes={"slots": 3072})
+                      edges="wrapped", light_even=True, seed_rain=0.0, observe="stand", changes={"slots": 3072} | rates.old_oak("low", kinds))  # oak as the stored runs had it
     print(name, flush=True)
     run = make(recipe(REP), ground, lib=lib, chunk=1, **cfg)
     if "--limits" in sys.argv:
