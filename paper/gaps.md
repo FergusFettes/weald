@@ -274,6 +274,9 @@ Numbered as in `methods.md`.
 - **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.0028 a year past 1.3 m, from one storm wood; a sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
+- **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
+  before that day keep the end they name. The middle rests on one Swedish inventory for ash and beech, with guessed crowns and years.
+  Lime, juniper, holly and yew are still guesses, and lime's middle, 0.05, lies under both its ends: for lime low to high is no range.
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
   door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
@@ -296,9 +299,11 @@ Numbered as in `methods.md`.
   wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
 - **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
-- **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
+- **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
-  at 7.7 %, under the 8 % set for a verdict. Oak is gone by year 600 at every end.
+  at 7.7 %, under the 8 % set for a verdict, so it gave none. Oak is gone by year 600 at every end.
+- **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
+  3–4 % of trunk at the middle and 1–3 % at the ends, thickest on the drier ground, where pine still leads. At the middle and high ends it was still rising there. Why is not worked out.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
@@ -602,7 +607,11 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **What the figure rests on.** Pinewood counts on Rannoch's deep peat, already seen. No trial of growth on floodplain chose it.
 - **What is counted.** First-year birch 0.41 by weight with water at 14 cm over 45, alder beside it 0.66 (McVean 1956). Old pine on fed peat
   0.36–0.67 at 10 cm. That leans to the lower figure on floodplain, weakly. Alder gets 0.85 in weald.
-- **An option, off:** `wet_slope_guess_fed` 0.1 keeps the higher figure to bog. It brings the older floodplain back and leaves bog as it is.
+- **Settled by choice, 1 January 2027:** the preset keeps 0.3 to bog (base status 0.12 or less) and takes 0.1 elsewhere. The 0.1 is a guess too; the evidence above leans to it weakly.
+- **What it moves** ([runs](../experiments/preset_middle_bog.yaml), one seed, year 200): on the Fylde's floodplain pine −20 m²/ha at the low end and −30 at the high, alder +11 and +16; in the box pine
+  −10 and −13 points of trunk, alder +10 and +13. In the Lakes' wet valley floor and floodplain pine −5 to −10, no kind of the box by over 0.4 points. Wicken under 1.1 points.
+  Bog stays within 0.4 m²/ha and dry slopes within 0.2.
+- **Left as they are:** alder gets 0.85 for 0.66 counted by weight, so weald may favour it on wet ground. The curve under the square root, used where no guess stands, has shares of growth in it and should have been squared.
 - **Settle:** growth of pine, birch and alder side by side on wet mineral soil with the water measured, over five years or more, within 0.1 of
   best growth; or open counts of the three on undrained floodplain with its water known.
 
