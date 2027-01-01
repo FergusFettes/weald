@@ -1,0 +1,11 @@
+what: "building #9, #1. Weald's pure oak is 1.5 to 3 times too early at each thickness (reports/oak-by-age.md). Is it the planting, the girth, or the whole pace? Heartwood's yes, 1 January 2027"
+command: uv run python experiments/oak_pace.py run 5000|10000 SEED; table
+runs: "pure oak planted 2 m tall at 5,000 and at 10,000 a hectare, no gales, seeds 1 to 3, 100 years: 6 runs. Slovakia had 9,220 stems over 3 cm at 19 years"
+ground by ESC: "warmth 1,734 day-degrees over 5 C against oak's 1,475 for very suitable, yield ratio 0.75 to 1. Booklet 34's best oak is class 8, so class 6 to 8, if soil and wind hinder nothing; the bench names neither. So class 8 is the most this ground can be, and a pace over it is a fault on any ground"
+age: "a 2 m oak is about 5 years old, a guess; so weald's year 20 may be read as age 25. Both are given"
+volume: "0.5 x trunk x height, weald's own assumed form; stem wood from the ground, where the Booklet stops at a top diameter"
+questions and marks:
+  planting: "share of the lead in thickness at 25 years, over class 6's 8.6 cm, that 10,000 a hectare takes away. Half or more: mostly the planting"
+  height or girth: "top height over class 8's at 25 and 60 years (12.5 and 23.8 m). Within 15 %: height is right and the fault is wood on the trunk. Over 1.15 at both: the whole tree is too fast"
+  stand: "all wood grown, the dead put back, a year, at its best age. Over 8 m3 a hectare a year by half or more: the stand is too fast on any ground. 8 or less: no fault in pace"
+forecast: {thickness at 25 with 5000 and 10000: "13.8 and 12.0 cm, so the planting is 0.35 of the lead [0.2, 0.5]", trunk at 25 with 10000: "42 m2, as with 5,000", top height at 25 and 60: "13 and 23.5 m, so height is right", all wood grown: "13 m3 a year at best [10, 17], so class 13 on ground of class 8 at most", stems over 3 cm at 42 and 57 with 10000: "1,900 and 1,000, against 3,670 and 1,890"}
