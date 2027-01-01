@@ -35,12 +35,14 @@ def run(wood, seed):
         d = rates.stem_dbh(h, p)
         fh = rates.f_h(h, p["h_max"], p["s_min"] + p["s_e1"] * (1 - L))
 
-        def gain(light):  # the square-root rule: growth with light out, times the root of the light factor
-            return rates.dbh_increment(d, h, p["h_max"], fh, p["kg_g1"], p["_R_out"] * light**.5)
+        sun = rates.light_response_94(L * 0 + 1.0, p["kla94"])  # over 1 for light-lovers; _R_out holds its root
+
+        def gain(light):  # the square-root rule: growth in full light, times the root of the light factor over full light's
+            return rates.dbh_increment(d, h, p["h_max"], fh, p["kg_g1"], p["_R_out"] * (light / sun)**.5)
         f = rates.light_response_94(L, p["kla94"])
         soft = jax.numpy.where(L < .2, rates.light_response_94(L * 0 + .2, p["kla94"]) * L / .2, f)
         plain, both = gain(f**2), gain(soft**2)  # light entering as it is, not under the root
-        lit, soft = gain(L * 0 + 1.0), gain(soft)
+        lit, soft = gain(sun), gain(soft)
 
         def held(got, light):
             return got * budget(h, n, fh * got, light, p, frac_ndim, floor, area, rsds, dd=got, leaf=leaf)
