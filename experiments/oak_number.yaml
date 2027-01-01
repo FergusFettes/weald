@@ -1,0 +1,40 @@
+# Oak's own number: young oaks past 1.3 m a year a m2 of ripe crown on open ground, from counts alone. weald #9, sixth step, 1 January 2027
+status: building
+written: "the number first, pushed by itself; the forecast after it; then the runs. By heartwood's brief oak-number.md. Fergus approved the work, not a value; the preset is not moved"
+number: {low: 0.0016, middle: 0.0046, high: 0.015}
+now in the preset: {low: 0.0012, middle: 0.002, high: 0.0028}
+seen before: "every oak run so far: oak falls beside beech 0.3 and ash 0.11 at 0.006 and at 0.017. So I am not blind. The rule below takes no run, and its middle came out under the 0.006 to 0.02 I had pointed to"
+
+the rule:
+  which counts: "wood floor opened by storm or felling; oaks counted past 1.3 m; years since told; oak told to have led the old wood; not fenced, weeded, thinned or planted; the ground not picked because oak stood there"
+  who passes: "Labbra (Sweden) and the French storm gaps. No other"
+  steps: "young-ruler-1's own, by the age of the gap: its Halliku set (16 years) for France at 19 to 20 years, its Labbra set (40 years) for Labbra"
+  ends: "each wood has a low, a middle and a high. The number's low, middle and high are the geometric means of the two lows, middles and highs. Both rest on the same guesses, so two woods do not narrow the range"
+same as ash and beech: "the middle is the ruler's rule (geometric mean of the storm woods). Ash's ends are its row's low and high, as here. Beech's are not: its high is Labbra's middle, 0.52, and its middle that cut to 0.3 by hand because shade flatters it. Oak wronged by the same shade was not raised by hand, and is not here"
+
+counts:  # C counted, S step or guess
+  Labbra: {place: "SW Sweden, 1.32 ha, storm and cleared, 40 years", oaks: "48 a ha past 1.3 m (C)", parents: "68 % of old trunk (C); crown near 0.55 a m2, 0.4 to 0.68 (S)", light: "open, then closed wood", browsing: "roe 10 to 15 a km2 (C)", jays: "not told", steps: "four came for each left, 2 to 10; 0.8 after the storm, 0.5 to 1; over 10 years, 5 to 20 (S)", gives: "0.0009 | 0.0028 | 0.0094"}
+  France: {place: "42 storm gaps of 1999, 0.03 to 70 ha, 19 to 20 years", oaks: "300 a ha past 1.3 m (S: 1,251 of all heights there (C), times the 24 % past 1.3 m in all 108 gaps (C)); 1.5 times each way", parents: "oak the largest share (C), share not printed; crown near 0.55, 0.3 to 0.68 (S)", light: "open to part shade", browsing: "not told", jays: "not told", steps: "two came for each left, 1 to 5; 0.9 after, 0.5 to 1; over 13 years, 10 to 16 (S)", gives: "0.0027 | 0.0076 | 0.025"}
+  left out:
+    Halliku: "0.0016: one oak on 0.08 ha, parents not told"
+    Garwolin: "0.03 to 0.14: 1,491 a ha in gaps over 300 m2; years not told, thinned three years before"
+    Foxenhole: "0.054: bare quarry fill, under 20 cm tall, parents not told"
+    Heilbronn: "0.05 or more: felled on a great acorn year, fenced, weeded. A ceiling"
+    Runcu-Grosi and Sitno: "0.002 and under 0.001: small gaps in old wood, years not told, shade in them"
+    Sweden's inventory: "0.0023 under standing wood. Scaled by weald's light wood 0.020, by even light 0.004 to 0.007: both need weald's own floor and door, so they check and do not set"
+    Weisswasser: "478 to 2,577 a ha beside hardly any parent: jay-sown, picked for its oaks"
+    acorns: "0.065: 13 a m2 over 200 a young oak, the survival partly assumed. The seed route, a ceiling"
+
+what each choice moves:  # low | middle | high, oak_number.py
+  Halliku let in: "0.0006 | 0.0032 | 0.014"
+  Garwolin let in: "0.0042 | 0.011 | 0.032"
+  France with oak only half the old wood: "0.0018 | 0.0054 | 0.017"
+  France on Labbra's steps: "0.0022 | 0.0070 | 0.026. This is where my 0.017 for France came from: steps for 40 years set on a gap of 20. I withdraw it"
+beside Sweden's ratio, no weald in it: "ash to oak 11 (6 to 25) under ash's 0.11 gives oak 0.010 (0.0044 to 0.018): over the middle, inside the range. Beech to oak 2.2 under beech's 0.3 gives 0.14: beech and oak cannot both be right on one ruler, and oak is not the one shade flatters"
+
+charged twice:
+  shade: "Labbra closed over its young for decades, and small French gaps are part shaded; weald's door and deaths charge shade again. Partly met by 'came for each left'. True number higher"
+  browsing: "roe at Labbra, not told in France. The bench has no deer, so nothing is charged twice there; with wights' deer it would be. True number higher"
+  distance: "crown near is taken as if it stood over the gap; weald also thins seed by distance. True number higher, but for every kind alike"
+  deaths: "deaths from 1.3 m to the count are put back once, and weald takes them once. Not twice"
+why the old number might be right: "Labbra is the one wood whose parents were measured, and there oak left a hundredth of hazel for each 1 % of old trunk. France's 300 is a product and its parents are a guess. Old woods left alone show hardly any new oak (Kaluga none, Bialowieza 0.006 stems past 5 cm a m2 of trunk), and jays or oaks standing outside would make these counts too high a m2 of crown"
