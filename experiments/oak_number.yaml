@@ -38,3 +38,17 @@ charged twice:
   distance: "crown near is taken as if it stood over the gap; weald also thins seed by distance. True number higher, but for every kind alike"
   deaths: "deaths from 1.3 m to the count are put back once, and weald takes them once. Not twice"
 why the old number might be right: "Labbra is the one wood whose parents were measured, and there oak left a hundredth of hazel for each 1 % of old trunk. France's 300 is a product and its parents are a guess. Old woods left alone show hardly any new oak (Kaluga none, Bialowieza 0.006 stems past 5 cm a m2 of trunk), and jays or oaks standing outside would make these counts too high a m2 of crown"
+
+# ---- the runs: forecast, written after the number was pushed (e932ce4) and before any run with it ----
+arms: "oak 0.0016 | 0.0046 | 0.015; ash 0.11, beech 0.3, every other kind at the preset's middle. Lakes and lowland, gaps (1 % of the ground a year) and none, ash dieback (high end of its deaths, from year 150) and none, seeds 1 to 3: 72 runs, oak_counted.py. No deer, elm disease off, no seed from outside. No stored run has these numbers"
+rise, hold, fall: "as before: oak's trunk area at 600 over 300, above 1.25, between, under 0.8"
+forecast, oak's share of trunk at 600 %, low | middle | high:
+  no dieback: {lakes: "1.5 | 1.9 | 4.7", lakes with gaps: "0 | 0 | 0.1", lowland: "2.5 | 4.3 | 9.5", lowland with gaps: "0 | 0 | 1.5"}
+  dieback: {lakes: "2 | 3 | 8", lakes with gaps: "0 | 0 | 0.5", lowland: "3 | 6 | 16", lowland with gaps: "0 | 3 | 20"}
+  so: "oak falls in all 24. Nearest to holding: high, lowland, gaps, dieback, at 0.7 [0.4, 1.1]"
+what oak's trouble is, and how it will be told:
+  door: "share of oak's offered young that the light door passes, beside ash's and beech's, years 300 to 600. Forecast 2 to 4 % without gaps, 10 to 15 % in the lowland with gaps and dieback"
+  ash: "what dieback gives oak. Forecast: under 2 points without gaps at the middle; who gains is beech and elm"
+  number: "what is left short of Sweden's flow, 0.0023 a m2 of crown, at the floor light weald makes. Forecast at the middle 10 to 20 times short, of which the door is most"
+wrong if: "oak holds or rises at the low or middle anywhere; or the door passes over 10 % of oak's young in a wood without gaps; or dieback lifts oak's middle by 5 points or more without gaps"
+Sweden: "ash's and beech's middles were picked beside it, and I have seen its oak. It set none of oak's three numbers, so it is a check here, a seen one, and no judge"
