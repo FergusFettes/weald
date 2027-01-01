@@ -343,6 +343,8 @@ class National:
             b.runner = make(b)
             if getattr(getattr(b.runner, "cfg", None), "disease_arrival", None):
                 raise ValueError("disease_arrival needs one whole grid, not National blocks")
+            if getattr(getattr(b.runner, "cfg", None), "ash_inherit", None):
+                raise ValueError("ash_inherit needs one whole grid, not National blocks: pollen crosses them")
             b.runner.padded = True
             b.runner.on_card = True  # _kept reduces raw on the card; only the frame comes back
             if not hasattr(b.runner.ground, "seed_near"):

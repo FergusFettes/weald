@@ -1,0 +1,62 @@
+status: building
+question: Does pine's leaf by thickness and stand trunk area (Forrester 2017, Table A.5, eq. 4, N 518) hold closed pine to its mark and still grow the Finnish controls?
+setting: leaf_stem forrester2017_stand, off by default. Pine alone; every other kind keeps its own line
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3
+wold: not imported; the gust file was made from wold on 26 December 2026
+by_hand: >
+  uv run python experiments/pine_leaf_stand.py sum. An even-sized stand of 20 cm
+  pines carries, one side, 2.2 m2 of leaf a m2 at 20 m2/ha and 6.5 at 60 under the
+  present line. Under eq. 4 it carries 2.3 and 0.8, with its most at 19 m2/ha. The
+  share of light caught at 60 falls from 0.96 to 0.34.
+why_the_earlier_cut_raised_trunk: >
+  Expected, not measured: the thickness-only line leaves stand leaf rising with
+  trunk, so a full stand still catches nearly all its light (floor light 0.050
+  to 0.079, a growth loss of about 3 %), while the overtopped get half as much
+  light again and live longer. Eq. 4 differs because the leaf falls as trunk builds.
+expected:
+  pine_100yr: 40 to 52 m2/ha on every seed, near 46; it slows and does not stop
+  pine_leaf_100yr: 1 to 2 m2 a m2, floor light over 0.35
+  finn_gain: 6.3 to 7.5 m2/ha in 13 years, against 9.5 measured and 9.2 to 9.4 under the preset
+  oak_beech_birch: the preset's numbers, to the digit
+  mixing: pine loses share; at least three kinds stay
+proves_it_wrong: >
+  As a cure: pine over 46 at 100 years on any seed, or a Finnish gain under 8.5,
+  or a guard broken. The hand sum itself: pine's trunk at 100 years no lower
+  than the preset's.
+after_seed_1: >
+  Added once seed 1 had been seen. Under eq. 4 its pines filled every tree slot
+  (1,536 a patch, 17,067 stems/ha) from year 80, so the slots, not the wood, may set
+  the 36 m2/ha. Arms base_slots and stand_slots give 4,608. Arm thickness is the old
+  cut, run to see who lives longer. Expected: more slots leave more small trees and
+  move trunk area by under 4 m2/ha; if by more, the 36 is an artefact.
+held_arms: >
+  Eq. 4's trunk area held at 30 or 40 m2/ha beyond that point, with 4,608 slots, seed 1,
+  in case the fitted trees stop there. By hand, 20 cm pines at 60 m2/ha then
+  carry 4.1 or 2.4 m2 of leaf a m2, so held30 is close to the thickness-only line.
+  Expected at 100 years: held30 55 to 64 m2/ha, held40 40 to 55. Wrong if held30
+  passes 46 or held40 fills with small stems as eq. 4 did.
+# Trunk area, m2/ha from 7 cm, seeds 1 2 3 unless one is given.
+rows:
+  pine_low_100yr: {base: [62.0, 60.1, 60.7], stand: [36.0, 35.3, 35.6], stand_slots: [27.6, 26.6, 26.6], thickness: [65.3, 63.5, 64.4], held30: [63.2], held40: [69.2], base_slots: [62.0]}
+  pine_low_150yr: {base: [61.7, 59.7, 60.9], stand: [36.8, 37.1, 36.8], stand_slots: [15.5, 15.3, 15.1], thickness: [59.8, 59.1, 58.0], held30: [58.3], held40: [69.6], base_slots: [61.7]}
+  pine_high_100yr: {base: [62.5, 61.4, 61.3], stand: [36.8, 36.5, 36.7]}
+  all_stems_100yr_low: {base: [4135, 4122, 4168], stand: [17067, 17067, 17067], stand_slots: [37109, 36667, 36742]}
+  stems_over_7cm_100yr_low: {base: [1172, 1164, 1184], thickness: [1600, 1530, 1589]}
+  finn_gain: {base: [9.4, 9.2, 9.3], stand: [7.8, 7.6, 7.7], held30: [8.0], held40: [7.8]}
+  mixing_300yr_seed_1: {base_low: "5 kinds, pine 0.25", stand_low: "4 kinds, no pine", base_high: "4 kinds, pine 0.13", stand_high: "3 kinds, no pine"}
+  oak_beech_birch_seed_1: the preset's numbers, to the digit
+result: >
+  Not adopted. The 36 is the slot table's, not the wood's: with three times the
+  slots pine falls to 15 by 150 years under some 50,000 small stems, slots full again. The
+  forecast that slots matter by under 4 was wrong. Finnish gain falls short
+  (7.6 to 7.8) and pine leaves the mixed wood. Held at 30 or 40 m2/ha the line
+  leaves pine over the mark. The old cut did keep a third more stems over 7 cm.
+fitted_range: >
+  Forrester 2017 Table 2, pine, all its equations together (librarian, 31 December
+  2026): trunk area 16 to 37.6 m2/ha, mean 25.2; thickness 1 to 76 cm; age 10 to
+  165. Leaf is the needle's projected area. Eq. 4 at 40 to 60 m2/ha is a guess.
+skin_arm: >
+  Half a needle's whole skin is about 1.5 times its projected area. If weald's
+  pine leaf means the former, eq. 4 must be raised by 1.5 before use. Expected,
+  seed 1: the same thicket, pine at 150 years under 35 m2/ha; Finnish gain 8.2 to 9.
+skin_result: {pine_100yr: 42.6, pine_150yr: 16.4, all_stems_150yr: 51100, finn_gain: 8.7}  # seed 1: the same thicket

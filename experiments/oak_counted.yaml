@@ -1,0 +1,39 @@
+# Does oak hold at any number the counts with parents allow? weald #9, second step, 31 December 2026
+status: building
+written: "before any full run, on origin/master cd5c49e. Seen before: oak_first.yaml's results; one trial of 150 years on seed 9, for its time and to see that 2,048 slots a stand give the same wood as 4,096 to the bit. No kind's numbers read from it"
+counts: "librarian's young-in-gaps-1.md, all building: oak unhelped 0.001 to 0.006, 0.017 for 42 French storm gaps on young-ruler-1's own steps, 0.05 or more felled on an acorn year, fenced and weeded; ash 0.025 to 0.09 in Swedish woods with parents counted, and 0.11 not refuted"
+bench: "oak_first.py's: 8 x 8 stands of 30 m, 600 years, seeds 1 to 3; no deer, disease or seed from outside. Every other kind at young-ruler-1's middle, rowan 0.042"
+arms: "oak 0.006 | 0.017, ash 0.11 | 0.06, no gaps | gaps (stems over 5 m fall in 1 % of the ground a year), lakes | lowland. Low and middle themselves are full-woods's (one_ruler.yaml)"
+third step: "only if oak holds in none: the lowest oak number that keeps 5 % of trunk at 600, within 1.5 times"
+rise, hold or fall: "oak's trunk area at 600 over that at 300 (ten-year means, mean of seeds): over 1.25 rises, under 0.8 falls, between holds. Set now"
+marks set before the counts came, not moved: "under 0.006 oak's failure stands as counted; over 0.02 it is weald's fault"
+known from the first step, lowland, others at their middles, year 600: "oak 0.002: 3 % of trunk, falling; with gaps 0. Oak 0.065: 21 %, falling; with gaps 58 %, holding"
+forecast, oak's share of trunk at 600 %, lowland:
+  0.006 | ash 0.11: {no gaps: "4 [2, 7], falls", gaps: "0.3 [0, 2], falls"}
+  0.006 | ash 0.06: {no gaps: "4 [2, 8], falls", gaps: "0.5 [0, 3], falls"}
+  0.017 | ash 0.11: {no gaps: "8 [4, 14], falls", gaps: "5 [1, 15], falls"}
+  0.017 | ash 0.06: {no gaps: "9 [4, 15], falls", gaps: "12 [3, 30], falls"}
+forecast, lakes: "falls in all eight, each share about half the lowland's"
+forecast, the lowest number that keeps 5 % at 600: "with gaps 0.017 lowland and 0.03 lakes; without, 0.008 and 0.015"
+wrong if: "oak holds or rises at 0.006 anywhere: then it is not the count that loses it."
+
+# ---- third step, written after the 48 runs above and before its own ----
+third step runs: "oak fell in all 16, so the lowest number keeping 5 % at 600 is sought by steps of 1.5: with gaps 0.026, 0.039 (and 0.058 in the Lakes); without, 0.011 in the Lakes and 0.009 in the lowland. The guesses above stand"
+more of the third step: "in the Lakes with gaps 0.058 fell short, so 0.087 at both ash numbers and 0.13 at ash 0.11 were added"
+
+# ---- what the runs said, added after them; the forecasts stand as written ----
+oak's share of trunk at 600 % (trunk area at 600 over 300), mean of three seeds, ash 0.11 | ash 0.06:
+  lakes without gaps: {0.006: "2.0 (0.21) | 2.7 (0.28)", 0.011: "3.4 (0.23) | 3.6 (0.26)", 0.017: "5.1 (0.31) | 6.0 (0.34)"}
+  lakes with gaps: {0.006: "0 | 0", 0.017: "0.1 (0.03) | 0.1 (0.01)", 0.026: "0.4 (0.07) | 0.8 (0.11)", 0.039: "0.8 (0.10) | 1.7 (0.15)", 0.058: "1.6 (0.12) | 4.6 (0.22)", 0.087: "5.3 (0.23) | 12.2 (0.38)", 0.13: "17.7 (0.50) | not run"}
+  lowland without gaps: {0.006: "4.8 (0.38) | 4.9 (0.37)", 0.009: "6.2 (0.36) | 6.5 (0.36)", 0.017: "10.3 (0.44) | 10.7 (0.42)"}
+  lowland with gaps: {0.006: "0 | 0.1 (0.02)", 0.017: "1.9 (0.20) | 4.6 (0.31)", 0.026: "7.8 (0.39) | 17.0 (0.59)", 0.039: "22.8 (0.66) | 46.1 (0.94, HOLDS)"}
+answer: "no. Oak falls between 300 and 600 in all 16 arms at 0.006 and 0.017, on every seed"
+lowest number that keeps 5 % at 600, ash 0.11 | 0.06: {lakes no gaps: "0.017 | 0.017", lakes gaps: "0.087 | 0.087 (0.058 gives 4.6)", lowland no gaps: "0.009 | 0.009 (0.006 gives 4.8 and 4.9)", lowland gaps: "0.026 | 0.026 (0.017 gives 4.6)"}
+keeping 5 % is not holding: "oak held in one arm of 33: lowland, gaps, ash 0.06, oak 0.039, over twice the highest count without help. In the Lakes it fell even at 0.13"
+scoring me: "lowland right in all eight; falls in all sixteen right; wrong-if did not fire. Lakes without gaps right (about half the lowland's); with gaps I said about half and it was 0.1 for 1.9 and 4.6. Lowest numbers: without gaps right in both; lowland with gaps low (0.017 for 0.026); Lakes with gaps badly low (0.03 for 0.087)"
+still not one ruler: "beech stays at 0.3, from Labbra's few parents. The Swedish plots, parents counted, give 3.0 young beech a grown beech beside oak's 1.4 and ash's 11.4: beech about twice oak by the tree, where these arms have it 18 to 50 times by the crown. Not run"
+
+# ---- mended after heartwood's reading, 31 December; runs, tables and marks unchanged ----
+standing woods are no level: "the counts of 0.001 to 0.002 for oak and 0.025 to 0.09 for ash are from standing woods, so shade is in them; weald's number is for open ground, with its light door after it. What is left for oak is the French storm gaps, 0.006, or 0.017 on Labbra's steps: under or between the marks"
+so the answer reads: "oak falls at every number tried up to 0.017, beside beech at 0.3. Whether that is truth or weald's fault is open until beech and oak stand on one ruler. The counts no longer settle the marks"
+the Swedish beech: "not on the same plots as oak and ash, as said above: beech was counted over the southern part of the area only. Beech to oak 2.2, 0.6 to 5 (librarian)"

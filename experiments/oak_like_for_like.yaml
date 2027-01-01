@@ -1,0 +1,65 @@
+# Oak, ash and beech set to the Swedish flow as weald's own standing woods give it; then ash dieback; and which end of the preset stands nearest. weald #9, fourth step, 1 January 2027
+status: building
+written: "before any full run of these arms. By heartwood's letters 2217ba4f and 21f69323"
+seen before:
+  - "oak_first, oak_counted, oak_swedish. The nearest arms: oak 0.065 beside ash and beech 0.52 gives oak 6.5 % of trunk at 600 in the Lakes and 12.9 in the lowland, with gaps 0.1 and 2.7, falling in all"
+  - "heartwood's own run of the new numbers, lowland, no gaps, seed 5: young past 1.3 m a m2 of crown, oak 0.0012, ash 0.0266, beech 0.0062"
+  - "the preset's three ends in the lowland, whole run, young past 1.3 m a m2 of crown: oak 0.00014 | 0.00015 | 0.00003 (low, middle, high), ash 0.0034 | 0.011 | 0.029, beech 0.0043 | 0.0064 | 0.0095. Not seen: the Lakes at low and middle, the matched years, and counts by the tree"
+  - "60-year smoke runs, read only to see that the code works"
+arms: "oak 0.037, ash 0.42, beech 0.22; the same with ash dieback, high end of its deaths, 5 % of ash spared and not passed on by seed, everywhere from year 150. Lakes and lowland, gaps and none, seeds 1 to 3. Elm disease stays off, so elm is free to take ash's place"
+the preset's ends: "low, middle and high for every kind, both woods, no gaps, seeds 1 to 3, run again to add two counts by size; the old counts must come out the same"
+two rulers:
+  by the crown: "young past 1.3 m a year a m2 of crown. Swedish low | middle | high: oak 0.0009 | 0.0023 | 0.0068, ash 0.009 | 0.025 | 0.071, beech 0.0020 | 0.0049 | 0.0148"
+  by the tree: "standing young from 1.3 m tall to 4.9 cm thick for each tree over 15 cm: oak 1.4, ash 11.4, beech 3.0. This uses none of the librarian's guesses of crown and years, but leans on weald's own pace of young growth"
+matched years, set now: "the years, from 50 on, whose grown trees over 15 cm stand nearest Sweden's: the 100 with the least |ln(oak / 107)| + |ln(ash / 20.6)| a ha, in each run. Beech is left out, being counted on other plots. If the best are over a factor of 2 off in either, no match, and it is said. Their light and age are not known yet"
+how an end is judged: "by the mean of |ln(weald / Swedish middle)| over oak, ash and beech, and kind by kind: inside the Swedish low to high, or not"
+number or door: "entry is number x light door x climate x the climb past 1.3 m, and every run counts each step. Oak's shortfall is then told at the floor light the wood has, and the light at which the door alone would close it"
+forecast, oak's share of trunk at 600 %:
+  no dieback: {lakes: "5 [3, 8], falls", lowland: "10 [6, 15], falls", lakes with gaps: "0.1 [0, 1], falls", lowland with gaps: "1.5 [0, 4], falls"}
+  dieback: {lakes: "8 [4, 16], falls", lowland: "14 [8, 24], falls", lakes with gaps: "12 [3, 30], holds", lowland with gaps: "20 [8, 40], holds"}
+  who takes ash's place: "elm without gaps, with over half the trunk; elm and beech with them. Ash under 15 %"
+forecast, the ends: "by both rulers the high end nearest for ash, the middle or low for beech, and no end inside the Swedish range for oak. By the mean of the three the middle is nearest. Matched years agree with the whole run on the order of the ends"
+forecast, number or door: "at 0.037 oak is about twice short; the door passes about 0.04 of its young at 3.7 % floor light, and would close it at about 5 %"
+wrong if: "oak holds anywhere without dieback; or dieback lifts oak by under 2 points with gaps; or the matched years pick another end than the whole run"
+
+# ---- added while the runs went and before any was read, by heartwood's letter 580957b1 and the librarian's adf81d9a ----
+a second match, by trunk area: "the years, from 50 on, with 25 to 35 m2 of trunk a ha. Nearest measured woods: 25 old oak woods of the same region, 30.5 m2 a ha (SD 4.9) and 14 % of sky open from the ground (SD 3.5); weald's stand at 41 m2 and 4 to 5 % floor light. Picked for old oaks and with little beech: a likeness, no judge. The inventory's own light, age and trunk area are not printed"
+sky open beside floor light: "not the same thing. weald's floor light is the share of full light that comes through the crowns overhead, averaged over the stand; sky open is the share of the whole dome seen from the ground, sides and all. Set side by side as equal, for want of better, and tried at 10 % as well as 14"
+guess: "in those years floor light 8 % [5, 13], and oak at 0.037 reaches the Swedish middle"
+
+# ---- a thinned wood, forecast written after the 42 runs above were read and before any thinned run ----
+why: "the years with 25 to 35 m2 of trunk are 7 to 15 a run, about years 50 to 70: a young wood filling up, no likeness of an old one. And no run comes within a factor of 2 of Sweden's grown oak and ash, so by the rule above there is no match by trees"
+thinned arms: "low, middle and high ends and oak 0.037, ash 0.42, beech 0.22; both woods, no gaps, no dieback, seeds 1 to 3. Every five years trees over 15 cm are taken by lot, whatever their kind, until 30 m2 of trunk a ha stand. Read over years 300 to 600"
+forecast, thinned:
+  floor light: "10 % [7, 14]"
+  oak past 1.3 m a m2 of crown: {low: "0.0003", middle: "0.0005", high: "0.0007 [0.0004, 0.0012], still about three times short", at 0.037: "0.0085 [0.005, 0.013], over the Swedish middle"}
+  ash: {middle: "0.029, on the Swedish middle", high: "0.10, over the range"}
+  beech: {low: "0.010", middle: "0.02, over the range", high: "0.03, over"}
+  nearest end: "by the mean of the three, the middle; kind by kind ash middle, beech low, oak high"
+wrong if, thinned: "the high end is nearest for ash, or any end reaches the Swedish low for oak (0.0009)"
+
+# ---- what the runs said; the forecasts stand as written. 66 runs; the old counts of the ends came out the same to the bit ----
+oak's number that gives the Swedish flow, 0.0023:
+  at weald's own floor light: "lowland 0.07 at 3.7 %, Lakes 0.12 at 3.3 %"
+  at 10 and 14 %, by the door's curve, light even over the floor: "lowland 0.007 and 0.005, Lakes 0.006 and 0.004"
+  in the one wood run that is that light: "0.020 (the same on three seeds): lowland, gaps and dieback, 11.7 % on the mean. Its light is patchy, so the door passes 0.17 where an even floor would pass about 0.32"
+  beside it: "French storm gaps 0.006, or 0.017 on Labbra's steps; the preset 0.0012 | 0.002 | 0.0028"
+  so: "darkness is most of it, 4 to 20 fold. What is left, twice to seven times over the preset's high end, may be the number's own"
+number or door at 0.037: "short 2.0 times in the lowland and 3.2 in the Lakes. The number put in is offered nearly whole (0.036); the door passes 0.028 and 0.013 of it. An even floor at 4.5 and 4.2 % would close it"
+oak's share of trunk at 600 % (area at 600 over 300):
+  no dieback: {lakes: "7.5 (0.32)", lakes with gaps: "0.0", lowland: "10.4 (0.34)", lowland with gaps: "0.9 (0.10)"}
+  dieback: {lakes: "13.1 (0.45)", lakes with gaps: "2.7 (0.26)", lowland: "21.6 (0.55)", lowland with gaps: "52.6 (1.23, seeds 1.06 to 1.40), holds"}
+  who takes ash's place: "beech 30 to 34 % and elm 28 without gaps, ash still 16 to 24; beech 75 in the Lakes with gaps"
+the ends, years 300 to 600, no gaps, mean miss by the crown | by the tree:
+  lakes: {low: "4.8 | 4.1", middle: "4.0 | 3.9", high: "6.6 | 7.9"}
+  lowland: {low: "5.2 | 3.9", middle: "3.6 | 3.1", high: "5.5 | 5.6"}
+  kind by kind: "ash the high (1.2 times the Swedish middle; the middle end gives 0.45), beech the low (0.9 to 1.0; the middle end 1.3 to 1.5), oak none: 0.01 to 0.06 of it at every end"
+  in the lighter wood: "0.42 and 0.22 put in, scaled to Sweden, ask for ash 0.13 and beech 0.29: the preset's middles, 0.11 and 0.3. One wood, with ash dying in it, which flatters ash a m2 of living crown; the ends themselves were not run there"
+  by grown trees: "no match, by the rule set: the worst of oak and ash 4 to 15 times off. There the lowland picks the high end and the Lakes the middle"
+  by 25 to 35 m2 of trunk: "young woods only, 7 to 15 years about year 50 to 70, in 3 of 6 wood-and-end cases. No use"
+the thinned wood: "void as a test. Even, by lot among trees over 15 cm, it kept 32 to 35 m2 but the floor stayed at 3 to 7 %, for young trees fill what is taken. And five centuries of it took every oak before year 300. Years 75 to 150 are no better: dying parents leave young behind them. So weald's floor is dark at 32 m2 as at 43: fullness is not what darkens it"
+scoring me:
+  right: "oak falls in all four without dieback, shares inside every range; lowland with dieback; the middle nearest by the mean; ash high, beech low, oak nowhere; oak twice short, closed at about 5 %"
+  wrong: "Lakes with gaps and dieback, 2.7 and falling for 12 and holding; lowland with them 53 for 20 [8, 40]; elm does not take over half, beech shares it; ash is not under 15 % without gaps. All of the thinned forecast: floor 3 to 7 % for 10"
+  wrong-ifs that fired: "the grown-tree match picks another end in the lowland, but it is no match. Thinned, the high end is nearest for ash, in woods as dark as before"
+  coincidence: "the lowland wood with gaps and dieback stands at 106 oak, 36 ash and 89 beech over 15 cm a ha; Sweden 107, 21 and 123. Seen after, and not what Sweden's woods went through"

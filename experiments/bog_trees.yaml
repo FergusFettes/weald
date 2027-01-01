@@ -77,3 +77,14 @@ weald's other guess, 0.3:  # written after the result above was known, before th
     told, trunk on bog, m2/ha: "Rannoch 36.5 | 41.4, 9.4 | 15.7, 26.3 | 31.8; Lakes 48.8 | 52.9, 18.7 | 25.8, 37.6 | 42.9. The woods counted held 6.1 and 10.4 on deep peat, so only the ratio is near"
   verdict: "ALL FOUR MARKS MET AT 0.3, where 0.1 missed one. No proof: the counts were seen before, and 0.3 was tried because 0.1 failed. bog_water and the guess stay as they are; Fergus decides"
   forecast scored: "wrong on the count: 0.3 to 0.4 | 0.38 to 0.48 foretold, 0.48 | 0.55 came. Right on the other three marks. The Lakes came higher than foretold"
+
+if the guess goes to 0.3 in the preset:  # branch exp/wet-guess. Waits for Fergus, and goes before wold's bog_water
+  what changes: "run/boxes.py, BOG thin: wet_slope_guess 0.3 for 0.1. The preset's name changes with it, boxes@e27d3e5a before, so an old record tells which it had. The old one by name: changes={'wet_slope_guess': 0.1}"
+  other work that used 0.1 and would move:
+    woods on bog at Rannoch, made ground: "highland_pine, _birch, _birch_only, _sown, _balance, _winter, _summer, _onset, _map, _gales; wet_seedlings, planting_positions, planted_entry where they run the bog wood. Water stands 2 to 35 cm down all year there, so growth itself moves, and pine against birch with it. paper/gaps.md tells their numbers: they stay those of 0.1"
+    seedling deaths: "rannoch_seedling_death, its two bog grounds of four"
+    bench box: "mar_lodge on its bog, and mar_pace and storm_spread, which name thin"
+    boxes on wold's ground: "lake_district_sun, lake_peat, sun_boxes, breckland_sun, breckland_capped. With mapped bog dry only wet valley floor and floodplain move, by under a point at Rannoch and in the Lakes [mended: elsewhere far more, 10 points of the Fylde's box; fylde_moved.yaml]; grown bog in lake_peat and in sun_boxes' Rannoch moves far more"
+  would not move: "whatever runs with bog none: esc_rannoch, esc_hill, reserve_boxes, weather_order, forclim_draw_coupled, card2, picture"
+  two that stop: "weather_order.py and forclim_draw_coupled.py ask for boxes@e27d3e5a by name. Run them again from a commit before this"
+  told, not run again: "none of the above has been run at 0.3 but the 12 boxes above"

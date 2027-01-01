@@ -36,6 +36,19 @@ Numbered as in `methods.md`.
 ## GAP 4. Where does flood harm begin?
 - **Current rule:** section 7.17 uses separate flood and saturation limits. The old 60-day line
   survives under `wet_rule="weald"`. The historical results below concern that earlier rule.
+- **On wold's ground no flood limit is likely to matter** (building, `experiments/flood_range.yaml`).
+  wold gives every floodplain 2.2 flood days a year and every bank 2.0. The least limit is 3.5, so
+  nothing acts: doubling every limit, or a low or high limit from Glenz (2006), leaves every wood the same.
+  Days by river would not change this. April to September has 11 % of them, about 9 days at the wettest
+  basins, and the low and high woods part only from 10.
+- **From there up the range matters.** The two woods differ by 7 points of trunk share on floodplain and 20 on banks at 10
+  days, 29 and 63 at 40. The choice of limit is open.
+- **Entry does it, not death.** A kind past its limit never comes in. With flood deaths off the two woods
+  stand as far apart. The death rate has no source.
+- **Taken out:** `flood_floor`, `flood_downy_share`, `oak_flood_band`, `flood_square` and `fnr_willow`. Their records
+  below stand, and run at 243eeb7.
+- **The live question** is how long the soil stays wet. Water within 0.3 m in one spring month already bars all
+  but alder, white willow, pine and birch. wold counts days a river is over its bank, not water left lying.
 - **Evidence for annual flood limits** (days, from british15 and riparian). Dister (1983) gives
   the lowest occupied sites for white willow (190), pedunculate oak (97), ash (35–40) and
   hazel (3.5). Occupancy cannot tell us when trees start dying. Primary verification of the FNR
@@ -258,10 +271,40 @@ Numbered as in `methods.md`.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
 ## GAP 13. Oak does not regenerate
-- **Unclear:** oak stays at 1–2 % of basal area in the cell even without beech, and measured light, acorn and jay values do not lift it (`oak_measured`).
+- **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.0028 a year past 1.3 m, from one storm wood; a sum from
+  acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
-- **Settle:** palimpsest's storm arms show sparing the middle storey is half of the gap; the rest is unexplained.
-- **Move:** oak 10 → 25 % in palimpsest's Lakes runs when stems under 5 m are spared.
+- **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
+  a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
+  door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
+- **Gaps do not bring it back.** Felling 1 % of the ground a year removes oak in every wood tried, at the low end, the middle and the high end of the young. Who fills them turns on that end
+  ([runs](../experiments/gaps_low.yaml)): beech at the low (73–85 % of trunk at year 600), ash at the high (96–97 %). At 0.065 oak lasts longer
+  (4–10 stems) and still falls. In the lowland wood, the only one tried, it holds at 58 % of trunk with 0.065, gaps, and the other kinds at the middle of their counts, and with no two of the three.
+- **The two young ends grow different woods** ([runs](../experiments/one_ruler.yaml), three seeds). At year 600 beech leads at the low end (53–58 % of
+  trunk) and ash at the high (59–75 %). With every kind at one ruler's middle ash has 38–53 % and beech 22–35 %. Oak is lost at all three, and entry holds
+  62–82 % of its shortfall. In 10 km boxes of pine and birch the middle stands within 4 points of the high end.
+- **At every number tried up to 0.017 oak falls, beside beech at 0.3** ([runs](../experiments/oak_counted.yaml), three seeds): with ash at 0.11 or 0.06, gaps
+  or none, it loses over half its trunk between years 300 and 600 in both woods. To keep even 5 % at 600 it needs about 0.009–0.017 without gaps, and with
+  them 0.026 in the lowland and 0.087 in the Lakes.
+- **Truth or weald's fault is open.** The marks, set first: under 0.006 the failure stands as counted, over 0.02 it is weald's fault. The counts no longer settle
+  it. Those of 0.001–0.002 are from standing woods, with shade in them, so they are no level for a number the light door then cuts. What is left is the
+  French storm gaps: 0.006, or 0.017 on Labbra's steps, under or between the marks.
+- **Beech does not decide it** ([runs](../experiments/oak_swedish.yaml), three seeds). With oak, ash and beech by one Swedish inventory's ratios (oak 0.010, ash
+  0.11), oak falls in both woods, gaps or none, and beech at 0.6, 2.2 or 5 times oak moves its share by 0.6 points at most. Ash leads.
+- **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
+  To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
+  wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
+- **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
+- **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
+- **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
+  [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
+  at 7.7 %, under the 8 % set for a verdict. Oak is gone by year 600 at every end.
+- **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
+  5–15 m grows by nearly as much.
+- **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
+  wood where young and grown oak and ash are both counted.
+- **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
+  from 10 to 25 % oak when stems under 5 m were spared.
 
 ## GAP 14. Crown sizes
 - **Unclear:** the library's adult crown areas are about half the measured ones for beech, and low for elm, aspen, ash and rowan (Pretzsch 2014; Tallo, Jucker et al. 2022).
@@ -271,8 +314,10 @@ Numbered as in `methods.md`.
 
 ## GAP 15. Wet-place results rest on wrong flood days
 - **Unclear:** the wet-place benches since 23 December used flood days from each square's own runoff, which gives none in half the years in the driest squares.
+  wold's ground of today has one number instead, 2.2 days on every floodplain in every year, and no limit acts at it (GAP 4).
 - **Matters:** fen and floodplain shares and water depths, the wet limits and alder.
-- **Settle:** wold's river-based flood days, now being benched; then rerun the depth sweeps and the wet places.
+- **Settle:** how long floodplain soil stays wet, by month; then rerun the depth sweeps and the wet places. Flood days by river
+  (an option to come in wold) are unlikely to reach a limit.
 - **Move:** unknown; comparisons between arms may stand.
 
 ## GAP 16. Sitka spruce: timber wrong
@@ -286,9 +331,25 @@ Tried (height_growth split, off): height on Booklet 48's top-height curve and di
 ## GAP 17. Closed woods hold too much trunk
 - **Unclear:** why single trees under the `boxes` preset, from bare on Rannoch-like ground, reach 60–63 m²/ha of pine at 100 years and 42–49 of birch at 80. The marks are 46 and 31: Booklet 34's poorest main crop and half again, the half a guess.
 - **Matters:** shade under closed woods, and which kinds hold them.
-- **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), check which sizes die and how much the survivors grow (below). For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone. First get that source's rows with stand trunk area in them, and measured leaf area of closed pine and birch stands ("Leaf that falls under shade", below).
+- **Settle:** for pine, an unthinned stand table that builds and judges nothing (none is open), check which sizes die and how much the survivors grow (below). For birch, its leaf: the measured leaf is twice weald's at 20 cm of trunk and brings it under its mark, but the same source's oak and pine do not fit, so find out why before taking one row alone. First get measured leaf area of closed pine and birch stands ("Leaf that falls under shade", below).
 - **Against measured, unmanaged stands:** on Hülsmann et al.'s 20 build plots (`experiments/reserve_boxes.yaml`, `building`), `boxes` holds 6 to 10 % too much beech at 300–500 years, which 0.3 m of soil in place of 1 m would remove. The one plot of pine alone (Pfynwald, dry) holds 51 m²/ha against 29 measured, and 59 at 100 years; neither thinner soil nor a wider yearly swing removes that. So the excess shows for pine, at one place, and hardly for beech.
 - **Move:** see below; all `building`, 3 seeds unless said, `bench_box/closed_deaths.py`.
+- **Leaf through the crown, designed and not built** (31 December 2026, `building`). weald holds a tree's whole leaf in the 1 m layer at its
+  top, and reads its light there. Hanging leaf through a depth of crown raises trunk, because spread leaf evens the light and more
+  trees live. In a toy stand that repeats weald's 62 m²/ha of pine, depth with a redrawn growth curve and shedding gave 71–84, and
+  birch 55 → 98–139, three seeds. Trunk left without leaf was only 0.5–1 of it. This agrees with the leaf-depth row below.
+  - `Model._slope` reads height for thickness from the light at the top layer, so any change to leaf depth moves the shape of trees
+    too: 13 of pine's 22 extra m²/ha in the toy.
+  - Growth stops at 8 % light at the tree's **top** (`light_response_94`, light-demanders). The 8–11 % measured for grown birch is
+    the light at its **lowest** living leaf (Wiesner 1907), so the two are not the same limit.
+  - Measured crown depths exist for whoever returns to this: living crown over height about 0.28–0.39 in pine, overtopped to
+    leading, 0.42–0.57 in oak and 0.48–0.61 in beech; birch 0.4–0.6, down to 0.25 in the most crowded (Hasenauer & Monserud 1996, Ilomäki 2003,
+    Johansson 1996, via librarian crown-depth-1.md).
+- **Upkeep charged by leaf and height, leaf left at the top: tried in the same toy, not built** (31 December 2026, `building`). Pine's measured
+  costs bring it to 48 m²/ha (39–56) and the floor to 0.21 of open light, but growth stops at 60 years: 0.59, 0.11 and 0.01 m²/ha a year at
+  40–60, 60–80 and 80–100 against the book's 1.04, 0.73 and 0.40. Birch comes to 40–69 and oak to 18–42, their costs unknown.
+  **Settle:** new fine root a year per leaf held, pine, within 25 %, three closed stands; the whole carbon account of one closed stand
+  each of oak and birch, each part within 20 %; and light curves of grown oak leaves, sun and shade.
 
 Oak and beech use the low end for young trees only. The last four rows are single-seed looks outside `closed_deaths.py`. The corresponding settings include `GB_SCALE=1.0`, adding `growth_table` with `growth_mean=0` for the next row, and `height_growth=split` or `top_height` for the last. The exact commands were not preserved. None is adopted.
 
@@ -298,6 +359,7 @@ Oak and beech use the low end for young trees only. The last four rows are singl
 | pine's crowns half as wide again (low end) | 60–62 | | cover goes 1.0 → 1.5 and trunk area does not move: shade comes from leaf by trunk, not from crowns |
 | deaths by growth (`growth_table`, ten-year mean) | 54–55 | 30 low end, 34–35 high | oak at 200 yr 34–39 → 22–26 (mark 30–41); beech at 100 yr 44–46 → 56–57 (mark 47); in the mixed high end two kinds are left at 300 yr, of three to five |
 | the same, falling with trunk size | 52–55 | 27–28 low end, 31 high | birch passes at the low end and sits on its mark at the high; oak 27–31, beech and mixing fail as above |
+| deaths by growth and size as counted (`growth_size`) | 52–54 | 26 low end, 28 high | oak at 200 yr 21–26, beech at 100 yr 57–58, two kinds left at the high end; pine's floor keeps 3–6 % of light |
 | leaf by trunk as measured (`leaf_stem`, Forrester 2017) | 64–65 | 25–28 | birch passes at both ends, beech is untouched and three to five kinds stay mixed; but oak falls to 11–15 at 200 yr, and pine rises |
 | light use as its sources give it (1.0, not 1.4; 1 seed) | 52 | 42 | grows the Finnish pines too slowly |
 | the same, with deaths by growth of the year (1 seed) | 44 | 29 | passes both marks for the wrong reason: the Finnish pines reach 30 m²/ha, measured 37 |
@@ -339,9 +401,41 @@ Both arms pass pine, birch and beech by overshooting below their marks, and both
 
 **Leaf and trunk area, one seed.** Across the preset, the measured leaf (`leaf_stem`, first record's readouts) and `shaded_leaf` with corrected shares (`leaf_held` in the [paired runs](../experiments/shaded_shares.yaml)), pine and birch from bare ground and oak from thick young stands end on seed 1 with 4.25–6.22 m² of leaf (one side) per m² of ground. Trunk area ranges from 13.5 to 65.3 m²/ha. This suggests checking how much leaf a closed stand holds and how much each trunk carries against measurements.
 
-**The birch lead is weaker than it looked.** Forrester et al. (2017) report stand trunk areas of 7.7–21.3 m²/ha, mean 15.5, and mean diameter 8.5 cm for the combined birch row (*B. pendula or B. pubescens*, [Table 2, PDF page 57](https://air.unimi.it/retrieve/dfa8b99a-f8da-748b-e053-3a05fe0a3a96/FORECO_2017_103_Revision%201_V0.pdf#page=57)). We use the birch leaf equation up to 28 m²/ha. The table describes the species data as a whole and gives no separate range for that equation. The same paper reports that leaf at a given thickness generally falls as stand trunk area rises. The line in the code has no such term, so birch may pass its mark by carrying too much leaf. The rows with that term are in the paper's data file, which could not be fetched by machine.
+**Crowding should make trees slender, and weald's do not feel it, building** (`shape` in [light use](../experiments/light_use.yaml)). In the Finnish trials, control pines gained 1.67 m of height for each cm of thickness in 13 years, moderately thinned ones 1.15–1.27 and heavily thinned ones 0.66–0.82. Height gain itself hardly differed. weald's control bench gives 0.56. The 1.67 may be too big, since all seven treatments climbed at twice their class's pace; that crowding makes trees slender rests on the treatments side by side. So Booklet 34, a thinned table, cannot judge the shape of an unthinned stand. This is a fault of its own: it hides that Finland's stand makes a third too little wood, and does not explain Rannoch's trunk. Trunk is twice the wood over the height (form 0.5), and weald's Rannoch pine already keeps class 6's height; at 1.7 m a cm it would hold about 45 m²/ha with a mean tree 26 m tall, where that class tops out at 20.8 m.
 
-Pine's mark may itself be low. It is class 4's, 17.3 m tall at 100 years; weald's pine is 21.3 m, between classes 6 and 8, where the same sum gives about 52. This does not change the verdict: the preset is over that too.
+**Poor soil has not been tested.** The run on poor ground behind "poor soil changes nothing" changed nothing because pine and birch both score 1.0 on `poor` in `SOIL_FOOD`. Very poor ground (0.71 for pine) takes pine only from 62 to 58 (one seed), since a site factor cuts what a tree asks for, and crowded pine is already held below that by its light.
+
+**The birch lead is weaker than it looked.** Forrester et al. (2017) report stand trunk areas of 7.7–21.3 m²/ha, mean 15.5, and mean diameter 8.5 cm for the combined birch row (*B. pendula or B. pubescens*, [Table 2, PDF page 57](https://air.unimi.it/retrieve/dfa8b99a-f8da-748b-e053-3a05fe0a3a96/FORECO_2017_103_Revision%201_V0.pdf#page=57)). We use the birch leaf equation up to 28 m²/ha. The table describes the species data as a whole and gives no separate range for that equation. The same paper reports that leaf at a given thickness generally falls as stand trunk area rises. The line in the code has no such term, so birch may pass its mark by carrying too much leaf. The paper's Table A.5 has since arrived (31 December 2026) and holds no such row for birch, oak or beech, only for pine and alder: this lead ends here for birch.
+
+**Pine's leaf by stand trunk area, building** ([runs](../experiments/pine_leaf_stand.yaml), `leaf_stem="forrester2017_stand"`, off by default). Table A.5's eq. 4 cuts a pine's leaf by 5 % for each m²/ha its stand holds. By hand, an even-sized stand of 20 cm pines then carries 2.3 m² of leaf a m² at 20 m²/ha and 0.8 at 60, where the preset carries 2.2 and 6.5. The paper's own eq. 6, with stem number in place of trunk area, gives 4.8 for that same stand at 60, and its pine stands held 16 to 37.6 m²/ha: at 40 to 60, eq. 4 is a guess. In the runs pine stops at 35–37 m²/ha, but only because a crowd of young pines fills every tree slot. With three times the slots it falls to 27 at 100 years and 15 at 150, under 50,000 small stems a hectare. The Finnish pines gain 7.6–7.8 against 9.5, and pine leaves the mixed wood. Held at 30 or 40 m²/ha beyond that point, eq. 4 leaves pine at 63 and 69 (one seed). Not adopted.
+
+**Why the thickness-only cut raised pine.** Stand leaf still rises with trunk under that line, so a full stand catches about 97 % of the light it caught before (floor light 0.050 → 0.079), while the overtopped get half as much light again: 1,530–1,600 stems over 7 cm stand at 100 years against 1,164–1,184. The table gives needles' projected area. Half the whole skin, which weald's double-sided leaf may mean for pine, is about 1.5 times larger; on that reading weald's pine line already lies within a fifth of the table's at 10–30 cm and needs no cut. Which one ForClim's pine leaf means has not been checked.
+
+**Light use at 1.0 and the wood account, building** ([light use](../experiments/light_use.yaml), `experiments/wood_sum.py`). At its sources' 1.0 in place of 1.4, pine holds 51–52 m²/ha at 100 years on six runs of six, but it is 2 m shorter, so the mark for its height falls too, to about 48. Birch stays at 42 and 48–49, a fault of its own. Oak (33–36), beech (38–40) and the mixture (four to six kinds) pass. The Finnish pines gain 6.7–6.8 against 9.5. Their height ends 3.7 m short even at five times the source's light use, because height follows thickness: about 0.6 m a cm there, against 1.7 measured. The fit that chose 1.4 used 56.5 for pine only as a ceiling (`bench_box/die_fit.py`: `loss = max(0.0, np.log(max(BA, 1e-3) / 56.5)) ** 2`), and pine stood at 27–28 in it, so pine did not push it up. That fit had deaths by growth on and older entry; `boxes` has neither.
+
+The source's 0.35 g a MJ comes from thinned Swedish stands of 57 years and 17.8 m, on light cut for cold months. weald takes it for a tree of no height, cuts it by height, and does not cut the light for cold (about 0.76 of the year's light would be left at Rannoch, [by hand](../experiments/cold_cut.py)). The two slips roughly cancel near 17 m at 1.4. Against Booklet 34's class 6 the closed pine stand makes 1.3, 1.2 and 1.8 times the wood at 50, 70 and 90 years. About 1.24 of that is its fuller canopy, by weald's own leaf line on the book's stems. What is left is growth after about 75 years that does not slow as the book's does.
+
+**Every number as its source gives it, building** ([light given](../experiments/light_given.yaml)). Light use 0.35 at 57 years, falling with age, light cut for cold, and each place's own sunshine, with nothing fitted: it fails on both benches. The Finnish pines make 95–97 m³/ha of stem in 13 years against 156. Their trunk gain, 8.6–8.8 against 9.5, hides this, because weald puts too much wood into girth. Judge that bench on wood. Rannoch pine holds 51–53 m²/ha at 100 years, near the mark for its 20.5 m, but makes 1.3, 1.3 and 2.1 times class 6's trunk a year at 40–60, 60–80 and 80–100. So too much growth is being offset by some other fault, and this is not a near pass. By hand, on weald's leaf line, class 6 makes 0.44, 0.40 and 0.23 g a MJ caught at 50, 70 and 90 years.
+
+The cold cut was wrong twice before this result stood. It first used 38 °C for the rule's top and 24-hour means, where the source has 40 °C and day-time means (0.71 of the light left at Rannoch, now 0.76). Then Finland's months were a guess (0.72, now 0.74 on CHELSA's highs and lows).
+
+Finland's control plots make 0.55 g a MJ, 1.6 times the source, [by hand](../experiments/finn_thinned.py). Leaf does not explain it: the source's own leaf line gives the same light caught. Nor does thinning: moderately thinned plots, which catch what the source's stands caught, make 0.50–0.56. Ground explains little. On [Gustavsen's 1980 curve](../experiments/finn_site.py) for south Finnish pine the trials reach 25 m at 100 years by their top height at the start and 26 m by their mean height at the end, and the source's own rule for ground then gives 1.02 to 1.18 times. At Rannoch (20.8 m) that rule gives 0.27–0.31 at 50 years and 0.24–0.28 at 70, further below the book.
+
+**How sure Finland is.** Finland fails on wood, by about 40 % as measured. The trees climbed at twice their class's pace (5.2 m against 2.5–2.6) for a reason nobody has found; at class pace the shortfall would be about 15 %, and light use 0.39 g a MJ. The 1.6 hangs on that climb too: do not set light use from it. It is not a measuring error at the end, where clinometer and laser agree (21.4 and 21.3 m); how the start was measured is not stated. Rannoch's failure does not lean on this. **Settle:** what drove the climb: the trials' heights by year, to 0.5 m.
+
+**Three cautions on this bench.** The trials ran 13, 12 and 12 years, not 13 (mean 12.3), so every gain weald shows there is about 5 % too kind: 8.6–8.8 m²/ha is 8.2–8.3 and the preset's 9.2–9.4 is 8.7–8.9, against 9.5. The controls lost about 30 % of their stems to a thinning in the early 1990s and may still have been answering it. Their deaths are soft, 87 stems/ha by one paper and 24 by another: the runs above on which pines die and when had the loss of 87 imposed or judged against it, but no default was set from it. Fit nothing to it.
+
+**Open question: does pine's light use fall with age, and how fast?** The source's fall is slow, 0.5 % a year, across stands of many ages. A steeper one would fit the book, but only the book asks for it, so it is not tried. **Settle:** stem wood and light caught in one unthinned pine stand as it ages from 40 to 100 years, or in stands of several ages on like ground, to 15 %.
+
+**Deaths by growth and size, building** ([runs](../experiments/growth_size.yaml), `growth_size`, off by default). The build reserves' deaths, counted by growth in three steps of thickness, with nothing fitted, sink by the rule set beforehand on all three seeds: oak, beech and the high-end mixture all fail, and Finland's wood falls to 74–76 m³/ha of 156. Taking the counts' low or high end, or filling thin cells another way, sinks too. On today's code the older slope by size (`GROWTH_DEATH_SIZE` 1) leaves oak 27–31 and beech 57–58, so counting adds nothing to it: the counts kill big oaks growing 0.2–0.5 cm a year twice as fast as the slope. Beech gains trunk because slow beech die at 3–4 % a year by the counts and 4.9 % by ForClim's rule. No gale fells a tree in 150 years on the oak or pine bench, so gales are not counted twice there. Birch passes, but mostly on the older table's numbers: only 5 of its 18 cells have counts from three reserves.
+
+**Overtopped oaks nearly stop, building** ([split](../experiments/growth_spread.yaml), `experiments/oak_growth.py`). Set beside the 25 build reserves by thickness over the stand's mean tree, weald's leading oaks over 30 cm grow as measured: at 100 and 150 years 0–6 % of them grow under 0.1 cm a year, against 7–9 %. Of those thinner than the mean, 87 % and 59 % do, against 27 %. That is a lead and not proof: the reserves have 89 such oaks, two thirds in one reserve. Shade slows them, 9–11 % of light at their tops; the stand's wood limit adds a little. They stand on in deep shade with their leaf, as overtopped pines do. **Settle:** yearly growth and light at the top of overtopped oaks in closed one-age stands, 100 trees or more in at least five woods.
+
+**More deaths do not open the canopy.** Light at the floor, `boxes` then `growth_size`: pine at 100 years 5 % then 6 % (low end); the mixture at 300 years 6 % then 6 % (low end) and 3 % then 3 % (high end). Measured under pine from 39 years on: 10–22 % of usable light, those stands thinned (closed-wood-light-3.md, librarian).
+
+**Tree slots do not bind.** With 4,608 slots a patch in place of 1,536, the preset and light use 1.0 give the same numbers to 200 years at both ends (one seed). They bind only under equation 4.
+
+The mark of 46 is class 4's, 17.3 m tall at 100 years. weald's pine follows class 6 (20.8 m), where the same sum gives 51. The preset is over that too.
 
 ## GAP 18. Pine's long lead in the Highlands
 
@@ -356,14 +450,14 @@ These are building comparisons. The original box runs and the earlier growth exp
 - **Birch alone.** [Keeping pine on preset growth](../experiments/highland_birch_only.yaml) and changing only birch below 1.3 m costs pine 25.3–28.3 points at 400 years under the original entry rule (mean per seed across the four depths from 4 to 35 cm). Pine holds over half in 49 of 96 woods against 96 on the preset. By 1,000 years both this change and the paired curves leave pine ahead only at 4–5 cm with the low count and two birch cells.
 - **Sown pine alone.** In the [same synthetic woods](../experiments/highland_sown.yaml) with original entry, applying the sown pine curve alone cuts pine majorities at 400 years from 96 to 63, against 49 for changing birch alone. At 5 cm and 400 years pine holds over half only with two birch source cells. By 1,000 years it holds over half in 11 of 12 woods with two birch cells and two of 12 with four, both at high count. At 35 cm pine gains 10.4 points on average against preset growth. The [depth check](../experiments/highland_onset.yaml) shows that this comparison samples only the assumed 20% growth at 2–10 cm and full recovery at 35 cm. Moving the start of recovery from 10 to 17 cm, as fitted on two prepared peat trials, changes none of those inputs.
 - **Between the two ends.** With [water 15–30 cm down](../experiments/highland_onset.yaml), changing young birch alone cuts pine majorities from 96 to 24 at 400 years and from 24 to zero at 1,000. Changing young pine alone leaves 84–96 and 38–50 respectively. The choice of pine trial matters most at 15 cm at year 400, where it moves mean pine share from 81% to 46%. Birch still leaves less pine on average at every tested depth and count. One wood reverses the order by 0.33 points at 1,000 years. Rowan has gone by 400 in all these synthetic woods, so they do not explain its late rise at Rannoch.
-- **Birch entry on poor peat.** Earlier synthetic bog runs missed the rule that halves birch entry on very poor ground. In the [synthetic woods with peat chemistry](../experiments/highland_peat.yaml), that rule adds 7.5–8.6 points to pine’s share at 400 years and 18.3–19.9 at 1,000, averaged over five water depths. Pine holds more than half in 81 of 120 woods at 1,000 years against 37 without the penalty.
+- **Birch entry on poor peat.** Earlier synthetic bog runs missed the rule that halves birch entry on very poor ground. In the [synthetic woods with peat chemistry](../experiments/highland_peat.yaml) at the former wet growth input of 0.1, that rule adds 7.5–8.6 points to pine’s share at 400 years and 18.3–19.9 at 1,000, averaged over five water depths. Pine holds more than half in 81 of 120 woods at 1,000 years against 37 without the penalty.
 - **Growth on wet ground.** Raising the assumed wet growth input from 0.1 to 0.3 adds 6.5–7.8 m²/ha of trunk at 400 years and cuts pine’s share by 38.0–40.5 points at 1,000. At 0.3, removing the birch entry penalty cuts pine by less than the forecast 15–35 points in four of nine comparisons at 5–17 cm after 1,000 years. It still cuts pine more than changing young birch growth alone in all three repeats at 5 cm and in each repeat’s mean over five depths (11.6–14.3 against 8.3–9.9 points). Growth cuts pine more in three of the 15 individual comparisons, at 17 and 25 cm in the second repeat and at 35 cm in the first. At 35 cm with the low seedling count, raising the wet growth input cuts rowan’s share from 44.9% to 9.2%. Removing the entry penalty as well leaves rowan at 1.5%.
 - **Survival in wet hollows.** [Planted entry](../experiments/planted_entry.yaml) fits three summers in Swedish depressions but predicts only 43% of dry pine survival at the adjacent hinge against 76% observed. With paired growth at 5 and 7 cm, it cuts pine majorities from 36 to 14 of 48 synthetic woods at 400 years. Keep it for sensitivity only.
 - **Young birch before #56.** [Measured seedling growth](../experiments/wet_seedlings.yaml) now stands behind `seedling_wet` for pine. If birch seedlings slow with water as pine's do, pine's share at 400 years moves by under 10 points with water at 7–18 cm. If they do not, as one field trial reads, pine loses 20–54. [Silver birch and pine planted side by side](../experiments/planting_positions.yaml) lean that way in a comparison chosen afterwards. Against the hinge, birch retained about 1.6 times as much of its relative growth in wet hollows as pine did. The marks set beforehand came out undecided, because pine missed its control. A birch curve fitted to that trial (`paired`) costs pine 20–50 points with water at 5–10 cm. Downy birch at measured depths is still wanted.
 - **Summer water before #56.** With winter drag and water averaging 5 cm deep, giving birch pine’s May–October window on its own entry curve cuts pine’s share by 13.8–16.5 points at 400 years when July and August water is 1 cm deep. It adds 2.4–7.8 points when it is 9 cm deep. These [paired runs](../experiments/highland_summer.yaml) repeat the same synthetic summer each year (`building`).
 - **Growth on bog before #56.** In the [annual counts](../experiments/highland_balance.yaml) at the high end, more birches than pines survive to year 400 on average, yet birch holds only 16% of trunk area. Using the existing water-depth curves after 1.3 m alone cuts pine by 9.7–18.8 points across six pairs. Birch adds more trunk than it loses to extra deaths. Total trunk rises by 12–14 m²/ha on average. These are synthetic stands with water at 5 cm all year (`building`).
 - **Late succession.** The earlier dry runs left 1–8% pine at 1,000 years. The [corrected gale runs](../experiments/highland_gales.yaml) leave about 0–1%, with birch ahead and rowan averaging 13% at the low count. Treat the high count as diagnostic. The new annual check found up to 2,066 occupied slots on dry ground by year 400, above the 1,536 available in that comparison. Earlier sensitivity runs linked rowan’s rise to its shade score and light class. The step from score to young deaths is borrowed from other kinds.
-- **Settle:** a measured native mixture that weald has not used, best without deer; the wind load on bare birch, for which only two trees of 1955 were found, and its anchorage; measured times to 1.3 m for pine and birch on the same hill ground, especially on bog; measured growth of pine and birch on bog (the guessed wet input of 0.1 enters under a square root); counts of young rowan in shade; and pine's young trees under birch.
+- **Settle:** a measured native mixture that weald has not used, best without deer; the wind load on bare birch, for which only two trees of 1955 were found, and its anchorage; measured times to 1.3 m for pine and birch on the same hill ground, especially on bog; measured growth of pine and birch on bog (the guessed wet input, 0.3, enters under a square root; it was 0.1 until the end of 2026, and was [chosen on pinewood counts already seen](../experiments/bog_trees.yaml)); counts of young rowan in shade; and pine's young trees under birch.
 - **Move:** pine down with more birch nearby, quicker birch seedlings or a lower pine; up with bog and cold.
 
 ## GAP 19. Fitted numbers set with gales on before the Raupach `lam / 2` fix (#56)
@@ -420,6 +514,95 @@ In `test_interior_gust_reaches_box_stems` the same 45 m/s gust on planted
 factor (paired seeds 1–3). This checks that the setting reaches trees.
 It cannot establish long-run losses or revise earlier Highland shares.
 
+
+### 31 December 2026, building (#119): why `gales` fells almost nothing
+
+Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spent: they build here and prove nothing.
+
+- **On the pine and oak benches the preset's woods have, in effect, no gales.** `gales` needs a gust of about 61 m/s to fell 1 pine in 100 on the pine bench,
+  20 m tall. The strongest there in 150 years are 43–53; 1987 was about 45. No tree fell on either.
+  The six 10 km boxes are the same ([count](../experiments/gales_boxes.yaml), one seed, 200 years): gales make under 0.1 % of late deaths in each. Rannoch,
+  the windiest, loses 5 stems a hectare of 3,012 in a century, though its highest ground once met 69 m/s. What weald has said from these boxes was
+  said without gales.
+- **The fault is the peak**, the largest turning moment over the mean. `gales` uses 2.6, ForestGALES's term for a tree at the
+  forest's edge, on the mean load of a tree inside, which is about four times smaller. The tunnel measured 4.0–8.3 inside
+  (Gardiner 1997), about 6 at the 1987 stands' spacing; `gales_interior` gives 4.8.
+- **`gales_interior` is no mend by itself.** It comes near 1987's middle classes only because two missing steps partly cancel:
+  the wind is not carried from the station to the wood (0.59 over one pine wood, measured), and the tunnel's peak is for 30 seconds or
+  10 minutes, not an hour (1.28 or 1.08 times more by theory, which its authors think low).
+- **With every number measured and none fitted, almost nothing falls** ([sum](../experiments/gale_numbers.yaml)). Pine loses 0–5 % in every
+  1987 class at the middle wind, Carron 0–1 % at the 29–31 m/s measured near it. The load falls short 1.5–3.1 times for pine and 1.9–2.5 for
+  the spruce that fell. The measured gust over a wood, twice the hourly mean, gives the same peak within a tenth.
+- **What could make up the twofold:** roots that start to give at 0.72 of the final pull (Latvian pine), trees by edges and gaps, at 2.2–2.3
+  times the inside peak, and soaked ground. None is in the rule. weald may also hold tall pine a quarter too firmly: Finnish and Latvian pulling
+  tests give 70–73 kNm where Nicoll's slope gives 94.
+- **Losses by height are not explained.** From 13 to 21 m load over anchorage would have to rise 1.87 times, and the classes share one
+  spacing for their height. Gusts that differed by district, 41 to 51 m/s, could give up to 1.55: planting years by district would test it.
+  Falling trees that open their neighbours steepen losses but do not order them by height.
+- **Shelter is wrong for whole stands.** `shelter` uses the wind inside a canopy for a stand beside one. In the 1987 check
+  it leaves the 5.9 and 9.8 m classes no wind; they lost 10 and 23 %.
+- **Carron cannot be tuned to.** Nobody measured its wind. The computed hourly mean of 79 knots was 1.4 times the measured one at Leuchars in the same hour; stations near Carron read 56–60 knots, 29–31 m/s, for weald's 38.
+- **`gales_pulse` counts sway twice:** the tunnel's model trees bent and swayed (swarm #56), and its 3.6 s was fitted on both storms.
+- **Settle:** (1) the largest moment in an hour on trees inside a wood, in gales, over its mean, within 20 %; (2) how a pine's hold falls
+  under many pulls short of failure, and on soaked soil, within 20 %; (3) how much of the 1987 and Carron woods stood within a tree height of an
+  edge; (4) pulling tests on British pine over 18 m, 30 trees on three sites or more; (5) 1987's planting years by district. Until then no rule
+  is built, and the peak and the carried wind go in together, never one alone.
+
+## GAP 20. An opening gets full light whatever stands round it
+- **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
+  trees of any height.
+- **Matters:** what comes up where a storm or a death opens a stand, and any claim that a kind returns once gaps open.
+- **Move:** building ([rays round one opening](../experiments/gap_light.yaml)). In a 30 m opening in 20 m trees the ground gets
+  0.35 of open light, 0.29–0.51 with all inputs but tree height pushed one way or the other; 0.58 with 10 m trees and 0.21
+  with 30 m. Nine tenths needs an opening about 16 tree heights wide, 10 ha. Laid over the twelve-kind bench for three paired
+  seeds, this light cuts crown cover at year 50 from 121–122 to 57–58 % and pine from 23–24 to 12–13 % of crowns. Oak's
+  cover does not rise.
+- **Limit:** that test rings **every** stand with 20 m walls for a century and does not give the lost light to the trees
+  round it. It bounds what one opening does; it is not a forecast for a wood. Among stands of equal height side shade
+  should do nothing.
+- **Measured:** two openings, seen after the forecast. Suserup's light along its north–south line agrees in shape (r 0.66–0.74).
+  Madingley's tree height is not recorded. `GAP_LIGHT` (0.2) is sky light alone there; all light was about 0.15.
+- **Move:** `side_light="swap"`, off ([record](../experiments/side_shade.yaml), building). Stands swap light layer by layer with
+  those of the eight cells round theirs, so no wall height is needed and light is kept. Of weald's own floors, 144 of 144 and
+  188 of 192 fall within 0.05 of rays. It moves closed woods too: at year 100 from a closed start, crown cover 103–112 to
+  126–132 %, pine 18–21 to 14–15 % of crowns, holly, hazel and rowan up. No default without refitting how kinds mix.
+- **Settle:** light measured over whole openings of known width and tree height, and under woods of mixed height; how far canopy
+  height differs inside a hectare against between hectares, after storms.
+
+## GAP 21. Birch's drought slope is borrowed, and it decides the dry east
+- **Unclear:** how much a dry year slows birch. Nobody has counted it over enough places: birch has rings from four, where 20
+  with 40 years each are wanted (wold `experiments/drought_birch.yaml`). On evaporation by the sun weald lends it beech's slope, 2.68, the steepest
+  counted. Oak's, 1.23, is the better guess by a rule set beforehand; birch's own three dry places lean to beech's.
+- **Matters:** any share of pine or birch in the dry east. Give both slopes, as two ends; neither stands alone.
+- **Move:** building ([runs](../experiments/birch_slope.yaml), [again on later code](../experiments/dry_east.yaml); table by `experiments/dry_east.py`). Per cent of trunk
+  area, birch on beech's slope then on oak's, 10 km boxes from bare ground, no people or deer, mean of three seeds:
+
+| Box | Young trees | Pine, 50 years | Birch, 50 years | Pine, 200 years | Birch, 200 years |
+|---|---|---:|---:|---:|---:|
+| Breckland | low end | 63 / 37 | 24 / 55 | 73 / 47 | 16 / 45 |
+| Breckland | high end | 71 / 37 | 24 / 60 | 86 / 58 | 7 / 37 |
+| Wicken | low end | 49 / 34 | 30 / 50 | 62 / 42 | 14 / 37 |
+| Wicken | high end | 53 / 33 | 25 / 50 | 71 / 52 | 8 / 28 |
+
+- **What stands:** pine holds the most trunk at 200 years on both slopes, on every seed; at Breckland's low end by only 1 to 3
+  points on oak's. **What does not:** that pine leads from the start (on oak's slope birch leads at 50 years in every
+  run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
+- **No judge:** nothing open counts trees in either box.
+- **Settle:** birch rings from 20 dry, open places or more, 40 years each.
+
+## GAP 22. Growth on wet floodplain rests on a figure chosen on bog
+
+31 December 2026, building ([runs](../experiments/fylde_moved.yaml)).
+
+- **What happened.** Pine's and birch's growth with water at 0.1–0.3 m was raised for bogs, from 0.32 to 0.55 of their best (0.1 and 0.3 inside
+  the square root). It holds on any ground. On the Fylde's floodplain pine went from 11 to 31 m²/ha and alder from 30 to 19; at Carlisle pine
+  from 18 to 28 and alder from 23 to 15. One seed, low young end.
+- **What the figure rests on.** Pinewood counts on Rannoch's deep peat, already seen. No trial of growth on floodplain chose it.
+- **What is counted.** First-year birch 0.41 by weight with water at 14 cm over 45, alder beside it 0.66 (McVean 1956). Old pine on fed peat
+  0.36–0.67 at 10 cm. That leans to the lower figure on floodplain, weakly. Alder gets 0.85 in weald.
+- **An option, off:** `wet_slope_guess_fed` 0.1 keeps the higher figure to bog. It brings the older floodplain back and leaves bog as it is.
+- **Settle:** growth of pine, birch and alder side by side on wet mineral soil with the water measured, over five years or more, within 0.1 of
+  best growth; or open counts of the three on undrained floodplain with its water known.
 
 ## Where code and documents disagree
 

@@ -1,5 +1,9 @@
 status: building
 issue: 2
+preset_history: >
+  The forecast and results below use boxes@e27d3e5a at ad6b0bf.
+  Since #131 the thin bog preset uses 0.3. The peat batch now sets
+  both guesses explicitly so wg01 still runs at 0.1.
 question: >
   On real bog peat (base_status = 0.1, where very_poor="entry" halves birch
   entry via the guessed poor_peat_entry = 0.5), how much does that penalty add

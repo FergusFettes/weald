@@ -132,8 +132,6 @@ def run_adults(out: Path, small: bool, lib):
     arms = (
         ("lib_months", "library", "months"),
         ("fnr_months", "fnr_checked", "months"),
-        ("lib_square", "library", "flood_square"),
-        ("fnr_square", "fnr_checked", "flood_square"),
     )
     starts = {}
     with (out / "adults.csv").open("w", newline="") as f:

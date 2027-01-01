@@ -4,6 +4,9 @@
 | rates.GROWTH_DEATH_SCALE | 1.0 | fitted | secondhand | as counted; closed-stand-today (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today's entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry's stem cap |
 | rates.GROWTH_DEATH_SIZE | 0.0 | fitted | secondhand | fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm |
 | rates.GROWTH_DEATH_REF | 20.0 | assumed | none | assumed: the table's middle size, about |
+| rates.SIDE_B | 2.3 | fitted | none | fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season's light by geometry gives 1.9 |
+| rates.SIDE_GROUND | 0.4 | assumed | none | assumed: prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare |
+| rates.SIDE_CROWN | 0.5 | assumed | none | assumed: prior: crowns half the tree deep, inside the swap only |
 | rates.GB_SCALE | 1.4 | fitted | secondhand | fitted at the range's top: closed-stand-today (felled Booklet 34 growth with woods left alone: 25 building reserves, unthinned pine; with gales before the lam / 2 correction); grzeszkiewicz2022, plaga2023 give 1 |
 | rates.GB_FALL | 0.9 | fitted | secondhand | fitted: closed-stand-today (with gales before the lam / 2 correction), within the falls of librarian stand-growth-light-1.md read on h/h_max (pine near 0.6, beech near 1.2, the shared reviewer's sum) |
 | rates.GROWTH_DEATH_D | 10.0 | published | secondhand | hulsmann2018mortality via librarian adult-death-by-growth-1.md: the table's trees are from 10 cm |
@@ -32,7 +35,7 @@
 | rates.BEECH_COLD_STEP | 155.0 | assumed | secondhand | assumed: forclim1994 degree days in 0.6 C on Breckland bench weather 1971-2010; 0.6 C a 100 m from beech-seed-cold-1.md |
 | rates.HAZEL_TRUNK_CM2 | 19.0 | adapted | secondhand | Pajtik 2025 via reviewer hazel-bench-2.md: 34 cm2 of base trunk a m2 of crown over 30 stools, taken to 1.3 m by shape |
 | rates.CROWN_CROWDED | 0.45 | adapted | secondhand | Pretzsch 2014 via reviewer crowns-by-kind-1.md: 636 crowded unthinned beech against Tallo's all standings |
-| rates.CROWN_FRAC | 0.3333333333333333 | assumed | source | assumed: palimpsest models/burnt.py (crown length a third of height, for SPITFIRE scorch; disturbance fire only) |
+| rates.CROWN_FRAC | 0.3333333333333333 | assumed | source | assumed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1: crown length 1/3 of height for every woody PFT but tropical raingreen (1/10); no reference given there, so assumed; crown length for fire scorch (Thonicke eq. 17) and crown depth in the gales moment; moves a mid pine at 2000 kW/m from 0.333 (0.25) through 0.420 (1/3) to 0.669 (0.50), experiments/fire_death_source.yaml |
 | rates.STORM_START | 30.0 | published | source | Quine et al. 1995, FC Bulletin 114 p. 13: in simple terrain damage is likely above 30 m/s (disturbance storm only) |
 | rates.STORM_SPAN | 10.0 | adapted | source | Bulletin 114 p. 13: speeds over 40 m/s can cause widespread damage (storm only); the step from likely to widespread taken as the span of the quadratic |
 | rates.STORM_P | 0.05 | assumed | none | assumed: share of exposed stems felled at 40 m/s; checked against Bulletin 114 Table 2.1 (1953, 1968, 1976, 1990), never 1987 |

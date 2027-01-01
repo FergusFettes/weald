@@ -1,0 +1,74 @@
+# Which step loses oak on the boxes preset: young entering, waiting, or growing up? weald #9 and GAP 13, 31 December 2026
+status: building
+written: "before any full run, on origin/master 0d4288f. Seen before: seed 9 for 12 to 100 years, for speed, that every count is finite, and that 5-year looks miss 0.2 % of trees passing 7 cm. No number by kind was read but one: young offered over all oak crown, 0.046 in the entry arm, under its 0.065 because young crowns bear no seed"
+known before:
+  - "ash_waiting wood: oak 9 stems over 7 cm a ha at 100 years, 8 to 11 with the light door open, 3 waiting seedlings against 17 to 23"
+  - "young of 1.3 m a year a m2 of ripe crown, high end: oak 0.0028, ash and beech 0.52, elm 0.17, birch 1.4. So the first step's gap, 186 times, is put in by hand; the runs say what the other steps do to it"
+  - "the high end is not one ruler. Oak's 0.0028, beech's 0.52, hazel's 0.29 are the MIDDLES of Labbra's rows; ash's 0.52, elm's 0.17, alder's 1.5 are the TOPS of Halliku's, whose crown near is a guess. Middle beside middle, ash is 0.11 and oak 0.002: 55 times, not 186 (young-ruler-1.md, sections 1 and 3)"
+what oak's three numbers rest on:
+  0.002: "two storm woods. Labbra (68 % of the old wood's trunk was oak, 40 years of shade and roe) 0.0028; Halliku 0.0016 from ONE oak"
+  0.065: "13 acorns a m2 of crown over 200 acorns a young oak: crop, seedling share and survival from different places, and the part from 3 or 8 years to 1.3 m assumed. No count of trees"
+  0.13: "the top of that same sum's range (0.019 to 0.13). Not a separate count"
+wood: "8 x 8 stands of 30 m, wrapped, 14 kinds, each stand begun with one kind on a tenth of its ground, 600 years, seeds 1 to 3, paired. lakes = GAP 13's bench (8.5 C, 1,800 mm, cell.py's gusts + 10 m/s) on today's preset; nobeech = the same without beech; lowland = ash_waiting's weather. No seed from outside, no deer"
+differs from GAP 13's own runs: "single trees for size classes, 600 years for 1,000, and no seed from outside: there every kind had 1 seed a m2 a year, which today would be a thirteenth of a m2 of oak crown on every m2"
+arms:  # what-ifs, not proposals
+  entry: "oak's young 0.065"
+  gaps: "a stand of 900 m2 loses every stem over 5 m once in 100 years, by chance; smaller stems and waiting seedlings stay. 1 % of the ground a year, chosen as a round figure, not by a storm rule"
+  both: "the two together"
+  checks, lakes only: "gaps_clean and both_clean fell the small stems too; gaps_swap and both_swap let stands shade their neighbours, since weald gives a 30 m gap full light where rays give a third (GAP 20)"
+steps told: "a hectare a year: seed landed, young offered (seed over seeds a young tree), past the light door, let in after climate, past 1.3 m, past 7 cm; and seedlings waiting. Years 100 to 600"
+how the losing step is named: "ash's and beech's flow past 7 cm a m2 of own crown, over oak's, is a product of five steps. The step holding over half of its log against both, whose what-if also lifts oak most, is the one. If none does, more than one"
+forecast, lakes, year 600, stems over 7 cm a ha (oak):
+  today: "3 [0, 10]; share of trunk under 5 %"
+  entry: "25 [8, 60]"
+  gaps: "4 [0, 12]"
+  both: "60 [20, 150]"
+  both_swap: "30 [8, 80]"
+  nobeech today: "4 [0, 12]"
+forecast, steps, lakes today: "the number itself holds 70 % [55, 85] of the gap to ash and to beech; the light door passes oak 2 to 5 times less than either; waiting loses no one, by rule; from 1.3 m to 7 cm oak passes 1 to 6 times less"
+forecast, where: "the same order of arms in all three woods"
+wrong if:
+  - "entry alone lifts oak's stems at 600 under 2 times: growing up, or the light door, loses it"
+  - "gaps alone lift oak's stems 3 times or more on every seed: the missing storms lose it, and entry's number is a second matter"
+  - "oak past 1.3 m reaches 7 cm less than a tenth as often as beech: growing up is a losing step of its own"
+sum by hand against open counts, done before the runs, both already in the librarian's young-oaks-and-jays-1.md:
+  Garwolin, gaps over 300 m2 in pine with oak 30 % of trunk: "counted 1,491 oaks a ha over 1.3 m. Offered in 5 to 20 years by 0.24 m2 of oak crown a m2, full light, no deaths: 34 to 134 at 0.0028, 780 to 3,120 at 0.065. Two guesses (crown, years) and a thinning three years before"
+  Weisswasser, old pine with oak 1 % of the forest: "counted 478 to 2,577 oaks a ha in plots picked because oak was there. Offered in 25 years by 0.01 m2 a m2: 7 at 0.0028, 163 at 0.065. Jays bring acorns in from elsewhere; no crown there to count"
+  Labbra: "48 a ha after 40 years in a cleared oak wood; it SET 0.0028 and cannot judge it"
+  so: "the open counts disagree with each other by tens of times, and the preset stands at the lowest"
+run: "~/orchestrator/heartwood/slot uv run python experiments/oak_first.py run WOOD ARM SEED; then table"
+
+# ---- second question, written after the 48 runs above were read and before any run of these arms ----
+why: "in every wood ash takes what oak loses, 97 % of the trunk with gaps. Ash's 0.52 is the top of its count, on a guessed crown near; oak's 0.0028 is the middle of Labbra's. Does oak still lose with every kind at its middle?"
+arms on one ruler: "middle: every kind at young-ruler-1.csv's middle, oak 0.002. middle_entry: the same, oak 0.065. middle_gaps and middle_both: with the gaps above. lowland, seeds 1 to 3"
+forecast on one ruler, lowland, year 600, oak stems over 7 cm a ha:  # on the preset, today 1, entry 10, gaps 0, both 5
+  middle: "2 [0, 5]"
+  middle_entry: "25 [10, 50]"
+  middle_gaps: "0 [0, 2]"
+  middle_both: "40 [10, 100], trunk 20 % [5, 40]"
+second question wrong if: "middle_both leaves oak under 10 a ha: ash's number is not what holds oak down once its own is raised"
+
+# ---- what the runs said, added after them; every forecast above stands as written ----
+weald and wold: "0d4288f's rules, boxes less its exposure and ESC settings (flat ground); made-up weather, so no wold"
+oak, stems over 7 cm a ha at year 600, seeds 1, 2, 3:
+  lakes: {today: [0.4, 0.6, 0.5], entry: [5.1, 4.4, 3.7], gaps: [0, 0, 0], both: [0, 0.2, 0], gaps_clean: [0, 0, 0], both_clean: [1.8, 0.9, 1.0], gaps_swap: [0, 0, 0], both_swap: [0, 0, 0.3]}
+  nobeech: {today: [0.5, 0.5, 0.4], entry: [4.1, 3.7, 3.0], gaps: [0, 0, 0], both: [0, 0, 0.2]}
+  lowland: {today: [0.9, 0.6, 1.3], entry: [10.2, 10.2, 9.2], gaps: [0, 0, 0], both: [5.2, 3.3, 6.2]}
+  lowland on one ruler: {middle: [1.6, 1.0, 1.0], middle_entry: [30.2, 34.3, 37.8], middle_gaps: [0, 0, 0], middle_both: [232, 313, 277]}
+steps, today, oak behind ash | beech, times over, years 100 to 600:
+  lakes: "young offered 130 | 37 (73 | 63 % of the log); light door 10 | 11; waiting none lost; 1.3 m to 7 cm 0.9 | 1.0; all 773 | 294"
+  lowland: "offered 130 | 42 (71 | 62 %); light door 5.2 | 5.2; climate 0.9; 1.3 m to 7 cm 2.1 | 3.2; all 945 | 429"
+  offered under the count: "0.37 for ash, 0.10 for beech, not 0.52: crowns too young to seed are in the area. Past 1.3 m can stand a little over let in: the bank begun before year 100"
+the losing step, by the rule set beforehand: "ENTRY, by the number of young a m2 of crown: over half the gap to both in all three woods, and its what-if lifts oak most (7 to 12 times). The light door is second"
+scoring me:
+  right: "the step, its share (70 % [55, 85]), and that 1.3 m to 7 cm costs oak 1 to 6 times (0.9 to 3.2)"
+  wrong: "the light door in the Lakes, 10 to 11 times where I said 2 to 5. Entry at 600 4.4 for 25 [8, 60]; both 0.1 for 60 [20, 150]; both_swap 0.1 for 30 [8, 80]. The order of arms: gaps and both stand under today and entry. today, gaps and nobeech in range"
+  second question: "middle and middle_gaps in range; middle_entry 34 of 25 [10, 50]; middle_both 274 of 40 [10, 100] and 58 % of trunk of 20 [5, 40]: far too low"
+  wrong-ifs: "none fired"
+what they show:
+  - "oak's number alone delays the loss and does not stop it: it falls every century in the lowland, 88, 48, 38, 26, 15, 10"
+  - "gaps at 1 % a year HURT oak on the preset: they end a long life early, and ash fills them (96 to 97 % of trunk at 600 in every wood). Felling the small stems too, or shading by neighbours, changes nothing"
+  - "oak holds (156, 234, 246, 290, 259, 274 by century) only with all three: 0.065, gaps, and the other kinds at their middles. Take any one away and it falls"
+  - "on the counts' own ruler, oak 0.002 with the rest at their middles, it still goes, with gaps or without. 0.065 is a sum from acorns, not that ruler, so middle_both is no better founded than the preset"
+  - "birch is under 0.2 stems a ha by year 600 in all 20 pairs of arm and wood, with gaps too. The failing is not oak's alone"
+not shown: "ash and elm have no disease here, there are no deer, no jays bringing acorns from elsewhere, and a gap is one stand"

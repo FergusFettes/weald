@@ -148,10 +148,10 @@ def peat_batch(end, trial, writer):
     """Compare poor_peat_entry (birch 0.5 vs 1.0) and seedling_wet='birch' at wet_slope_guess 0.1 and 0.3 on real peat (base_status=0.1)."""
     depths = (5, 17) if trial else (5, 10, 17, 25, 35)
     arms = [
-        ("wg01_ppe05", "preset", "whole+bog+peat"),
-        ("wg01_ppe10", "preset", "whole+bog+peat+unhalved"),
-        ("wg01_ppe05", "birch", "whole+bog+peat+birchonly"),
-        ("wg01_ppe10", "birch", "whole+bog+peat+unhalved+birchonly"),
+        ("wg01_ppe05", "preset", "whole+bog+peat+wg01"),
+        ("wg01_ppe10", "preset", "whole+bog+peat+wg01+unhalved"),
+        ("wg01_ppe05", "birch", "whole+bog+peat+wg01+birchonly"),
+        ("wg01_ppe10", "birch", "whole+bog+peat+wg01+unhalved+birchonly"),
         ("wg03_ppe05", "preset", "whole+bog+peat+wg03"),
         ("wg03_ppe10", "preset", "whole+bog+peat+wg03+unhalved"),
         ("wg03_ppe05", "birch", "whole+bog+peat+wg03+birchonly"),

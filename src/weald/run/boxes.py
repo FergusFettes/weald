@@ -22,11 +22,11 @@ BOXES = dict(
     exposure_height=True, esc_climate=True, esc_floor=False,
 )
 REP = "individuals"
-BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.1), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
-ENDS = {"young_end": ("low", "high"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
-TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "poor_peat_entry")  # off in the preset; a building run may turn one on under changes
+BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like; none: no tree lives on it
+ENDS = {"young_end": ("low", "high", "middle"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
+TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "wet_slope_guess_fed", "poor_peat_entry")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
-OPEN = ("disease_arrival", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
+OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
 
 
@@ -57,4 +57,6 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     name = f"weald preset: boxes@{HASH} young_end={young_end} seedling_end={seedling_end} bog={bog}" + (f" disease={disease}" if disease else "") + (f" changes={changes}" if changes else "")
     if cfg.get("disease_arrival") is not None:
         name += f" arrival={cfg['disease_arrival']}"
+    if cfg.get("ash_inherit") is not None:
+        name += f" ash_inherit={cfg['ash_inherit']}"
     return cfg, name

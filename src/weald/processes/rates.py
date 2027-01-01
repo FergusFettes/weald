@@ -13,6 +13,7 @@ import jax
 import jax.numpy as jnp
 import jax.scipy.stats
 import numpy as np
+from jax.scipy.special import ndtr, ndtri
 
 from .registry import register
 
@@ -69,8 +70,6 @@ WET_RAMP_DAYS = 183.0  # ramp months: days past a limit to full hazard, one slop
 # from niinemets2006tolerance (2.03). Birch averages B. pendula (Class 2: 7-40 d, mid 23.5) and B. pubescens* (Class 3: 15-60 d, mid 37.5).
 # Pine* (Class 2), aspen* (Class 3), crab_apple (Class 3) and cherry (Class 1: 2-8 d) take exact class midpoints.
 FLOOD_LIM_FNR_CHECKED = {"elm": 11.0, "birch": 30.5, "pine": 23.5, "aspen": 37.5, "crab_apple": 37.5, "cherry": 5.0}
-OAK_FLOOD_BAND = (90.0, 150.0)  # pedunculate oak, Class 4 annual days
-BIRCH_FLOOD_LIMITS = (23.5, 37.5)  # silver and downy, FNR Class 2 and 3 midpoints
 # bugmann1994ecology eq. 3.27 and Tab. 3.13 (from Aber et al. 1979, Pastor & Post 1985): kN1, kN2 by kNTol class
 N_K1 = (-0.016, -0.022, -0.016)
 N_K2 = (2.245, 30.605, 43.973)  # kg N/ha/yr
@@ -276,7 +275,7 @@ SPROUT_BY_D = {"oak": ((2.0, 20.0, 40.0, 60.0, 80.0), tuple(round(v * 0.62 / 0.6
 # to regrow (wights' KILL counts dead plants after every shoot was cut, harmer2001), so it leaves none. With top_kill enabled,
 # assume four burnt tops in five leave viable roots and half of fallen trees snap (the rest uproot).
 # Both are priors. Test against no roots and all roots, before applying cut-stump success by kind and size.
-STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
+STUMP_LEFT = {"burn": 0.8, "blow": 0.5, "background_max_age": 1.0, "slow_growth_forclim": 0.0, "growth_table": 0.0, "growth_size": 0.0, "slow_growth_stress": 0.0, "shade_young": 0.0, "slow_young": 0.0, "drought_young": 0.0, "cold_dieback": 1.0,
               "elm_disease": 1.0, "ash_dieback": 0.0, "flood_stress": 0.0, "reset": 0.0, "browsed": 0.0}
 TOP_HEIGHT_CAP = 2.0  # cm/yr at R = 1, KG_PEAK's tall-group value: under top_height a cap on diameter growth for every taxon,
 # flat below the diameter where Huber's increment form peaks and following that form above it, so it binds near h_max, where
@@ -595,6 +594,10 @@ YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
 # no count. Berry kinds, bird-sown: hazel's (nuts carried by jays), at its LOW end at both ends, a guess. The rest by seed size, by eye
 YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
 YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
+# every kind at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between kinds hold; the two ends above mix rows'
+# middles with their tops. Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
+YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.002, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
+                "aspen": 0.0023, "lime": 0.05, "juniper": 0.05, "holly": 0.05, "yew": 0.05, "rowan": 0.042, "spruce": 0.19}
 
 
 # ground plants' est on the ground each kind's count came from, a guess by likeness, no ground layer run there: pine grazed grass
@@ -607,8 +610,8 @@ def entry_ground_ref(names):
 
 
 def young_by_seed(names, end):
-    i = ("low", "high").index(end)
-    out = {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][0 if t in YOUNG_LOW_ONLY else i]
+    i = 0 if end == "middle" else ("low", "high").index(end)
+    out = {t: YOUNG_MIDDLE[t] for t in names if t in YOUNG_MIDDLE} if end == "middle" else {t: YOUNG_BY_SEED[t if t in YOUNG_BY_SEED else YOUNG_BY_SEED_AS.get(t, "")][0 if t in YOUNG_LOW_ONLY else i]
            for t in names if t in YOUNG_BY_SEED or t in YOUNG_BY_SEED_AS}
     if missing := [t for t in names if t not in out]:
         raise ValueError(f"young_by_seed: no count or borrowing for {missing}")
@@ -652,10 +655,20 @@ def crown_area(h, p):
 
 
 DISTURBANCES = ("reset", "none", "fire", "storm", "storm+fire", "storm+reset")  # storm+reset: gales by gust, and whole stands cleared at reset_besides_wind for all else
-CROWN_FRAC = 1 / 3  # crown length as a share of height, for scorch; prior (palimpsest models/burnt.py)
-# Ryan and Reinhardt's chance to die from bark thickness (cm) and crown scorched, as iLand's documentation gives it
-# (via palimpsest models/burnt.py; not read by weald)
+# Crown length as a share of height: Thonicke et al. 2010 Table 1 gives 1/3 for every woody PFT but tropical
+# raingreen (1/10), with no reference, so this stays an assumption (range 0.25-0.5 in the records). Used for
+# fire scorch and as the gales crown depth.
+CROWN_FRAC = 1 / 3
+FIRE_CURVES = ("ryan1988", "ryan_amman1994")
+# Ryan & Reinhardt 1988 (Can. J. For. Res. 18:1291-1297), Table 4, model 1, as printed: P = 1/(1+exp(-1.466 +
+# 1.910 BT - 0.1775 BT^2 - 0.000541 CK^2)), BT bark in cm, CK percent of crown volume killed, fitted on seven western
+# North American conifers. Here sigmoid(-(b0 + b1 B + b2 B^2 + b3 s^2)) with s a fraction. The inch version in
+# Reinhardt & Ryan 1988 (Fire Mgmt Notes 49(4) p. 31) differs by up to 1.2 %.
 RR = (-1.466, 1.91, -0.1775, -5.41)
+# Ryan & Amman 1994 eq. 1, the authors' revision: the bark quadratic above turns up for thick
+# bark, so it is replaced by an exponential that saturates. In weald's form,
+# sigmoid(-(c0 + c1 (1 - exp(-c2 B)) + c3 s^2)), B in cm and s a fraction (c3 = -0.000535 x 100^2).
+RA = (-1.941, 6.316, 0.3937, -5.35)
 
 # Storms: a year's strongest gust (m/s, 10 m, open ground) fells trees above a start gust (Quine et al. 1995, FC Bulletin
 # 114 p. 13: damage likely above 30 m/s, widespread above 40). The start may rise with the place's 50-year gust
@@ -853,14 +866,24 @@ def disturbance_fates(lost, cause, mode, shoots_per_stump):
     return returning, lost - returning, shoots
 
 
-def fire_death(h, p, kw):
+def fire_death(h, p, kw, curve="ryan1988"):
     """Chance that a tree loses its top in a fire of intensity kw (kW/m) that reaches it: SPITFIRE scorch height
-    F kw^0.667 against the crown, and bark from dbh."""
+    F kw^0.667 (Thonicke et al. 2010 eq. 16) against a cylindrical crown (eq. 17; the scorched length
+    share stands for the crown-volume share Ryan & Reinhardt fitted), bark from dbh (eq. 21), then the
+    1988 logistic (RR, bark capped where its quadratic turns up) or its Ryan & Amman 1994 revision (RA)."""
     crown = CROWN_FRAC * h
     scorched = jnp.clip((p["fire_f"] * kw**0.667 - h + crown) / jnp.maximum(crown, 1e-9), 0.0, 1.0)
-    b0, b1, b2, b3 = RR
-    bark = jnp.minimum(p["bark_slope"] * stem_dbh(h, p) + p["bark_0"], b1 / (-2 * b2))  # the curve turns up beyond
-    return jax.nn.sigmoid(-(b0 + b1 * bark + b2 * bark**2 + b3 * scorched**2)) * (kw > 0)
+    bark = p["bark_slope"] * stem_dbh(h, p) + p["bark_0"]
+    if curve == "ryan_amman1994":
+        c0, c1, c2, c3 = RA
+        logit = -(c0 + c1 * (1 - jnp.exp(-c2 * bark)) + c3 * scorched**2)
+    elif curve != "ryan1988":
+        raise ValueError(f"unknown fire curve {curve!r}")
+    else:
+        b0, b1, b2, b3 = RR
+        bark = jnp.minimum(bark, b1 / (-2 * b2))  # the 1988 quadratic turns up beyond its vertex
+        logit = -(b0 + b1 * bark + b2 * bark**2 + b3 * scorched**2)
+    return jax.nn.sigmoid(logit) * (kw > 0)
 
 
 def crown_projection(h, p, which):
@@ -886,6 +909,19 @@ STOOL = (1.050, -1.411, 1.160, 17.0)
 LEAF_STEM = {"birch": (-1.5663, 1.8857, 1.169), "pine": (-2.0650, 1.7460, 1.010), "oak": (-1.7839, 2.1375, 0.966),
              "aspen": (-1.7415, 1.9479, 1.016), "alder": (-1.8163, 1.7622, 0.973)}
 LEAF_STEM_OFF = 1 / 3
+
+
+# The same table's pine row with stand trunk area in it (eq. 4, N 518; swarm #7): one-sided leaf m2 = C exp(a + s B) d^b, B in m2/ha
+# of all kinds. LEAF_STAND_HELD: B is held within these ends, m2/ha; the whole line by default.
+LEAF_STAND = {"pine": (-0.9469, 1.8664, 1.0326, -0.0536)}
+LEAF_STAND_HELD = (0.0, float("inf"))
+
+
+def leaf_stand_factor(slope, h, n, p, area):
+    """exp(s B) for each element, B the trunk area of its stand in m2/ha held within LEAF_STAND_HELD."""
+    x = n * basal_area(h, p)
+    ba = x.sum(tuple(range(area.ndim, x.ndim)), keepdims=True) / jnp.maximum(area.reshape(area.shape + (1,) * (x.ndim - area.ndim)), 1e-9) * 1e4
+    return jnp.exp(slope * jnp.clip(ba, *LEAF_STAND_HELD))
 
 
 def leaf_stem_mends(names, c2, a1, a2):
@@ -1289,6 +1325,43 @@ def layered_beer_lambert(tau):
     return jnp.exp(-(above + 0.5 * tau)), jnp.exp(-tau.sum(-1))
 
 
+SIDE_B = 2.3  # metres light moves sideways per metre down, in the swap between stands: fitted to rays round single openings
+SIDE_GROUND = 0.4  # the swap's weight between treeless ground and the rest: about 60 % of the stands touching a stand share its hectare
+SIDE_CROWN = 0.5  # share of a tree's height its leaf is spread over, inside the swap only
+
+
+def _leaf_spread():
+    """(L, L): where the leaf held in each layer lies when spread over the top SIDE_CROWN of a tree with its top at mid layer."""
+    z, out = np.arange(N_LAYERS) * LAYER_M, []
+    for h in z + 0.5 * LAYER_M:
+        on = np.clip(np.minimum(z + LAYER_M, h) - np.maximum(z, h * (1 - SIDE_CROWN)), 0, None)
+        out.append(on / on.sum())
+    return np.stack(out)
+
+
+LEAF_SPREAD = _leaf_spread()
+
+
+def swap_light(tau, share, bare, width, near, b=SIDE_B, ground=SIDE_GROUND):
+    """Light in stands that swap it sideways with their neighbours, layer by layer from the top. tau: (..., C, L) of spread leaf;
+    share: (..., C) of its cell each stand speaks for; bare: (C,) 1 on treeless ground; width: of a stand, m; near: sums a
+    (..., C) field over each cell's eight neighbours and over C, giving (..., 1). Every pair moves as much one way as the other,
+    so light is kept. Returns (light at the middle of each layer, floor, caught), a m2."""
+    x = -jnp.expm1(-b * LAYER_M / width) / 8
+    kinds = [(1 - bare) * 1.0, bare * 1.0]
+    # weight with which a stand meets each kind of ground
+    meet = [kinds[0] + ground * kinds[1], ground * kinds[0] + kinds[1]]
+    row = sum(m * near(share * k) for m, k in zip(meet, kinds))
+
+    def down(light, t):
+        got = sum(m * near(share * k * light) for m, k in zip(meet, kinds))
+        light = light + x * (got - row * light)
+        return light * jnp.exp(-t), (light * jnp.exp(-0.5 * t), light * -jnp.expm1(-t))
+
+    floor, (mid, caught) = jax.lax.scan(down, jnp.ones_like(tau[..., 0]), jnp.moveaxis(tau, -1, 0)[::-1])
+    return jnp.moveaxis(mid[::-1], 0, -1), floor, caught.sum(0)
+
+
 def layer_of(h):
     return jnp.clip(jnp.floor(h / LAYER_M).astype(jnp.int32), 0, N_LAYERS - 1)
 
@@ -1395,6 +1468,21 @@ GROWTH_DEATH = {"birch": (16, 10, 4.8, 2.7, 1.7, 1.1), "oak": (7.7, 9.3, 2.4, 0.
 GROWTH_DEATH_AS = {"elm": "ash", "alder": "birch", "willow": "birch", "aspen": "birch", "hazel": "hornbeam",  # the librarian's guesses
                    "juniper": "pine", "yew": "hornbeam", "holly": "hornbeam", "spruce": "pine"}  # weald's guesses
 
+# The same counts by thickness too (mortality "growth_size"): steps from 7, 15 and 30 cm, oak being sessile and common oak, not downy.
+# None: no count, or one from under three reserves; GROWTH_DEATH_THIN says what stands in. Few deaths among many trees is a count, not a gap.
+GROWTH_DEATH_SIZES = (7.0, 15.0, 30.0)  # cm, where each row starts
+GROWTH_DEATH_BY_SIZE = {
+    "birch": ((14.72, 6.65, None, None, None, None), (None, None, 4.51, 2.71, 1.57, None), (None, None, None, None, None, None)),
+    "oak": ((19.31, 13.99, 6.73, None, None, None), (14.32, 7.93, 2.31, 0.66, 0.32, 0.12), (1.67, 2.66, 1.5, 0.9, 0.41, 0.15)),
+    "pine": ((5.68, 4.59, 1.95, 1.18, 0.69, 0.25), (6.94, 2.66, 1.35, 0.38, 0.63, 1.15), (None, None, 0.38, 0, 0.19, 0)),
+    "ash": ((None, 5.35, 1.55, 0.8, None, None), (None, 4.23, 1.29, 0.43, 0.54, None), (None, None, None, 0.8, 0.18, 0.27)),
+    "sycamore": ((6.93, 3.23, None, None, None, None), (4.02, 0.74, 0.31, 0.26, None, None), (None, None, 0, 0, 0.25, None)),
+    "lime": ((5.21, None, None, None, None, None), (None, None, None, None, None, None), (None, None, None, None, None, None)),
+    "beech": ((4.42, 1.73, 0.73, 0.35, 0.53, None), (3.2, 1.06, 0.43, 0.31, 0.19, 0.26), (0.71, 0.93, 0.34, 0.36, 0.26, 0.4)),
+    "hornbeam": ((3.94, 2.57, 0.83, 0.52, None, None), (1.07, 1.08, 0.24, 0.14, 0.06, 0), (0.51, None, 0.2, 0.11, 0, None)),
+}
+GROWTH_DEATH_THIN = "pooled"  # a None takes: pooled, the kind's row in GROWTH_DEATH | next, the nearest size with a count (the smaller first), else pooled
+
 
 # counted_seed (palimpsest four-seed-numbers; librarian seeds-to-young-tree-1.md and counted.csv): seeds fallen for one young
 # tree of 1.3 m in open ground, and the counted crop a m2 of crown a year that goes with it. Kinds not found borrow, marked.
@@ -1472,20 +1560,46 @@ def growth_death_rows(names):
     return np.array([GROWTH_DEATH[t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]] for t in names], float) / 100
 
 
-@register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
-def growth_table(R, drv, p):
-    """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
-    (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
-    dd = drv.get("dd_table", drv["dd"])
-    x = GROWTH_DEATH_DD
-    y = [p[f"gd{i}"] for i in range(len(x))]
+def growth_death_size_rows(names):
+    """(T, 3, 6) yearly death probabilities by thickness and growth step, per taxon, the thin cells filled by GROWTH_DEATH_THIN."""
+    if GROWTH_DEATH_THIN not in ("pooled", "next"):
+        raise ValueError(f"GROWTH_DEATH_THIN: pooled | next, not {GROWTH_DEATH_THIN!r}")
+    out = []
+    for t in names:
+        kind = t if t in GROWTH_DEATH else GROWTH_DEATH_AS[t]
+        rows, pooled = GROWTH_DEATH_BY_SIZE[kind], GROWTH_DEATH[kind]
+        near = ((0, 1, 2), (1, 0, 2), (2, 1, 0)) if GROWTH_DEATH_THIN == "next" else ((0,), (1,), (2,))
+        out.append([[next((rows[j][i] for j in near[z] if rows[j][i] is not None), pooled[i]) for i in range(len(pooled))] for z in range(len(rows))])
+    return np.array(out, float) / 100
+
+
+def _by_growth(drv, y):
+    """The yearly death probability at each stem's growth, straight between the steps' middles."""
+    dd, x = drv.get("dd_table", drv["dd"]), GROWTH_DEATH_DD
     pr = y[0] + 0 * dd
     for i in range(len(x) - 1):
         w = jnp.clip((dd - x[i]) / (x[i + 1] - x[i]), 0.0, 1.0)
         pr = jnp.where(dd >= x[i], y[i] + w * (y[i + 1] - y[i]), pr)
+    return pr
+
+
+@register("mortality", "growth_table", src="hulsmann2018 via librarian adult-death-by-growth-1.md")
+def growth_table(R, drv, p):
+    """Hazard of death from slow diameter growth, read straight between the steps' middles, less the model's own age death
+    (mort_bg) and floored at nought, so that with it the sum is the table's wherever the table is larger."""
+    pr = _by_growth(drv, [p[f"gd{i}"] for i in range(len(GROWTH_DEATH_DD))])
     size = (jnp.maximum(drv["dbh"], GROWTH_DEATH_D) / GROWTH_DEATH_REF) ** -p.get("gd_size", GROWTH_DEATH_SIZE)
     table = -jnp.log1p(-pr) * p.get("gd_scale", GROWTH_DEATH_SCALE) * size
     return jnp.maximum(table - p["mort_bg"], 0.0) * (drv["dbh"] >= GROWTH_DEATH_D)
+
+
+@register("mortality", "growth_size", src="hulsmann2018 via librarian adult-death-by-growth.csv")
+def growth_size(R, drv, p):
+    """growth_table with a row for each step of thickness, from 7 cm, as counted: no scale and no curve by size."""
+    d = drv["dbh"]
+    at = sum((d >= z).astype(int) for z in GROWTH_DEATH_SIZES[1:])
+    pr = _by_growth(drv, [jnp.where(at == 0, p[f"gs0_{i}"], jnp.where(at == 1, p[f"gs1_{i}"], p[f"gs2_{i}"])) for i in range(len(GROWTH_DEATH_DD))])
+    return jnp.maximum(-jnp.log1p(-pr) - p["mort_bg"], 0.0) * (d >= GROWTH_DEATH_SIZES[0])
 
 
 def wet_limit_sat(wl_tol):
@@ -1506,22 +1620,20 @@ def wet_room(water_depth, p, winter=WET_WINTER):
     return 1 - s * (1 - p["wl_tol"])
 
 
-def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", flood_floor=0.0, flood_entry=False):
+def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", flood_entry=False):
     """water_depth (..., 12) m below the surface, flood_days (...). Returns (over, beyond), each (..., T): over > 1
     where saturated days or flood days pass the taxon's limit; beyond in [0, 1], how far toward full drowning.
     ramp season: beyond reaches 1 when wet the whole season (or flooded all year), from the limit, for every taxon;
     double: at twice the limit; months: WET_RAMP_DAYS past the limit, the same slope for every taxon.
-    flood_square: as months, but square the flood fraction before comparing with saturation.
     days score: the saturation limit from wl_tol alone; direct: sat_lim where it was seen over repeated seasons
     (sat_lim_repeated), a one-season test being only a lower bound; direct_any: any sat_lim; score_or_flood: at
     least the selected flood_lim (including fnr_checked); direct_or_flood: repeated-season sat_lim (keeping alder's
-    183 d on permanently saturated peat) and at least the selected flood_lim. The experimental floor raises only the
-    flood limit, never the saturation limit.
+    183 d on permanently saturated peat) and at least the selected flood_lim.
     flood_entry uses seedling trials for over only. trial_entry does the same for saturation. Adult ramps keep the original limits."""
     a, b = WET_SEASON
     if days not in ("direct", "direct_any", "direct_or_flood", "trial_entry", "score", "score_or_flood"):
         raise ValueError(f"unknown wet_days: {days!r}")
-    if ramp not in ("months", "season", "double", "flood_square"):
+    if ramp not in ("months", "season", "double"):
         raise ValueError(f"unknown wet_ramp: {ramp!r}")
     sat = (WET_DAYS * (water_depth[..., a:b] <= depth)).sum(-1)[..., None]
     fd = flood_days[..., None]
@@ -1532,7 +1644,6 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
         ls = jnp.where(jnp.isnan(p["sat_lim"]), ls, p["sat_lim"])
     if days in ("score_or_flood", "direct_or_flood"):  # saturation is milder than standing water: at least the flood-day limit
         ls = jnp.maximum(ls, lf)
-    lf = jnp.maximum(lf, flood_floor)
     entry = lf
     if flood_entry:
         trial = p["flood_entry_min"]
@@ -1543,9 +1654,6 @@ def wet_stress(water_depth, flood_days, depth, p, ramp="season", days="score", f
         trial = p["flood_entry_min"]
         sat_entry = jnp.where(jnp.isnan(trial), ls, jnp.maximum(ls, trial))
     over = jnp.maximum(sat / sat_entry, fd / entry)
-    if ramp == "flood_square":
-        flood = jnp.clip((fd - lf) / WET_RAMP_DAYS, 0, 1)
-        return over, jnp.maximum(jnp.clip((sat - ls) / WET_RAMP_DAYS, 0, 1), flood * flood)
     if ramp == "months":
         return over, jnp.clip(jnp.maximum(sat - ls, fd - lf) / WET_RAMP_DAYS, 0, 1)
     if ramp == "double":
@@ -1842,12 +1950,12 @@ ASH_DIEBACK = {"low": (0.053, 0.016, 0.006), "high": (0.35, 0.105, 0.032)}
 ASH_TOLERANT = {"low": 0.40, "high": 0.05}
 
 
-def disease_params(names, end):
+def disease_params(names, end, spared=None):
     """Per taxon: the yearly hazard of elm disease; of ash dieback by size, for trees it can kill; the share it spares. The counted
-    rates are of all ash, so those that can die take 1 / (1 - spared) times as much."""
+    rates are of all ash, so those that can die take 1 / (1 - spared) times as much. spared: in place of ASH_TOLERANT's."""
     elm = np.array([float(t == "elm") for t in names])
     ash = np.array([float(t == "ash") for t in names])
-    spared = ASH_TOLERANT[end]
+    spared = ASH_TOLERANT[end] if spared is None else spared
     out = {"dis_elm": -math.log1p(-ELM_DISEASE[end]) * elm, "dis_spared": spared * ash}
     out |= {f"dis_ash{i}": -math.log1p(-v / (1 - spared)) * ash for i, v in enumerate(ASH_DIEBACK[end])}
     return {k: jnp.asarray(v) for k, v in out.items()}
@@ -1862,7 +1970,46 @@ def elm_disease(R, drv, p):
 def ash_dieback(R, drv, p):
     d, (d1, d2) = drv["dbh"], ASH_DIEBACK_D
     by_size = jnp.where(d < d1, p["dis_ash0"], jnp.where(d <= d2, p["dis_ash1"], p["dis_ash2"]))
-    return by_size * (drv["tol"] >= p["dis_spared"]) + 0 * R
+    return by_size * (drv["tol"] >= drv.get("spared_line", p["dis_spared"])) + 0 * R
+
+
+# Ash's tolerance passed on by seed (Config.ash_inherit), the threshold model: a hidden score A + E of variance 1, A passed on with
+# variance h2, E luck. A tree is spared if its score is over the line that spares the starting share where A is 0 on average. Its own
+# draw stays the uniform one of ASH_TOLERANT, low being tolerant, and is E.
+# Seed and seedlings are pools: by where they come from, their number, sum of A and sum of A squared, so merging keeps mean and spread.
+ASH_POOLS = ("home", "outside pollen", "outside seed")
+
+
+def spared_line(a, h2, spared):
+    """Chance of being spared, given what a tree has from its parents: the line its own draw is held against."""
+    return spared if h2 == 0 else ndtr((a + ndtri(spared)) / (1 - h2) ** 0.5)
+
+
+def ash_seed_pools(home, mothers, fathers, outside, h2, pollen_out, seed_out):
+    """(..., 3 pools, 3): share of the seed, and that share's part of the mean of A and of A squared. home, outside: ash seed landing from
+    the wood's own trees and from beyond; mothers (..., 3) landing sums of seed, seed x A, seed x A^2; fathers (3,) the same over all
+    ripe ash, by crown area. Ash outside is unselected, A 0 on average. A seedling has half of each parent and a draw of variance h2 / 2."""
+    def moments(s):
+        m = s[..., 1] / jnp.where(s[..., 0] > 0, s[..., 0], 1.0)
+        return m, jnp.maximum(s[..., 2] / jnp.where(s[..., 0] > 0, s[..., 0], 1.0) - m * m, 0.0)
+    (m, vm), (f, vf) = moments(mothers), moments(fathers)
+    n = jnp.stack([home * (1 - seed_out) * (1 - pollen_out), home * (1 - seed_out) * pollen_out, home * seed_out + outside], -1)
+    total = n.sum(-1, keepdims=True)
+    n = n / jnp.where(total > 0, total, 1.0)
+    mean = jnp.stack([(m + f) / 2, m / 2, 0 * m], -1)
+    var = jnp.stack([(vm + vf) / 4 + h2 / 2, (vm + h2) / 4 + h2 / 2, 0 * m + h2], -1)
+    return jnp.stack([n, n * mean, n * (var + mean**2)], -1)
+
+
+def ash_from_pools(sums, u, z):
+    """A of new trees (..., M) out of pools (..., 3, 3): the pool by u, then normal with its mean and spread."""
+    n = sums[..., 0]
+    cum = jnp.cumsum(n, -1)
+    g = jnp.minimum((u[..., None] * cum[..., -1:][..., None, :] >= cum[..., None, :]).sum(-1), len(ASH_POOLS) - 1)
+    safe = jnp.where(n > 0, n, 1.0)
+    mean = sums[..., 1] / safe
+    sd = jnp.sqrt(jnp.maximum(sums[..., 2] / safe - mean**2, 0.0))
+    return jnp.take_along_axis(mean, g, -1) + jnp.take_along_axis(sd, g, -1) * z
 
 
 # ---- seed ----------------------------------------------------------------------------------------

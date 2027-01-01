@@ -1,0 +1,102 @@
+status: building
+question: With light use, its fall with age, the cold cut and sunshine each as its source gives it and nothing fitted, does pine grow at Booklet 34's pace at Rannoch and at the measured pace in Finland?
+wold: not imported; the gust file was made from wold on 26 December 2026
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 given,no_age,no_cold,no_sun pine_made
+inputs: >
+  Light use 0.35 g a MJ at 57 years times exp(-0.0051 (age - 57)), GB_SCALE 1, no fall
+  with height (Grzeszkiewicz 2022 via librarian). Trees carry no age, so the years since
+  the stand began stand in for it, 52 at Finland's start. Cold cut by 3-PG's rule
+  (nothing at -2 C, best at 20 C, 38 C taken for the top, a guess), on monthly means:
+  0.71 of the year's light is left at Rannoch, 0.66 in Finland. Sunshine 8.55 MJ/m2 a
+  day at 56.68 N 4.4 W (CHELSA 1981-2010) against 9.84. Finland's is asked for.
+expected:
+  rannoch_pine_100yr: 43 to 50 m2/ha
+  rannoch_tallest_100yr: 17.5 to 19.5 m
+  rannoch_made_a_year: 1.10 to 1.35 at 40-60, 0.80 to 0.90 at 60-80, 0.68 to 0.80 at 80-100 (book 1.04, 0.73, 0.40)
+  finn_gain: 7.4 to 8.4 of 9.5, sunshine taken as 9.4 to 9.84
+  pieces: taking out the cold cut moves pine most, sunshine next, age least
+sinks_it: Finland under 8.5, or Rannoch's trunk made a year no nearer the book in two of the three windows
+rival: >
+  A second outside reader charges the light budget for wind and warmth (f_esc, 0.71
+  at Rannoch, 1.0 in Finland) and keeps 1.4 and its fall. That multiplies Rannoch's light
+  use by 0.71, which is 1.0 in place of 1.4: arm use1 of light_use.yaml, already
+  run (pine 50.6 to 52.3), with Finland at the preset's 9.2 to 9.4. It and the
+  cold cut read partly the same thing and are never run together. Finland parts
+  them: the cold cut is expected to give 7.4 to 8.4 there. On trunk gain the rival
+  should win. Neither gives Finland's wood (156 m3/ha measured, 102 under the preset).
+wrong_cut: >
+  The inputs above cut the light too hard: 38 C for the rule's top where the source has
+  40 (3-PG thesis p. 19, librarian), and 24-hour means where the rule takes day-time
+  ones. Stopped part way. The rows below ran with 0.71; no_cold has no cold cut
+  and stands.
+wrong_cut_rows:  # seeds 1, 2 unless one is given: pine m2/ha at 100 years, tallest m, trunk made a year at 40-60, 60-80, 80-100
+  given: [[50.1, 19.8, [1.35, 0.95, 0.81]], [48.2, 20.1, [1.34, 0.95, 0.81]]]
+  no_age: [[53.9, 19.9, [1.35, 1.01, 0.91]]]
+  no_sun: [[55.3, 21.1, [1.44, 0.99, 0.86]], [53.8, 21.3, [1.44, 0.99, 0.86]]]
+no_cold_rows: [[62.8, 22.4, [1.60, 1.07, 0.88]], [60.0, 22.4, [1.60, 1.07, 0.90]]]
+second_inputs: >
+  experiments/cold_cut.py. Light left: Rannoch 0.76 on CHELSA's own monthly highs and
+  lows, 0.83 on the bench's yearly wave; Finland 0.72 and 0.81, its daily range of 7 to
+  9 C a guess. Two ways to a day-time mean (0.45 of the way from mean to high; the mean
+  over daylight of a wave peaking at 14 h) agree to 0.01, so the spread carried is the
+  timing of the cold months. Finland's sunshine 8.72 MJ/m2 a day (CHELSA V2.1
+  1981-2010, librarian).
+second_forecast:  # NOT blind: written after the rows above
+  rannoch_pine_100yr: {given: 50 to 53, given_warm: 54 to 57}
+  rannoch_tallest_100yr: {given: 20.2 to 20.8 m, given_warm: 21.0 to 21.6 m}
+  rannoch_made_a_year: 1.38 to 1.42, 0.95 to 0.99, 0.81 to 0.85
+  finn_gain: {given: 7.4 to 8.2, given_warm: 8.3 to 9.1}
+second_sinks_it: as before, judged on given; given_warm only shows how far the cut's own doubt reaches
+second_run: >
+  uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 given,given_warm,no_age,no_sun pine_made;
+  and 1,2,3 finn_given,finn_given_warm,finn_no_age,finn_no_cold,finn_no_sun finn
+which_end_counts: >
+  Fixed before any corrected run was in: given (0.76, 0.72) is the result, since it uses the
+  place's own months. given_warm only notes how much the bench's calendar matters.
+  A Finnish gain over 8.5 on given_warm does not rescue the arm.
+second_rows_rannoch:  # by seed: pine m2/ha at 100 years, tallest m, trunk made a year at 40-60, 60-80, 80-100 (book 1.04, 0.73, 0.40)
+  given: {1: [52.9, 20.4, [1.39, 0.97, 0.83]], 2: [50.9, 20.7, [1.39, 0.98, 0.84]], 3: [51.2, 20.4, [1.39, 0.97, 0.84]]}
+  given_warm: {1: [56.0, 21.2, [1.45, 1.01, 0.86]], 2: [54.5, 21.5, [1.45, 1.0, 0.86]], 3: [54.0, 21.1, [1.45, 1.01, 0.85]]}
+  no_age: {1: [56.0, 20.5, [1.39, 1.03, 0.93]], 2: [54.9, 20.7, [1.39, 1.04, 0.93]], 3: [55.2, 20.5, [1.4, 1.04, 0.93]]}
+  no_sun: {1: [57.8, 21.6, [1.49, 1.02, 0.88]], 2: [56.4, 21.8, [1.49, 1.02, 0.88]], 3: [55.9, 21.5, [1.49, 1.02, 0.88]]}
+  no_cold: {3: [60.3, 22.3, [1.6, 1.08, 0.88]]}
+second_rows_finland:  # by seed: trunk gained m2/ha (measured 9.5), wood gained m3/ha (measured 156)
+  given: {1: [8.6, 95], 2: [8.5, 93], 3: [8.5, 94]}
+  given_warm: {1: [9.4, 104], 2: [9.2, 102], 3: [9.3, 103]}
+  no_age: {1: [8.7, 95], 2: [8.5, 94], 3: [8.6, 94]}
+  no_cold: {1: [10.6, 116], 2: [10.5, 115], 3: [10.5, 116]}
+  no_sun: {1: [9.4, 104], 2: [9.3, 102], 3: [9.3, 103]}
+second_result: >
+  It fails, on both benches. Finland makes 93 to 95 m3/ha of wood against 156. Its trunk
+  gain, 8.5 to 8.6, reaches the 8.5 set beforehand, but trunk was the wrong measure:
+  weald puts too much of the wood into girth, and that hides the shortfall. At Rannoch pine
+  holds 51 to 53 m2/ha, 20.4 to 20.7 m tall, near its mark of about 50, but makes 1.3, 1.3
+  and 2.1 times the book's trunk. That is nearer the book than the preset at 40 to 60 years and
+  no nearer at 80 to 100. The cold cut moves both benches most; the fall with age takes
+  about 4 m2/ha off Rannoch and nothing off Finland.
+finland_light_use: >
+  By hand (finn_thinned.py, finn_site.py). Unthinned pines made 0.54 g of stem a MJ caught (0.52 at the later cut of 0.74), on
+  weald's leaf line and on the source's own; moderately thinned 0.49 to 0.55 on the source's
+  line, with the same share of light caught as its stands (0.72). So neither leaf nor
+  thinning explains 1.5 times the source's 0.35. Ground explains part: about 26 m at 100
+  years, 23 to 30, gives 1.0 to 1.3 times. At Rannoch that same rule for ground takes class 6
+  further below the book at 50 and 70 years.
+third_inputs: >
+  Finland's own monthly highs and lows (CHELSA V2.1, librarian) came after the runs
+  above: 0.74 of its light is left, not 0.72, or 0.73 to 0.76 with a daily range of 5 to 9 C.
+  Rannoch stays 0.76 (0.75 to 0.79). The rule puts day-time 1.2 to 1.4 C over the 24-hour
+  mean at both; the thesis's own data had 1.1.
+third_forecast: {finn_given: "gain 8.6 to 8.9, wood 95 to 99 m3/ha: still a failure on wood"}  # not blind
+third_run: uv run python experiments/pine_leaf_stand.py out.jsonl 1,2,3 finn_given,finn_no_age,finn_no_sun finn
+third_rows:  # Finland at 0.74, by seed: trunk gained m2/ha, wood gained m3/ha
+  finn_no_sun: {1: [9.6, 106], 2: [9.4, 104], 3: [9.5, 105]}
+  finn_given: {1: [8.8, 97], 2: [8.6, 95], 3: [8.7, 96]}
+  finn_no_age: {1: [8.9, 97], 2: [8.7, 96], 3: [8.8, 97]}
+third_result: still a failure on wood; these rows replace the 0.72 ones
+doubt: >
+  Finland fails on wood, by about 40 % as measured; the trees climbed at twice their
+  class's pace, for a reason nobody has found, and at class pace it would be about 15 %.
+  The trials ran 12.3 years on average, not the bench's 13: weald's 95 to 97 m3/ha is 90 to 92,
+  its trunk gain 8.2 to 8.3, under the 8.5 set beforehand. The controls were thinned
+  in the early 1990s. finn_site.py and finn_thinned.py have the sums at 12.3 years, so their g a MJ
+  (0.55 for the controls) replace those above.

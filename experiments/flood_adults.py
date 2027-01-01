@@ -34,7 +34,7 @@ def run(small):
     writer = csv.writer(sys.stdout)
     writer.writerow(["arm", "seed", "year", "months", "days", "stems", "area", *lib.names])
     starts = {}
-    for arm in ("months", "flood_square"):
+    for arm in ("months",):
         r = runner("bins", g, lib=lib, seed_rain=1., disturbance="none", wet_ramp=arm)
         for seed in ([1] if small else [1, 2, 3]):
             _, raw, area = r.run(range(g.start + 7), seed=seed)

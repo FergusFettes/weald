@@ -1,0 +1,84 @@
+# Do weald's flood limits matter on wold's ground of today, and where along flood days do a low and a high sourced limit part? weald #11, 31 December 2026
+status: building
+issue: 11
+known before:  # read, not run
+  weald: "the default is wet_rule limits: a limit in days for each kind; past it no entry, and a yearly hazard rising to 0.24 at 183 days past it. The line of 0.3 at 60 days runs only under wet_rule weald, which no bench uses but as a contrast"
+  wold: "every floodplain has 2.2 flood days and every bank 2.0, the same each year (wold habitat.py). 2.2 is the middle of 139 English gauges' means over years, days of the whole year with the river over the flood passed in two years of three; 0.89 of them in October to March. It is given to the whole class, wet part or not"
+  years: "weald reads flood_days year by year; wold sends one number for all. A third of gauge years have none, one in ten 2.6 times the mean, one in fifty 4.3 (wold floods.yaml)"
+  so: "2.2 is under the least limit in the library, 3.5. No doubling can act. Halving puts hazel, lime, rowan, juniper, yew and holly at 1.75, under 2.2"
+  gauges: "wold's 141 build gauges, checks/data/flood_days.csv: mean over 3.5 days at 35, over 5 at 22, over 20 at 3; wettest year of ten over 3.5 at 115"
+limits:
+  source: "Glenz et al. 2006, Fig. 2, doi 10.1016/j.foreco.2006.05.065, one flood as % of the growing season. Read from a private file; its numbers are not here, as its licence is not known"
+  low: "the shorter of the two years' tops of the range without deaths"
+  high: "the longest flood drawn for the kind in either year, deaths seen or not: a ceiling, for deaths began below it. A third arm stops at the longer top without deaths"
+  our assumptions:
+    - "a share becomes days by weald's own season, April to September, 183 days. The short and long seasons are days over 10 and over 5 C on the boxes"
+    - "days of one flood in the season are read as days a year in it. The same trees would meet it every year here, and met it once there"
+    - "the figure gives limits and no death rates. The hazard past a limit is weald's today, from alder under beaver ponds, and is not sourced by the figure"
+  not in the figure, today's limit kept at both ends: "wych elm, aspen, juniper, yew, holly, and goat willow, whose 37 days are borrowed. Birch takes silver birch's; downy is not in it. Those kept count days of the year, the rest days of the season"
+  elm: "today's 120 days belong to other elms (flood_fnr.yaml), so both ends are run with elm at 11 as well"
+season, days a year, middle square of each box:  # flood_range_ground.py, wold 3185258, monthly warmth joined by straight lines
+  over 10 C: "Rannoch 102, Carlisle 165, the Fylde 171, Breckland 174, Wicken 181"
+  over 5 C: "Rannoch 204, Breckland 282, Carlisle 283, the Fylde 293, Wicken 293"
+  taken: "183 for the runs, 165 and 290 as its ends. Rannoch's own are shorter and stand outside them"
+design:
+  ground: "flood_range_ground.py: wold's water by month under the box preset's ground, evaporation by the sun, mean of years 11 to 40, at four squares of floodplain in each of five boxes, at even steps of its area ranked by April water. Bank squares the same way"
+  stands: "bins, 1 ha, 16 kinds, from bare ground, 100 years, seed rain 1, no storm nor scour, pine and birch by water depth as the box preset has them (wet_slope hard, guess 0.3), seeds 1 to 3. Arms share draws in each cell"
+  flood days: "0, 2.2, 2.2 on average with years apart as gauged, 5, 10, 20, 40, 80. Set, not wold's, but for 2.2; the river's water in the soil does not change with them"
+  arms: "today, all half, all double, low, high, high without deaths, both ends by season length, both ends with elm at 11; then each kind's own limit halved and doubled"
+  boxes: "Carlisle whole, sun_boxes.py's ground and preset, 200 years, today against half and double at wold's own 2.0 and 2.2, to see that the bench tells what a box does"
+marks:
+  apart: "half the summed difference of trunk shares between two arms, points, over all squares; woods differ if it is 10 or more in every seed, or the leading kind changes in every seed"
+  a kind decides: "its own limit halved or doubled moves the wood by 10 or more"
+forecast:
+  at wold's own days: "today, double, low and high give the same digits. Half differs: hazel, lime, rowan, yew, juniper and holly shut out, 3 to 15 points where water is deep, under 3 at Rannoch, Carlisle and the Fylde, whose April water shuts them out already"
+  years apart, mean 2.2: "moves today's wood by under 5 points; the ends by under 1"
+  the two ends: "same digits to 5 days; at 10 beech alone, 2 to 10 points; at 20 the same; at 40 they part, 20 points or more, as ash, oak, lime, rowan are shut out at the low end alone; 80 also 10 or more. So they part between 20 and 40"
+  by box: "wet floodplain (Rannoch, Carlisle, the Fylde) parts by less than 5 at any days, for spring water shuts out all but alder, pine, birch and willow; Wicken and Breckland carry the difference"
+  which kinds decide: "elm from 40 days; lime, hazel and beech at 5 to 10 under today's limits; oak at 80"
+  boxes: "Carlisle: double gives today's digits; half moves the floodplain by under 2 points"
+wrong if: "a limit matters at 2.2 days without halving; or the ends stay within 10 points at 40 and 80 days, when the range is no matter and the choice need not wait"
+stop: "if the ends give different riverside woods at days that rivers reach, record the range and leave the choice open"
+
+added after the bench was read, before these runs:
+  no deaths: "the same ends with floods barring entry but killing nobody (wet_adults off). Expected: the parting of the ends stays within 3 points, for stands start bare and the bar does the work"
+  Wicken's box: "the bench puts the whole effect on floodplain with dry springs, so Wicken is run beside Carlisle: today and half at seeds 1 and 2, double at seed 1, low young end, 200 years. Expected: double gives today's digits in both; half moves Wicken's floodplain by 1 to 6 points, for pine holds most of it, and Carlisle's by under 2"
+
+result:  # forecast aae0f7c, second forecast 80de823; ground from wold 3185258. Points of trunk share apart, mean of three seeds; seed beside seed 1.1 to 3.1
+  at wold's own days, floodplain | bank:
+    double, low, high beside today: "0.0 | 0.0, the same digits in every seed"
+    half: "8.4 | 12.5, nearly all of it lime (7.8 alone)"
+  years apart, mean 2.2: "today's wood does not move by over 2.6, the luck of the draw; the ends 0.0 | 0.1 apart"
+  high beside low, by flood days in the season, floodplain | bank: {5: "0.0 | 0.0", 10: "7.1 | 19.8", 20: "7.4 | 20.1", 40: "28.8 | 62.9", 80: "32.6 | 54.1"}
+  high without deaths beside low: {10: "7.1 | 19.8", 20: "0.0 | 0.0", 40: "21.6 | 39.4", 80: "20.5 | 37.4"}
+  by box, floodplain, 10 and 40 days: "Rannoch, Carlisle, the Fylde 0.0 at any days; Wicken 17.5 and 73.7; Breckland 17.5 and 67.9"
+  why the wet boxes never part: "on 90 to 99 % of their floodplain water stands within 0.3 m in at least one month of April to September, and one such month shuts out every kind but alder, white willow, pine and birch. Of Wicken's floodplain 71 % and all of Breckland's has none"
+  which kinds decide, own limit alone halved or doubled, points on floodplain: "pine 34 at 20 days and 42 at 40; oak 24 at 80; ash 11 at 20 and 18 at 40; elm 15 at 80; birch 8 at 20 and 15 at 40; beech 9 at 5 to 10; lime 8 at 2.2 and 7 at 5. Alder, white willow, goat willow, hazel, rowan, yew, holly, juniper under 2 at any days, aspen 5"
+  deaths or the bar: "with floods that bar but do not kill the ends stand the same distance apart at every set number of days. Only the bar acts, as a kind past its limit never comes in. A death rate shows only where a grown wood meets a longer flood than it grew up with, and no ground sends that today"
+against the forecast:
+  right: "no limit but a halved one acts at 2.2; the ends the same to 5 days; over 20 points at 40 on the whole; the wet boxes; years apart; no deaths"
+  wrong: "they part at 10 days and not between 20 and 40: on banks the mark is passed at 10, and on floodplain it is 7 there only because three boxes of five cannot move. Pine decides more than any kind, and was not named. Hazel decides nothing"
+limits: "one bench, stands from bare ground, equal seed of all kinds, no storm. Flood days are set apart from the water in the soil, so a flood of 40 days here leaves the ground no wetter. At 80 days a mean over boxes hides the box"
+switches:  # all off; none removed here
+  flood_limits fnr_checked: "keep until a limit is chosen: the only one resting on a table read at its source, and it mends elm"
+  flood_limits fnr_willow: "go: 1 to 2 points in an old wood, no record of floods behind it"
+  flood_floor: "go: a floor of 20 days for all kinds has no source, and it does what a limit by kind does better"
+  flood_downy_share: "go: under 3 points; the mix of birches is not known"
+  oak_flood_band: "go: acts between 90 and 150 days alone, on an even spread nobody measured"
+  flood_entry: "go once a limit by kind is chosen: seedlings of one season in tanks at 120 days, for a yearly bar"
+  seedling_flood: "keep: not a limit but a missing effect. Seedlings already standing pass through any flood unharmed without it. But the code refuses it beside wet_slope, so the box preset with bog thin cannot use it"
+  also off, beside the six: "wet_ramp flood_square (go: no source, and deaths do not act on steady ground); wet_years (keep parked: of use only once ground sends years, and refused beside wet_slope too); wet_days direct_or_flood (keep: of all of them the one that matters on wold's ground of today, for it is water in the soil that shuts kinds out there); trial_entry (go with flood_entry)"
+decision: "the two ends give different woods from 10 days in the season up on dry-soiled ground by rivers. The range is recorded and the choice left open. On wold's ground of today it changes nothing"
+
+water in the soil judged by the flood limit, added after the results above and before its run:
+  run: "the same ends with wet_days direct_or_flood: a kind stands wet soil for as many days as its flood limit, if that is more"
+  expected: "now the ends part at wold's own 2.2 days, by 20 points or more on the floodplain of Rannoch, Carlisle and the Fylde, and not at Breckland. If so the figure's range matters on today's ground the moment this switch is on"
+  result: "as expected. High beside low at 2.2 days: 28 points on the whole, 30 at Rannoch, 54 at Carlisle, 47 at the Fylde, 0.0 at Wicken and Breckland. Oak holds 5 % at the low end and 18 at the high; elm leads at both, by today's 120 days that belong to other elms"
+  so: "a warning, not a use for the switch: the range does nothing on today's ground only while weald judges wet soil by its own scores"
+whole boxes, 200 years, low young end:  # half beside today; same digits means every number at year 200
+  double: "the same digits at Wicken and at Carlisle, seed 1"
+  half, floodplain: "Wicken 5.6 and 4.6 points, Carlisle 0.3 and 0.4, seeds 1 and 2: as expected. Lime, rowan and yew go, and beech and pine take their place. With birch on beech's lent drought slope: paper/gaps.md GAP 21"
+  half, riverbank: "Wicken 8.1 and 7.6, Carlisle 7.7 and 9.0, the same kinds"
+growing season at the gauges: "of wold's 141 build gauges three have over 2 flood days a year in April to September, two of them about 2 to 3 and one 33, on their means over years. So days at which the ends part are rare on English rivers by this count, whose bank is a set flood and not a surveyed one, and which leaves out water that stays behind"
+flood days by river, wold's answer of 31 December: "an option to come, by place and year. It tops out near 78 days a year, about 9 of them in April to September, so it reaches no more than the edge of where the ends part. It counts the river over its bank, not water left lying"
+remake: "experiments/flood_range.sh"

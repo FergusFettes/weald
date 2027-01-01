@@ -1,0 +1,40 @@
+# Oak, ash and beech on one ruler, by the ratios of one Swedish inventory: does oak hold? weald #9, third step, 31 December 2026
+status: building
+written: "before any run of these arms, on exp/oak-counted 6d0a367 with origin/master 1531327. Seen before: oak_first.yaml and oak_counted.yaml. By heartwood's letters e43dcc5b and 82db805f"
+rates: "librarian, young-in-gaps-1.md, 2b (Gotmark 2005), young past 1.3 m a year a m2 of crown, middles: oak 0.0023, ash 0.025, beech 0.0049. Ash to oak 11 (6 to 25), firm; beech to oak 2.2 (0.6 to 5), likely and not shown"
+why ratios and not levels: "those are standing woods: shade is in the counts already, and weald's number is for open ground with its light door after it. So the three go up together, 4.4 times, until ash stands at its storm-ground 0.11"
+arms:  # oak 0.010 and ash 0.11 in all three
+  A: "beech 0.022, 2.2 times oak"
+  B: "beech 0.05, 5 times oak"
+  C: "beech 0.006, 0.6 times oak"
+  bare levels, the double charge shown: "oak 0.0023, ash 0.025, beech 0.0049 as printed; lowland, gaps and none, seed 1 only. Not a candidate"
+bench: "oak_counted.py: lakes and lowland, gaps and none, seeds 1 to 3; every other kind at its middle, rowan 0.042. Rise, hold, fall as before: oak's trunk area at 600 over 300, over 1.25, between, under 0.8"
+no verdict on oak where: "without gaps, floor light at 600 is over 10 % or trunk under 30 m2/ha: the wood no longer closes. Or kinds other than the three hold over half the trunk at 600: they took over. Set now"
+two warnings: "ratios counted under a roof favour beech, which bears shade, so in the open beech to oak may be lower still than these. And beech was counted over the southern part of the area only, oak and ash over all of it"
+forecast, year 600, oak's share of trunk %:  # no-gaps lowland at oak 0.006 to 0.009 beside beech 0.3 gave 5 to 6
+  A: {lowland: "7 [4, 12], falls", lowland with gaps: "1 [0, 4], falls", lakes: "4 [2, 7], falls", lakes with gaps: "0.1 [0, 1], falls"}
+  B: {lowland: "7 [4, 12], falls", lowland with gaps: "1 [0, 4], falls", lakes: "4 [2, 7], falls", lakes with gaps: "0.1 [0, 1], falls"}
+  C: "as A within 2 points everywhere: with beech low, ash and elm take its ground, not oak"
+  who leads: "ash in A, B and C, with 45 to 60 % without gaps and 80 to 95 with; elm second. Beech 3 to 15 %. The other kinds stay under half"
+  bare: "without gaps elm leads and the other kinds hold over half the trunk; the wood still closes. Oak 3 %, falling; with gaps 0"
+wrong if: "oak holds or rises in A or C in either wood: then beech's number, not oak's own, is what lost it. Or oak differs by over 5 points between B and C"
+
+# ---- what the runs said, added after them; the forecast stands as written ----
+oak's share of trunk at 600 % (trunk area at 600 over 300), beech 0.022 | 0.05 | 0.006:
+  lakes: "3.8 (0.27) | 3.9 (0.28) | 3.8 (0.27)"
+  lakes with gaps: "0.0 | 0.0 (0.02) | 0.1 (0.07)"
+  lowland: "7.2 (0.38) | 7.2 (0.38) | 7.2 (0.38)"
+  lowland with gaps: "0.5 (0.12) | 0.6 (0.13) | 1.1 (0.23)"
+verdict allowed: "yes. Other kinds 28 to 42 % without gaps and 3 with; floor light 4 to 5 % without gaps; trunk 41"
+answer: "oak falls in all 12, and beech's number, moved eightfold, moves oak by 0.6 points at most. Beech at 0.3 did not lose it. Ash leads: 45 to 67 % without gaps, 96 to 97 with"
+bare levels, lowland, one seed: "elm takes 72 % without gaps and 82 with, oak 3.9 and 0. Other kinds over half: no verdict, and a picture of shade charged twice"
+scoring me: "oak right in all 12, B and C the same, bare right. Ash in the Lakes without gaps 63 to 67 for 45 to 60, and with gaps 96 to 97 for 80 to 95. No wrong-if fired"
+
+like beside like, thought of after the runs and not forecast:
+  what: "the Swedish counts are of young passing 1.3 m under standing wood. So set them beside the same flow in these woods without gaps, years 300 to 600, after weald's own shade, and not beside the number put in. oak_counted.py roof"
+  lowland, under the roof: "oak 0.0011 at 0.017 put in, 0.0040 at 0.065; ash 0.011 at 0.11, 0.029 at 0.52; beech 0.0062 at 0.3, 0.0095 at 0.52"
+  put in to get the Swedish middles, by straight lines: "oak 0.037, ash 0.42, beech 0.22. At the Swedish lows 0.014, 0.084 and 0.04; the highs lie over anything run"
+  beside the preset's high end: "ash (0.52) and beech (0.52) stand within about twice; oak (0.0028) is about 13 times too low, 5 at the Swedish low"
+  by ratio alone: "ash to oak 11 comes at oak 0.017 beside ash 0.11 (10 in the lowland, 14 in the Lakes)"
+  and oak still falls: "the nearest arms run are oak_first.yaml's entry and both (oak 0.065, ash and beech 0.52): oak falls in both woods, gaps or none"
+  how weak: "one inventory; its crowns and years are the librarian's guesses, threefold each way; browsed; ash sprouts not parted; the Swedish woods' light and age are not known to be these woods'. It points, it settles nothing"

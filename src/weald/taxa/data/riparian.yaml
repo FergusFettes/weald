@@ -44,9 +44,9 @@ taxa:
       fol_a2: {value: 1.7, unit: '-', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
       fol_c1: {value: 0.35, unit: 'dry/fresh', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
       fol_c2: {value: 12.0, unit: 'm2 kg-1', src: 'huber2019projections ch. 1 Table 1 (ForClim defaults) (broadleaves); wehrli2007establishment Table 2 group b', method: sourced}
-      fire_f: {value: 0.094, unit: 'm (kW/m)^-0.667', src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald', method: prior}
-      bark_slope: {value: 0.0347, unit: 'cm/cm', src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald', method: prior}
-      bark_0: {value: 0.1086, unit: 'cm', src: 'prior: broad PFT value; Thonicke et al. 2010 Table 1 via palimpsest models/burnt.py; not read by weald', method: prior}
+      fire_f: {value: 0.094, unit: 'm (kW/m)^-0.667', src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, temperate broadleaved summergreen (TBS) row, F after Dickinson & Johnson 2001 there; read at source; no per-kind scorch factor', method: prior}
+      bark_slope: {value: 0.0347, unit: 'cm/cm', src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind', method: prior}
+      bark_0: {value: 0.1086, unit: 'cm', src: 'borrowed: Thonicke et al. 2010 (Biogeosciences 7:1991-2011) Table 1, TBS row, bark after Reinhardt, Keane & Brown 1997 (FOFEM) there; read at source; not measured for this kind', method: prior}
       fol94_a1: {value: 0.08, unit: 'kg cm^-a2', src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data', method: sourced}
       fol94_a2: {value: 1.43, unit: '-', src: 'bugmann1994ecology Tab. A-3 p. 202 (mean curve): Betula, Salix; set by hand, no data', method: sourced}
       tcmax_est: {value: 12.0, unit: 'degC', src: 'huber2019projections ch. 4 Table S1.1 kWiTX (Rudow, expert knowledge; upper threshold per Fig. S4): Salix alba', method: sourced}
