@@ -423,3 +423,34 @@ def test_the_models_room_follows_the_rule_on_a_stand():
     big = _stand(["hazel", "oak"], plant, (("hazel", 0.11), ("oak", 0.002)), entry_room=1e6)  # a room never full: each kind its offer x light
     for k in alone:
         assert alone[k] <= big[k] * 1.0001, (k, alone, big)
+
+
+@pytest.mark.parametrize("kind, settings, count, diameter, height, expected", [
+    # On less ground the same stems carry less pine leaf under equation 4
+    # and more under equation 6. Oak stays constant.
+    ("pine", dict(leaf_stem="forrester2017_stand"), 10, 20., 15., [2, 1]),
+    ("pine", dict(leaf_stem="forrester2017_density"), 30, 20., 15., [1, 2]),
+    # Half as many hazels as oaks. Each stool has about four times the
+    # leaf of an oak by crown, but the same by stem at these diameters.
+    ("hazel", {}, 5, 5., 6., [1, 1]),
+    ("hazel", dict(leaf_crown=(("hazel", 16.6),)), 5, 5., 6., [2, 2]),
+])
+def test_merge_ranks_pairs_by_patch_leaf(kind, settings, count, diameter, height, expected):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    model = runner("individuals", SyntheticGround.sites([{}], patches=1),
+                   lib=load("british15").subset([kind, "oak"]), canopy="forclim1994",
+                   patch_m2=None, slots=4, cohort_sizes=2, **settings).model
+    # Equal diameter gaps leave the pair with less leaf first to merge.
+    area = jnp.array([10000., 100.])
+    tx = jnp.array([[0, 0, 1, 1]] * 2)
+    n = jnp.array([[count, count, 10., 10.]] * 2)
+    d = diameter + jnp.array([0., 1., 0., 1.])
+    h = jnp.full_like(n, height)
+    state = dict(n=n, h=h, tx=tx, slow=jnp.zeros_like(n), frac=area / model.cell_area,
+                 d0=d - rates.dbh(h, model.params0["h_max"][tx]))
+    merged = model._merge(state, model.params0, jnp.ones_like(area))
+    np.testing.assert_array_equal((merged["n"][:, :2] > 0).sum(-1), expected)
+    np.testing.assert_array_equal((merged["n"] > 0).sum(-1), 3)
+    np.testing.assert_array_equal(merged["n"].sum(-1), n.sum(-1))
