@@ -1,0 +1,23 @@
+what: "building #9. At Wicken oak holds 2.7 to 3.9 m2 a hectare on dry slopes after 600 years. Is it that drought slows its rivals more? Heartwood's yes, 1 January 2027, to reports/oak-at-wicken.md's 9 runs"
+command: uv run python experiments/dry_oak.py run preset|all|loan SEED; table
+wood: "oak_first.py's lowland bench, 64 stands of 30 m, 14 kinds at the preset's middle, gales, no gaps, seeds 1 to 3, 600 years, rain 560 mm for 750: drought index 0.747, Wicken's slopes 0.75 (0.90 at 750 mm)"
+arms:
+  preset: "the line's hard end on this evaporation: oak 1.28, pine 1.50, beech 2.35, and every other kind lent beech's 2.35. Growth at this index: oak x 0.68, pine 0.62, the rest 0.41"
+  all: "every kind but pine on oak's 1.28"
+  loan: "only the kinds that borrow on oak's 1.28; beech keeps 2.35"
+not Wicken: "slopes are the set for the bench's evaporation, a little closer together than Wicken's (oak 1.23, beech 2.68); each stand begins with one kind, oak among them, where Wicken begins under pine and birch"
+not seen: "full-woods' floor light where oak stands at Wicken, the rival idea, was being measured; not read before this was pushed"
+judged by: "H, oak's trunk in m2 a hectare over years 590 to 600, mean of seeds"
+void if: "H in the preset arm is under twice that of the same bench at 750 mm (hold_trunk.yaml, left alone): then the bench does not show what Wicken does"
+wrong if: "H in all is 0.8 or more of the preset's: drought's gap between kinds is not why oak holds"
+borne out if: "H in all is half the preset's or less. Between: undecided"
+the loan's doing: "1 - H in loan / H in preset. Half or more: oak's hold is mostly the loan's doing. Under 0.2: hardly. Between: in part"
+forecast: {preset: "5 m2 [2, 9]", all: "1.5 [0.5, 3]", loan: "2.5 [1, 5], so the loan's doing is about 0.5, just over or under the line", floor at 600: "preset 6 %, the others 4.5", young oaks: "under 0.05 past 7 cm a hectare a year in every arm, so what holds is old trees"}
+
+# ---- results, read 1 January 2027: 9 runs, no failures ----
+oak trunk at 600, m2: {preset: [2.18, 2.43, 1.55], all: [0.60, 0.98, 0.65], loan: [0.59, 0.98, 0.64], the same bench at 750 mm: 1.18}
+verdict: "VOID by the mark set before. The dry bench holds 1.74 times the wetter one's oak, for the 2 asked, and its oak falls from 5.8 m2 at 300 to 2.05 at 600, where Wicken's rises. So the bench does not show what Wicken does"
+what it shows of itself, no verdict on Wicken: "all / preset 0.36 and loan's doing 0.64 (0.58 to 0.73 by seed). all and loan give the same oak, so beech's own counted slope adds nothing: in this bench the whole effect is the kinds that borrow"
+floor, %, at 300 and 600: {preset: [6.8, 5.0], all: [5.2, 3.9], loan: [5.3, 5.1]}
+young oaks past 7 cm a ha a year, 300 to 600: {preset: 0.011, all: 0.0006, loan: 0.0006}
+scoring me: "wrong: preset 2.05 m2 for 5; all 0.74 for 1.5; loan 0.74 for 2.5 and I had expected it between the two. Right: few young oaks in every arm; the loan's doing near half or over"
