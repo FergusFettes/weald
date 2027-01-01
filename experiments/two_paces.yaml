@@ -1,0 +1,40 @@
+what: "building #1, #9. Height on the yield tables' own curve and trunk at the pace White 1998 measured in the open (height_growth split, open_pace): does pure oak and pure beech then hold the trunk measured? Heartwood's yes, 1 January 2027. A bench setting, no rule; no mixed wood after it until an outsider has read the chain"
+command: uv run python experiments/oak_pace.py run 10000 SEED oak|beech two; table
+runs: "10,000 a hectare planted at 2 m, no gales, seeds 1 to 3: 6 runs"
+marks measured: {oak, Slovakia, trunk m2 at 42 and 57: [30.1, 36.5], beech, Kalsa, at 37, 45, 55, 65: [28.9, 32.4, 36.2, 36.3], beech, mean height at 50 years, m by cm: {Dobroc: [22.3, 18.2], Lukov: [20.1, 16.3]}}
+wrong if: "oak holds 40 m2 or more at 42 years, or beech 45 or more at 37"
+cannot be judged here: "top height: it comes from the tables the marks come from"
+what sets beech's ceiling, counted before these runs, pure beech at 2.0, 10,000 planted, seed 1:
+  gain over death: "at 30 to 45 years it lays on about 1.1 m2 a year and loses 2.1 % of its trunk a year: 1.1 / 0.021 is the 50 to 55 m2. Light sets the first and the slow-growth death the second; the pace is in neither"
+  trees that have stopped: "35 % of beech's trunk, and 35 % of oak's, stands in trees that gain under 0.3 mm a year. They die at 4.9 % a year (STRESS_P_MEASURED), so they stand about 20 years; almost nothing else dies"
+  without them: "36 m2 of beech and 30 of oak, at 30 to 45 years"
+  counted in reserves, deaths a year at that growth, 7-15 and 15-30 cm: "beech 4.4 and 3.2 %, oak 19 and 14 % (GROWTH_DEATH_BY_SIZE). So 4.9 is beech's own number, got in old woods, and far too kind to oak"
+forecast: {oak trunk at 42 and 57: "41 [36, 45] and 41", beech trunk at 37 and 65: "49 [44, 54] and 50: the ceiling is not moved, so wrong for beech by the mark", beech at 18 cm at 50 years: "20 m for 16"}
+kept out: "the trial near Vienna and the French second visits: they are to judge a rule, if one comes"
+
+# ---- results, read 1 January 2027: 6 runs, no failures ----
+oak trunk at 42 and 57, m2: {weald: [35.5, 36.0], Slovakia: [30.1, 36.5]}
+oak stems and cm at 42 and 57: {weald: [[4345, 10.2], [2610, 13.3]], Slovakia: [[3674, 10.3], [1887, 15.7]]}
+beech trunk at 37, 45, 55, 65: {weald: [47.1, 47.8, 47.8, 47.2], Kalsa: [28.9, 32.4, 36.2, 36.3]}
+beech height of trees 16 to 20 cm thick, at 50 years: "15.7 m; Dobroc 22.1 and Lukov 20.9 at 18 cm"
+verdict: "oak passes the mark, with too many trees and too thin by 57 years. Beech is wrong by the mark, 47 for 45. Its trees of 16 to 20 cm are taller than at one pace (15.7 m for 11.2) and still 5 to 6 m short"
+scoring me: "right: beech fails. Wrong: oak's trunk at 42, 35.5 for 41; beech at 18 cm, 15.7 m for 20"
+
+# ---- the same switch on the three Finnish pine plots, forecast before any run ----
+finland:
+  command: "ALSO='{\"height_growth\": \"split\", \"open_pace\": true}' uv run python bench_box/finn_control.py SEED, beside the same with no ALSO; seeds 1 to 3: 6 runs"
+  measured over 13 years: "trunk 27.6 to 37.1 m2, height 14.7 to 20.2 m, stems 1,336 to 1,249"
+  wrong if: "trunk gain falls under 9 m2, or height gain stays under 2 m (ash-tolerance's marks, yield-critic.md)"
+  forecast: "wrong on trunk: gain 6.5 [5.5, 7.5]. Height gain 2.2 [1.5, 3]"
+  result, 6 runs, no failures: {trunk gain, now and two: [9.3, 7.3], height gain, now and two: [1.4, 2.1]}
+  verdict: "wrong: trunk gain 7.3 under 9. Height 2.1, barely over its mark"
+  why height is slow: "both the one curve and the cut in growth, and not pine's own numbers. At 14.7 m the curve gives pine 0.58 m a cm in half light and 0.78 at 20 % light, the most of pine, birch, oak, ash and beech; measured 1.67. Freed, the table would climb 5.8 m at full growth and climbs 2.1"
+
+# ---- leaf or deaths? experiments/crowd_leaf.py; seed 1 rerun on stored settings, for leaf was not kept ----
+leaf or deaths:
+  stems at 25 cm on Reineke's slope, at 10, 13, 17, 23 cm: {beech 2.0: [1573, 1462, 1263, 1046], beech 1.0: [1379, 1308, 1182, 1027], beech two: [1361, 1262, 1127, 972], oak 2.0: [1339, 1224, 1065, 910], oak two: [1038, 952, 852, 751]}
+  measured: {Kalsa at 10 to 24 cm: [850, 863, 852, 754], Dobroc at 18: 716, Lukov at 16: 793, France at 11 to 20: [866, 1156], "oak, Slovakia at 10, 16": [885, 894]}
+  beech leaf, double-sided m2 a m2, at 20, 37, 50, 62 years: {2.0: [23.2, 20.9, 18.0, 15.7], 1.0: [17.2, 20.8, 20.0, 18.7], two: [18.8, 19.9, 18.4, 17.0]}
+  beech trunk at the same: {2.0: [51.7, 55.1, 52.6, 49.8], 1.0: [33.2, 46.8, 49.5, 49.9], two: [38.3, 47.1, 47.7, 47.5]}
+  stems lost a year, %: {beech, Dobroc 20 to 50: 4.9, beech, Kalsa 37 to 65: [5.0, 4.8, 6.1], beech, weald 2.0 20 to 50: 4.2}
+  reading: "deaths, not leaf: leaf falls by a third while trunk holds, and differs by 19 % between paces on the same trunk. By counting; no run with other deaths"

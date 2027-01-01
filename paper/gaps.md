@@ -309,6 +309,8 @@ Numbered as in `methods.md`.
   at 25 years goes with 10,000 planted for 5,000. One oak in full light gains 20 mm of trunk a year by year 5 (Huber's peak); the best open oaks measured gain 10.
   That 2 cm is the best single year of the fastest 1 core in 100 (Huber 2019 pp. 135–136). [Halved](../experiments/young_pace.yaml), oak has 38 m²/ha at 42 years but 0.74 of class 8's top height at 60, for
   height follows trunk; beech still fills to 50 m²/ha, with 1.4–1.6 times the stems of Slovak beech as thick (1.5–1.9 at the full 2 cm).
+  Given [two paces](../experiments/two_paces.yaml), height from the yield tables and trunk at White's open rings, oak holds 36 m²/ha at 42 and 57 years, but beech still 47 at 37 (measured 29), and the Finnish pines
+  gain 7.3 m²/ha for 9.5. Beech of 18 cm at 50 years is 11 m tall, 16 with two paces, 21–22 measured. Beech's 50 m²/ha is held up by deaths and not leaf: trees that have stopped growing die at 4.9 % a year.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
