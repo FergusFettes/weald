@@ -307,6 +307,8 @@ Numbered as in `methods.md`.
 - **Pure oak makes its trunk too early** ([runs](../experiments/oak_pace.yaml), three seeds, `building`): 46 m²/ha at 42 years where oak left alone in Slovakia has 30, and 42–52 grown by year 20,
   the dead put back, where Booklet 34's best class gives 23; past about 40 years it grows no faster than that class. Its thickness lead was mostly the bench's planting: 0.61 of it
   at 25 years goes with 10,000 planted for 5,000. One oak in full light gains 20 mm of trunk a year by year 5 (Huber's peak); the best open oaks measured gain 10.
+  That 2 cm is the best single year of the fastest 1 core in 100 (Huber 2019 pp. 135–136). [Halved](../experiments/young_pace.yaml), oak has 38 m²/ha at 42 years but 0.74 of class 8's top height at 60, for
+  height follows trunk; beech still fills to 50 m²/ha, with 1.4–1.6 times the stems of Slovak beech as thick.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
