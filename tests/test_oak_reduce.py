@@ -32,3 +32,21 @@ def test_oak_totals(tmp_path, edge, monkeypatch):
         stream.write(path.read_text().splitlines()[-1] + "\n")
     with pytest.raises(ValueError):
         list(summaries(path))
+
+
+@pytest.mark.parametrize("oak_only", [True, False])
+def test_split_wind(monkeypatch, oak_only):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "experiments"))
+    from oak_edge import split_wind
+
+    state = {"tx": np.array([[0, 1, 2], [1, 2, 1]])}
+    ordinary = SimpleNamespace(taxa=("ash", "oak", "lime"), _gales=lambda s, z: z)
+    pulse = SimpleNamespace(_gales=lambda s, z: z + 0.5)
+    split_wind(ordinary, pulse, oak_only)
+    z = np.array([[0.125], [0.25]])
+    oak = np.array([[False, True, False], [True, False, True]])
+    np.testing.assert_array_equal(ordinary._gales(state, z), z + 0.5 * (oak if oak_only else ~oak))
