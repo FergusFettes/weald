@@ -1,0 +1,35 @@
+what: "building #1. 83 % of weald's crowded young stems have stopped (under 0.3 mm a year). Is that so in woods like the reserves, and which cut in growth stops them? Heartwood's yes, 1 January 2027. Nothing is changed"
+command: uv run python experiments/stopped_trees.py run mixed|oak|beech SEED; table
+runs: "mixed lowland wood with gales, seeds 1 to 3, 510 years; planted oak and beech, seed 1"
+beside: "the 25 building reserves only, counted by the librarian: trees from 7 cm, growth between two visits, by thickness over the plot's mean. Known before this was written: oak-growth-split-1.md (oaks over 30 cm, 12 % under the mean stopped) and growth_spread.yaml"
+like with like: "reserves are mixed, old and uneven, so the mixed wood is the comparison; the planted benches are shown beside and judge nothing. Growth is a mean over ten years in both, trees alive at both ends"
+weald stops too many where: "its share under 0.03 cm a year, trees thinner than their stand's mean, is over 1.5 times the reserves' and over the highest single reserve of 20 trees or more"
+not so if: "it is inside the reserves' range for both beech and oak: then the 83 % is a mark of planted one-age woods, and the lead is dropped for old woods"
+forecast: {beech under the mean, stopped: "weald 45 % [30, 60], reserves 20 %", oak under the mean, stopped: "weald 50 % [30, 70], reserves 15 %", planted oak and beech at 32 to 42 years, from 7 cm: "60 %, less than 83 as stems from 7 cm leave out the smallest"}
+forecast, lifts: "no shade frees the most, nine in ten of the stopped; no dead stop a third; no wood limit under a tenth"
+what a lift is not: "a run. Each tree is given back one cut with its neighbours as they were, so a lift says what stops it and not what the wood would become"
+
+# ---- results, read 1 January 2027: 5 runs, no failures. Run twice: the first lifts left out the wood limit a freed tree would meet ----
+reserves: "thin-tree-growth-1.md, 25 building reserves, rows read to the millimetre (14 reserves); weald's trees rounded alike, falls set to nought"
+steps: [under 0.03, 0.03-0.1, 0.1-0.2, 0.2-0.3, 0.3-0.5, over 0.5 cm a year, in %]
+thinner than the mean: {beech: {reserves: [39, 27, 18, 8, 7, 1], weald: [6, 12, 77, 4, 0, 0]}, oak: {reserves: [13, 31, 26, 18, 10, 0], weald, 70 trees: [21, 43, 30, 6, 0, 0]}, pine: {reserves: [20, 25, 27, 13, 12, 3], weald: [10, 77, 13, 0, 0, 0]}, ash: {reserves: [6, 26, 39, 18, 9, 2], weald: [14, 45, 38, 3, 0, 0]}}
+thicker than the mean: {beech: {reserves: [1, 5, 14, 20, 34, 27], weald: [0, 2, 44, 28, 24, 3]}, oak: {reserves: [1, 3, 11, 21, 46, 19], weald: [0, 14, 44, 21, 16, 5]}, pine: {reserves: [8, 10, 27, 21, 21, 14], weald: [0, 39, 48, 11, 2, 0]}, ash: {reserves: [0, 4, 16, 27, 35, 17], weald: [0, 9, 44, 28, 15, 4]}}
+planted, stopped, at 0.5-0.75, 0.75-1 and 1-1.5 of the mean: {oak: [100, 100, 31], beech: [100, 99, 13]}
+stopped trees freed by one lift, %: {no dead stop: {planted oak: 78, planted beech: 67, mixed: "95 to 100"}, no shade cut: {planted oak: 72, planted beech: 64, mixed: "94 to 100"}, no wood limit: {planted: 0, mixed: "0 to 5"}}
+verdict: "the lead is dropped for old mixed woods: weald stops too few thin beech there, and its leading trees grow too slowly. In planted one-age woods nearly all trees under the mean stop, and the light factor's dead stop is what does it"
+why a cliff: "the light factor enters under a square root, so beech goes from nothing at 5 % light to 21 % of full growth at 6 % and 30 % at 7 %"
+scoring me: "wrong on beech and oak in the mixed wood and on beech in the reserves. Right on the planted woods, 65 for 60, and the wood limit"
+
+# ---- light entering plainly, and a soft foot: sums, marks set by heartwood and forecast written before looking ----
+light:
+  command: uv run python experiments/stopped_trees.py light thin-tree-growth.csv
+  ways: "no root: the light factor as it is and not its square root, the other cuts left under theirs. soft foot: under 20 % light the factor runs straight to nought at no light, in place of the stop at 5 to 8 %. both"
+  marks: {thin beech under 0.03 cm a year: "20 to 45 % (reserves 39)", thick beech and oak over 0.3: "no fewer than now, 27 and 21 %", pine and ash: "no further off: half the summed gaps over the six steps, thin and thick, up by 2 points at most"}
+  limits: "sums on the stored settings, rerun to keep each year's light. Every neighbour stays as it was, so the wood limit does not see what the others give up"
+  forecast: {no root: "thin beech 35 %, but thick beech over 0.3 falls to 18 and oak to 12: fails on the leaders, and pine goes further off", soft foot: "thin beech 0 %: fails at once", both: "thin beech 5 %: fails, and the leaders slow as with no root"}
+  result: {thin beech under 0.03: {now: 6, no root: 26, soft foot: 0, both: 0, reserves: 39}, thick beech over 0.3: {now: 26, no root: 27, soft foot: 27, both: 27, reserves: 61}, thick oak over 0.3: {now: 21, no root: 18, soft foot: 17, both: 18, reserves: 65}, "ash off by, thin and thick": {now: [27, 33], no root: [55, 39], soft foot: [46, 38], both: [53, 39]}, "pine off by, thin and thick": {now: [52, 50], no root: [49, 56], soft foot: [66, 56], both: [66, 56]}}
+  verdict: "all three fail. No root suits beech alone, 60 off to 26, and breaks ash and oak. Young planted oak and beech under the mean stay stopped without the root, as they stand below the dead stop"
+  what holds the leaders: "trees over the mean, share over 0.3 cm a year now and with no wood limit: beech 26 and 80, pine 2 and 52, ash 19 and 25, oak 21 and 23. The limit binds 89 % of thick beech and every thick pine; ash and oak leaders are slow for a reason not found"
+  the stop: "Bugmann 1994 eqs. 3.22-3.24: nought at 5 % for shade-bearers and 8 % for light-lovers, mixed by class, so beech 5.0, ash 6.5, oak and pine 8.0. Light at the crown's foot: beech 1.7, oak 8, pine 22, ash 17 (low-leaf-light-and-young-deaths-1.md)"
+  scoring me: "right that all fail, and how. Wrong: beech's leaders do not slow; thin beech 26 for 35"
+  correction, 1 January 2027: "the sums above capped light-lovers at full pace in full light, where the curve runs to a factor of 1.2 under the root. Mended and rerun: no root gives thick oak over 0.3 21 % as now, pine off by 41 and 50 (now 52 and 50), ash 55 and 36 (now 27 and 33); soft foot gives oak 22, pine 60 and 50, ash 33 and 33. So no root fails on ash alone. Beech and the shares freed by each lift do not change, but pine's stopped trees kept by no shade cut go from 6 to 4 %. And ash and oak leaders are slowed by light and the wood limit together (wood_share.yaml)"
