@@ -131,7 +131,7 @@ def light(path):
                 q = z[(z[:, 1] == names.index(kind)) & (z[:, 3] >= lo) & (z[:, 3] < hi)]
                 real = np.sum([[float(want[kind, k][c]) + (c == cols[0]) * float(want[kind, k]["exactly_0"]) for c in cols] for k in rows if (kind, k) in want], 0)
                 real = 100 * real / real.sum()
-                print(f"\n{wood}, {kind}, {side}er than the mean, {len(q)} trees" + (": reserves " + " ".join(f"{x:3.0f}" for x in real) if wood == "mixed" else ""))
+                print(f"\n{wood}, {kind}, {dict(thin="thinner", thick="thicker")[side]} than the mean, {len(q)} trees" + (": reserves " + " ".join(f"{x:3.0f}" for x in real) if wood == "mixed" else ""))
                 for w, c in ways.items():
                     g = np.maximum(np.round((q[:, 2] + 11 * q[:, c]) * 10) - np.round(q[:, 2] * 10), 0) / 110
                     got = 100 * np.histogram(g, STEPS)[0] / len(g)

@@ -314,6 +314,7 @@ Numbered as in `methods.md`.
   part: by sums the growing trees alone have 36 m²/ha at 37 years, and a faster death would leave too few stems. 83 % of weald's crowded stems have stopped growing; in Slovak oak at most 23–31 % can have.
   [In old mixed woods](../experiments/stopped_trees.yaml) it is the other way: 6 % of beech thinner than their stand's mean have stopped, against 39 % in the 25 building reserves, and the leading trees are too slow.
   Light enters growth under a square root with a dead stop, so beech has nothing at 5 % light and 30 % of full growth at 7 %: a cliff where real trees fade.
+  By sums, light without the root suits beech (26 % stopped) and breaks ash (45 % for 6) and oak. The leading beech and pines are held back by the stand's wood limit, not by light.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
