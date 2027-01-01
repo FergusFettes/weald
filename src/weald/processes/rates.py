@@ -1749,7 +1749,7 @@ def wet_growth(water_depth, depth, p):
     return 1 - (1 - jnp.minimum(p["sat_growth"], 1.0)) * jnp.minimum(sat / p["sat_lim"], 1.0)
 
 
-VERY_POOR_BASE = 0.12  # wold's bog, mapped or grown, is 0.1 (MapGround since wold 66cea63; before it mapped peat was mixed with rock, 0.125 and over), its most acid rock 0.15
+VERY_POOR_BASE = 0.12  # wold's bog, mapped or grown, is 0.1 (mapped since wold 3f55288; before it, or with bog_soil=False, mapped peat is mixed with rock, 0.125 and over), its most acid rock 0.15
 # pyatt2001esc (FC Bulletin 124) Fig. 9 (AT5, day-degrees over 5 C) and Fig. 11 (DAMS, quine1993revised): each kind's (very
 # suitable from, unsuitable below) in AT5 and (very suitable below, unsuitable from) in DAMS, edges read off the figures where a
 # class ends inside a column. POK matches oak's degree-day traits. SS stays suitable to the cold edge plotted.
