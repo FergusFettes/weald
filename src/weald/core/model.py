@@ -242,6 +242,7 @@ class Config:
     # birds carry and bury a share of nuts in one hop (spatial.BIRD_HOPS): off | low | high (shares guessed, spatial.BIRD_SHARE);
     # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
     bird_carry: str = "off"
+    jay_beech: bool = True  # turn off to leave beech on its local kernel while jays carry acorns
     nutcracker: bool = False
     rook_oak: bool = True  # turn off to isolate jays under bird_carry
     rook_hazel: bool = False  # assumed, no source: rooks bury hazelnuts as they do acorns, same share and reach
@@ -1057,6 +1058,8 @@ class Model:
                 ways = ["jay"] + (["nutcracker"] if cfg.nutcracker else [])
                 for way in ways:
                     kinds, lo, hi = BIRD_HOPS[way]
+                    if way == "jay" and not cfg.jay_beech:
+                        kinds = tuple(k for k in kinds if k != "beech")
                     ring = hop_kernel(lo, hi, cell_m, self.radius)
                     for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
                         K[t] = (1 - share) * K[t] + share * ring
