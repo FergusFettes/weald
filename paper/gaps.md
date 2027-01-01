@@ -42,7 +42,7 @@ Numbered as in `methods.md`.
   Days by river would not change this. April to September has 11 % of them, about 9 days at the wettest
   basins, and the low and high woods part only from 10.
 - **From there up the range matters.** The two woods differ by 7 points of trunk share on floodplain and 20 on banks at 10
-  days, 29 and 63 at 40. The choice of limit is open.
+  days, 30 and 63 at 40 (run again on the preset of 1 January 2027; nothing above changed). The choice of limit is open.
 - **Entry does it, not death.** A kind past its limit never comes in. With flood deaths off the two woods
   stand as far apart. The death rate has no source.
 - **Taken out:** `flood_floor`, `flood_downy_share`, `oak_flood_band`, `flood_square` and `fnr_willow`. Their records
@@ -271,7 +271,7 @@ Numbered as in `methods.md`.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
 ## GAP 13. Oak does not regenerate
-- **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.0028 a year past 1.3 m, from one storm wood; a sum from
+- **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.002 a year past 1.3 m (0.0028 at its high end, from one storm wood); a sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
