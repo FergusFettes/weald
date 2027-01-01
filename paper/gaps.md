@@ -348,7 +348,7 @@ Numbered as in `methods.md`.
 - **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
   3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
   while the mean trunk thickens from about 33 to 54–64 cm. **It rests on a loan** ([runs](../experiments/wicken_oak_loan.yaml), three seeds): with birch, ash, elm and eight more kinds on oak's
-  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 %, by closing the ground in the first fifty years.
+  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 % on three seeds, by closing the ground in the first fifty years, but 7 % on a fourth (1 January 2027): how much birch takes is not settled.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
