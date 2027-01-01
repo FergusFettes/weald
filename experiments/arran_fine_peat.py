@@ -5,6 +5,7 @@ WOLD_RAW_PATH set, WOLD_OUT wold's out folder; uv run --with-editable WOLD pytho
   piece PEAT                             the 5 km windows with both bog and dry ground, best first
   run OUT --peat PEAT --start BP --years N [--box W S E N] [--block 50] ...
   lines OUT/frame_*.npz                  the share of the wood's borders on kilometre lines
+  deep FRAME [FRAME ...]                 trees on bog over deep water, against the rest of the bog
   blocks OUT/frame_*.npz                 what fit_slots saves by the size of a block
   picture OUT.png FRAME [FRAME ...]
 PEAT: new | usual | old | none. OUT is a folder: clock.json and a frame at each year of --frames."""
@@ -293,6 +294,33 @@ def run(a):
     print(json.dumps({k: v for k, v in clock.items() if k not in ("args", "ends")}), flush=True)
 
 
+def jump(x, land):
+    """How much more neighbours differ in x across kilometre lines than elsewhere; 1 where the lines leave no mark."""
+    on, off = [], []
+    for axis in (0, 1):
+        both = np.take(land, range(1, land.shape[axis]), axis) & np.take(land, range(land.shape[axis] - 1), axis)
+        line = np.broadcast_to(np.expand_dims(np.arange(1, land.shape[axis]) % 10 == 0, 1 - axis), both.shape)
+        d = np.abs(np.diff(x, axis=axis))
+        on.append(d[both & line])
+        off.append(d[both & ~line])
+    return float(np.concatenate(on).mean() / np.concatenate(off).mean())
+
+
+def deep(files):
+    """Trees on bog whose water lies over 1 m down against trees on the rest of the bog, of cells that are all bog."""
+    for p in files:
+        z = np.load(p)
+        start = int(z["bp"]) + 5
+        mg, _ = ground(str(z["peat"]), start, 5, tuple(z["box"].tolist()), 5, 4, 1)
+        g = {k: v[0] for k, v in mg.forcing(range(5)).items()}
+        d = g["water_depth"][..., -1, 4:9].mean(-1)
+        bog = z["land"] & (z["share"][..., -1] > 0.99)
+        for what, q in (("water within 1 m", bog & (d <= 1)), ("over 1 m down", bog & (d > 1)), ("no bog", z["land"] & (z["share"][..., -1] == 0) & (z["ca"].sum(-1) > 0))):
+            if q.any():
+                top = z["ca"][q].mean(0)
+                print(f"{p}: {what}: {q.sum()} cells, crown {z['ca'][q].sum(-1).mean() / 1e4:.2f} of the ground, basal area {z['ba'][q].sum(-1).mean():.1f} m2/ha, " + ", ".join(f"{z['taxa'][i]} {top[i] / top.sum():.0%}" for i in np.argsort(-top)[:3]))
+
+
 def lines(files):
     for p in files:
         z = np.load(p)
@@ -300,10 +328,15 @@ def lines(files):
         above = z["land"] & (z["share"][..., dry].sum(-1) > 0)
         n, k = borders(z["ca"].sum(-1) > TREED * 1e4, above)
         m, j = borders(z["share"][..., -1] > 0.5 * z["share"][..., dry].sum(-1), above)
+        kinds = z["ca"].argmax(-1)
+        led = [borders(kinds == i, above) for i in range(len(z["taxa"]))]
+        parted = sum(c for c, _ in led) / 2  # each border of two leaders is counted by both
+        leads = sum(c * s for c, s in led) / 2 / max(parted, 1)
         ca = z["ca"][above].sum(0)
         top = ", ".join(f"{z['taxa'][i]} {ca[i] / ca.sum():.0%}" for i in np.argsort(-ca)[:5])
         bog = z["share"][..., -1][above].mean()
-        print(f"{p} ({z['peat']}, {int(z['bp']):,} BP): bog {bog:.0%}; bog's borders {m}, {j:.1%} on kilometre lines; the wood's {n}, {k:.1%}; wooded {(z['ca'].sum(-1) > TREED * 1e4)[above].mean():.0%}; crown {top}")
+        print(f"{p} ({z['peat']}, {int(z['bp']):,} BP): bog {bog:.0%}; bog's borders {m}, {j:.1%} on kilometre lines; the wood's {n}, {k:.1%}; wooded {(z['ca'].sum(-1) > TREED * 1e4)[above].mean():.0%}; "
+              f"leaders' borders {parted:.0f}, {leads:.1%}; crown jumps {jump(z['ca'].sum(-1), above):.2f} times as much on the lines; crown {top}")
 
 
 def blocks_of(files):
@@ -363,6 +396,8 @@ def main():
         return piece(rest[0])
     if how == "lines":
         return lines(rest)
+    if how == "deep":
+        return deep(rest)
     if how == "blocks":
         return blocks_of(rest)
     if how == "picture":

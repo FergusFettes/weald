@@ -47,6 +47,12 @@ def test_borders_on_kilometre_lines():
     assert A.borders(squares, np.zeros_like(land)) == (0, 0.0)
 
 
+def test_the_jump_across_kilometre_lines():
+    land, ramp = np.ones((30, 30), bool), np.add(*np.indices((30, 30))).astype(float)
+    assert A.jump(ramp, land) == 1
+    assert A.jump(ramp + 9 * (np.arange(30) // 10), land) == pytest.approx(5.5)
+
+
 def seed_file(path, **change):
     got = {"bp": np.array([300, 200, 100, 0]), "taxa": ["pine", "birch"], "cell_m": 100.0, "seed": np.zeros((4, 340, 220, 2), "f4"), "far": np.zeros((4, 340, 220, 2), "f4")} | change
     got["seed"][:, 300, 105, 1] = [1, 2, 3, 4]
