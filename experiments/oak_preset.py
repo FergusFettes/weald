@@ -96,6 +96,17 @@ def tables():
                 show = by[:5] + (["oak"] if "oak" not in by[:5] else [])
                 print(f"   {tag} {y}: trunk {np.mean(all_):.1f} | " + ", ".join(f"{k} {np.mean([a[y][k] for a in at]):.2f} [{min(a[y][k] for a in at):.2f}, {max(a[y][k] for a in at):.2f}] {np.mean([100 * a[y][k] / t for a, t in zip(at, all_)]):.1f} %" for k in show)
                       + f" | leads by seed: {' '.join(max(a[y], key=a[y].get) for a in at)}")
+        pairs = [(old[place, arm, s]["600"], new[place, arm, s]["600"]) for s in sorted(k[2] for k in new if k[:2] == (place, arm)) if (place, arm, s) in old]
+        if not pairs:
+            continue
+        print(f" new less old at 600, seed by seed, {len(pairs)} seeds: mean [least, most]")
+        for k in dict.fromkeys(sorted(pairs[0][1], key=lambda k: -np.mean([b[k] for _, b in pairs]))[:4] + ["oak"]):
+            d, p = np.array([b[k] - a[k] for a, b in pairs]), np.array([100 * (b[k] / sum(b.values()) - a[k] / sum(a.values())) for a, b in pairs])
+            lead = [sum(max(x[i], key=x[i].get) == k for x in pairs) for i in (0, 1)]
+            print(f"   {k:6} m2 {d.mean():+.2f} [{d.min():+.2f}, {d.max():+.2f}] | points of trunk {p.mean():+.1f} [{p.min():+.1f}, {p.max():+.1f}] | leads on {lead[0]} seeds, then {lead[1]} | old " + " ".join(f"{a[k]:.3g}" for a, _ in pairs) + " | new " + " ".join(f"{b[k]:.3g}" for _, b in pairs))
+        top = sorted(pairs[0][1], key=lambda k: -np.mean([b[k] for _, b in pairs]))[:2]
+        gap = [b[top[0]] - b[top[1]] for _, b in pairs]
+        print(f"   {top[0]} over {top[1]}, new: {np.mean(gap):+.2f} [{min(gap):+.2f}, {max(gap):+.2f}]" + (", a tie" if min(gap) < 0 < max(gap) else ", leads"))
 
 
 if __name__ == "__main__":
