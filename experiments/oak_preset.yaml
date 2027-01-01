@@ -45,3 +45,7 @@ forecast, trunk m2/ha at 600, mean of three seeds [span the mean must lie in]:  
     deaths as measured, beech low: {oak: "3.6 [2.1, 5.4]", oak 600 over 300: "0.37 [0.2, 0.6]", beech: "17.7 [14.5, 21]", elm: "14.2 [11.5, 17]", ash: "7.3 [5, 10]", leads: "beech"}
 reading: "every seed is printed. Oak holds if the ratio of the seeds' means is 0.8 or over, as oak_counted.py has it, rises over 1.25. Seeds 4 and 5 are run where the mean ratio or any one seed is 0.7 or over, by heartwood's rule; in the boxes that is nearly sure for Wicken and Breckland at both slopes, Fylde and Rannoch"
 a mistake if: "the bench middles are not oak_number's digits; a box's leading kind, beyond the two ties named, changes; any kind's mean lies outside its span; oak in any place is under its old mean at the same seeds by more than the old seeds' spread"
+
+# ---- added 1 January 2027, 13:15, before any new full run was started or read; the forecast above stands as written ----
+stop rule in the boxes, reset by heartwood: "tell before a merge if, on the same seeds, old fell on the mean and new holds or rises; or oak's trunk at 600 lies outside its span; or oak comes to lead, or the leading kind changes. The benches keep the first rule. In words: still rising at 600, never oak holds"
+old seeds 4 and 5: "seed 4 from heartwood's reruns on boxes@c9e2930c (Wicken stored and lent, Breckland and Fylde stored); the rest run here with --oak old"
