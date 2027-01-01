@@ -4,6 +4,7 @@ Every kind but oak and ash (and beech, where given) at the middle of its own cou
 
 uv run python experiments/oak_counted.py run WOOD OAK ASH GAPS SEED [BEECH]   (WOOD lakes | lowland; OAK, ASH, BEECH young a m2 of crown a year; GAPS 0 | 1)
 uv run python experiments/oak_counted.py table
+uv run python experiments/oak_counted.py roof      (woods without gaps: young past 1.3 m a year a m2 of crown, years 300 to 600, to set beside counts in standing woods)
 """
 import os
 import sys
@@ -46,11 +47,24 @@ def table():
               f"floor light {np.mean([100 * z['floor'][END].mean() for z in zs]):.0f} %")
 
 
+def roof():
+    first = os.environ.get("OAK_FIRST", Path.home() / "tmp/oak-first")  # oak_first.py's runs, for its arms without gaps
+    for where, names in ((O.OUT, None), (Path(first), ("today", "entry", "middle", "middle_entry"))):
+        O.OUT = where
+        for wood in ("lakes", "lowland"):
+            for name in names or sorted({p.name.rsplit("-", 1)[0].split("-", 1)[1] for p in where.glob(f"{wood}-*_none-*.npz")}):
+                if zs := O.load_runs(wood, name):
+                    r = {k: sum(O.rate(z, "past_1.3m", k, O.LATE) for z in zs) / sum(O.rate(z, "crown", k, O.LATE) for z in zs) for k in ("oak", "ash", "beech")}
+                    print(f"{wood:8s}{name:34s} " + " ".join(f"{k} {v:.5f}" for k, v in r.items()) + f" | ash to oak {r['ash'] / r['oak']:.1f}, beech to oak {r['beech'] / r['oak']:.1f}")
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["run"] and len(sys.argv) in (7, 8):
         wood, oak, ash, gaps, seed = sys.argv[2:7]
         O.run(wood, arm(oak, ash, gaps, *sys.argv[7:]), int(seed), int(os.environ.get("YEARS", O.YEARS)))
     elif sys.argv[1:] == ["table"]:
         table()
+    elif sys.argv[1:] == ["roof"]:
+        roof()
     else:
         sys.exit(__doc__)
