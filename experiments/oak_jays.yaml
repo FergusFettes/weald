@@ -1,0 +1,84 @@
+issue: 9
+status: building
+code: c790e70
+question: |
+  Does the new oak count let oak recover under stronger storms?
+  On open ground, do jays give beech enough of a start to crowd out
+  some of the oak they bring? Expect more oak trunk with beech left
+  to spread locally, especially at the higher share carried.
+design: |
+  Repeat oak_edge.yaml on synthetic ground, boxes@1cf1b502 middle
+  (oak 0.0046), lowland seedlings, no bog. As before, omit exposure
+  and ESC on flat ground, fixed weather, even light, wet limits,
+  no outside seed, no browsing or disease, FFT and 1536 slots.
+  Three paired seeds 1–3. Compare within each wood because removing
+  beech redistributes the starting trees. Follow entry from sowing.
+  In both 8 by 8 woods compare ordinary gales with gales_pulse, a
+  stronger what-if that counts sway twice (GAP 19). Wind acts on all
+  kinds throughout the 600 years.
+  At the edge use ordinary gales. Two columns of seed trees (oak,
+  beech, birch and ash) beside six bare columns, 250 m between centres,
+  wrapped across the strip. Score only the initially bare side.
+  Compare no birds with jays carrying 1% or 10% (low, high), no rooks.
+  At each share switch off jay transport of beech alone (local_low,
+  local_high). Beech keeps its full local kernel. Both shares are
+  priors. Leaving beech local is a diagnostic extreme. The source
+  columns remain connected, so persistence need not mean self-replacement.
+reproduce: |
+  swarm jobs submit -p weald --mem 32 --gpus 1 oak-jays -- bash experiments/oak_jays.sh
+  swarm jobs wait ID
+  swarm jobs pull ID run
+  uv run python experiments/oak_reduce.py run/summary/*.csv > experiments/oak_jays.csv
+readout: |
+  Stems and trunk area (m²) per ha at each date. Felling, stems past
+  1.3 m and acorns landed per ha since the start. Percentages use
+  summed trunk areas across the equal-area stands. Differences in
+  seed order, shares in percentage points.
+pulse minus ordinary at 600:
+  with beech:
+    oak share: [-2.77, -1.90, -1.28]
+    oak reaching 1.3 m: [-32.99, -32.29, -30.90]
+    felled all kinds: [3636, 3032, 3767]
+    all stems: [1260, 696, 496]
+    total trunk: [-2.75, -2.37, -2.93]
+  without beech:
+    oak share: [-1.78, -0.98, -1.13]
+    oak reaching 1.3 m: [-31.95, -31.77, -46.18]
+    felled all kinds: [4194, 4369, 4930]
+    all stems: [2443, 2586, 2449]
+    total trunk: [-5.86, -6.37, -6.02]
+edge:
+  high minus off:
+    oak share at 100: [3.72, 2.36, 0.99]
+    oak share at 600: [1.81, -1.59, 0.08]
+    beech share at 600: [53.46, 54.65, 71.02]
+  low minus off:
+    oak share at 100: [0.19, 0.00, -0.05]
+    oak share at 600: [0.69, -0.22, 0.25]
+  local_high minus high at 600:
+    oak share: [3.37, 2.45, 1.87]
+    oak trunk: [1.55, 1.14, 0.87]
+    oak stems: [7.64, 3.94, 2.32]
+    beech share: [-59.26, -54.86, -73.67]
+    all stems: [-878, -1066, -669]
+    total trunk: [-0.02, 0.53, 0.50]
+  local_low minus low at 600:
+    oak share: [-0.52, 0.22, 0.21]
+finding: |
+  Stronger storms still cost oak. Across all six pairs, cumulative
+  recruits per acorn rose to 1.31–1.82 times ordinary, but acorns
+  landing fell to 29–40% of ordinary. No oak stood at 600 with beech
+  under pulse. Two seeds retained oak without beech.
+  At the edge, carrying both crops at 10% helps oak early. By 600
+  beech holds 81–86% of trunk and oak gains inconsistently. Keeping
+  beech local adds oak area in every pair at 10%. At 1% even the
+  direction varies. These differences include all later competition
+  and seed feedback. Neither rate is a field estimate.
+  Park until #119 selects a storm rule, then rerun both woods with
+  that rule against ordinary gales on the same three seeds.
+cost: |
+  Kernel test changed beech alone. A 50-year local_high trial gave
+  33.3 standing oaks/ha in the first bare column on seed 1 (repeat
+  oak_edge.py edge local_high 50 --current). Full batch, 27 runs
+  of 64 stands, 600 years each, 867 s on one CUDA GPU, 2048 MB peak
+  host memory reported by the job runner. No overflow.
