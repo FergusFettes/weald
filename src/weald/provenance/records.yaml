@@ -775,7 +775,7 @@ rules:
     numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature', 8: 'corners alike', 13: 'cells of radius over which the sum is made in one pass'}
   seed carried by birds:
     code: [core.spatial.hop_kernel, core.model.Model.rook_density]
-    equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried evenly over a ring (BIRD_HOPS); jays mix into the local kernel of oak, hazel and beech, rooks carry oak onto the landing stand in proportion to its floor light, the nutcracker carries hazel only by name'
+    equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried evenly over a ring (BIRD_HOPS); jays mix into the local kernel of oak, hazel and beech, rooks (rook_oak enabled by default) carry oak onto the landing stand in proportion to its floor light, the nutcracker carries hazel only by name'
     status: assumed
     cite: 'librarian far-seed-shares-1.md: jays with acorns 1.2 km at most counted, rooks 1-4 km over open grass, nutcrackers with hazel 2-6 km (no British record after the ice); how often, not counted'
     read: secondhand
