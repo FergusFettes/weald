@@ -301,7 +301,9 @@ Numbered as in `methods.md`.
   about 5 % at 37 m²/ha and 120 years.
 - **A tree gains leaf only by gaining trunk** (same runs): after a cut measured in Italy, begun at its own 33.5 m²/ha, beech grows trunk x 1.22 in ten years (measured 1.25) and leaf x 1.18 (1.43),
   so the roof stays open. One plot. Beech's leaf by thickness is within 15 % of an Austrian line at 40–60 cm and a third over at 20.
-- **Pure oak is too thick and too few for its age:** at 60–134 years a third of the stems of French stands at twice the thickness (middle of seven); their ground and past are not told.
+- **Pure oak makes its trunk too early** ([runs](../experiments/oak_pace.yaml), three seeds, `building`): 46 m²/ha at 42 years where oak left alone in Slovakia has 30, and 42–52 grown by year 20,
+  the dead put back, where Booklet 34's best class gives 23; past about 40 years it grows no faster than that class. Its thickness lead was mostly the bench's planting: 0.61 of it
+  at 25 years goes with 10,000 planted for 5,000. One oak in full light gains 20 mm of trunk a year by year 5 (Huber's peak); the best open oaks measured gain 10.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
