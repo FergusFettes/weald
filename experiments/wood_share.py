@@ -181,6 +181,27 @@ def grown(a, y, root=True, crown=False, ash=None, stop=None):
     return pace * np.clip(may / np.maximum(want, 1e-15), 0, 1)
 
 
+def power(zs, gains, kind, pool=8):
+    """The librarian's count (tools/gain-by-size.py): in one plot and spell, 30 trees of the kind or more, sorted by trunk area at the later visit,
+    the slope of log mean gain on log mean trunk area over the five fifths. A plot is pool patches of 0.09 ha side by side."""
+    out, fifths = [], []
+    for (a, _, names), g in zip(zs, gains):
+        q = (a[:, 2] == names.index(kind)) & (a[:, 7] > 0)
+        plot = a[:, 1] // 1000 * 1000 + a[:, 1] % 1000 // pool
+        for p in np.unique(plot[q]):
+            k = q & (plot == p)
+            if k.sum() < 30:
+                continue
+            d0, d1 = a[k, 3], a[k, 3] + 10 * g[k]
+            o = np.argsort(d1, kind="stable")
+            area, more = (np.pi / 4 * d1**2)[o], (np.pi / 40 * (d1**2 - d0**2))[o]
+            A, G = (np.array([x[i].mean() for i in np.array_split(np.arange(len(o)), 5)]) for x in (area, more))
+            if (G > 0).sum() >= 4:
+                out.append(np.polyfit(np.log(A[G > 0]), np.log(G[G > 0]), 1)[0])
+                fifths.append(100 * G / A)
+    return np.array(out), np.array(fifths)
+
+
 def last(path):
     """Steps and gaps for each way, and heartwood's marks; then how ash alone turns with its stop."""
     real = reserves(path)
@@ -204,9 +225,15 @@ def last(path):
                 for w in ways:
                     v, o = line(got[w], kind, side)
                     print(f"  {w:20s} " + " ".join(f"{x:3.0f}" for x in v) + f" | over 0.3: {v[4:].sum():3.0f} | off by {o:.0f}")
+        for kind in KINDS:
+            for w in ways:
+                for pool in (8, 4) if w == "now" else (8,):
+                    v, f = power(zs, got[w], kind, pool)
+                    print(f"{wood}, {kind}, power of gain on trunk area, {w}, plots of {.09 * pool:.2f} ha: " + (f"{np.median(v):.2f} ({v.min():.2f} to {v.max():.2f}), {len(v)} plots; % a year by fifth "
+                          + " ".join(f"{x:.1f}" for x in np.median(f, 0)) if len(v) else "none with 30 trees"))
         for w, k in ways.items():
             row = []
-            for stop in (.02, .03, .04, .05, .0654):
+            for stop in (.02, .031, .04, .05, .0654):
                 gs = [grown(a, y, ash=n.index("ash"), stop=stop, **k).mean(0) for a, y, n in zs]
                 (v, o), (u, q) = line(gs, "ash", "thin"), line(gs, "ash", "thick")
                 row.append(f"{100 * stop:.1f} %: {v[0]:.0f}, {o:.0f}, {u[4:].sum():.0f}, {q:.0f}")
