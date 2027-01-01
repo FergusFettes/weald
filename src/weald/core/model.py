@@ -1305,16 +1305,21 @@ class Model:
             a1 = a1 * rates.leaf_density_factor(pe["leaf_density"], n, area)
         return rates.leaf_area(h, pe, a1, pe["fol94_a2"])
 
+    def _forclim_leaf(self, state, h, n, pe, area):
+        """Leaf per tree for shade, light sharing and cohort ranking.
+        Non-ForClim canopies retain the 1994 proxy for ranking."""
+        if self.cfg.canopy == "forclim2009":
+            return rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"])
+        return self._leaf94(h, n, pe, area)
+
     def _tau(self, state, h, n, pe, area):
         cfg = self.cfg
         if cfg.canopy == "weald":
             la = n * rates.crown_area(h, pe) * rates.LAI_CROWN * pe["k_ext"]
         elif cfg.canopy.startswith("pretzsch"):
             la = n * rates.crown_projection(h, pe, cfg.canopy[-1]) * rates.LAI_CROWN * pe["k_ext"]
-        elif cfg.canopy == "forclim1994":
-            la = n * self._leaf94(h, n, pe, area) * rates.K_LATT
         else:
-            la = n * rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) * rates.K_LATT
+            la = n * self._forclim_leaf(state, h, n, pe, area) * rates.K_LATT
         return self._layer_sum(state, h, la, area)
 
     def _light(self, state, tau, lay=None):
@@ -1993,9 +1998,9 @@ class Model:
         if "rsds" in f:
             rsds = jnp.asarray(f["rsds"], state["frac"].dtype)
             rsds = rsds[(Ellipsis,) + (None,) * (state["frac"].ndim - rsds.ndim)]
-        leaf = rates.leaf_area(h, pe, self._ga1(state, h, n, pe, area), pe["fol_a2"]) if self.cfg.canopy == "forclim2009" else None
-        if self.cfg.leaf_stem in ("forrester2017_stand", "forrester2017_density"):
-            leaf = self._leaf94(h, n, pe, area)
+        leaf = None
+        if self.cfg.canopy == "forclim2009" or self.cfg.leaf_stem in ("forrester2017_stand", "forrester2017_density"):
+            leaf = self._forclim_leaf(state, h, n, pe, area)
         s = rates.light_budget(h, n, g, L, pe, state["frac"].ndim, floor, area, rsds, dd, leaf)
         return s
 
@@ -2669,7 +2674,7 @@ class Model:
         the smallest relative gap times pair leaf area first; disjoint pairs per pass. Stems, basal area kept."""
         h, n, pe, _ = self._elements(state, p)
         d = rates.stem_dbh(h, pe)
-        la = n * self._leaf94(h, n, pe, self.stand_area(state["frac"]))
+        la = n * self._forclim_leaf(state, h, n, pe, self.stand_area(state["frac"]))
         for _ in range(MERGE_PASSES):
             occ = n > 0
             sup = state["slow"] > 0
