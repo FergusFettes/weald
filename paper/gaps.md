@@ -291,9 +291,12 @@ Numbered as in `methods.md`.
   French storm gaps: 0.006, or 0.017 on Labbra's steps, under or between the marks.
 - **Beech does not decide it** ([runs](../experiments/oak_swedish.yaml), three seeds). With oak, ash and beech by one Swedish inventory's ratios (oak 0.010, ash
   0.11), oak falls in both woods, gaps or none, and beech at 0.6, 2.2 or 5 times oak moves its share by 0.6 points at most. Ash leads.
-- **Yet oak's number looks low.** Set beside young passing 1.3 m in weald's own standing woods, after its shade, the Swedish middles ask for oak near 0.037, ash 0.42
-  and beech 0.22: the preset's high end for ash and beech, 13 times its number for oak (5 at the Swedish low). Seen after the runs; one inventory, guessed crowns
-  and years. At 0.065 beside ash and beech at 0.52 oak still falls, so a better number would not by itself mend it.
+- **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
+  To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
+  wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
+- **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
+- **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
+- **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
 - **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went

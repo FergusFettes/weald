@@ -1,7 +1,7 @@
 """Building #9. Young past 1.3 m in weald's standing woods beside one Swedish inventory, and oak's shortfall parted into
 number and light door (oak_like_for_like.yaml). Reads the runs of oak_counted.py.
 
-uv run python experiments/oak_like_for_like.py [ends | door]
+uv run python experiments/oak_like_for_like.py [ends | thin | door]
 """
 import os
 import sys
@@ -43,7 +43,9 @@ def flows(zs, how):
     use = [(z, w) for z, (w, _) in zip(zs, on) if w.any()]
     if not use:
         return None
-    s = lambda key, k: sum(col(z, key, k)[w].sum() for z, w in use)  # noqa: E731
+
+    def s(key, k):
+        return sum(float(col(z, key, k)[w].sum()) for z, w in use) or np.nan  # a kind that is gone has no rate
     n = sum(w.sum() for _, w in use)
     return {"crown": {k: s("past_1_3m", k) / s("crown", k) for k in KINDS}, "tree": {k: s("young_4_9cm", k) / s("grown_15cm", k) for k in KINDS},
             "grown": {k: s("grown_15cm", k) / n for k in KINDS}, "floor": np.mean([z["floor"][w].mean() for z, w in use]),
@@ -52,10 +54,11 @@ def flows(zs, how):
             "steps": {k: {a: s(a, k) / s("crown", k) for a in ("offered", "past_light", "let_in", "past_1_3m")} for k in KINDS}}
 
 
-def ends():
-    for how in ("whole run", "grown trees as Sweden's", "trunk 25 to 35 m2"):
+def ends(hows=("whole run", "grown trees as Sweden's", "trunk 25 to 35 m2"), thin=""):
+    for how in hows:
         for wood in ("lakes", "lowland"):
-            for arm, name, where in (("low", "low", ENDS), ("ruler", "middle", ENDS), ("today", "high", ENDS), (NEW, "set to Sweden", ARMS)):
+            for arm, name, where in (("low" + thin, "low", ENDS), ("ruler" + thin, "middle", ENDS), ("today" + thin, "high", ENDS),
+                                     (NEW + thin, "set to Sweden", ENDS if thin else ARMS)):
                 O.OUT = where
                 f = flows(O.load_runs(wood, arm), how)
                 if f is None:
@@ -70,7 +73,12 @@ def ends():
                       + " ".join(f"{k} {v:.0f}" for k, v in f["grown"].items()) + f", off x{f['off']:.1f}, years {f['years']}")
 
 
-def door():
+def thin():
+    ends(("whole run",), "_thin")
+    door((("whole run", "_thin", ENDS),))
+
+
+def door(reads=(("whole run", "", ARMS), ("trunk 25 to 35 m2", "", ARMS))):
     import jax.numpy as jnp
 
     from weald.processes import rates
@@ -83,10 +91,10 @@ def door():
     curve = {k: [float(rates.light_response(jnp.asarray(v), bar[k])) for v in (0.037, 0.05, 0.07, 0.10, 0.14)] for k in KINDS}
     for k in KINDS:
         print(f"  {k}: bar {bar[k]:.3f}, " + " ".join(f"{v:.3f}" for v in curve[k]))
-    for how in ("whole run", "trunk 25 to 35 m2"):
+    for how, tail, where in reads:
         for wood in ("lakes", "lowland"):
-            O.OUT = ARMS
-            if f := flows(O.load_runs(wood, NEW), how):
+            O.OUT = where
+            if f := flows(O.load_runs(wood, NEW + tail), how):
                 print(f"{how} | {wood}, floor {100 * f['floor']:.1f} %")
                 for k in KINDS:
                     s, mid = f["steps"][k], SWEDEN[k][1]
@@ -99,4 +107,4 @@ def door():
 
 
 if __name__ == "__main__":
-    {"ends": ends, "door": door}[sys.argv[1] if sys.argv[1:] else "ends"]()
+    {"ends": ends, "thin": thin, "door": door}[sys.argv[1] if sys.argv[1:] else "ends"]()
