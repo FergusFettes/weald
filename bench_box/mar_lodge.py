@@ -7,6 +7,7 @@ BITES=<npz> (wights' mar-lodge-pine-bites, RULE liked|height, EARLY 13|21 deer t
 Reads in 2015 pines a ha standing older than three years (seedling classes and trees), within 50 m of a coning pine (its cell and the
 twelve round it) and beyond, and the share of 60 m2 plots holding one (Poisson on each cell's density). No ground plants: heather's
 hold is not applied (it would cut entry by est over pine's ground ref 0.6).
+For the mixed pine and birch range see experiments/mar_range.py.
 For building, add a fourth argument for Derry only, either a constant depth in metres below ground
 or twelve comma-separated monthly depths (Jan-Dec, repeated each year). Uses boxes thin. Omit to replay
 the original class-only forecast. SIDE and SLOTS reduce grid and capacity for small probes.
@@ -21,7 +22,8 @@ args: glen end seed [depth]   env GUSTS=<npz> SEND=hill BITES"""
 import json, os, sys, time
 import numpy as np
 from weald.bench.common import make, recipe, taxa
-from weald.ground.synthetic import SyntheticGround, pine_seedbed
+from weald.ground.synthetic import pine_seedbed
+from weald.bench.mar import ground, monthly
 from weald.processes import rates
 from weald.run.boxes import REP, boxes
 
@@ -30,14 +32,9 @@ if len(sys.argv) not in (4, 5) or sys.argv[1] not in ("lui", "derry"):
 glen, end, seed = sys.argv[1], sys.argv[2], int(sys.argv[3])
 depth = None
 if len(sys.argv) == 5:
-    depth = np.broadcast_to([float(v) for v in sys.argv[4].split(",")], (12,))
-    if glen != "derry" or not (np.isfinite(depth) & (depth >= 0)).all():
-        raise ValueError("depth requires Derry and finite monthly values, none above ground")
+    depth = monthly(glen, [float(v) for v in sys.argv[4].split(",")])
 SEND = os.environ.get("SEND", "hill")
 N, CELL, Y0, Y1 = int(os.environ.get("SIDE", 80)), 25.0, 1985, 2015
-site = {"t_mean": 6.0, "t_amp": 6.5, "precip": 1000.0} if glen == "lui" else {"t_mean": 5.5, "t_amp": 6.5, "precip": 1100.0, "wetness": 1.0}
-CLS = [1] if glen == "lui" else [2]
-g = SyntheticGround.sites([site] * N, patches=N, cell_m=CELL)
 _gz = np.load(os.environ["GUSTS"])
 G50, GUSTS = float(_gz["g50_9"]), _gz[f"gust_9_{seed}"]
 RULE, EARLY = os.environ.get("RULE", "liked"), os.environ.get("EARLY", "13")
@@ -65,31 +62,18 @@ FROM = int(os.environ.get("ENTRY_FROM", Y0))  # no entry before this year
 shut = False  # no entry: the last three years run again for the pines older than three
 
 
-def forcing(years, read=g.forcing):
-    f = dict(read(years))
-    yy = np.asarray(list(years))
-    for k, v in list(f.items()):
-        if np.ndim(v) >= 4 and np.shape(v)[3] == len(g.classes):
-            f[k] = np.ascontiguousarray(np.asarray(v)[:, :, :, CLS])
-    sh = np.shape(f["t_cold"])
-    f["site_fraction"] = np.ones(sh + (1,))
-    f |= {"gust": np.broadcast_to(GUSTS[yy % len(GUSTS)][:, None, None, None], sh + (1,)).copy(), "gust_50": np.full(sh + (1,), G50),
-          "dams": np.full(sh, 16.0), "gyc_share": np.full(sh, 0.8)}
+def edits(f, yy, sh):
     if scale is not None:
         f["est_scale"] = np.broadcast_to(scale[..., None, None], sh + (1, 1)).copy()
     if shut or FROM > Y0:
         f["est_scale"] = np.array(f.get("est_scale", np.ones(sh + (1, 1)))) * (not shut) * (yy + Y0 >= FROM)[(slice(None),) + (None,) * (len(sh) + 1)]
-    if depth is not None:
-        f["water_depth"] = np.broadcast_to(depth, sh + (1, 12)).copy()
     if B is not None:
         i = np.clip(yy, 0, len(B["bitten"]) - 1)
         for key, src in (("seedling_bitten", "bitten"), ("seedling_killed", "killed")):
             f[key] = np.broadcast_to(B[src][i][:, None, None, None, None, :], sh + (1, 1, B[src].shape[-1])).copy()
-    return f
 
 
-g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.classes[c] for c in CLS), "static": g.static,
-                    "forcing": staticmethod(forcing), "accept": staticmethod(lambda *a: None)})()
+g2 = ground(glen, N, CELL, depth=depth, gusts=GUSTS, reference=G50, edits=edits)
 changes = dict(leaf_crown=(), drought_keep=(), patch_m2=CELL ** 2)
 if "SLOTS" in os.environ:
     changes["slots"] = int(os.environ["SLOTS"])
@@ -99,7 +83,7 @@ if "COUNT" in os.environ:
     changes["count_once"] = os.environ["COUNT"]
 if "DEATH" in os.environ:
     changes["seedling_death"] = float(os.environ["DEATH"])
-cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g.pet_form,
+cfg, name = boxes(young_end=end, seedling_end=SEND, bog="thin" if depth is not None else "none", drought_slopes=g2.pet_form,
                   changes=changes, chunk=3, edges="wrapped", light_even=True, seed_rain=0.0)
 print(name, "glen", glen, flush=True)
 lib = taxa(["pine"])

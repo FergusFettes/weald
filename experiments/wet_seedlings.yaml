@@ -20,7 +20,8 @@ sources:
   pine_check: >
     Saarinen et al. 2013, Suo 64: 51-75, figs 7B and 8B, https://suo.fi/pdf/9887. Sown pine, two trials. Read by eye. It set no
     point of the rule, but both were read in the same sitting, so it is a check and not a blind test. The entry rule's
-    kind end already uses its seedling counts.
+    kind end already uses its seedling counts. Both trials later informed sown_pine.yaml,
+    so neither can test the sown curve.
   birch: >
     Lanta and Hazukova 2005, Ann. Bot. Fennici 42: 247-256, downy birch on cut-over peat at 650 m in the Sumava. The two halves
     disagree. Field, one season: 2.44 g gained at 11.7 cm against 1.18 at 34.3 (p. 252). The dry black peat may have parched

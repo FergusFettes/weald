@@ -43,3 +43,30 @@ def test_bad_depth_refused_before_loading_gusts(monkeypatch, glen, depth):
     monkeypatch.setattr(sys, "argv", [str(BENCH), glen, "low", "1", depth])
     with pytest.raises(ValueError):
         runpy.run_path(str(BENCH))
+
+
+def test_mixed_wood_uses_the_same_water_for_both_birch_curves():
+    study = runpy.run_path(str(BENCH.parents[1] / "experiments" / "mar_range.py"))
+    for rule in ("hard", "kind"):
+        r = study["wood"]("derry", 7, "low", rule)
+        assert set(r.lib.names) == {"pine", "birch"}
+        assert r.cfg.seedling_wet == rule and r.cfg.wet_slope_guess == 0.3
+        assert r.cfg.disperse_method == "fft"
+        fields = r.forcing(range(2))
+        np.testing.assert_array_equal(fields["water_depth"], 0.07)
+        np.testing.assert_array_equal(fields["base_status"], 0.1)
+
+
+def test_boxes_reject_unknown_dispersal_method():
+    from weald.run.boxes import boxes
+
+    with pytest.raises(ValueError, match="disperse_method"):
+        boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes="thornthwaite",
+              disperse_method="fftt")
+
+
+@pytest.mark.parametrize(("depth", "rule"), [(7, None), (None, "kind"), (7, "paired")])
+def test_mixed_wood_requires_one_end_with_depth(depth, rule):
+    study = runpy.run_path(str(BENCH.parents[1] / "experiments" / "mar_range.py"))
+    with pytest.raises(ValueError, match="hard or kind"):
+        study["wood"]("derry", depth, "low", rule)

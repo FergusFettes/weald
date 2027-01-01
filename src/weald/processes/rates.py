@@ -1697,7 +1697,8 @@ PLANTED_ENTRY = {
 }
 # Height growth of seedlings by water depth (Config.seedling_wet), a share of the best, (depth m, share), May-October mean of
 # months cut to 0..WET_CAP. Pine: Pearson 2011 section 3.2.3, leaders of 5.5, 12.3 and 13.5 cm at 7, 35 and 43 cm, planted, on
-# peat. At 0 m a GUESS, WET_SLOPE_GROWTH's 0.2. Birch: hard as pine (a GUESS); kind is Lanta & Hazukova 2005, planted downy birch
+# peat. At 0 m a GUESS, WET_SLOPE_GROWTH's 0.2. Birch height response is unresolved. Carry hard (as pine) and kind as a range.
+# kind is Lanta & Hazukova 2005, planted downy birch
 # that put on no less weight at 11.7 cm than at 34.3 (2.44 g against 1.18, cut to the same), its 0 m WET_SLOPE_GROWTH's 0.65.
 # birch_paired: the same trial's 11.7 cm, its 0 m FITTED (0.23 to 0.44) so that birch in wet hollows does 1.65 (1.5 to 1.8) times as
 # well against dry ground as pine beside it, conditional on pine’s guessed 0.2 at the surface (Nordin et al. 2023, silver birch, fig. 7; experiments/planting_positions.yaml).
@@ -1706,7 +1707,7 @@ SEEDLING_WET = {
     # Kaunisto 75(2), table 16, unfertilised sown pine at constant water levels. Mean of 9.8/10 and 8.3/9.5.
     # Keep the surface prior and leave dry stress to drought. This is a greenhouse sensitivity only.
     "pine_steady": ((0.0, 0.2), (0.10, 0.93), (0.29, 1.0)),
-    # Saarinen 2013 figs 7B and 8B, sown on scalped peat. Hold the surface prior to the fitted depth.
+    # Saarinen 2013 figs 7B and 8B, sown on scalped peat. Only the onset is fitted. Both the surface share and full recovery at 35 cm are priors.
     "pine_sown": ((0.13, 0.2), (0.35, 1.0)),
     "birch_kind": ((0.0, 0.65), (0.117, 1.0)),
     "birch_paired": ((0.0, 0.34), (0.117, 1.0)),

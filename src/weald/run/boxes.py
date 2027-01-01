@@ -26,7 +26,7 @@ BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3), "none": {}}  # thin:
 ENDS = {"young_end": ("low", "high", "middle"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
 TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "wet_slope_guess_fed", "poor_peat_entry")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
-OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
+OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots", "disperse_method")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
 
 
@@ -46,6 +46,8 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
         raise ValueError("boxes: name drought_slopes, the ground's evaporation (its pet_form)")
     if bad := sorted(set(open_) - set(OPEN)):
         raise ValueError(f"boxes: {bad} are not how a box is run; a change to what grows goes in changes, and only a setting the preset holds")
+    if open_.get("disperse_method", "shift") not in ("shift", "fft"):
+        raise ValueError("boxes: disperse_method must be shift or fft")
     changes = dict(changes or {})
     if bad := sorted(set(changes) - set(BOXES) - set(ENDS) - set(BOG["thin"]) - set(TRIED)):
         raise ValueError(f"boxes: {bad} not in the preset; add it to the preset by ruling, not to one run")
