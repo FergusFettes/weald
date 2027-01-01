@@ -5,6 +5,7 @@ uv run python experiments/oak_preset.py bench WOOD ARM SEED     WOOD lowland | l
     young deaths as measured, beech's high or low (files into ~/tmp/oak-preset/bench)
 uv run python experiments/oak_preset.py same A.npz B.npz        are two bench runs the same in every digit?
 uv run python experiments/oak_preset.py gather                  the bench files, and sun_boxes.py's in ~/tmp/oak-preset/boxes/SITE-ARM-SEED.jsonl, into oak_preset.jsonl
+uv run python experiments/oak_preset.py score                   the forecast's spans against the runs
 uv run python experiments/oak_preset.py                         the tables, every seed; old runs from one_ruler_bench, preset_middle_bog, _2 and dry_loan.jsonl"""
 import json
 import os
@@ -109,6 +110,33 @@ def tables():
         print(f"   {top[0]} over {top[1]}, new: {np.mean(gap):+.2f} [{min(gap):+.2f}, {max(gap):+.2f}]" + (", a tie" if min(gap) < 0 < max(gap) else ", leads"))
 
 
+def score():
+    """The forecast's spans against the mean of seeds 1 to 3, and of every seed run."""
+    import re
+
+    import yaml
+    said = next(v for k, v in yaml.safe_load(open(HERE / "oak_preset.yaml")).items() if k.startswith("forecast"))
+    dark = {"young_p0 0.30": "p030", "deaths as measured, beech high": "deaths_hi", "deaths as measured, beech low": "deaths_lo"}
+    want = {(*k.split(", "), "middle")[:2]: v for k, v in said.items() if k.startswith(("box", "bench"))} | {("bench lowland", dark[k]): v for k, v in said["oak 0.015 alone, lowland bench"].items()}
+    runs = {(r["place"], r["arm"], r["seed"]): r["at"] for r in map(json.loads, open(HERE / "oak_preset.jsonl"))}
+    hit = {3: [0, 0], 5: [0, 0]}
+    for (place, arm), spans in want.items():
+        for k, text in spans.items():
+            span = re.match(r"([\d.]+) \[([\d.]+), ([\d.]+)\]", text)
+            if not span:
+                continue
+            guess, lo, hi = map(float, span.groups())
+            line = []
+            for top in (3, 5):
+                at = [v for (p, a, s), v in runs.items() if (p.lower(), a) == (place.lower(), arm) and s <= top]
+                got = np.mean([a["600"]["oak"] for a in at]) / np.mean([a["300"]["oak"] for a in at]) if " over " in k else np.mean([a["600"][k] for a in at])
+                hit[top][0] += lo <= got <= hi
+                hit[top][1] += 1
+                line.append(f"{len(at)} seeds {got:.3g}" + ("" if lo <= got <= hi else " OUTSIDE"))
+            print(f"{place}, {arm}: {k} said {guess:g} [{lo:g}, {hi:g}]; " + "; ".join(line))
+    print("inside the span: " + "; ".join(f"seeds 1 to {t}, {a} of {b}" for t, (a, b) in hit.items()))
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["bench"] and len(sys.argv) in (5, 6):
         bench(*sys.argv[2:4], *map(int, sys.argv[4:]))
@@ -116,6 +144,8 @@ if __name__ == "__main__":
         sys.exit(0 if same(*sys.argv[2:4]) else 1)
     elif sys.argv[1:] == ["gather"]:
         gather()
+    elif sys.argv[1:] == ["score"]:
+        score()
     elif not sys.argv[1:]:
         tables()
     else:
