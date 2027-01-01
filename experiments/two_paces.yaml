@@ -37,4 +37,6 @@ leaf or deaths:
   beech leaf, double-sided m2 a m2, at 20, 37, 50, 62 years: {2.0: [23.2, 20.9, 18.0, 15.7], 1.0: [17.2, 20.8, 20.0, 18.7], two: [18.8, 19.9, 18.4, 17.0]}
   beech trunk at the same: {2.0: [51.7, 55.1, 52.6, 49.8], 1.0: [33.2, 46.8, 49.5, 49.9], two: [38.3, 47.1, 47.7, 47.5]}
   stems lost a year, %: {beech, Dobroc 20 to 50: 4.9, beech, Kalsa 37 to 65: [5.0, 4.8, 6.1], beech, weald 2.0 20 to 50: 4.2}
-  reading: "deaths, not leaf: leaf falls by a third while trunk holds, and differs by 19 % between paces on the same trunk. By counting; no run with other deaths"
+  reading: "not leaf, and deaths only in part (see the sums below): leaf falls by a third while trunk holds, and differs by 19 % between paces on the same trunk. By counting; no run with other deaths"
+  sums, stopped trees dying faster, all else as stored, seed 1, trunk m2 and stems: {rate a year: [0.049, 0.10, 0.15, 0.19, at once], "beech at 37 (Kalsa 29, 3760)": [[55, 3880], [46, 1810], [42, 1140], [40, 930], [36, 670]], "oak at 42 (Slovakia 30, 3670)": [[46, 2910], [38, 1200], [35, 770], [34, 660], [31, 490]]}
+  so: "a faster death alone fails on stems. 83 % of stems have stopped growing at 30 to 45 years; Slovak oak lost 4.3 % of all stems a year, so at 14 to 19 % for stopped oaks at most 23 to 31 % can have stopped"
