@@ -164,18 +164,20 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
     # Tracked water uses cfg.forclim_draw even when the ground supplies aet_pet_tm.
     g = SyntheticGround.sites(sites, patches=1)
     g_f = {k: v[0] for k, v in g.forcing(range(1)).items()}
-    assert "aet_pet_tm" in g_f
+    np.testing.assert_array_equal(g_f["aet_pet_tm"][:, 0, 1], vals["stabilize"])
     tracked = {}
     for rule in water.DRAW_RULES:
         r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
         rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
-        index = "aet_pet_tm" if rule == "forclim" else "tracked_aet_pet_tm"
+        index = "tracked_aet_pet_tm"
         np.testing.assert_array_equal(rf[index][:, 0, 1], vals[rule].astype(rf[index].dtype))
         st = r.init_state()
         p = r.model.live(r.params)
         env = r.model._env(rf, st, np.zeros(st["frac"].shape), p)
-        env_with_field = r.model._env(g_f, st, np.zeros(st["frac"].shape), p)
-        np.testing.assert_allclose(env["moisture"], env_with_field["moisture"], rtol=1e-6)
+        # With no index at all, repeated weather here gives the same one-year result.
+        weather_only = {k: v for k, v in g_f.items() if k != "aet_pet_tm"}
+        env_weather = r.model._env(weather_only, st, np.zeros(st["frac"].shape), p)
+        np.testing.assert_allclose(env["moisture"], env_weather["moisture"], rtol=1e-6)
         tracked[rule] = np.asarray(env["moisture"])[:, 0, 1, 0]
     assert tracked["stabilize"][0] > tracked["forclim"][0] + 0.15
     np.testing.assert_allclose(tracked["stabilize"][1], tracked["forclim"][1], rtol=1e-6)
@@ -195,7 +197,9 @@ def test_forclim_draw_reaches_synthetic_ground_and_model_tracked():
     np.testing.assert_allclose(end_ba["stabilize"][1], end_ba["forclim"][1], rtol=1e-6)
 
     # Supplied water keeps the ground's supplied aet_pet_tm unchanged.
-    r_sup = runner("bins", g, forclim_draw="stabilize")
+    legacy = SyntheticGround.sites(sites, patches=1, forclim_draw="forclim")
+    r_sup = runner("bins", legacy)
+    assert r_sup.cfg.forclim_draw == "stabilize"
     rf_sup = {k: v[0] for k, v in r_sup.forcing(range(1)).items()}
     assert "aet_pet_tm" in rf_sup
     st_sup = r_sup.init_state()
@@ -220,17 +224,37 @@ def test_tracked_draw_keeps_seed_and_patch_areas(wrapper):
             return f
 
     sites = [{"t_mean": 10., "precip": 850., "soil_depth": 0.1}]
-    g = Seeded.sites(sites)
+    g = Seeded.sites(sites, forclim_draw="forclim")
     years = range(2)
     expected = SyntheticGround.sites(sites, forclim_draw="stabilize").forcing(years)
     patches = (Patched if wrapper == "patched" else PartedGround)(g, 2)
-    r = runner("bins", patches, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}},
-               forclim_draw="stabilize")
+    r = runner("bins", patches, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}})
     f = r.forcing(years)
     np.testing.assert_array_equal(f["seed_in"], g.forcing(years)["seed_in"])
     np.testing.assert_allclose(f["site_fraction"], np.repeat(expected["site_fraction"], 2, -1) / 2)
     np.testing.assert_allclose(f["tracked_aet_pet_tm"], np.repeat(expected["aet_pet_tm"], 2, -1))
     assert "aet_pet_tm" in g.forcing(years)
+
+
+@pytest.mark.parametrize("rule", water.DRAW_RULES)
+def test_tracked_water_with_legacy_ground(monkeypatch, rule):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    g = SyntheticGround.sites([{"t_mean": 10., "precip": 120., "soil_depth": 1.}], patches=1)
+    # Like LandsimGround, supply a climate index independent of the requested draw.
+    fields = g.forcing(range(1))
+    fields["aet_pet_tm"] = np.full_like(fields["aet_pet_tm"], 0.25)
+    monkeypatch.setattr(g, "forcing", lambda years: fields)
+    r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)
+    f = {k: v[0] for k, v in r.forcing(range(1)).items()}
+    st = r.init_state()
+    args = (f, st, np.zeros(st["frac"].shape), r.model.live(r.params))
+    if rule == "forclim":
+        np.testing.assert_array_equal(r.model._env(*args)["moisture"], 0.25)
+    else:
+        with pytest.raises(ValueError, match=f"forclim_draw={rule!r}"):
+            r.model._env(*args)
 
 
 def test_tracked_draw_keeps_previous_dry_year():
@@ -244,7 +268,7 @@ def test_tracked_draw_keeps_previous_dry_year():
     reset = water.forclim_bucket(*weather, water.AWC_PER_M, years=1)
     previous = f["aet_pet_tm"][0, 0, 0, 1]
     assert reset > previous + 0.1  # A full January bucket would mask last year's drought.
-    for options in ({}, {"forclim_draw": "stabilize"}):
+    for options in ({}, {"forclim_draw": "forclim"}):
         r = runner("bins", g, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, **options)
         rf = {k: v[0] for k, v in r.forcing(range(1)).items()}
         st = r.init_state()
@@ -297,7 +321,7 @@ def test_forclim_draw_reaches_tile_ground(monkeypatch):
 
     # Tracked water on a default TileGround also honours cfg.forclim_draw on shallow soil.
     tg = tiles.TileGround("unused", (0, 0, 2000, 2000))
-    assert "aet_pet_tm" in tg.forcing(range(1))
+    np.testing.assert_array_equal(tg.forcing(range(1))["aet_pet_tm"][0], vals["stabilize"])
     tracked = {}
     for rule in ("forclim", "stabilize"):
         r = runner("bins", tg, rec_kw={"ground": {"soil": "supplied", "water": "tracked"}}, forclim_draw=rule)

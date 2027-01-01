@@ -150,9 +150,9 @@ class Runner:
         stop = years.stop  # under hold the chunk's first year stands for all of it
         if self.hold:
             years = range(years.start, years.start + 1)
-        override = (self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
-                    and self.cfg.forclim_draw != "forclim")
-        token = tracked_draw.set(self.cfg.forclim_draw if override else None)
+        # Even the default draw can differ from the ground's supplied rule.
+        tracked = self.cfg.water == "tracked" and self.cfg.drought_index == "forclim"
+        token = tracked_draw.set(self.cfg.forclim_draw if tracked else None)
         try:
             f = self.ground.forcing(years)
         finally:
