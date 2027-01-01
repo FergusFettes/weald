@@ -17,6 +17,7 @@ which number the preset's ends use:  # low | high, and the page's middle. rates.
   rowan: "0.042 at both ends, hazel's low; NOT on the page, so left at 0.042. tree-lab's oak_first.py has 0.11"
 so the ends: "high: middles for oak, beech, hazel and birch beside tops for ash, elm, alder, willow, aspen and pine. low mixes too: lows for most, a middle for birch and hazel. Ash to oak 22 | 186, middle 55; birch to pine 2.3 | 3.3, middle 2.0; alder to pine 0.9 | 3.5, middle 1.7"
 option: "young_end middle, off: every kind at the page's middle, rates.YOUNG_MIDDLE"
+option, decided: "the main case since 1 January 2027, low and high its range (preset_middle_bog.yaml). Still named by each run"
 run: "sun_boxes.py: Rannoch, the Lakes, the Fylde, Breckland; sun, today's map, 200 years, seed 1; low, middle, high. wold f0fc203. Low is stored on today's code (gales_boxes.jsonl), high is not and is run"
 seen before: "the low runs, % of trunk: Rannoch pine 49.4, birch 44.3; Lakes 47.8, 44.4; Fylde 59.1, 22.2, alder 14.6; Breckland 72.5, 17.1. High on older code: Rannoch 58.8, 35.0; Fylde 56.0, 12.4, alder 25.1; Breckland 85.9, 6.9"
 forecast, year 200, % of trunk:
