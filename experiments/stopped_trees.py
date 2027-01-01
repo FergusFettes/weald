@@ -2,10 +2,12 @@
 
 uv run python experiments/stopped_trees.py run WOOD SEED     (WOOD mixed | oak | beech; OAK_OUT, ~/tmp/stopped)
 uv run python experiments/stopped_trees.py table
+uv run python experiments/stopped_trees.py light RESERVES.csv     (light entering plainly, a soft foot, and both, beside the librarian's thin-tree-growth.csv)
 
 mixed: oak_first.py's lowland wood at the preset's middle, gales on, ten-year spells from years 100, 150, 200, 300, 400, 500, as the reserves are old, mixed and uneven.
 oak, beech: oak_pace.py's planted benches, 10,000 a hectare, spells from years 32 and 50. Growth is a tree's mean over ten years, trees from 7 cm alive at both ends.
-Each lift is worked out tree by tree and year by year with all else as it was: no shade; no dead stop (under 20 % light the light factor runs straight to nought); no wood limit.
+Each lift is worked out tree by tree and year by year with all else as it was: no shade cut; no dead stop (under 20 % light the light factor
+runs straight to nought); no wood limit. The wood limit is worked out afresh for the growth a lift gives back: a tree that does not grow meets no limit.
 """
 import os
 import sys
@@ -18,7 +20,7 @@ import oak_first as O
 
 OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/stopped"))
 SPELLS = {"mixed": (100, 150, 200, 300, 400, 500), "oak": (32, 50), "beech": (32, 50)}
-LIFTS = ("as it is", "no shade", "no dead stop", "no wood limit")
+LIFTS = ("as it is", "no shade cut", "no dead stop", "no wood limit", "no dead stop and wood shared by leaf, lit or not", "no shade cut nor wood limit")
 REL, STEPS = (0, .5, .75, 1, 1.5, 99), (-9, .03, .1, .2, .3, .5, 99)
 
 
@@ -37,7 +39,12 @@ def run(wood, seed):
             return rates.dbh_increment(d, h, p["h_max"], fh, p["kg_g1"], p["_R_out"] * light**.5)
         f = rates.light_response_94(L, p["kla94"])
         soft = jax.numpy.where(L < .2, rates.light_response_94(L * 0 + .2, p["kla94"]) * L / .2, f)
-        jax.debug.callback(lambda *a: seen.append([np.array(x) for x in a]) if on[0] else None, dd, gain(f), gain(L * 0 + 1.0), gain(soft), s, L)
+        plain, both = gain(f**2), gain(soft**2)  # light entering as it is, not under the root
+        lit, soft = gain(L * 0 + 1.0), gain(soft)
+
+        def held(got, light):
+            return got * budget(h, n, fh * got, light, p, frac_ndim, floor, area, rsds, dd=got, leaf=leaf)
+        jax.debug.callback(lambda *a: seen.append([np.array(x) for x in a]) if on[0] else None, dd * s, gain(f) * s, held(lit, L), held(soft, L), dd, held(soft, L * 0 + 1.0), lit, held(plain, L), held(both, L), L)
         return s
     rates.light_budget = watched
     if wood != "mixed":
@@ -73,9 +80,12 @@ def run(wood, seed):
         big = (n > 0) & (d >= 7)
         dq = np.sqrt((d**2 * big).sum(1) / np.maximum(big.sum(1), 1))
         keep = big & (n1 > 0) & (tx1 == tx) & (d1 >= d - 1e-4)
-        own, again, lit, soft, s, L = (np.array([np.broadcast_to(x[i], x[0].shape).reshape(-1, O.SLOTS) for x in seen]) for i in range(6))
+        own, again, *lifts, L = (np.array([np.broadcast_to(x[i], x[0].shape).reshape(-1, O.SLOTS) for x in seen]) for i in range(10))
         assert len(own) == 10
-        g = [(d1 - d) / 10, *((x * y).mean(0) for x, y in ((own, s), (again, s), (lit, s), (soft, s), (own, 1)))]
+        own_pace = np.where(again.sum(0) > 1e-6, own.sum(0) / np.maximum(again.sum(0), 1e-6), 1.0)  # each tree's own vigour, which the sums leave out
+        again = again * own_pace
+        lifts = [x if i == 2 else x * own_pace for i, x in enumerate(lifts)]
+        g = [(d1 - d) / 10, *(x.mean(0) for x in (own, again, *lifts))]
         i, j = np.nonzero(keep)
         rows.append(np.c_[np.full(len(i), at), tx[i, j], d[i, j], d[i, j] / dq[i], h[i, j], *(x[i, j] for x in g), L.mean(0)[i, j], i])
         print(wood, seed, at, f"trees {len(i)}, thickness gained as met by own sum: {np.corrcoef(g[0][keep], g[1][keep])[0, 1]:.4f}, and by the sum with light {np.corrcoef(g[1][keep], g[2][keep])[0, 1]:.4f},"
@@ -101,8 +111,31 @@ def table():
                     print(f"  {lo:>4}-{hi:<4} {len(q):6d} trees | % by growth under .03 .1 .2 .3 .5 and over: " + " ".join(f"{100 * x / len(q):3.0f}" for x in np.histogram(q[:, 5], STEPS)[0]))
             q = k[k[:, 5] < .03]
             if len(q):
-                print("  stopped trees still stopped, %: " + ", ".join(f"{t} {100 * (q[:, c] < .03).mean():.0f}" for t, c in zip(LIFTS, (7, 8, 9, 10)))
-                      + f" | light at the top, middle stopped tree {100 * np.median(q[:, 11]):.0f} %, under 8 %: {100 * (q[:, 11] < .08).mean():.0f} %")
+                print("  stopped trees still stopped, %: " + ", ".join(f"{t} {100 * (q[:, c] < .03).mean():.0f}" for t, c in zip(LIFTS, (7, 8, 9, 10, 11, 12)))
+                      + f" | light at the top, middle stopped tree {100 * np.median(q[:, 15]):.0f} %, under 8 %: {100 * (q[:, 15] < .08).mean():.0f} %")
+                print("    and the middle one would then gain, cm a year: " + ", ".join(f"{t} {np.median(q[:, c]):.3f}" for t, c in zip(LIFTS, (7, 8, 9, 10, 11, 12))))
+
+
+def light(path):
+    """Steps of growth under each way for light to enter, weald's trees read to the millimetre, and half the summed gaps from the reserves."""
+    import csv
+    want = {(x["kind"], x["dbh_over_dq"]): x for x in csv.DictReader(open(path)) if x["plots_taken"] == "all plots, read to mm"}
+    cols = ("0_to_0.03", "0.03_to_0.1", "0.1_to_0.2", "0.2_to_0.3", "0.3_to_0.5", "over_0.5")
+    sides = {"thin": (0, 1, ("under 0.5", "0.5 to 0.75", "0.75 to 1")), "thick": (1, 99, ("1 to 1.5", "over 1.5"))}
+    ways = {"as it is": 7, "no root": 13, "soft foot": 9, "both": 14}
+    for wood in SPELLS:
+        zs = [np.load(p) for p in sorted(OUT.glob(f"{wood}-[0-9].npz"))]
+        names, z = list(zs[0]["names"]), np.concatenate([x["rows"] for x in zs])
+        for kind in ("beech", "oak", "pine", "ash") if wood == "mixed" else (wood,):
+            for side, (lo, hi, rows) in sides.items():
+                q = z[(z[:, 1] == names.index(kind)) & (z[:, 3] >= lo) & (z[:, 3] < hi)]
+                real = np.sum([[float(want[kind, k][c]) + (c == cols[0]) * float(want[kind, k]["exactly_0"]) for c in cols] for k in rows if (kind, k) in want], 0)
+                real = 100 * real / real.sum()
+                print(f"\n{wood}, {kind}, {side}er than the mean, {len(q)} trees" + (": reserves " + " ".join(f"{x:3.0f}" for x in real) if wood == "mixed" else ""))
+                for w, c in ways.items():
+                    g = np.maximum(np.round((q[:, 2] + 11 * q[:, c]) * 10) - np.round(q[:, 2] * 10), 0) / 110
+                    got = 100 * np.histogram(g, STEPS)[0] / len(g)
+                    print(f"  {w:10s} " + " ".join(f"{x:3.0f}" for x in got) + f" | over 0.3: {got[4:].sum():3.0f} | middle {np.median(q[:, c]):.3f} cm a year" + (f" | off by {abs(got - real).sum() / 2:.0f}" if wood == "mixed" else ""))
 
 
 if __name__ == "__main__":
@@ -110,5 +143,7 @@ if __name__ == "__main__":
         run(sys.argv[2], int(sys.argv[3]))
     elif sys.argv[1:] == ["table"]:
         table()
+    elif sys.argv[1:2] == ["light"] and len(sys.argv) == 3:
+        light(sys.argv[2])
     else:
         sys.exit(__doc__)
