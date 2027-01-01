@@ -1,0 +1,30 @@
+# Building #9. The lowland bench of oak_number with the eleven lent kinds off beech's drought slope. Forecast written and pushed before any run.
+status: building
+asked: "heartwood, mail ba1bb5a1, after full-woods found that the kinds lent beech's slope decide Wicken at 600 years and that GAP 13's lowland wood rests on the same loan"
+which figures, since the bench is not the boxes: "the bench ground is SyntheticGround's default, pet_form THORNTHWAITE, not the boxes' sun. So the loan is beech's hard slope 2.35 and oak's own is 1.28 (the sun's 2.68 and 1.23 are not these runs). Growth is 1 - b (1 - moisture); at the lowland's moisture near 0.90 the eleven lose 23.5 % of growth and oak 12.8, so moving the loan lifts the eleven by about a seventh and takes away the whole of oak's drought advantage over them. Beech keeps 2.35, pine 1.50, oak 1.28"
+the eleven: "birch, rowan, aspen, willow, alder, hazel, juniper, holly, ash, elm, lime. The Lakes has no drought, so it is untouched and is not run"
+arms: "lowland, no gaps, no dieback, 600 years, 2,048 slots, three seeds: oak's young at 0.002 (the preset's middle, as now) and at 0.0046 (proposed). Ash 0.11, beech 0.3, every other kind at the middle of its own count, rowan 0.042 — oak_number's own lowland row, with drought_b alone added"
+seen before, the same row with the loan in place: "oak's share of trunk at 600: 2.4 % at 0.0016, 3.9 at 0.0046, 9.1 at 0.015; trunk at 600 over 300 is 0.30 to 0.41, so oak falls"
+what I expect, and why:
+  oak's share at 600 %: "0.002 gives 1.4 [0.6, 2.4]; 0.0046 gives 2.2 [1.0, 3.6]. Both below the old row, because oak's one drought advantage in this wood is its slope, and moving the loan hands the same slope to ash, elm, birch and lime"
+  does oak still fall: "yes in all six, trunk at 600 over 300 between 0.20 and 0.40. Nothing here can lift it: it loses standing and the wood grows denser, so the floor darkens and its door passes less"
+  what the number moves: "0.8 points [0.2, 1.6] between 0.002 and 0.0046 at 600 years, smaller than the 1.5 with the loan in place, since oak's share is smaller throughout"
+  who takes it: "the eleven, ash and elm first; beech falls, being the only kind left on 2.35 while its competitors improve"
+  heartwood's statement to Fergus: "holds. At the middle the number moves trunk by well under 1.5 points, and oak dies out either way"
+wrong if:
+  - "oak holds or rises (trunk at 600 over 300 at or above 1.0) in any of the six: then 'oak dies out either way' fails and the loan was carrying oak's loss"
+  - "the gap between 0.002 and 0.0046 at 600 is over 1.5 points: then heartwood's statement to Fergus does not hold with the loan moved"
+  - "beech's share rises when the eleven come off its slope: then I have the slope's sign wrong and nothing here may be read"
+
+what the six runs said (the forecast above stands as written):
+  like for like, lowland, no gaps, no dieback, 600 years, three seeds: "loan in place: oak 2.4 % at 0.0016 and 3.9 at 0.0046, falling x0.30 and x0.36. Loan moved: oak 2.1 % at 0.002 and 3.3 at 0.0046, falling x0.25 and x0.32"
+  oak still falls in all six: "trunk at 600 over 300 is 0.25 [0.21, 0.31] at 0.002 and 0.32 [0.28, 0.35] at 0.0046. Stems over 7 cm a hectare at 600 are 1.0 and 1.8, and the count falls every century (12 8 6 3 2 1; 17 11 7 5 3 2). Oak dies out either way, as with the loan in place"
+  what the number moves with the loan gone: "1.2 points at 600 years (2.1 to 3.3) and 1.9 at 300 (8.2 to 10.1). With the loan in place the same span was 1.5 at 600 and 2.8 at 300"
+  heartwood's statement to Fergus holds, at 600: "at the middle the number moves trunk by 1.2 points, under the 1.5 said, and oak dies out either way. At 300 years it moves 1.9, and it moved 2.8 with the loan in place, so the statement is about 600 and should say so"
+  WHAT THE LOAN REALLY DECIDES IS BEECH, NOT OAK: "share of trunk at 600 with the loan in place ash 36 to 39, beech 34 to 35, elm 24, oak 2 to 4; with it moved ash 45 to 46, elm 27 to 28, beech 22 to 24, oak 2 to 3. Beech loses about a third of its share to ash and elm. Oak barely moves because the two pulls cancel: it loses its drought lead over ash and elm, and gains on beech, which is now the only kind left on 2.35"
+  the wood's weight and light do not move: "43 m2/ha and a floor at 4 % either way, so my reason for expecting a bigger fall (a denser, darker wood) was wrong; only who makes up the wood changes"
+  scoring me: "every figure inside my range — oak 2.1 of 1.4 [0.6, 2.4], 3.3 of 2.2 [1.0, 3.6], the gap 1.2 of 0.8 [0.2, 1.6], the fall 0.25 to 0.32 of 0.20 to 0.40 — and who takes it was right (ash and elm first, beech down). But my middles were low throughout: I had oak losing about two fifths of its share and it lost a seventh"
+  none of my wrong-ifs fired: "oak holds nowhere, the gap is under 1.5 at 600, and beech falls as the slope's sign says it must"
+  so: "the lowland half of oak_number stands for OAK: the fall, the order of the three numbers, and how little the choice between them moves trunk, all survive the loan being moved. What does not survive is the wood oak falls in. Any finding of that bench that rests on beech's share in the lowland must be read again with the loan moved"
+
+mended after heartwood read it (mail 1aca3299): "the two spans are NOT the same. With the loan in place 0.0016 stands beside 0.0046, a factor of 2.88; with it moved, 0.002 beside 0.0046, a factor of 2.30. So 1.2 points against 1.5 does not show that the number matters less. Per log of the number they are equal: 1.5 x ln(2.30) / ln(2.88) = 1.2, which is what came out. The same holds at 300 years only roughly (2.8 x 0.79 = 2.2 against 1.9). There are no stored 0.002 runs with the loan in place on this bench, so the clean comparison would need three more runs"
