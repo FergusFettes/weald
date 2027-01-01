@@ -18,7 +18,7 @@ def main(peat, box, widths):
     from weald.run.runner import SLOT_FIELDS, _resize_slots
 
     seen = {}
-    a = argparse.Namespace(out=tempfile.mkdtemp(), peat=peat, box=box, start=9300, years=300, period=5, water_steps=4, seed=1, block=200, bucket=128, slots=widths[0], fit=False, pool=None, seed_years=0.0, state="sync", dtype="float32")
+    a = argparse.Namespace(out=tempfile.mkdtemp(), peat=peat, box=box, start=9300, years=300, period=5, water_steps=4, seed=1, block=200, bucket=128, sow=256, slots=widths[0], fit=False, pool=None, seed_years=0.0, state="sync", dtype="float32")
     nat, mg, _, name = A.build(a)
     r = nat.bl[0].runner
     step = jax.jit(r._scan_compact_impl)

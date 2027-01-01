@@ -223,9 +223,11 @@ def build(a):
 
     from weald.bench.common import make, recipe, taxa
     from weald.processes import rates
+    from weald.run import national
     from weald.run.boxes import REP, boxes
     from weald.run.national import National, far_q_set
 
+    national.SOW_STANDS = a.sow
     mg, f = ground(a.peat, a.start, a.years, tuple(a.box), a.period, a.water_steps, a.seed)
     elev, aspect = np.nan_to_num(f["elevation"].astype(float)), np.nan_to_num(f["aspect"].astype(float))
     extra = {"dams": 16.0 + (elev - 400.0) / 100.0, "gyc_share": rates.worrell_share(elev, 30.0, aspect, 0.0, WORRELL_ZONE)}  # as BoxGround's
@@ -419,6 +421,7 @@ def main():
     p.add_argument("--state", default="compact")
     p.add_argument("--frames", type=int, nargs="+", default=[])
     p.add_argument("--pool", type=float)
+    p.add_argument("--sow", type=int, default=256, help="stands planted with the mainland's seed in one go, filled up to this; the runner's own is 2,048")
     p.add_argument("--bucket", type=int, default=128, help="a block's stands are filled up to a multiple of this; the runner's own 1,024 is eight times what 1 km holds")
     p.add_argument("--fit", action="store_true")
     run(p.parse_args(rest))
