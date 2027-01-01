@@ -49,12 +49,17 @@ def run(kind, seed):
         names = [(int(a), float(b)) for a, b in zip(where, tag)]
         assert len(set(names)) == len(names), "two trees share a tag"
         return dict(zip(names, leaf[where, slot] / len(n))), np.pi / 4e4 * (d**2 * n).sum() / (len(n) * .09), np.exp(-leaf.sum(1))
+    def stems(st, area):
+        """Stems over 7 cm a hectare and their mean thickness by trunk area, cm."""
+        d, n = np.asarray(trees(st, area)[0]), np.asarray(st["n"], float)
+        big = n * (d >= O.BIG)
+        return big.sum() / (O.M**2 * .09), np.sqrt((big * d**2).sum() / max(big.sum(), 1e-9))
     track = []
     for y in range(0, CUT, 10):
         st, raw, area = r.run(range(y, y + 10), state=st, seed=seed)
         area = jax.numpy.asarray(area)[-1]
         _, trunk, light = look(st, area)
-        track.append((y + 10, trunk, light.mean(), np.median(light)))
+        track.append((y + 10, trunk, light.mean(), np.median(light), *stems(st, area)))
     before, trunk, light = look(st, area)
     d = np.asarray(trees(st, area)[0])
     n = np.asarray(st["n"]).copy()
@@ -88,7 +93,7 @@ def table():
             continue
         t, w = np.mean([z["track"] for z in zs], 0), np.mean([z["rows"] for z in zs], 0)
         print(f"\n{kind}, {len(zs)} seeds, fullest {max(int(z['full']) for z in zs)}\n  closed: " + " | ".join(
-            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f})" for y, g, m, _ in t[[3, 5, 7, 9, 11]]))
+            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f}), {s:.0f} a ha of {d:.0f} cm" for y, g, m, _, s, d in t[[3, 5, 7, 9, 11]]))
         print("  year after | trunk whole, cut | floor % whole, cut | leaf x dimming whole, cut | share of the cut leaf made good: same trees, living longer, new trees | sum")
         for i in (0, 1, 2, 3, 5, 10, 20, 30):
             y, ga, gb, la, lb, a, b, gone, same, longer, new, _ = w[i]
