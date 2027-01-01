@@ -921,6 +921,11 @@ LEAF_STAND_HELD = (0.0, float("inf"))
 LEAF_DENSITY = {"pine": (-3.8863, 1.9074, 1.0350, 0.1812)}
 
 
+def density_weight(d, full_cm):
+    """Share of one stem in the density predictor, by basal area up to full_cm."""
+    return jnp.clip(d / full_cm, 0.0, 1.0) ** 2
+
+
 def leaf_density_factor(slope, n, area):
     """N^s for each tree, counting live stems of all kinds per hectare within its patch."""
     total = n.sum(tuple(range(area.ndim, n.ndim)), keepdims=True)

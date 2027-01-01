@@ -1,0 +1,59 @@
+status: building
+code: 83e74f3
+question: How much of the drop in 100-year pine trunk area under equation 6 depends on counting small stems in full?
+assumption: >
+  Forrester et al. 2017 Table A.5 equation 6 gives pine needle area proportional
+  to stems per hectare raised to 0.1812. The transcription does not establish
+  which stems count or the range of densities fitted. Compare counting every
+  stem with weighting stems below 7 cm by their trunk area divided by that
+  of a 7 cm tree. This is a prior from the reporting threshold of rannoch_ba.py.
+  It avoids a jump from no counted stems to one in young stands. Weight only
+  the density predictor. Both arms shade and share light with the resulting
+  leaf and keep the actual stem counts. Neither arm is the preset.
+design: >
+  Repeat pine_leaf_density.yaml with both arms on the same code. Nine synthetic
+  Rannoch stands from bare at each young end, single trees, trunk from 7 cm.
+  Use 3072 slots at the high end because 1536 filled in the earlier trial.
+  The same pooled Finnish controls as before, no new split, 13 years without
+  entry or storms. Finnish gains use rounded endpoints. Measured gains were
+  9.5 m2/ha and 156 m3/ha in 12.3 years. Pine alone throughout.
+gusts_sha256: 2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36
+run: |
+  export GUSTS=<Rannoch gusts npz> READ=100
+  for cm in 0 7; do
+    for seed in 1 2 3; do
+      cfg='{"leaf_stem":"forrester2017_density","leaf_density_full_cm":'$cm
+      ALSO="$cfg}" uv run python bench_box/rannoch_ba.py pine low "$seed"
+      ALSO="$cfg,\"slots\":3072}" uv run python bench_box/rannoch_ba.py pine high "$seed"
+      ALSO="$cfg}" uv run python bench_box/finn_control.py "$seed"
+    done
+  done
+cheap_check: >
+  Seed 1 reached 58.6 and 57.2 m2/ha, already above the 46 mark.
+  Pair the other seeds to test how much the count matters at both ends.
+# Rows give full counts, weighted counts and paired differences in seed order.
+# Finnish ba and m3 are gains per hectare, stems are final stems per hectare.
+low:
+  ba_ha: [[53.8, 53.1, 52.5], [58.6, 57.6, 57.3], [4.8, 4.5, 4.8]]
+  stems7_ha: [[954, 941, 933], [1173, 1181, 1180], [219, 240, 247]]
+  stems_ha: [[4898, 4823, 4943], [5372, 5327, 5419], [474, 504, 476]]
+  leaf_m2_m2: [[5.31, 5.22, 5.22], [5.05, 4.94, 4.96], [-0.26, -0.28, -0.26]]
+  floor_light: [[0.07, 0.074, 0.074], [0.08, 0.085, 0.084], [0.01, 0.011, 0.01]]
+high:
+  ba_ha: [[50.0, 49.5, 48.9], [57.2, 56.1, 55.4], [7.2, 6.6, 6.5]]
+  stems7_ha: [[778, 765, 764], [1028, 1007, 996], [250, 242, 232]]
+  stems_ha: [[11943, 11858, 12144], [14832, 14693, 15089], [2889, 2835, 2945]]
+  leaf_m2_m2: [[6.38, 6.3, 6.28], [6.1, 5.96, 5.95], [-0.28, -0.34, -0.33]]
+  floor_light: [[0.041, 0.043, 0.043], [0.048, 0.051, 0.051], [0.007, 0.008, 0.008]]
+finn:
+  ba: [[8.2, 8.0, 8.1], [8.2, 8.0, 8.1], [0.0, 0.0, 0.0]]
+  m3: [[87, 85, 86], [87, 85, 86], [0, 0, 0]]
+  stems: [[1324, 1320, 1320], [1324, 1320, 1320], [0, 0, 0]]
+cost: 18 local CPU runs in 216 seconds elapsed with overlapping batches, three paired seeds, no slot warnings
+result: >
+  Weighting small stems raises trunk area by 4.5–4.8 m2/ha at the low
+  end and 6.5–7.2 at the high end. The floor gets more light and 219–250
+  more stems per hectare reach 7 cm. Finnish gains match at reported
+  precision, still well below the measured wood gain. The count matters
+  but neither treatment reaches 46. Leave off. The mark includes a guessed
+  allowance for thinnings. No conclusion about other kinds or mixtures.

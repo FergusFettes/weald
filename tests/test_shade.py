@@ -118,6 +118,40 @@ def test_leaf_by_stand_moves_pine_alone_and_gives_the_measured_line(rep, line):
     assert not np.allclose(actual, rates.light_budget(*args))
 
 
+@pytest.mark.parametrize("rep", ["bins", "individuals"])
+def test_small_oaks_count_by_area_in_pine_density_only(rep):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    model = runner(rep, SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["pine", "oak"]),
+                   leaf_stem="forrester2017_density", leaf_density_full_cm=7.).model
+    pe = model.live(model.params0)
+    h = jnp.array([[15., 2.]])
+    n = jnp.array([[100., 400.]])
+    d = jnp.array([[14., 3.5]])
+    if rep == "bins":
+        pe = {k: v[:, None] for k, v in pe.items()}
+        h, n, d = h[..., None], n[..., None], d[..., None]
+    pe = pe | {"d0": d - rates.dbh(h, pe["h_max"])}
+    leaf = model._leaf94(h, n, pe, jnp.array([1e4]))
+    # 100 mature pines and 400 quarter-weight oaks. Oak's own leaf stays unchanged.
+    expected = 2 * 1.0350 * np.exp(-3.8863) * 14 ** 1.9074 * 200 ** 0.1812
+    assert np.isclose(float(leaf.ravel()[0]), expected, rtol=1e-5)
+    ordinary = rates.leaf_area(h, pe, pe["fol94_a1"], pe["fol94_a2"])
+    assert leaf.ravel()[1] == ordinary.ravel()[1]
+    np.testing.assert_array_equal(rates.density_weight(jnp.array([0., 3.5, 7., 14.]), 7.), [0., .25, 1., 1.])
+
+
+@pytest.mark.parametrize("line,diameter", [("off", 7.), ("forrester2017_density", -1.), ("forrester2017_density", np.nan)])
+def test_density_weight_requires_density_line_and_valid_diameter(line, diameter):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    with pytest.raises(ValueError, match="leaf_density_full_cm"):
+        runner("individuals", SyntheticGround.sites([{}], patches=1), lib=load("british15").subset(["pine"]),
+               leaf_stem=line, leaf_density_full_cm=diameter)
+
+
 def test_leaf_density_counts_within_each_patch_and_handles_empty_ground():
     n = jnp.array([[70., 20.], [70., 20.], [0., 0.]])
     area = jnp.array([900., 1800., 0.])
