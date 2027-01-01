@@ -1,5 +1,6 @@
 # Does oak hold at Wicken because other kinds are lent beech's drought slope? weald #9, GAP 13 and 21, 1 January 2027
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end. sun_boxes.py --oak old makes them again"
 why: "the one box where oak lasts to year 600 (preset_middle_bog.yaml). tree-lab's bench gave oak's whole gain on dry ground to the loan, but was void for Wicken by its own mark"
 loan: "by the sun, hard end: counted are oak 1.23, beech 2.68, pine 1.48. Every kind without a count is lent beech's 2.68: birch, ash, elm, lime, hazel, willow, aspen, juniper, yew, holly, rowan. Alder keeps its own rule"
 run: "sun_boxes.py --lent 1.23: those eleven on oak's slope, nothing else changed. Wicken, middle, seeds 1 to 3, 600 years, 6,144 slots, wold f0fc203, boxes@c9e2930c; beside the same seeds in preset_middle_bog.jsonl. Light at the floor is read too"

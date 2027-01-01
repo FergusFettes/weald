@@ -285,7 +285,9 @@ Numbered as in `methods.md`.
 - **What the new number does** ([runs](../experiments/oak_preset.yaml), building, the preset's middle, year 600, old to new on the same seeds). Two dry 10 km boxes gain most, five seeds each: Wicken 1.4 to 2.7 m²/ha
   (3.0 to 6.1 % of trunk) and Breckland 0.70 to 1.7 (1.5 to 3.6 %), chiefly at pine's cost. With the uncounted kinds on oak's drought slope oak has under 0.3 m² in both. Fylde, Lakes and Rannoch keep under 0.05.
   Trunk is still rising at 600 in both dry boxes, as it was at the old number (new ×2.1 and ×1.2 from 300 to 600, old ×2.6 and ×1.2). They start bare, and oak comes late.
-  At Wicken beech now leads on all five seeds, by 0.05 to 1.5 m² over alder; before, pine led two and beech three.
+  At Wicken beech now leads on all five seeds, by 0.05 to 1.5 m² over alder; before, pine led two and beech three. The lead changed
+  because pine lost (−1.2 m², on every seed), not because beech gained (−0.6, and up on one seed). **Where oak gains most the wood ends with less trunk:** −0.5 m² in all at Wicken (1.2 %) and
+  −0.4 at Breckland (0.8 %), down on all ten seeds; elsewhere the mean moves by 0.4 % or less. Why is not shown.
 - **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
   Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
@@ -356,7 +358,7 @@ Numbered as in `methods.md`.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
   at 7.7 %, under the 8 % set for a verdict, so it gave none. Oak is gone by year 600 at every end.
-- **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
+- **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At the old oak number (0.002 at the middle) it has at Wicken
   3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
   while the mean trunk thickens from about 33 to 54–64 cm. **It rests on a loan** ([runs](../experiments/wicken_oak_loan.yaml), three seeds): with birch, ash, elm and eight more kinds on oak's
   drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 % on three seeds, by closing the ground in the first fifty years, but 7 % on a fourth (1 January 2027): how much birch takes is not settled.

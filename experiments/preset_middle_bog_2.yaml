@@ -1,5 +1,6 @@
 # Breckland and Rannoch on the box preset of 1 January 2027, as preset_middle_bog.yaml did for three other woods. weald #9
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end. sun_boxes.py --oak old makes them again"
 preset: boxes@c9e2930c
 runs: "sun_boxes.py, wold f0fc203, sun, 600 years, 6,144 slots; each box at the middle, seeds 1 to 3, and at low and high, seed 1. New preset only: no old run, so the wet growth and the young set are told apart only where a stored run to year 200 allows"
 left out: "Mar, which has no site"

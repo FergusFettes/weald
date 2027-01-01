@@ -1,5 +1,6 @@
 # The lent drought slope: Breckland's whole wood, and which kind does it at Wicken. weald #9, GAP 21, 1 January 2027
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end. sun_boxes.py --oak old makes them again"
 before: "wicken_oak_loan.yaml: eleven kinds have no drought count and borrow beech's 2.68. On oak's 1.23 Wicken loses its oak, and pine and beech give way to ash and elm by year 600"
 preset: "boxes@c9e2930c, wold f0fc203, sun, middle, seeds 1 to 3, 600 years, 6,144 slots. No default is changed"
 runs:

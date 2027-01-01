@@ -1,5 +1,6 @@
 # With gaps, does beech fill them at the low end, and does oak fare any better? After one_ruler.yaml. weald #9, 31 December 2026
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end, and oak_first.py is pinned to it"
 why: "GAP 13 says ash fills the gaps. That was run at the high end, and at the middle in the lowland alone. Without gaps, beech leads at the low end"
 runs: "oak_first.py, gaps = every stem over 5 m of a 900 m2 stand felled once in 100 years by chance: low_gaps in lakes and lowland, ruler_gaps in lakes; 600 years, seeds 1 to 3"
 seen before, year 600, % of trunk:

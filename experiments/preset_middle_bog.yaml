@@ -1,5 +1,6 @@
 # The box preset's two changes: higher wet growth on bog alone, and the middle young set as the main case. weald #9, GAP 13 and 22, 1 January 2027
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end. sun_boxes.py --oak old makes them again"
 approved: "Fergus, 1 January 2027"
 change:
   wet growth: "BOG thin: wet_slope_guess 0.3 stays on very poor ground (base status 0.12 or less), wet_slope_guess_fed 0.1 is new off it. Inside the square root, so 0.55 and 0.32 of best growth"
