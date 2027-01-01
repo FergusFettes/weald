@@ -36,3 +36,13 @@ def test_gradual_matches_advance_when_shelter_is_immediate(monkeypatch):
 
     profile = np.array([[0.6, 0.9]] + [[0.2, 0.1]] * 9)
     np.testing.assert_allclose(gradual(profile), advance(profile[1], profile[0], 10))
+
+
+def test_gradual_recovery_after_two_survivors(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.gale_edge import gradual
+
+    # Row two falls with probability .6² + .4 × .3. Before row three,
+    # probabilities of zero, one and two standing predecessors are .48, .24, .28.
+    third = .48 * .6 + .24 * .3 + .28 * .1
+    np.testing.assert_allclose(gradual(np.array([[.6], [.3], [.1]])), (.6 + .48 + third) / 3)

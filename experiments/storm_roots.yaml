@@ -1,0 +1,58 @@
+issue: 119
+tier: building
+base: 974b938
+question: Can damage before uprooting let measured conifer sway reach the pine mark without losing too many spruce?
+change: |
+  gales_roots keeps the capped pulse of storm_pulse.yaml. For Scots pine
+  and Sitka spruce take Moore's pooled frequency (storm_sway.yaml, eq. 2.7)
+  and a common pulse length in tree heights. For pine alone assume repeated
+  loading finishes a tree as soon as the peak reaches the first damage
+  threshold. Use 0.72 of ultimate anchorage, the Latvian ratio reported
+  in gale_numbers.yaml. This extrapolates from 18–27 m to all heights.
+  No damage memory or gust sequence. The other taxa keep the earlier
+  3.6 s fitted pulse. No winter drag. No default changes.
+fit: |
+  Both storms helped select the rule. With first damage the genus
+  regression gave 14.01 points at length 0.644610, just above the
+  Carron ceiling (70.00014%). Pooled at 0.725992 gave 19.12.
+  Shorten the pooled pulse. At .56 .58 .60 .62 .63 .64 .66 .68
+  heights the central pine errors were 17.46 16.04 14.67 13.37
+  13.25 13.35 14.39 15.90. Keep .63 as a fit. With full strength
+  at .63 the error was 32.84. Applying first damage only in the
+  measured height range gave 16.71 there and 12.49 at .72599.
+  Avoid a sudden strength change at a sample boundary.
+  Replay with experiments.storm_sway.score(length, True, pine_hold=.72).
+check: |
+  uv run python checks/c4_5b_felling.py
+  Six sheltered 1987 pine classes. Mean absolute errors at lower,
+  middle and upper winds 17.27, 13.25, 18.22 points against lift's
+  13.9, constant mean 26.08, default gales 43.29 at middle wind.
+  At 45 m/s the model gives 0, 0, 30.3, 58.7, 67.3, 76.5% against
+  9.9, 22.6, 28.8, 34.6, 71, 94.3% of area blown. Without shelter
+  error rises to 14.88. Stem probabilities stand in for area losses.
+  Carron sheltered at 38 m/s hourly mean gives 0, 0, 37.7, 46.2,
+  66.6%. The upper three are within the overall observed 37–70%.
+  The second misses 7–11%. The fourth is at the eq. 6 floor,
+  below 49–51%. At 36 m/s open oak and beech lose 1.1 and 16.4%
+  (both under 30%), pine 31.2%. At 45 they lose 30.4, 79.1, 90.2%.
+  The earlier advancing edge calculation (gale_edge.yaml) removed
+  crown weight from the tunnel load but retained it in the open cap,
+  allowing up to 10% extra there. This pulse retains it in both.
+bench: |
+  uv run python -c 'from experiments.storm_spread import probe; probe(("gales_roots","gales"))'
+  At 45 m/s and .15 shared log SD the new rule partially felled
+  22 of 24 stands against one. Mean stem and trunk area loss rose
+  from 0.47% to 24.64%. Two stands of 80 equal pines per seed.
+  Paired increases range from 0.625 to 48.75 percentage points.
+spread: |
+  With BENCH_WEATHER set to the original Breckland weather (swarm #55,
+  HadUK-Grid OGL v3, CHELSA v2.1 CC0) and GUSTS to the Rannoch series
+  of storm_pulse.yaml, run
+  uv run python -m experiments.storm_roots | uv run python -m experiments.storm_roots score
+  One wrapped hectare instead of nine to fit local CPUs. Neighbours
+  wrap to the same cell. Pure closed pine and oak, 18 m at start,
+  one, four or nine stands per cell. Each kind takes all surviving
+  area in its own run. Individuals as in storm_pulse.yaml. Compare
+  .15 with nominal .25 (tree SD .001 to reproduce the old floor).
+  Score at year 200 on unrounded trunk area from 7 cm in m²/ha.
+  Pine below 56.5, oak 30 to 41. Three paired seeds per subdivision.

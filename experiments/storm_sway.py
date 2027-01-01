@@ -16,12 +16,12 @@ def frequency(taxon, h, dbh, pooled):
     return 0.0948 + (3.4317 - (0.7765 if taxon == "pine" else 0)) * x
 
 
-def score(length, pooled):
+def score(length, pooled, *, pine_hold=1.0):
     # Scaling duration by length is equivalent to dividing period by length.
     def effective_period(taxon, h, dbh):
         return 1 / (length * frequency(taxon, h, dbh, pooled))
 
-    return _stand_scores(DATA.joinpath, period=effective_period, capped=True, digits=10)
+    return _stand_scores(DATA.joinpath, period=effective_period, capped=True, digits=10, pine_hold=pine_hold)
 
 
 def run(pooled):

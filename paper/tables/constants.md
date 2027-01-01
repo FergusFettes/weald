@@ -77,6 +77,8 @@
 | rates.F_CW | 1.1 | assumed | none | assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given |
 | rates.STEM_FORM | 0.45 | assumed | none | assumed: between a cone (0.33) and a paraboloid (0.5) |
 | rates.GREEN_DENSITY | 900.0 | published | source | ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3 |
+| rates.PINE_HOLD | 0.72 | assumed | secondhand | assumed: Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml; First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights. |
+| rates.PULSE_HEIGHTS | 0.63 | fitted | source | 1987 pine and Carron 1968, experiments/storm_roots.yaml; Pulse length in tree heights fitted with pooled sway and PINE_HOLD. |
 | rates.PULSE_PERIOD | 3.6 | fitted | source | 1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml; Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits. |
 | rates.GALES_SIGMA | 0.25 | adapted | source | nicoll2006anchorage Fig. 3, scatter of single trees about each line, read by eye |
 | rates.OPEN_Z0 | 0.03 | assumed | none | assumed: open grassland roughness |
