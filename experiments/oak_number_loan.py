@@ -5,7 +5,7 @@ The bench of oak_first.py is on thornthwaite, not the boxes' sun: DROUGHT_LINE_S
 bench sits at moisture about 0.90, so the eleven lose 23.5 % of growth where oak loses 12.8. This arm gives the eleven
 oak's own 1.28 instead and asks whether oak's fall, and how much its young number moves, survive it.
 
-uv run python experiments/oak_number_loan.py run OAK SEED   (OAK 0.002 | 0.0046; a file into ~/tmp/oak-number-loan)
+uv run python experiments/oak_number_loan.py run OAK SEED [gaps]   (OAK 0.002 | 0.0046; gaps: felling as gaps_low, with ash dieback from year 150)
 uv run python experiments/oak_number_loan.py table
 """
 import os
@@ -21,15 +21,22 @@ OAK_B = 1.28  # oak's own hard slope on thornthwaite, the bench's form
 O.OUT = C.O.OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/oak-number-loan"))
 
 
-def arm(oak):
-    name = C.arm(oak, 0.11, 0)  # ash 0.11, beech 0.3, every other kind at its middle, no gaps: oak_number's lowland row
-    O.ARMS[name] = O.ARMS[name] | {"drought_b": tuple((k, OAK_B) for k in LENT)}
-    return name
+def arm(oak, gaps=0):
+    """oak_number's lowland row — ash 0.11, beech 0.3, every other kind at its middle — with the eleven on oak's slope."""
+    name = C.arm(oak, 0.11, gaps)
+    loan = {"drought_b": tuple((k, OAK_B) for k in LENT)}
+    O.ARMS[name] = O.ARMS[name] | loan
+    if not gaps:
+        return name, None
+    sick = C.dieback(name)
+    O.ARMS[sick] = O.ARMS[sick] | loan
+    return name, sick
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["run"] and len(sys.argv) == 4:
-        O.run("lowland", arm(sys.argv[2]), int(sys.argv[3]), O.YEARS)
+    if sys.argv[1:2] == ["run"] and len(sys.argv) in (4, 5):
+        name, sick = arm(sys.argv[2], 1 if sys.argv[4:5] == ["gaps"] else 0)
+        O.run("lowland", name, int(sys.argv[3]), O.YEARS, then=(C.ILL_FROM, sick) if sick else None, name=sick)
     elif sys.argv[1:2] == ["table"]:
         C.table()
     else:
