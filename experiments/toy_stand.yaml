@@ -26,3 +26,4 @@ forecast, from sums by hand before any code:
   mark 3: "pine 0.17 deep at 0.22, 0.26 at 0.09: fails; 0.31 if dimming is 0.34. Oak inner four 0.27 [0.15, 0.45] and outermost 0.43 [0.3, 0.6]: both too shallow, but the rise outward comes out. With loss off both 0.9 and no rise"
   the step that does the work: "height spared"
 chosen knowing: "I did these sums before fixing pine's dimming. 0.63 is the library's figure and the worse for the toy; it is the main case, and 0.34 is shown and decides nothing"
+reset: "1 January 2027, before any code: marks 2 and 3 for oak are heartwood's, on the librarian's rings (604643a). If marks 1 or 2 pass on and off, leaf loss is not needed for girth: name the step that is, and say why two_paces.yaml still failed on beech and pine. Height spared off is run as carefully as leaf loss off"
