@@ -282,6 +282,12 @@ Numbered as in `methods.md`.
   tables; by the text the middle is 0.0032. How much oak crown stood near is guessed in both woods. No independent count has judged it. The preset's name is now `boxes@1cf1b502`; `boxes@c9e2930c` and earlier names hold the old oak,
   and did not cover the young numbers at all. `young_oak="old_middle"` (or `old_low`, `old_high`) puts it back.
   Lime, juniper, holly and yew are still guesses, and lime's middle, 0.05, lies under both its ends: for lime low to high is no range.
+- **What the new number does** ([runs](../experiments/oak_preset.yaml), building, the preset's middle, year 600, old to new on the same seeds). Two dry 10 km boxes gain most, five seeds each: Wicken 1.4 to 2.7 m²/ha
+  (3.0 to 6.1 % of trunk) and Breckland 0.70 to 1.7 (1.5 to 3.6 %), chiefly at pine's cost. With the uncounted kinds on oak's drought slope oak has under 0.3 m² in both. Fylde, Lakes and Rannoch keep under 0.05.
+  Trunk is still rising at 600 in both dry boxes, as it was at the old number (new ×2.1 and ×1.2 from 300 to 600, old ×2.6 and ×1.2). They start bare, and oak comes late.
+  At Wicken beech now leads on all five seeds, by 0.05 to 1.5 m² over alder; before, pine led two and beech three.
+- **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
+  Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
   With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
