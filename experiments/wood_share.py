@@ -169,7 +169,7 @@ def grown(a, y, root=True, crown=False, ash=None, stop=None):
     others = (y["warmth"] * y["drought"] * y["wet"])**.5
     usual = y["base"] * (y["light"])**.5 * others
     own = np.where(usual.sum(0) > 1e-6, y["pace"].sum(0) / np.maximum(usual.sum(0), 1e-6), 1.0)
-    pace = y["base"] * others * own * (f**.5 if root else f / y["sun"]**.5)
+    pace = y["base"] * others * own * (f**.5 if root else f)
     h = a[:, 5] + np.r_[np.zeros((1, len(a))), np.cumsum(y["fh"] * y["pace"] * y["met"], 0)[:-1]]
     want = y["number"] * GB_FORM * np.pi / 40000 * ((y["d"] + pace)**2 * (h + y["fh"] * pace) - y["d"]**2 * h)
     may = y["may"]
@@ -183,7 +183,7 @@ def grown(a, y, root=True, crown=False, ash=None, stop=None):
 
 def power(zs, gains, kind, pool=8):
     """The librarian's count (tools/gain-by-size.py): in one plot and spell, 30 trees of the kind or more, sorted by trunk area at the later visit,
-    the slope of log mean gain on log mean trunk area over the five fifths. A plot is pool patches of 0.09 ha side by side."""
+    the slope of log mean gain on log mean trunk area over the five fifths. A plot is pool patches of 0.09 ha side by side; for oak, which is thin on the ground, all 64."""
     out, fifths = [], []
     for (a, _, names), g in zip(zs, gains):
         q = (a[:, 2] == names.index(kind)) & (a[:, 7] > 0)
@@ -210,7 +210,7 @@ def last(path):
         zs = list(load(wood))
         if not zs:
             continue
-        gap = np.concatenate([grown(a, y).mean(0) - (y["pace"] * y["met"]).mean(0) for a, y, _ in zs])
+        gap = np.concatenate([(grown(a, y) - y["pace"] * y["met"]).mean(0)[a[:, 7] > 0] for a, y, _ in zs])
         print(f"\n{wood}: growth by these sums as it is, less the run's own: mean {gap.mean():.5f}, widest {abs(gap).max():.4f} cm a year")
         got = {w: [grown(a, y, **k).mean(0) for a, y, _ in zs] for w, k in ways.items()}
 
@@ -227,7 +227,7 @@ def last(path):
                     print(f"  {w:20s} " + " ".join(f"{x:3.0f}" for x in v) + f" | over 0.3: {v[4:].sum():3.0f} | off by {o:.0f}")
         for kind in KINDS:
             for w in ways:
-                for pool in (8, 4) if w == "now" else (8,):
+                for pool in (64,) if kind == "oak" else (8, 4) if w == "now" else (8,):
                     v, f = power(zs, got[w], kind, pool)
                     print(f"{wood}, {kind}, power of gain on trunk area, {w}, plots of {.09 * pool:.2f} ha: " + (f"{np.median(v):.2f} ({v.min():.2f} to {v.max():.2f}), {len(v)} plots; % a year by fifth "
                           + " ".join(f"{x:.1f}" for x in np.median(f, 0)) if len(v) else "none with 30 trees"))
