@@ -244,3 +244,23 @@ def test_the_runner_asks_about_bog_before_it_builds():
     cfg, _ = boxes(young_end="middle", seedling_end="hill", bog="thin", drought_slopes="sun")
     with pytest.raises(ValueError, match="mapped bog places"):
         Runner(Config(**cfg), None, _Wold(0.125, pet_form="sun"))
+
+
+@pytest.mark.parametrize("bench", ["ash_tolerance", "oak_first"])
+def test_an_old_bench_keeps_the_old_oak_unless_its_caller_names_one(bench, monkeypatch):
+    import importlib
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "experiments"))
+    mod = importlib.import_module(bench)
+
+    def oak(**more):
+        if bench == "ash_tolerance":
+            r = mod.make(1, 1, **more)
+        else:
+            monkeypatch.setattr(mod, "M", 1)
+            monkeypatch.setitem(mod.ARMS, "trial", more)
+            r = mod.make("lowland", "trial", 1)
+        return float(r.model._young_m2[list(r.lib.names).index("oak")])
+    assert oak() == 0.0028
+    assert oak(young_m2=(("oak", 0.0046),)) == 0.0046
+    assert oak(young_oak="old_low") == 0.0012

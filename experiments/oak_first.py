@@ -75,8 +75,8 @@ def make(wood, arm, seed):
     cfg = {k: v for k, v in BOXES.items() if not k.startswith(("exposure_", "esc_"))}  # flat ground: no exposure
     cfg |= dict(drought_slopes=g.pet_form, light_even=True, young_end="high", seedling_end="lowland", edges="wrapped", seed_rain=0.0,
                 climate="fixed", wet_rule="limits", slots=SLOTS, observe_entry=True, observe_light=True) | ARMS[arm]
-    if OLD_OAK and "young_oak" not in cfg and "oak" not in dict(cfg.get("young_m2", ())):
-        cfg |= old_oak(cfg["young_end"], kinds(wood))
+    if OLD_OAK:
+        cfg |= old_oak(cfg["young_end"], kinds(wood), cfg)
     return runner("individuals", ground, lib=load("british15").subset(kinds(wood)), **cfg)
 
 

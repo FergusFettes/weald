@@ -624,9 +624,10 @@ def young_by_seed(names, end):
 YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13, "old_low": 0.0012, "old_middle": 0.002, "old_high": 0.0028}
 
 
-def old_oak(end, names):
-    """The setting that puts oak's young back to the preset's number before 1 January 2027 at this end; nothing in a wood without oak."""
-    return {"young_oak": f"old_{end}"} if "oak" in names else {}
+def old_oak(end, names, cfg=()):
+    """The setting that puts oak's young back to the preset's number before 1 January 2027 at this end; nothing in a wood without oak, or where cfg names oak's number."""
+    named = "young_oak" in cfg or "oak" in dict(dict(cfg).get("young_m2", ()))
+    return {"young_oak": f"old_{end}"} if "oak" in names and not named else {}
 
 
 CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
