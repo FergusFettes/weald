@@ -2,6 +2,7 @@
 
 uv run python experiments/preset_middle_bog.py gather OUT_DIR   sun_boxes.py's files, SITE-YOUNG-SEED-new|old.jsonl, into preset_middle_bog.jsonl
 uv run python experiments/preset_middle_bog.py                  the tables
+uv run python experiments/preset_middle_bog.py 2 [gather OUT_DIR]   the same for preset_middle_bog_2.jsonl: Breckland, Rannoch, light at the floor, and Wicken's loan
 
 New: wet growth 0.3 on bog and 0.1 off it. Old: --wet-guess 0.3, on all wet ground."""
 import json
@@ -19,9 +20,9 @@ def gather(folder):
     for f in sorted(Path(folder).glob("*-*-*-*.jsonl")):
         site, young, seed, wet = f.stem.split("-")
         r = json.loads(f.read_text().splitlines()[-1])
-        if r["peak_slots"] >= r["slots"] or (r["site"], r["young"], r["seed"]) != (site, young, int(seed)) or (r.get("wet_guess") == 0.3) != (wet == "old"):
+        if r["peak_slots"] >= r["slots"] or (r["site"], r["young"], r["seed"]) != (site, young, int(seed)) or (r.get("wet_guess") == 0.3) != (wet == "old") or ("bench: drought_b 1.23" in r["name"]) != (wet == "lent"):
             raise ValueError(f"{f.name}: slots full, or not the run its name says")
-        zones = {y: {k: {"ha": v["ha"], "trunk": v["trunk"]} for k, v in r["at"][y].items() if "," not in k} for y in YEARS}
+        zones = {y: {k: {q: v[q] for q in ("ha", "trunk", "floor", "floor_by_oak") if q in v} for k, v in r["at"][y].items() if "," not in k} for y in YEARS}
         rows.append({"site": site, "young": young, "seed": int(seed), "wet": wet, "name": r["name"], "peak_slots": r["peak_slots"], "at": zones})
     HERE.write_text("".join(json.dumps(r) + "\n" for r in rows))
     print(len(rows), "runs")
@@ -44,9 +45,27 @@ def line(v, m):
     return f"{say(v[:2])} | {say(v[2:])} | {say(m)}  ({np.ptp(m):.1f})"
 
 
+def light():
+    """Light at the floor and oak, on the ground Wicken's oak stands on and its like elsewhere."""
+    slopes = ("lower_slope", "mid_slope", "upper_slope", "steep")
+    rows = [json.loads(x) for f in (HERE, HERE.with_name("preset_middle_bog.jsonl")) for x in f.read_text().splitlines()]
+    print("\nslopes: light at the floor, % (by oak's trunk), and oak, pine, beech, ash, birch in m2/ha")
+    for r in rows:
+        if r["site"] == "Rannoch" or (r["site"] == "Wicken" and r["young"] != "middle") or r["site"] in ("Fylde", "Lakes"):
+            continue
+        out = []
+        for y in YEARS:
+            z = [v for k, v in r["at"][y].items() if k in slopes]
+            ha = sum(v["ha"] for v in z)
+            oak = sum(v["ha"] * v["trunk"]["oak"] for v in z)
+            lit = f"{100 * sum(v['ha'] * v['floor'] for v in z) / ha:4.1f} ({100 * sum(v['ha'] * v['trunk']['oak'] * v['floor_by_oak'] for v in z) / max(oak, 1e-9):4.1f})" if "floor" in z[0] else "   -       "
+            out.append(f"{y}: {lit} " + " ".join(f"{sum(v['ha'] * v['trunk'][k] for v in z) / ha:5.2f}" for k in ("oak", "pine", "beech", "ash", "birch")))
+        print(f" {r['site']:9} {r['young']:6} {r['seed']} {r['wet']:4} " + " | ".join(out))
+
+
 def tables():
     by = {(r["site"], r["young"], r["seed"], r["wet"]): r["at"] for r in map(json.loads, HERE.read_text().splitlines())}
-    for site in dict.fromkeys(k[0] for k in by):
+    for site in dict.fromkeys(k[0] for k in by if k[1] != "middle"):  # a box with its ends; Wicken's runs again are for light() alone
         seeds = sorted(k[2] for k in by if k[0] == site and k[1] == "middle" and k[3] == "new")
         print(f"\n==== {site}: trunk m2/ha, then % of it; old low, old high | new low, middle, high, all seed 1 | middle, seeds {seeds}, and its spread")
         for y in YEARS:
@@ -70,4 +89,12 @@ def tables():
 
 
 if __name__ == "__main__":
-    gather(sys.argv[2]) if sys.argv[1:2] == ["gather"] else tables()
+    if sys.argv[1:2] == ["2"]:
+        HERE = HERE.with_name("preset_middle_bog_2.jsonl")
+        sys.argv.pop(1)
+    if sys.argv[1:2] == ["gather"]:
+        gather(sys.argv[2])
+    else:
+        tables()
+        if HERE.stem.endswith("_2"):
+            light()

@@ -928,6 +928,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - ground.contract.RecordingGround.pet_form
   - ground.contract.RecordingGround.static
   - ground.contract.check_ground
+  - run.runner.bog_is_very_poor  # refuses ground; the mark is rates.VERY_POOR_BASE
   - ground.contract.classes_of
   - ground.landsim.LandsimGround._bp
   - ground.landsim.LandsimGround._read
