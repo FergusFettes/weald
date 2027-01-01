@@ -61,3 +61,35 @@ def test_first_damage_changes_pine_alone_at_matched_cap(monkeypatch):
                 assert np.all(after > before)
             else:
                 np.testing.assert_array_equal(before, after)
+
+
+def test_partial_gaps_and_shelter_recovery(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.gale_edge import gradual
+    from experiments.gale_gaps import gaps
+
+    profile = np.array([[.6], [.3], [.1]])
+    inside, edge = gaps(profile, np.array([.1]), [0., .5, 1.])
+    np.testing.assert_allclose(inside[0], .1)
+    np.testing.assert_allclose(edge[0], profile.mean(axis=0))
+    np.testing.assert_allclose(edge[-1], gradual(profile))
+    # Half the falls open a gap. Row two sees a gap with probability .3.
+    # Row three sees one with probability .5 * (.3 * .6 + .7 * .3).
+    second = .3 * .6 + .7 * .3
+    third = .5 * second * .6 + .3 * .7 * .3 + .7 * .85 * .1
+    np.testing.assert_allclose(edge[1], (.6 + second + third) / 3)
+    assert np.all(np.diff(inside[:, 0]) > 0)
+
+
+def test_bound_allows_more_gaps_than_the_right_endpoint(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.gale_gaps import best, lower_bound
+
+    pair = np.array([[[0.], [.2]], [[.4], [.6]]])
+    limit = np.array([.5, .2])
+    seen = np.array([.7])
+    # Highest permitted predictions at the two endpoints are .2 and .28.
+    # Across the interval allow .2 + .5 * (.6 - .2) = .4.
+    assert lower_bound(pair, seen, limit) == pytest.approx(.3)
+    assert best(pair, seen, limit)[0] == 42.
+    assert best(pair, np.array([.25]))[0] == 0.

@@ -54,12 +54,30 @@ class Part:
         self.mg.accept(year, {"crown_cover": cc.reshape(*cc.shape[:-1], -1, self.split).mean(-1)}, self.part)
 
 
-def build(a):
+def ground(a):
+    """wold's map of the window, and the exposure fields it does not hand over: (ground, {field: (ny, nx)})."""
     import wold
     from lake_district_sun import WORRELL_ZONE
-    from sun_boxes import SLOPES, today
+    from sun_boxes import today
     from wold.exchange import Dealt
     from wold.sources import Raw
+
+    from weald.processes import rates
+
+    half, (x, y) = a.km * 500, a.middle
+    box = (x - half, y - half, x + half, y + half)
+    raw = Raw.default(download=False)
+    first = wold.MapGround(a.store, box, rivers=Path(a.lines), evaporation="warmth")
+    weather = Dealt(raw, *first.squares, first.fields["dtr"], today(a.store, raw, first.squares, a.arm), a.years + a.period, seed=a.seed)
+    mg = wold.MapGround(a.store, box, rivers=Path(a.lines), block=a.period, weather=weather, storms=a.seed, water_steps=a.water_steps, **({"sunshine": True} if a.sunshine else {}))
+    f = wold.store.fetch(box, "open", a.store).fields
+    elev, aspect = np.nan_to_num(f["elevation"].astype(float)), np.nan_to_num(f["aspect"].astype(float))
+    return mg, {"dams": 16.0 + (elev - 400.0) / 100.0, "gyc_share": rates.worrell_share(elev, 30.0, aspect, 0.0, WORRELL_ZONE)}  # as BoxGround's
+
+
+def assemble(mg, extra, a):
+    """The preset on any ground whose forcing and accept take a `part`, in blocks under National."""
+    from sun_boxes import SLOPES
 
     from weald.bench.common import make, recipe, taxa
     from weald.core.model import RAW
@@ -67,15 +85,6 @@ def build(a):
     from weald.run.boxes import REP, boxes
     from weald.run.national import National, far_q_set
 
-    half = a.km * 500
-    box = (MIDDLE[0] - half, MIDDLE[1] - half, MIDDLE[0] + half, MIDDLE[1] + half)
-    raw = Raw.default(download=False)
-    first = wold.MapGround(a.store, box, rivers=Path(a.lines), evaporation="warmth")
-    weather = Dealt(raw, *first.squares, first.fields["dtr"], today(a.store, raw, first.squares, a.arm), a.years + a.period, seed=a.seed)
-    mg = wold.MapGround(a.store, box, rivers=Path(a.lines), block=a.period, weather=weather, storms=a.seed, water_steps=a.water_steps, **({"sunshine": True} if a.sunshine else {}))
-    f = wold.store.fetch(box, "open", a.store).fields
-    elev, aspect = np.nan_to_num(f["elevation"].astype(float)), np.nan_to_num(f["aspect"].astype(float))
-    extra = {"dams": 16.0 + (elev - 400.0) / 100.0, "gyc_share": rates.worrell_share(elev, 30.0, aspect, 0.0, WORRELL_ZONE)}  # as BoxGround's
     lib = taxa()
     crop = np.asarray(rates.counted_crop(list(lib.names), lib.arrays(("seed_m2",))["seed_m2"]), float)
     cfg, name = boxes(young_end="middle", seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots}, light_even=not a.sunshine, seed_rain=0.0, observe="stand",
@@ -98,14 +107,15 @@ def build(a):
     far = {"far": "logsech", "far_q": far_q_set("middle"), "founder": "weighted"} if a.far else {}
     nat = National(one, mg.grid.ny, mg.grid.nx, a.block, a.block, mg.grid.land, cell_m=float(mg.grid.cell_m), seed=a.seed, state_copy=a.state, **far)
     nat.water = mg
-    return nat, mg, lib, name
+    return nat, lib, name
 
 
 def run(a):
     import jax
 
     t0 = time.perf_counter()
-    nat, mg, lib, name = build(a)
+    mg, extra = ground(a)
+    nat, lib, name = assemble(mg, extra, a)
     print(f"{name}; {a.dtype}; {jax.devices()[0].platform}", flush=True)
     share = np.nan_to_num(mg.forcing(range(1))["site_fraction"][0])
     stands = int(((share > 0) & np.array([not c.treeless for c in mg.classes])).sum()) * a.split
@@ -166,6 +176,7 @@ def main():
         p.add_argument(k)
     for k, v in {"km": 50, "block": 25, "years": 600, "period": 5, "split": 1, "slots": 3072, "seed": 1, "water-steps": 4, "save-every": 50}.items():
         p.add_argument(f"--{k}", type=int, default=v)
+    p.add_argument("--middle", type=int, nargs=2, default=MIDDLE, metavar=("EAST", "NORTH"), help="middle of the window, m")
     p.add_argument("--stop", type=int, help="end here, with the weather of the whole --years, to go on with --resume")
     p.add_argument("--arm", choices=("warmth", "sun"), default="sun")
     p.add_argument("--dtype", choices=("float64", "float32"), default="float64")

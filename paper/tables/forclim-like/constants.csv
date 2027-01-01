@@ -70,8 +70,8 @@ constant,rates.OPEN_Z0,0.03,,assumed,,open grassland roughness,"[0.01, 0.1]"
 constant,rates.GUST_MEAN,1.7,,published,FC Bulletin 87 p. 5: ratio of maximum gust to maximum mean hourly wind 1.6-1.8 (1987 storm),,"[1.4, 2.0]"
 constant,rates.GALES_H_MIN,2.0,,assumed,,saplings bend rather than uproot; below it the moment equations lose meaning,
 constant,rates.PULSE_PERIOD,3.6,,fitted,"1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml","Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits.","[3.4, 3.8]"
-constant,rates.PINE_HOLD,0.72,,assumed,"Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml","First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights.",
-constant,rates.PULSE_HEIGHTS,0.63,,fitted,"1987 pine and Carron 1968, experiments/storm_roots.yaml",Pulse length in tree heights fitted with pooled sway and PINE_HOLD.,
+constant,rates.PINE_HOLD,0.72,,assumed,"Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml","Range spans first damage to ultimate strength. First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights.","[0.72, 1.0]"
+constant,rates.PULSE_HEIGHTS,0.63,,fitted,"1987 pine and Carron 1968, experiments/storm_roots.yaml","Pulse length in tree heights fitted with pooled sway and PINE_HOLD. Range tested, not confidence limits.","[0.56, 0.68]"
 constant,rates.LEAF_STEM_OFF,0.3333333333333333,,assumed,,this run uses 0.3333333333333333; the record describes 0.333,
 constant,rates.GB_SEASON,0.78,,published,"wold-maps, store gb-68f4a91 (CHELSA rsds 1981-2010): April-September 15.25 against the year 9.84 MJ/m2/day over Britain's land",,
 constant,rates.GB_FORM,0.5,,assumed,,,
