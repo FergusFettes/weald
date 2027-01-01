@@ -120,7 +120,7 @@ def run(arm, start, seed, out):
         import britain_square as it
 
         sys.argv = ["", "run", str(STORE), str(LINES), out, "--km", "10", "--block", "10", "--years", years, "--slots", "6144", "--fit", "--dtype", "float32", "--seed-years", "100", "--seed", seed,
-                    "--frames", *(y for y in ("100", "300", "600", "1000", "2000") if int(y) <= int(years))]
+                    "--frames", *(y for y in ("100", "300", "600", "1000", "2000") if int(y) <= int(years) or short)]
     else:
         import arran_fine_peat as it
 
