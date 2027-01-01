@@ -1,0 +1,64 @@
+# Oak's own young number goes into the preset: 0.0016 | 0.0046 | 0.015 for 0.0012 | 0.002 | 0.0028. weald #9, 1 January 2027
+status: building
+decided: "Fergus said yes on 1 January 2027, through heartwood (briefs/oak-preset.md). Oak alone; no other kind, rule or default is moved"
+written: "the change and this forecast pushed together, before any run of the new preset. Only the old preset had been run in this tree: three 60-year benches, for the bit check"
+name: "boxes@c9e2930c before, boxes@1cf1b502 after. c9e2930c and every earlier name covered the settings, ends and bog and not the young numbers, so this change would have left the name as it was. The young table is in the name now"
+old results: "keep the oak they ran at. Set back by name: young_oak old_low | old_middle | old_high (rates.old_oak); sun_boxes.py --oak old. oak_first.py's and ash_tolerance.py's benches and all built on them, disease.py, elm_suckers.py, reserve_boxes.py, rannoch_seedling_death.py, highland_pine.py, esc_rannoch.py, lake_district_sun.py and gales_boxes.py are pinned to it. Every box record of sun_boxes.py before this file needs --oak old to be made again, flood_range_box.py's too. card2.py, picture.py and bench_box's mix_cell, edge_cell and stands_cell follow the preset"
+honest lines:
+  - "two storm woods where oak led before set it, Labbra and the French gaps of 1999; the middle was chosen after seeing both counts"
+  - "the French paper gives 344 oaks a ha in its text and 716 by its tables; by the text the middle is 0.0032"
+  - "how much crown stood near is guessed; oak is no longer on one ruler with ash and beech; no independent judge"
+  - "this does not mend oak"
+runs:
+  place: "bench: oak_first.py's 8 x 8 stands, lowland and Lakes, no gaps, deer or disease, oak sown. box: sun_boxes.py's 10 km from bare ground, wold f0fc203, sun, 6,144 slots, Lakes, Fylde, Rannoch, Wicken, Breckland; lent: the eleven uncounted kinds on oak's drought slope. All 600 years, seeds 1 to 3"
+  count: "bench 6 middle, 12 at the low and high ends, 9 of oak 0.015 alone; box 15 and 6 lent; 2 set back. 50"
+  Mar: "left out. bench_box/mar_lodge.py grows pine alone for 30 years, and sun_boxes.py has no Mar site"
+  low and high: "ALL kinds move to their end, as the preset does, so low to high is not oak's doing"
+  beside: "one_ruler_bench.jsonl, preset_middle_bog.jsonl, preset_middle_bog_2.jsonl, dry_loan.jsonl: the old preset, the same seeds and years"
+first, set back: "the 60-year benches at all three ends, oak set back, must be old master's (98016e7) in every digit, with 0.0012, 0.002 and 0.0028 in the printed settings; the same benches with the new numbers must differ. Then one 600-year bench and one 600-year box (Wicken, middle, seed 1), set back, must give the stored digits. If either does not, the stored runs are no fair neighbour: stop and tell heartwood"
+
+already true at the OLD number, from the stored runs, read before this forecast:
+  - "the stop rule, 'oak's trunk holds or rises from 300 to 600', is met without the change. Wicken, stored slopes: oak 0.31, 0.74, 0.47 at 300 and 1.21, 1.60, 1.38 m2/ha at 600, x 3.9, 2.2, 3.0. Breckland x 0.96, 0.95, 1.47; Wicken lent 0.84, 1.33, 0.50; Breckland lent 1.9, 0.96, 1.8. Fylde and Rannoch also rise on some seeds, with oak under 0.11 m2/ha"
+  - "these boxes start bare, and oak comes in late; the benches start with oak sown, and there it falls on every seed, x 0.13 to 0.44"
+  - "so in the dry boxes the rule will fire again. What the change does is the new ratio beside the old, and that is told too"
+  - "Wicken's two leading kinds stand within the seeds' spread already: pine 11.6, 12.3, 12.3 and beech 11.6, 10.9, 13.1 at 600; so do ash and beech on the lowland bench (ash 17.8, 15.3, 16.1; beech 14.1, 16.0, 15.2). A seed may change hands there by chance"
+
+forecast, trunk m2/ha at 600, mean of three seeds [span the mean must lie in]:  # outside the span is what oak cannot explain
+  why: "in a box from bare ground oak is few, so its trunk goes with the number or a little faster: 2.3 to 3 times. On the bench oak is sown, and the number buys less: 1.3 to 1.7 times at the middle. What oak gains comes from the leading kinds in turn, no more than it gains, plus the seeds' spread"
+  box Wicken: {oak: "3.6 [2.2, 5.5]", oak 600 over 300: "3.0 [1.8, 4.5]", pine: "11.4 [9.5, 13]", beech: "11.0 [9, 13.5]", alder: "10.3 [9, 11.5]", ash: "6.1 [5, 7.5]", leads: "pine or beech, a tie"}
+  box Wicken, lent: {oak: "0.35 [0.15, 0.9]", oak 600 over 300: "0.9 [0.5, 1.7]", ash: "17.1 [15.5, 18.5]", alder: "10.4 [9, 11.5]", elm: "6.2 [5.2, 7.2]", leads: "ash"}
+  box Breckland: {oak: "1.5 [0.8, 2.8]", oak 600 over 300: "1.1 [0.7, 1.8]", beech: "21.2 [19.5, 23]", pine: "11.1 [9.5, 12.5]", ash: "8.6 [7.3, 10]", leads: "beech"}
+  box Breckland, lent: {oak: "0.35 [0.15, 0.8]", oak 600 over 300: "1.5 [0.8, 2.3]", ash: "24.3 [22.5, 26]", elm: "8.7 [7.5, 10]", beech: "6.0 [5, 7]", leads: "ash"}
+  box Fylde: {oak: "0.09 [0.01, 0.4]", oak 600 over 300: "1.3 [0.1, 5], a few trees", alder: "15.1 [14, 16.2]", pine: "7.8 [6.8, 9]", beech: "7.8 [6.8, 9]", birch: "5.9 [5, 6.8]", leads: "alder"}
+  box Lakes: {oak: "0.006 [0, 0.05]", oak 600 over 300: "0.1 [0, 0.6]", beech: "24.3 [23, 25.6]", birch: "6.7 [5.9, 7.5]", pine: "4.0 [3.2, 4.8]", leads: "beech"}
+  box Rannoch: {oak: "0.002 [0, 0.01]", oak 600 over 300: "1.6 [0.5, 4], a handful of saplings", birch: "15.3 [14.6, 16]", pine: "8.1 [7.2, 9]", beech: "7.1 [6.3, 7.9]", leads: "birch"}
+  bench lowland, middle: {oak: "1.7 [1.3, 2.2]", oak 600 over 300: "0.36 [0.25, 0.5]", ash: "15.6 [13.5, 18]", beech: "15.2 [13, 17]", elm: "10.3 [9, 11.5]", leads: "ash or beech, a tie"}
+  bench Lakes, middle: {oak: "0.95 [0.5, 1.4]", oak 600 over 300: "0.24 [0.1, 0.4]", ash: "23.0 [21, 25]", beech: "9.0 [7.5, 10.5]", elm: "8.2 [7, 9.5]", leads: "ash"}
+  the two middles are not blind: "oak_number.yaml's runs at 0.0046 (ash 0.11, beech 0.3, rowan 0.042) are this same setting. The digits must be theirs: 3.9 and 2.2 % of trunk. They test the wiring and nothing else"
+  bench lowland, low: {oak: "0.97 [0.55, 1.5]", oak 600 over 300: "0.27 [0.15, 0.45]", beech: "24.9 [23, 26.8]", ash: "10.2 [8.3, 12]", leads: "beech"}
+  bench Lakes, low: {oak: "0.88 [0.35, 1.5]", oak 600 over 300: "0.29 [0.1, 0.5]", beech: "22.9 [21, 25]", ash: "10.8 [9, 12.6]", leads: "beech"}
+  bench lowland, high: {oak: "2.8 [1.7, 4.2]", oak 600 over 300: "0.35 [0.2, 0.55]", ash: "25.0 [22.5, 27.5]", elm: "13.4 [11.5, 16]", leads: "ash"}
+  bench Lakes, high: {oak: "1.4 [0.7, 2.6]", oak 600 over 300: "0.25 [0.1, 0.45]", ash: "32.7 [30.5, 35]", elm: "8.1 [6.8, 9.6]", leads: "ash"}
+  oak 0.015 alone, lowland bench:  # beside it the stored run under the preset's young deaths: oak 9.1 % of trunk, about 4.0 m2, x 0.41 [0.36, 0.46]
+    young_p0 0.30: {oak: "3.2 [1.8, 5.0]", oak 600 over 300: "0.36 [0.2, 0.55]", beech: "22 [19, 24.5]", ash: "7.5 [5, 10]", elm: "10.5 [8.5, 13]", leads: "beech"}
+    deaths as measured, beech high: {oak: "3.7 [2.2, 5.5]", oak 600 over 300: "0.38 [0.2, 0.6]", elm: "18.5 [15.5, 21.5]", beech: "11.8 [9, 15]", ash: "8.7 [6, 11.5]", leads: "elm"}
+    deaths as measured, beech low: {oak: "3.6 [2.1, 5.4]", oak 600 over 300: "0.37 [0.2, 0.6]", beech: "17.7 [14.5, 21]", elm: "14.2 [11.5, 17]", ash: "7.3 [5, 10]", leads: "beech"}
+reading: "every seed is printed. Oak holds if the ratio of the seeds' means is 0.8 or over, as oak_counted.py has it, rises over 1.25. Seeds 4 and 5 are run where the mean ratio or any one seed is 0.7 or over, by heartwood's rule; in the boxes that is nearly sure for Wicken and Breckland at both slopes, Fylde and Rannoch"
+a mistake if: "the bench middles are not oak_number's digits; a box's leading kind, beyond the two ties named, changes; any kind's mean lies outside its span; oak in any place is under its old mean at the same seeds by more than the old seeds' spread"
+
+# ---- added 1 January 2027, 13:15, before any new full run was started or read; the forecast above stands as written ----
+stop rule in the boxes, reset by heartwood: "tell before a merge if, on the same seeds, old fell on the mean and new holds or rises; or oak's trunk at 600 lies outside its span; or oak comes to lead, or the leading kind changes. The benches keep the first rule. In words: still rising at 600, never oak holds"
+old seeds 4 and 5: "seed 4 from heartwood's reruns on boxes@c9e2930c (Wicken stored and lent, Breckland stored; their Fylde seed 4 stops at year 200 and is not used); the rest run here with --oak old"
+
+# ---- results, 1 January 2027; the forecast above stands as written ----
+results:
+  runs: "78, none failed, no box out of slots: new number 35 boxes and 18 benches at the three ends, 9 benches of oak 0.015 alone, old number 15 boxes and 1 bench. Seeds 4 and 5, old and new, in every box"
+  set back: "Wicken seed 1 gives the stored trunk in every digit at all three years; the lowland bench within 0.0005, the stored rounding. The bench middles at seed 1 are oak_number's 0.0046 runs in every array"
+  forecast: "on seeds 1 to 3, as it was made, 78 of 78 spans hold. On all seeds 77: in the Lakes box oak's 600 over 300 is 0.90, said 0.1 [0, 0.6], on 0.03 m2/ha of oak. Most spans were wide and the other kinds' centred on old runs, so this is a weak pass. Twelve of the 78, all oak's, are a factor of four or wider or start at nought, the one miss among them"
+  all trunk: "no span covered it. At 600, old to new on five seeds: Wicken -0.53 m2/ha (-1.2 %) and Breckland -0.38 (-0.8 %), down on all ten seeds; every other box and bench 0.4 % or under on the mean, either way. Found by ash-tolerance in review"
+  oak, m2/ha at 600, old to new, mean of five seeds: {Wicken: "1.36 to 2.70", Wicken lent: "0.11 to 0.26", Breckland: "0.70 to 1.66", Breckland lent: "0.15 to 0.26", Fylde: "0.027 to 0.044", Lakes: "0.025 to 0.034", Rannoch: "0.0005 to 0.0011"}
+  oak at 600 over 300, old to new, of the means: {Wicken: "2.59 to 2.12", Wicken lent: "0.79 to 0.71", Breckland: "1.16 to 1.20", Breckland lent: "1.66 to 1.18", Fylde: "1.21 to 0.41", Lakes: "1.02 to 0.90", Rannoch: "2.07 to 1.97"}
+  benches, oak, three seeds, old to new: {lowland low: "0.86 to 0.78, x 0.19", lowland middle: "1.18 to 1.67, x 0.36", lowland high: "0.97 to 2.34, x 0.37", Lakes low: "0.78 to 0.93, x 0.29", Lakes middle: "0.70 to 0.94, x 0.24", Lakes high: "0.54 to 0.78, x 0.17", 0.015 alone: "p0 0.30 3.14, x 0.32; deaths as measured 3.58, x 0.41 and 0.42. No old neighbour"}
+  reset rule: "no box fell before and holds or rises now; oak's trunk is inside its span everywhere and leads nowhere. Told under the last clause: at Wicken pine led two seeds of five and beech three, now beech leads all five, by 0.05 to 1.51 m2 over alder and 0.34 to 2.91 over pine. Beech did not gain (-0.62 [-1.10, +0.15]); pine lost (-1.20 [-1.56, -0.94])"
+  the lowland bench: "ash and beech tie before (ash leads two seeds) and after (beech leads two)"
+  words: "on the benches oak still loses over half its trunk from 300 to 600. In the dry boxes from bare ground it is still rising at 600, as it was at the old number; that is not oak holding"

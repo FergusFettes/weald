@@ -1,5 +1,6 @@
 # The lent drought slope: Breckland's whole wood, and which kind does it at Wicken. weald #9, GAP 21, 1 January 2027
 status: building
+oak, later that day: "0.0016 | 0.0046 | 0.015 in the preset (oak_preset.yaml); the runs here are at the old number, 0.0012 | 0.002 | 0.0028 at the low, middle and high end. sun_boxes.py --oak old makes them again"
 before: "wicken_oak_loan.yaml: eleven kinds have no drought count and borrow beech's 2.68. On oak's 1.23 Wicken loses its oak, and pine and beech give way to ash and elm by year 600"
 preset: "boxes@c9e2930c, wold f0fc203, sun, middle, seeds 1 to 3, 600 years, 6,144 slots. No default is changed"
 runs:
@@ -41,3 +42,4 @@ forecast scored:
   right: "Wicken, ash and elm: all but elm and ash's top end, 36 to 39 for 25 to 38. Birch alone: pine and ash. Breckland: oak, and birch's gain at 200"
   wrong: "birch alone: oak 2.1 for 0.1 to 1.0, beech 10.6 for 12 to 22, and birch is not gone by 600 but holds 25 m2. Breckland: pine 0.8 for 2 to 8, beech 14.5 for 15 to 30, ash 58 for 40 to 55, elm 21 for 12 to 20: the turn is stronger than I said"
 what it shows: "two steps. Ash and elm do the turning: on oak's slope they come up under the pine from year 200 and take its place, and beech's and oak's with it. Birch, by closing the ground early, costs oak some two fifths and holds the slopes itself to 600. Only both together take all the oak"
+seed 4, heartwood's rerun, 1 January 2027: "birch alone hardly lowered Wicken's oak: 3.19 m2/ha on the two slopes for 3.42 stored. By seed the loss is 56, 37, 30 and 7 %, mean 33: always down, its size not settled, and the 42 % above is three seeds' luck in part. Ash and elm agree, 0.46"

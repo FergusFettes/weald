@@ -72,7 +72,7 @@ def make(place, seed, end, arm):
         resprout=resprout,
         sprout_taxa=sprout_taxa,
         sprout_rates=sprout_rates,
-    )
+    ) | rates.old_oak(end, kinds)  # oak as the stored runs had it
     return runner("individuals", g, lib=load("british15").subset(kinds), **cfg), kinds
 
 

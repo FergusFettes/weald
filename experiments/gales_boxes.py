@@ -59,7 +59,7 @@ def main():
         return r
 
     sun_boxes.ground, common.make = watched, counted
-    r = sun_boxes.run(argparse.Namespace(store=a.store, lines=a.lines, site=a.site, arm="sun", young="low", seed=a.seed, years=a.years, slots=3072, peat=None, lent=None, wet_guess=None, birch=None, bog_water=None))
+    r = sun_boxes.run(argparse.Namespace(store=a.store, lines=a.lines, site=a.site, arm="sun", young="low", seed=a.seed, years=a.years, slots=3072, peat=None, lent=None, wet_guess=None, birch=None, bog_water=None, oak="old"))
     lost, gusts = np.array(lost), np.array([gusts[y] for y in range(a.years)])  # (years, felled | deaths | standing, kinds) stems in the box; (years, strongest | middle)
     late = lost[a.years // 2 :].sum(0)
     names = list(next(iter(r["at"][a.years].values()))["trunk"])

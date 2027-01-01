@@ -271,12 +271,25 @@ Numbered as in `methods.md`.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
 ## GAP 13. Oak does not regenerate
-- **Unclear:** how many young oaks a m² of oak crown gives. The preset takes 0.002 a year past 1.3 m (0.0028 at its high end, from one storm wood); a sum from
+- **Unclear:** how many young oaks a m² of oak crown gives. Since 1 January 2027 the preset takes 0.0016, 0.0046 and 0.015 a year past 1.3 m at its low, middle and
+  high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the number every run named below as the preset's was made at). A sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
   before that day keep the end they name. Its numbers come from two storm woods, Halliku and Labbra, with pine from the Causse Méjean and beech set by hand at 0.3. One Swedish inventory of ash and beech, seen with guessed crowns and years, is the only check that favoured it.
+- **Oak is off that ruler since 1 January 2027** ([counts](../experiments/oak_number.yaml), [change](../experiments/oak_preset.yaml)). Its number rests on two storm woods where oak led before, Labbra and the
+  French gaps of 1999, and ash's and elm's on Halliku, so oak's ratio to them is no longer one wood's. The middle was chosen after both counts had been seen. The French paper has 344 oaks a hectare in its text and 716 by its
+  tables; by the text the middle is 0.0032. How much oak crown stood near is guessed in both woods. No independent count has judged it. The preset's name is now `boxes@1cf1b502`; `boxes@c9e2930c` and earlier names hold the old oak,
+  and did not cover the young numbers at all. `young_oak="old_middle"` (or `old_low`, `old_high`) puts it back.
   Lime, juniper, holly and yew are still guesses, and lime's middle, 0.05, lies under both its ends: for lime low to high is no range.
+- **What the new number does** ([runs](../experiments/oak_preset.yaml), building, the preset's middle, year 600, old to new on the same seeds). Two dry 10 km boxes gain most, five seeds each: Wicken 1.4 to 2.7 m²/ha
+  (3.0 to 6.1 % of trunk) and Breckland 0.70 to 1.7 (1.5 to 3.6 %), chiefly at pine's cost. With the uncounted kinds on oak's drought slope oak has under 0.3 m² in both. Fylde, Lakes and Rannoch keep under 0.05.
+  Trunk is still rising at 600 in both dry boxes, as it was at the old number (new ×2.1 and ×1.2 from 300 to 600, old ×2.6 and ×1.2). They start bare, and oak comes late.
+  At Wicken beech now leads on all five seeds, by 0.05 to 1.5 m² over alder; before, pine led two and beech three. The lead changed
+  because pine lost (−1.2 m², on every seed), not because beech gained (−0.6, and up on one seed). **Where oak gains most the wood ends with less trunk:** −0.5 m² in all at Wicken (1.2 %) and
+  −0.4 at Breckland (0.8 %), down on all ten seeds; elsewhere the mean moves by 0.4 % or less. Why is not shown.
+- **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
+  Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
   With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
@@ -319,7 +332,7 @@ Numbered as in `methods.md`.
   0.11), oak falls in both woods, gaps or none, and beech at 0.6, 2.2 or 5 times oak moves its share by 0.6 points at most. Ash leads.
 - **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
   To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
-  wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
+  wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end was 0.0028 and is now 0.015. So darkness is most of it, and the number may still be 2–7 times low.
 - **One thinning lights the floor for 10 to 20 years** ([runs](../experiments/dark_floor.yaml), three seeds, no gales): 30 % of trunk taken by lot at year 120 takes the mixed wood from 5.3 to
   12.7 %; half the gain is gone in 11 years, by fewer deaths first, then more leaf on the same trees.
 - **Less trunk, held, does not** ([runs](../experiments/hold_trunk.yaml), three seeds, `building`): at 37 m²/ha from year 200, by even cuts over kinds and sizes, the floor before each cut is 4.0 % in
@@ -345,10 +358,10 @@ Numbered as in `methods.md`.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
   at 7.7 %, under the 8 % set for a verdict, so it gave none. Oak is gone by year 600 at every end.
-- **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
+- **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At the old oak number (0.002 at the middle) it has at Wicken
   3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
   while the mean trunk thickens from about 33 to 54–64 cm. **It rests on a loan** ([runs](../experiments/wicken_oak_loan.yaml), three seeds): with birch, ash, elm and eight more kinds on oak's
-  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 %, by closing the ground in the first fifty years.
+  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 % on three seeds, by closing the ground in the first fifty years, but 7 % on a fourth (1 January 2027): how much birch takes is not settled.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French

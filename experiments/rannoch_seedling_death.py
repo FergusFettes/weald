@@ -153,7 +153,7 @@ def run_spatial_group(ground_name: str, mode_name: str, young_end: str, seedling
     M, cell_m = 4, 100.0
     patch_m2 = BOXES["patch_m2"]
     ground, lib, ctx = _make_ground(site, M, cell_m, KINDS_12, bog)
-    changes = {"count_once": MODES[mode_name], "slots": 3072}
+    changes = {"count_once": MODES[mode_name], "slots": 3072} | rates.old_oak(young_end, KINDS_12)  # oak as the stored runs had it
     cfg, name = boxes(young_end=young_end, seedling_end=seedling_end, bog=bog, drought_slopes=ground.pet_form,
                       changes=changes, edges="wrapped", light_even=True, seed_rain=0.0, observe="stand", climate="fixed")
     run = make(recipe(REP), ground, lib=lib, chunk=STEP, **cfg)
