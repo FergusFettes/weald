@@ -1,0 +1,81 @@
+issue: 9
+status: building
+code: 944673d
+reduction: f1eddb5
+question: |
+  Does lower acorn supply explain the loss of young oak under stronger
+  storms? If it does, replaying the ordinary crop should restore the
+  cumulative number reaching 1.3 m. Does it also restore standing oak
+  and its share of trunk area at 600?
+inputs: |
+  Synthetic GAP 13 bench as in oak_edge.yaml. boxes c9e2930c, middle
+  counts, lowland seedling end, no bog, 64 wrapped stands of 900 m2.
+  Same starts and gusts within wood and seed (1, 2, 3). No birds, deer
+  or disease. No change to the preset. Pulse is a what-if that counts
+  sway twice (GAP 19). Removing beech also redistributes the starts.
+intervention: |
+  For each seed, record the acorns that land per square metre after
+  dispersal in the ordinary run. Under pulse, replace local oak seed
+  after dispersal with this field through seed_in. Check the resulting
+  landings cell by cell every year against the ordinary run. The other
+  kinds still supply their own seed. This breaks the link from live
+  oak parents to their crop, including its timing and location. It
+  cannot show that a wood could maintain that supply by itself.
+run: |
+  mkdir -p out
+  for wood in lakes nobeech; do
+    for arm in gales replay gales_pulse; do
+      uv run python experiments/oak_replay.py "$wood" "$arm" out > "out/$wood-$arm.csv"
+    done
+  done
+  uv run python experiments/oak_reduce.py out/{lakes,nobeech}-{gales,gales_pulse,replay}.csv > experiments/oak_replay.csv
+readout: |
+  Stocks per hectare at 300 and 600, trunk area in m2/ha. From pine
+  onwards, percent of total trunk area. Felling, recruits and acorns
+  per hectare accumulate from the start to that year. The same reducer
+  accepts oak_edge.py stdout files (one complete arm per file), averaging
+  the six bare columns and weighting shares by trunk area. Keep year
+  100 for edge and 600 for woods to reconstruct oak_edge.csv.
+mixed wood, year 600:
+  paired differences in seed order, replay minus pulse:
+    oak reaching 1.3 m per ha: [15.63, 10.24, 15.97]
+    oak standing per ha: [0.174, 0.174, 0.521]
+    oak share in points: [0.0009, 0.0025, 0.0012]
+    all stems per ha: [12, -127, -170]
+    trunk area in m2 per ha: [-0.23, -0.28, 0.72]
+  replay minus ordinary:
+    oak reaching 1.3 m per ha: [3.65, 0.69, 3.65]
+    oak share in points: [-2.197, -0.797, -1.268]
+  oak quadratic mean diameter in cm:
+    ordinary: [117.4, 70.1, 116.5]
+    replay: [5.1, 8.7, 3.4]
+without beech, year 600:
+  paired differences in seed order, replay minus pulse:
+    oak reaching 1.3 m per ha: [12.33, 12.85, 16.67]
+    oak standing per ha: [0.521, 0, 0.174]
+    oak share in points: [0.0343, 0, 0.0002]
+    all stems per ha: [121, -25, 68]
+    trunk area in m2 per ha: [-0.87, 0.68, -0.35]
+  replay minus ordinary:
+    oak reaching 1.3 m per ha: [0.35, 1.04, 0.87]
+    oak share in points: [-1.044, -0.933, -0.587]
+  oak quadratic mean diameter in cm:
+    ordinary: [87.8, 97.5, 94.3]
+    replay: [72.2, null, 2.1]
+interpretation: |
+  Holding acorn landings fixed reverses the deficit in cumulative
+  recruitment in all six pairs. Yet every pair still loses oak trunk
+  share under pulse. In the mixed wood only small trees remain. Diameter
+  here is 200 sqrt(oak trunk area per standing oak / pi) from unrounded
+  output, undefined where none stands. The result does not separate
+  direct wind deaths from changes in competition or timing of recruitment.
+  Park #9 until #119 chooses a rule, then repeat both woods with that
+  rule in place of pulse, alongside ordinary gales and the same replay.
+cost: |
+  No compute box rented. The 50-year mixed trial matched every acorn
+  field and changed felling on all three seeds. Six separate local CPU
+  runs of three seeds each, about 1–2 minutes per arm.
+check: |
+  All twelve ordinary and pulse year-600 rows match oak_edge.csv exactly
+  at its published precision. All 230400 paired cell-years passed the
+  acorn check (two woods, three seeds, 600 years, 64 cells).

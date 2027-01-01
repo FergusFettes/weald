@@ -281,7 +281,14 @@ Numbered as in `methods.md`.
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
   With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
   but only 27–34 % as many acorns land. No oak remains at 600. Without beech, oak loses 0.59–1.08 points against the preset and ends below 1 %.
-  Neither wood receives outside seed. Storm strength remains open, so these stronger storms are a what-if.
+  Neither wood receives outside seed. The stronger rule counts sway twice (GAP 19), so it serves only as a what-if.
+- **Restoring acorns brings back young oaks but little trunk area** ([building runs](../experiments/oak_replay.yaml)).
+  Under stronger storms each stand received the acorns that landed there in the same year under ordinary gales.
+  Over 600 years another 10–16 oaks a hectare reached 1.3 m with beech present and another 12–17 without it.
+  That took the count above ordinary gales in all six pairs. Yet oak gained at most 0.035 percentage points of trunk area
+  over stronger storms alone. With beech present, the average trunk area per surviving oak at year 600 corresponded to
+  a diameter of 3–9 cm against 70–117 cm under ordinary gales. We cannot tell how much of the loss came from wind
+  killing trees directly and how much from changes in the wood around them.
 - **Jays help oak reach bare ground beside a wood.** On a made-up strip with oak, ash, birch and beech at one end, carrying 10 % of the crop
   adds 1.6–3.7 standing oaks a hectare on the bare side by year 100. Oak gains 0.36–1.73 points of trunk, beech 13.6–15.2.
   At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too, the high rate gives oak another
