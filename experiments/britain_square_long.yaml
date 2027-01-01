@@ -1,0 +1,16 @@
+# Does the mixed wood of britain_square.yaml last? The middle 10 km of Dorset for 5,000 years
+asked: "heartwood, 1 January 2027: a dry Breckland km2 went to 97 % beech by year 1,588 and Britain-2 to 91 %, so a wood mixed at 600 may not stay so"
+run: "britain_square.py run STORE LINES OUT --km 10 --block 10 --years 5000 --slots 6144 --fit --dtype float32 --frames 500 1000 ... 5000, seed 1. Twice: seed from outside every year (5 % of each kind's crop on every square), and --seed-years 100, in the first century alone. Today's climate throughout, no deer, no people"
+known before: "600 years of the same square, seed every year: beech 60 % of crown at 600 and rising from 21 at 300, ash 11, pine 8, yew 9, elm 6, oak 1.6. Nothing of the seed-in-the-first-century run has been read at any size"
+forecast:  # beech's share of all crown; leader and kinds by square, crown, at year 5,000
+  seed every year: "beech 70 to 88 %; leader 0.70 to 0.88; 2 to 3.5 kinds at 5 % or more; level after about 1,500"
+  first century alone: "beech 82 to 97 %; leader 0.82 to 0.97; 1.2 to 2.5 kinds; pine and birch under 1 % by 2,000; 20 to 80 % of squares over 90 % one kind"
+  oak: "under 2 % of crown from year 1,000 in both"
+proved wrong if: "beech is under 65 % of crown at 5,000 with seed in the first century alone: then the mixture lasts by itself"
+reads as: "one seed and one place; it can show that the mixture goes, and cannot show how fast it goes elsewhere"
+result:  # share of crown by kind, whole window; year 500, 1000, 2000, 3000, 4000, 5000
+  seed every year: "beech 52 76 72 69 67 66; ash 8 8 12 14 15 14; elm 4 8 9 10 11 12; yew 8 5 4 5 4 5; pine 19 then under 1; oak 1.5 0.3 0.1 0 0 0"
+  first century alone: "beech 56 86 83 81 79 80; ash 9 6 9 11 13 13; elm 5 6 6 7 6 6; alder 2 throughout; pine 22 then under 1; oak 1.7 0.3 0 0 0 0"
+  by square, 5000: "leader 0.66 | 0.80; 3.2 | 2.3 kinds at 5 % or more; 0 | 22 % of squares over 90 % one kind"
+forecast scored: "beech came out lower than foretold, by a little: 66 for 70 to 88, 79.6 for 82 to 97, and the leader with it. Kinds, squares over 90 %, pine and birch gone by 2,000, and oak all as foretold. Not level after 1,500 with seed every year: beech fell ten points from its peak"
+verdict: "THE MIXTURE OF YEAR 600 DOES NOT LAST: pine, birch and oak go, and beech with ash, elm and a little alder are left; hazel and lime were under 1 % already at 500. By the mark set, not proved wrong: beech ends over 65 %. It does not go on to 97 %: it peaks by 1,000 and gives a little back. Oak is lost whether or not seed comes in"
