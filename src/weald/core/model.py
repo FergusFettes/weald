@@ -263,6 +263,7 @@ class Config:
     storm_spread: float = 0.0
     # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
     # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
+    # gales_roots adds conifer sway and first damage for pine. Like gales_pulse it counts sway twice.
     # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
     storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
     storm_adapt: float = 0.0  # storms: the start gust rises as (gust_50 / STORM_REF50)^storm_adapt; 0 is a fixed 30 m/s
@@ -437,7 +438,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_pulse", "gales_pulse_winter")
+        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_roots", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -852,6 +853,9 @@ class Model:
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
+        if cfg.storm_rule == "gales_roots":
+            self.params0["sway_conifer"] = jnp.asarray([t in ("pine", "spruce") for t in self.taxa], float)
+            self.params0["root_hold"] = jnp.asarray([rates.PINE_HOLD if t == "pine" else 1.0 for t in self.taxa])
         if cfg.gales and "spruce" in self.taxa:
             curves = jnp.asarray([rates._drag_curve(t) for t in self.taxa], float)
             self.params0["drag_c"], self.params0["drag_n"] = curves.T
@@ -1529,13 +1533,18 @@ class Model:
             g = gust * rates.shelter(hs, nb)
             drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
             curve = (pe["drag_c"], pe["drag_n"]) if "spruce" in self.taxa else "pine"
+            dbh = rates.stem_dbh(hs, pe)
+            roots = self.cfg.storm_rule == "gales_roots"
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, curve,
                                    drag_scale=drag, interior=self.cfg.storm_rule == "gales_interior",
+                                   sway=(dbh, pe["sway_conifer"] > 0) if roots else None,
                                    period=rates.PULSE_PERIOD if self.cfg.storm_rule in ("gales_pulse", "gales_pulse_winter") else None),
                 rates.open_moment(hs, b, depth, g, curve, drag_scale=drag),
             )
-            anchor = rates.anchorage(hs, rates.stem_dbh(hs, pe), pe["creg"] * rates.CREG_REF * soil)
+            anchor = rates.anchorage(hs, dbh, pe["creg"] * rates.CREG_REF * soil)
+            if roots:
+                anchor = anchor * pe["root_hold"]
             if z is None:
                 return rates.gales_fall(m, anchor)
             tree = jnp.sqrt(rates.GALES_SIGMA**2 - sp**2)

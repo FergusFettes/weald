@@ -42,7 +42,7 @@ def gradual(fall):
     return np.mean(losses, axis=0)
 
 
-def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN):
+def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN, *, matched_cap=False, pine_hold=1.0):
     h, n, dbh, seen = np.array(stands).T
     spacing = np.sqrt(1e4 / n)
     peak = (
@@ -52,6 +52,12 @@ def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN):
     cap = rates.open_moment(h, spacing, h / 3, wind * ratio, kind)
     c = rates.CREG_A["pine"] if kind == "pine" else rates.CREG_REF
     anchor = PELTOLA * h * dbh**2 if finland else rates.anchorage(h, dbh, c)
+
+    if matched_cap:
+        # Match the tunnel load by removing crown weight from the cap too.
+        cap = cap / rates.F_CW
+    if kind == "pine":
+        anchor = anchor * pine_hold
 
     def fall(distance):
         return np.asarray(
@@ -68,8 +74,8 @@ def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN):
     )
 
 
-def score(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN):
-    seen, inside, edge, profile = probabilities(kind, stands, wind, finland, ratio)
+def score(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN, *, matched_cap=False, pine_hold=1.0):
+    seen, inside, edge, profile = probabilities(kind, stands, wind, finland, ratio, matched_cap=matched_cap, pine_hold=pine_hold)
     # Even allowing a separate exposure for every class cannot beat this.
     bound = np.maximum.reduce([inside - seen, seen - edge, np.zeros_like(seen)])
     print(
@@ -117,3 +123,12 @@ if __name__ == "__main__":
                 "gradual",
                 np.round(100 * gradual(profile[:count])[[2, 4]], 2),
             )
+    print("Full strength, matched cap")
+    for alternative in (False, True):
+        score("pine", pine, GUST / rates.GUST_MEAN, alternative, matched_cap=True)
+    print("First damage in pine, no extra sway, matched cap")
+    for gust, ratio in ((BAND[0], 1.8), (GUST, rates.GUST_MEAN), (BAND[1], 1.6)):
+        for alternative in (False, True):
+            score("pine", pine, gust / ratio, alternative, ratio, matched_cap=True, pine_hold=rates.PINE_HOLD)
+    for u in (29, 30, 31, 38):
+        score("spruce", spruce, u, matched_cap=True)

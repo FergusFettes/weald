@@ -786,6 +786,13 @@ def _interior_gust(ratio):
 
 
 PULSE_PERIOD = 3.6  # s, effective period fitted on the two build storms
+PINE_HOLD = 0.72  # first damage / ultimate moment, Latvian pine
+PULSE_HEIGHTS = 0.63  # fitted with PINE_HOLD on the two open storms
+
+
+def sway_period(h, dbh_cm):
+    """Effective seconds for a one-height pulse, Moore eq. 2.7 scaled by travel length."""
+    return 1 / (PULSE_HEIGHTS * (0.0766 + 3.1219 * dbh_cm / h**2))
 
 
 def _pulse_gust(h, spacing, u10, base, period):
@@ -801,12 +808,13 @@ def _pulse_gust(h, spacing, u10, base, period):
     return jnp.maximum(base, _interior_gust(spacing / h) * 2 * jnp.sin(math.pi * cycles))
 
 
-def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0, interior=False, period=None):
+def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, drag_scale=1.0, interior=False, period=None, sway=None):
     """Largest turning moment, N m, on a stand tree in an hourly mean wind u10 (m/s, 10 m above the zero plane, as
     ForestGALES gives it). Where the canopy top stands over d + 10 m (tall stands, h - d > 10) the wind is read at the
     canopy top, so the log profile is never taken inside the canopy, nor at or under z0. Raupach's z0 and d written so
     the logs and exps cancel: psi = log((h - d) / z0), phi = (h - d) / h, log(phi) by PHI_POLY within the loop.
-    Pulse periods are fixed inputs in seconds, scalar or one per class."""
+    Pulse periods are fixed inputs in seconds, scalar or one per class.
+    Alternatively sway supplies (diameter in cm, pine or spruce mask) from live stems."""
     r = RAUPACH
     c, n = _drag_curve(taxon)
     a = crown_breadth * crown_depth * (c * drag_scale) / spacing**2  # lambda = min(a u^-n, lam_max), as _drag
@@ -824,9 +832,15 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     d = h * (1 + jnp.expm1(-q) / q)
     # Eq. 6 at the edge term's base (x = 0), gfadj 1; a ratio of maximum to mean moment, so never under 1
     gust = _interior_gust(spacing / h) if interior else jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0)
-    if period is not None:
+    if sway is not None:
+        if interior or period is not None:
+            raise ValueError("sway replaces interior and fixed period")
+        dbh_cm, conifer = sway
+        period = jnp.where(conifer, sway_period(h, dbh_cm), PULSE_PERIOD)
+    elif period is not None:
         if interior or np.any(np.asarray(period) <= 0):
             raise ValueError("pulse needs a positive period and replaces interior")
+    if period is not None:
         gust = _pulse_gust(h, spacing, u10, gust, period)
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
 
