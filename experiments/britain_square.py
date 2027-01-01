@@ -62,6 +62,7 @@ def build(a):
     from wold.sources import Raw
 
     from weald.bench.common import make, recipe, taxa
+    from weald.core.model import RAW
     from weald.processes import rates
     from weald.run.boxes import REP, boxes
     from weald.run.national import National, far_q_set
@@ -83,6 +84,15 @@ def build(a):
     def one(b):
         r = make(recipe(REP), Part(mg, b, extra, crop, a.split, a.seed_years), lib=lib, chunk=a.period, dtype=a.dtype, **cfg)
         r.frames = True
+        r.stands, step = {}, r.run
+
+        def watched(yrs, **kw):  # National sums the stands of a square; a frame keeps them apart too
+            st, raw, area = step(yrs, **kw)
+            if yrs.stop in a.frames:
+                r.stands = {f"stand_{k}": np.asarray(raw[-1][..., RAW.index(k)], "f4") for k in ("ba", "ca")} | {"stand_area": np.asarray(area[-1], "f4")}
+            return st, raw, area
+
+        r.run = watched
         return r
 
     far = {"far": "logsech", "far_q": far_q_set("middle"), "founder": "weighted"} if a.far else {}
@@ -110,7 +120,11 @@ def run(a):
         peak.append(max(int((np.asarray(b.state["fields" if "idx" in b.state else slice(None)]["n"]) > 0).sum(-1).max()) for b in nat.bl if b.state is not None) if y % 50 == 0 or y == (a.stop or a.years) else None)
         wide.append(max((b.runner._slots_run[-1] for b in nat.bl if b.runner._slots_run), default=a.slots))
         if y in a.frames or y == (a.stop or a.years):
-            np.savez_compressed(out / f"frame_{y:05d}.npz", **{k: fr[k].astype("f4") for k in ("ba", "ca", "stems", "floor")}, land=mg.grid.land, stands=((share > 0).sum(-1)), taxa=np.asarray(lib.names), year=y, seed=a.seed)
+            apart = {}
+            for b in nat.bl:
+                for k, v in b.runner.stands.items():
+                    apart.setdefault(k, np.zeros((*mg.grid.shape, *v.shape[2:]), "f4"))[b.y0 : b.y0 + b.ny, b.x0 : b.x0 + b.nx] = v
+            np.savez_compressed(out / f"frame_{y:05d}.npz", **{k: fr[k].astype("f4") for k in ("ba", "ca", "stems", "floor")}, **apart, split=a.split, classes=[c.name for c in mg.classes], land=mg.grid.land, taxa=np.asarray(lib.names), year=y, seed=a.seed)
         if y % 50 == 0:
             print(f"year {y}, {ends[-1][1]:.0f} s, full {full[-1]}, most trees on a stand {peak[-1]}", flush=True)
 
@@ -124,18 +138,24 @@ def run(a):
 
 
 def mixing(files):
-    """The measures of tree-lib/reports/britain-singles-2/mixing.py, on squares with more than 0.3 of crown."""
+    """The measures of tree-lib/reports/britain-singles-2/mixing.py, on ground with more than 0.3 of crown: by square, by habitat in a square, by stand; then by kind of ground."""
     for p in files:
         z = np.load(p)
-        cover, names = z["ca"].astype(float).sum(-1) / 1e6, [str(t) for t in z["taxa"]]
-        on = z["land"] & (cover > 0.3)
+        names, classes, split = [str(t) for t in z["taxa"]], [str(c) for c in z["classes"]], int(z["split"])
+        by = lambda v, classes=classes, split=split: v.reshape(*v.shape[:2], len(classes), split, *v.shape[3:])  # noqa: E731
+        ca, area = by(z["stand_ca"].astype(float)), by(z["stand_area"].astype(float)) * (np.array(classes) != "water")[:, None]
         for k in ("ca", "ba"):
-            c = z[k].astype(float)[on]
-            s = c / c.sum(-1, keepdims=True)
-            top, whole = s.max(1), c.sum(0) / c.sum()
-            print(f"{p} year {int(z['year'])} {k}: wooded {on.sum()} of {z['land'].sum()}; leader {np.median(top):.3f}; over 90 % one kind {100 * (top > .9).mean():.1f} %, over 75 % {100 * (top > .75).mean():.1f} %; "
-                  f"kinds at 5 % or more {(s >= .05).sum(1).mean():.2f}; effective kinds a square {np.median(1 / (s**2).sum(1)):.2f}, whole window {1 / (whole**2).sum():.2f}; "
-                  + ", ".join(f"{names[i]} {100 * whole[i]:.1f}" for i in np.argsort(-whole)[:8]) + "; leads " + ", ".join(f"{names[i]} {n}" for i, n in sorted(enumerate(np.bincount(s.argmax(1), minlength=len(names))), key=lambda x: -x[1])[:5]))
+            v = by(z[f"stand_{k}"].astype(float))
+            for name, x, crown, ground in (("square", v.sum((2, 3)), ca.sum((2, 3)), np.where(z["land"], 1e6, 0)), ("habitat", v.sum(3), ca.sum(3), area.sum(3)), ("stand", v, ca, area)):
+                on = (ground > 0) & (crown.sum(-1) > 0.3 * ground)
+                s = x[on] / x[on].sum(-1, keepdims=True)
+                top = s.max(1)
+                print(f"{p} year {int(z['year'])} {k} by {name}: {on.sum()} of {(ground > 0).sum()} wooded; leader {np.median(top):.3f}; over 90 % one kind {100 * (top > .9).mean():.1f} %, over 75 % {100 * (top > .75).mean():.1f} %; "
+                      f"kinds at 5 % or more {(s >= .05).sum(1).mean():.2f}; effective {np.median(1 / (s**2).sum(1)):.2f}; leads " + ", ".join(f"{names[i]} {100 * n / on.sum():.0f} %" for i, n in sorted(enumerate(np.bincount(s.argmax(1), minlength=len(names))), key=lambda q: -q[1])[:4]))
+            whole = v.sum((0, 1, 3))
+            for name, x in [("all", whole.sum(0))] + [(c, whole[i]) for i, c in enumerate(classes) if whole[i].sum() > 0]:
+                s = x / x.sum()
+                print(f"   {k} {name}: oak {100 * s[names.index('oak')]:.1f} %; " + ", ".join(f"{names[i]} {100 * s[i]:.1f}" for i in np.argsort(-s)[:7]))
 
 
 def main():

@@ -11,4 +11,6 @@ forecast:
   seed every year, 300: "leader 0.40 to 0.50; 3.8 to 4.6 kinds; under 1 % of squares over 90 %"
   seed every year, 600: "leader 0.50 to 0.62; 3.8 to 4.8 kinds; under 3 % of squares over 90 %; beech leads over 80 % of squares"
   seed in the first century alone, 600: "leader 0.55 to 0.70; 0.3 to 1.2 kinds fewer than with seed every year"
+  asked by heartwood before the run, 600, seed every year: "by stand the leader has 0.02 to 0.10 more of the crown than by square; under 5 % of stands over 90 % one kind; oak 1 to 3 % of crown and 2 to 5 % of trunk"
+  the middle 10 km with four stands a habitat (--split 4), 600: "the square's leader within 0.05 of one stand a habitat's 0.60; 0 to 0.6 kinds more"
 proved wrong if: "the median leader at 600 is 0.9 or more, or kinds under 2: the preset then makes woods of one kind too. If the second run loses two kinds or more, the mixture is held up by the seed we strew, and a Britain without it would not show it"
