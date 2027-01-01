@@ -5,6 +5,7 @@ WOLD_RAW_PATH set, WOLD_OUT wold's out folder; uv run --with-editable WOLD pytho
   piece PEAT                             the 5 km windows with both bog and dry ground, best first
   run OUT --peat PEAT --start BP --years N [--box W S E N] [--block 50] ...
   lines OUT/frame_*.npz                  the share of the wood's borders on kilometre lines
+  blocks OUT/frame_*.npz                 what fit_slots saves by the size of a block
   picture OUT.png FRAME [FRAME ...]
 PEAT: new | usual | old | none. OUT is a folder: clock.json and a frame at each year of --frames."""
 
@@ -244,6 +245,18 @@ def build(a):
     return nat, mg, lib, name
 
 
+def taken(state):
+    """Of a waiting block's stands, (2, rows, columns, classes): the trees on each, and the last place held, which is what fit_slots goes by."""
+    n = np.asarray((state["fields"] if "idx" in state else state)["n"])
+    on = n > 0
+    got = np.stack([on.sum(-1), np.where(on.any(-1), on.shape[-1] - on[..., ::-1].argmax(-1), 0)])
+    if "idx" not in state or "n" not in state["led"]:
+        return got
+    whole = np.zeros((2, int(np.prod(state["lead"]))), got.dtype)
+    whole[:, state["idx"]] = got
+    return whole.reshape(2, *state["lead"])
+
+
 def run(a):
     import jax
 
@@ -261,13 +274,16 @@ def run(a):
         wide.append(max((b.runner._slots_run[-1] for b in nat.bl if b.runner._slots_run), default=a.slots))
         if y % 50 and y not in a.frames and y != a.years:
             return
-        held = [np.asarray((b.state["fields"] if "idx" in b.state else b.state)["n"]) for b in nat.bl if b.state is not None]
-        most.append([int(v) for v in np.percentile(np.concatenate([(n > 0).sum(-1).ravel() for n in held]), [50, 90, 99, 100])])
         share = mg.fine.ground(y - 1)["site_fraction"]
-        stands.append(int((share[..., dry] > 0).sum()))
+        places = np.zeros((2, *share.shape), "i2")
+        for b in nat.bl:
+            places[(slice(None), slice(b.y0, b.y0 + b.ny), slice(b.x0, b.x0 + b.nx))] = taken(b.state)
+        there = share[..., dry] > 0
+        most.append([int(v) for v in np.percentile(places[0][..., dry][there], [50, 90, 99, 100])])
+        stands.append(int(there.sum()))
         print(f"year {y}, {ends[-1][1]:.0f} s, {stands[-1]} stands, full {full[-1]}, trees on a stand at the middle, 90, 99 % and most {most[-1]}, places {wide[-1]}", flush=True)
         if y in a.frames or y == a.years:
-            np.savez_compressed(where / f"frame_{a.start - y:05d}.npz", **{k: fr[k].astype("f4") for k in ("ba", "ca", "stems", "floor")}, share=share.astype("f4"), classes=[c.name for c in mg.classes], land=mg.grid.land, taxa=np.asarray(lib.names), bp=a.start - y, box=a.box, peat=a.peat, name=name)
+            np.savez_compressed(where / f"frame_{a.start - y:05d}.npz", **{k: fr[k].astype("f4") for k in ("ba", "ca", "stems", "floor")}, share=share.astype("f4"), places=places, classes=[c.name for c in mg.classes], land=mg.grid.land, taxa=np.asarray(lib.names), bp=a.start - y, box=a.box, peat=a.peat, name=name)
 
     nat.run(range(a.years), a.period, on_frame)
     warm = [(b[1] - c[1]) / a.period for c, b in zip(ends, ends[1:], strict=False)]
@@ -288,6 +304,26 @@ def lines(files):
         top = ", ".join(f"{z['taxa'][i]} {ca[i] / ca.sum():.0%}" for i in np.argsort(-ca)[:5])
         bog = z["share"][..., -1][above].mean()
         print(f"{p} ({z['peat']}, {int(z['bp']):,} BP): bog {bog:.0%}; bog's borders {m}, {j:.1%} on kilometre lines; the wood's {n}, {k:.1%}; wooded {(z['ca'].sum(-1) > TREED * 1e4)[above].mean():.0%}; crown {top}")
+
+
+def blocks_of(files):
+    """Places stepped and the largest block held, by how the island is cut, were each block as wide as its fullest stand asks (fit_slots' ladder, 192 to 6144) and were all at the one width."""
+    for p in files:
+        z = np.load(p)
+        dry = np.array([str(c) != "water" for c in z["classes"]])
+        on, last = (z["share"] > 0) & dry, z["places"][1]
+        ladder = 192 * 2 ** np.arange(6)
+        print(f"{p}: {on.sum()} stands, trees on them {np.percentile(z['places'][0][on], [50, 90, 99, 100]).astype(int)} (middle, 90, 99 %, most)")
+        whole = ladder[np.searchsorted(ladder, last[on].max(), side="right")]
+        for side in (50, 25, 10, 5):
+            sums, big = 0, 0
+            for y in range(0, on.shape[0], side):
+                for x in range(0, on.shape[1], side):
+                    cut = (slice(y, y + side), slice(x, x + side))
+                    if on[cut].any():
+                        wide = ladder[np.searchsorted(ladder, last[cut][on[cut]].max(), side="right")]
+                        sums, big = sums + on[cut].sum() * wide, max(big, on[cut].size * wide)
+            print(f"   blocks of {side / 10:g} km: {sums / on.sum():.0f} places a stand stepped, {sums / on.sum() / whole:.2f} of one width ({whole}); largest block {big / 1e6:.1f} M places, every habitat counted")
 
 
 def picture(path, files):
@@ -327,6 +363,8 @@ def main():
         return piece(rest[0])
     if how == "lines":
         return lines(rest)
+    if how == "blocks":
+        return blocks_of(rest)
     if how == "picture":
         return picture(rest[0], rest[1:])
     p = argparse.ArgumentParser()
