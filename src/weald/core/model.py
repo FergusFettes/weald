@@ -300,6 +300,8 @@ class Config:
     # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends) | forrester2017_stand: pine alone
     # uses stand trunk area | forrester2017_density: pine alone uses stems per hectare
     leaf_stem: str = "off"
+    # Optional diameter (cm) below which stems count in proportion to trunk area in the density equation.
+    leaf_density_full_cm: float = 0.0
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
     # counted (young_shade_p on the counted darkest living light) | petritan (SHADE_CURVES' fitted hazard at the crown) |
@@ -712,6 +714,9 @@ class Model:
             raise ValueError("leaf_stem and leaf_crown are read only by canopy forclim1994 (leaf_crown also forclim2009)")
         if cfg.leaf_stem != "off" and cfg.canopy != "forclim1994":
             raise ValueError("leaf_stem is read only by canopy forclim1994")
+        if cfg.leaf_density_full_cm != 0:
+            if cfg.leaf_stem != "forrester2017_density" or not 0 < cfg.leaf_density_full_cm < float("inf"):
+                raise ValueError("leaf_density_full_cm requires forrester2017_density and a finite positive diameter")
         if cfg.leaf_stem == "forrester2017":
             p0 = self.params0
             self.leaf_mends = rates.leaf_stem_mends(list(self.taxa), np.asarray(p0["fol_c2"]), np.asarray(p0["fol94_a1"]), np.asarray(p0["fol94_a2"]))
@@ -1302,6 +1307,8 @@ class Model:
         if self.cfg.leaf_stem == "forrester2017_stand":
             a1 = a1 * rates.leaf_stand_factor(pe["leaf_ba"], h, n, pe, area)
         elif self.cfg.leaf_stem == "forrester2017_density":
+            if self.cfg.leaf_density_full_cm:
+                n = n * rates.density_weight(rates.stem_dbh(h, pe), self.cfg.leaf_density_full_cm)
             a1 = a1 * rates.leaf_density_factor(pe["leaf_density"], n, area)
         return rates.leaf_area(h, pe, a1, pe["fol94_a2"])
 

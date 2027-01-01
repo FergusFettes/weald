@@ -1,5 +1,5 @@
 | of | measured | published | adapted | fitted | assumed | borrowed |
 |---|---|---|---|---|---|---|
-| rules | 0 | 12 | 63 | 1 | 36 | 1 |
+| rules | 0 | 12 | 63 | 1 | 37 | 1 |
 | constants | 1 | 56 | 41 | 8 | 87 | 0 |
 | tables | 0 | 42 | 35 | 1 | 34 | 1 |

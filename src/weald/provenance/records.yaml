@@ -373,13 +373,21 @@ rules:
     read: secondhand
     how: 'Config.leaf_stem forrester2017, off by default. Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more'
     numbers: {10.0: 'cm, first thickness compared', 20.0: 'cm, second thickness compared'}
+  small stems in pine leaf density:
+    code: [processes.rates.density_weight]
+    equation: 'stem weight = min(1, max(0, diameter / full diameter)) squared'
+    status: assumed
+    read: none
+    cite: none
+    how: 'Optional sensitivity for equation 6. Small stems contribute in proportion to trunk area so entry changes the count gradually. The full diameter is supplied in cm.'
+    numbers: {2: 'area scales as diameter squared'}
   leaf by stem and stand density:
     code: [processes.rates.leaf_density_factor]
     equation: 'pine projected needle area in m2 = C exp(a) d^b N^s, diameter in cm and N in stems/ha'
     status: published
     cite: forrester2017 Table A.5 eq. 6
     read: secondhand
-    how: 'Config.leaf_stem forrester2017_density, off by default. Count all modelled stems of every kind, including small trees (assumption). Only pine changes.'
+    how: 'Config.leaf_stem forrester2017_density, off by default. By default count all modelled stems of every kind, including small trees (assumption). Only pine changes.'
     numbers: {1.0e4: 'm2 per ha'}
   leaf by stem and stand trunk area:
     code: [processes.rates.leaf_stand_factor, core.model.Model._leaf94]
