@@ -25,6 +25,11 @@ ARMS = {"preset": {}, "hard": {"young_p0": 0.30},
         "meas_lo": {"young_shade": "measured", "young_beech": "low"}}
 for name, over in ARMS.items():
     O.ARMS[name] = O.ARMS["middle"] | over
+# oak's young at the number Fergus is choosing (0.0046, against the preset's 0.002): young_oak goes, so young_m2's oak is read
+OAK46 = {k: v for k, v in O.ARMS["middle"].items() if k != "young_oak"} | {"young_m2": (*O.MIDDLE["young_m2"], ("oak", 0.0046))}
+ARMS |= {"preset_oak46": {}, "meas_hi_oak46": ARMS["meas_hi"]}
+for name in ("preset_oak46", "meas_hi_oak46"):
+    O.ARMS[name] = OAK46 | ARMS[name]
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["run"] and len(sys.argv) == 5:
