@@ -1,6 +1,6 @@
 """Building #1. Is weald's closed floor too dark for its trunk, and what closes the roof again after one thinning? (dark_floor.yaml)
 
-uv run python experiments/dark_floor.py run KIND SEED     (KIND oak | beech | ash | pine | birch | mixed | catenaia | champenoux; OAK_OUT, ~/tmp/dark-floor; about a minute)
+uv run python experiments/dark_floor.py run KIND SEED     (KIND oak | beech | ash | pine | birch | mixed | catenaia | catenaia_own | champenoux | oak_old; OAK_OUT, ~/tmp/dark-floor; about a minute)
 uv run python experiments/dark_floor.py table
 
 oak_first.py's lowland bench, 64 stands of 30 m, every kind at the preset's middle, planted with one kind alone at 5,000 a hectare, 2 m tall, or sown with all. At year 120
@@ -20,6 +20,8 @@ O.SLOTS = int(os.environ.get("SLOTS", 2048))
 AFTER, THICK = 30, 5000
 CUTS = {k: (k, 120, .3, "lot") for k in ("oak", "beech", "ash", "pine", "birch", "mixed")}  # kind, year, share of trunk taken, which trees first
 CUTS |= {"catenaia": ("beech", 57, .29, "small"), "champenoux": ("oak", 43, .35, "big")}  # as two measured cuts (light-after-thinning-1.md)
+CUTS |= {"catenaia_own": ("beech", 57, .29, "small"), "oak_old": ("oak", 210, .3, "lot")}  # the first at its own trunk area; oak to the French stands' ages
+OWN = {"catenaia_own": (40, 33.5)}  # year from which, and m2 a ha at which, a wood is held every year until its cut, by the same share of every thickness
 
 
 def calm(wood, seed, gusts=O.gusts):
@@ -64,11 +66,17 @@ def run(name, seed):
         big = n * (d >= O.BIG)
         return big.sum() / (O.M**2 * .09), np.sqrt((big * d**2).sum() / max(big.sum(), 1e-9))
     track = []
-    for y in range(0, cut_at, 10):
-        to = min(y + 10, cut_at)
-        st, raw, area = r.run(range(y, to), state=st, seed=seed)
+    since, own = OWN.get(name, (cut_at, 0))
+    for y in [*range(0, since, 10), *range(since, cut_at)]:
+        to = min(y + 10, cut_at) if y < since else y + 1
+        st, raw, area = r.run(range(y, to), state=st, seed=seed, continuing=y > since)
         area = jax.numpy.asarray(area)[-1]
         v = look(st, area)
+        if y >= since and v["trunk"] > own:
+            n = np.asarray(st["n"]).copy()
+            n.ravel()[O.even(n, np.asarray(trees(st, area)[0]), np.asarray(st["tx"]), (v["trunk"] - own) * O.M**2 * .09 * 4e4 / np.pi, np.random.default_rng([17, seed, y]))] = 0
+            st = st | {"n": jax.numpy.asarray(n)}
+            v = look(st, area)
         track.append((to, v["trunk"], v["light"].mean(), np.median(v["light"]), *stems(st, area)))
     n = np.asarray(st["n"]).copy()
     d = np.asarray(trees(st, area)[0]).ravel()
@@ -102,7 +110,7 @@ def table():
             continue
         t, w = np.mean([z["track"] for z in zs], 0), np.mean([z["rows"] for z in zs], 0)
         print(f"\n{kind}, {len(zs)} seeds, fullest {max(int(z['full']) for z in zs)}\n  closed: " + " | ".join(
-            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f}), {s:.0f} a ha of {d:.0f} cm" for y, g, m, _, s, d in t[3::2]))
+            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f}), {s:.0f} a ha of {d:.0f} cm" for y, g, m, _, s, d in t[3::2 if len(t) < 30 else 1] if y % 10 == 0 or y == CUTS[kind][1]))
         print("  year after | trunk whole, cut | floor % whole, cut | leaf x dimming whole, cut | share of the cut leaf made good: same trees, living longer, new trees | sum")
         for i in (0, 1, 2, 3, 5, 10, 20, 30):
             y, ga, gb, la, lb, a, b, gone, same, longer, new, _ = w[i]

@@ -88,10 +88,20 @@ def sow(r, wood, seed):
         A.KINDS = A_KINDS
 
 
-def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
+def even(n, d, tx, over, rng):
+    """Single trees to take so that each kind and each thickness loses the same share, over m2-alike of trunk in all: every 1/share-th tree, ordered by kind, then thickness."""
+    at = np.flatnonzero(n > 0)
+    at = at[np.lexsort((d.ravel()[at], tx.ravel()[at]))]
+    share = over / (d.ravel()[at] ** 2).sum() if over > 0 else 0.0
+    i = np.arange(len(at)) * share + rng.random()
+    return at[np.floor(i + share) > np.floor(i)]
+
+
+def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None, evenly=None):
     """step: years between looks at single trees; a tree that passes 7 cm and dies between two looks is missed.
     then: (year, arm) from which another arm's rules hold, as ash dieback's; each ash draws then whether it is spared.
-    thin: m2 of trunk a ha kept; at each look trees over 15 cm are taken by lot, whatever their kind, until the whole bench is down to it."""
+    thin: m2 of trunk a ha kept; at each look trees over 15 cm are taken by lot, whatever their kind, until the whole bench is down to it.
+    evenly: with thin, the year from which it is held, by taking the same share of every kind and thickness instead."""
     from weald.core.model import RAW
     from weald.processes import rates
     from weald.processes.registry import get
@@ -133,6 +143,8 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
             lot = np.random.default_rng([15, seed, y]).permutation(np.flatnonzero((n > 0) & (d > 15)))
             over = ba.sum() - thin
             take = lot[:np.searchsorted(np.cumsum(ba.ravel()[lot]), over) + 1] if over > 0 else lot[:0]
+            if evenly is not None:
+                take = even(n, d, tx, (over if y + step >= evenly else 0) * ha * 4e4 / np.pi, np.random.default_rng([17, seed, y]))
             n = n.copy()
             n.ravel()[take] = 0
             st = st | {"n": jax.numpy.asarray(n)}
