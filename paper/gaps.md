@@ -623,6 +623,9 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
 - **By year 600 it decides the whole wood** ([runs](../experiments/wicken_oak_loan.yaml), Wicken, middle, three seeds). With birch, ash, elm and the other kinds without a count moved from
   beech's slope to oak's, the box goes from pine 27 %, beech 27, ash 14 and elm 4 to pine 1, beech 9, ash 43 and elm 16. Ash's and elm's slopes are as uncounted as birch's.
   [Breckland goes the same way](../experiments/dry_loan.yaml): pine 24 %, beech 46, ash 19, elm 6 become pine 1, beech 15, ash 58, elm 21. **Ash and elm do it:** moved alone they give nearly the same woods in both boxes. Birch alone moves pine's share to birch.
+- **Ash or elm, not known:** they were only moved together. Ash ends with two to three times elm's trunk, but that is who holds the ground, not who took it: either alone might do most of it. Both diseases are off in
+  these runs, elm disease and ash dieback, so neither wood is one of today.
+- **How it is told:** any dry wood past year 200 is given at both ends, ash and elm on beech's slope and on oak's.
 - **What is known of the two:** in one German study ash kept 0.89 of its growth in dry years and oak beside it 0.92; white elm by two Bavarian rivers kept 0.92, oak 0.76, beech 0.79. So beech's slope looks
   too steep for both, on thin evidence. Ash's own could not be counted (wold `experiments/drought_ash.yaml`): of two ring places one is not dry, and the other is a Berlin park, perhaps watered, where
   ash's slope goes with oak's and not with beech's. A hint, no more.
