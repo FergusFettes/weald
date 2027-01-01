@@ -25,9 +25,12 @@ def summaries(path):
             groups[key][location] = {k: float(row[k]) for k in (*STOCK, *FLOW, *kinds)}
     if len({key[:2] for key in groups}) != 1 or {key[2] for key in groups} != {1, 2, 3}:
         raise ValueError(f"Expected three paired seeds in {path}")
+    last_year = max(year for rows in groups.values() for year, _ in rows)
     for (wood, arm, seed), rows in groups.items():
         columns = range(2, 8) if wood == "edge" else [0]
-        stops = (100,) if wood == "edge" else (300, 600)
+        stops = (300, 600)
+        if wood == "edge":
+            stops = (100, 300, 600) if last_year > 100 else (100,)
         expected = {(y, c) for y in range(50, stops[-1] + 1, 50) for c in columns}
         if rows.keys() != expected:
             raise ValueError(f"Incomplete or unexpected grid in {path}")

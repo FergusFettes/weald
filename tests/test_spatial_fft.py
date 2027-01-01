@@ -58,12 +58,16 @@ def test_birds_carry_a_share_of_oak_out_to_their_hop_and_rooks_only_onto_open_gr
     from weald.ground.synthetic import SyntheticGround
     from weald.taxa.library import load
 
-    lib = load("british15").subset(["birch", "oak"])
+    lib = load("british15").subset(["birch", "oak", "beech"])
     g = SyntheticGround.landform("island", n=12, cell_m=1000.0)
     kw = dict(lib=lib, dispersal="two_dt", support_m=12000.0, seed_rain=0.0, n_bins=6, bin_move="mean")
     off = runner("bins", g, **kw).model
     on = runner("bins", g, bird_carry="high", **kw).model
     jays = runner("bins", g, bird_carry="high", rook_oak=False, **kw).model
+    local = runner("bins", g, bird_carry="high", rook_oak=False, jay_beech=False, **kw).model
+    np.testing.assert_array_equal(local.K[:2], jays.K[:2])
+    np.testing.assert_array_equal(local.K[2], off.K[2])
+    assert not np.array_equal(local.K[2], jays.K[2])
     assert jays.K_rook is None and np.isclose(jays.K[1].sum(), 1.0)
     assert np.allclose(jays.K[1] * (1 - on.rook_share[1]), on.K[1])
     assert not np.array_equal(jays.K[1], off.K[1])

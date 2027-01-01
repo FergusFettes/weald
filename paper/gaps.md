@@ -270,9 +270,9 @@ Numbered as in `methods.md`.
 - **Settle:** compare ingrowth and 4–20 cm deaths with the reserves.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
-## GAP 13. Oak does not regenerate
+## GAP 13. Young oaks arrive but oak loses ground
 - **Unclear:** how many young oaks a m² of oak crown gives. Since 1 January 2027 the preset takes 0.0016, 0.0046 and 0.015 a year past 1.3 m at its low, middle and
-  high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the number every run named below as the preset's was made at). A sum from
+  high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the counts in the older trials below). A sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
@@ -290,6 +290,18 @@ Numbered as in `methods.md`.
   −0.4 at Breckland (0.8 %), down on all ten seeds; elsewhere the mean moves by 0.4 % or less. Why is not shown.
 - **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
   Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
+- **On today’s middle count, more felling still costs oak** ([building runs](../experiments/oak_jays.yaml), three paired seeds).
+  On the moist bench under ordinary gales, oak falls from 7.5–10.6 % of trunk at 300 years to 1.3–2.8 % at 600.
+  Without beech it falls from 8.8–9.5 % to 1.0–2.8 %. Stronger storms cost another 1.28–2.77 points with beech
+  and 0.98–1.78 without. Across all six pairs, 1.31–1.82 times as many oaks reached 1.3 m per acorn landed,
+  but only 29–40 % as many acorns landed. The stronger rule counts sway twice. Repeat both woods when #119 settles the rule.
+- **Jays give oak a head start on bare ground, and beech a lasting one** ([same runs](../experiments/oak_jays.yaml)).
+  Carrying 10 % of both crops adds 0.99–3.72 points of oak trunk share at year 100 against no birds.
+  At 600 the difference runs from −1.59 to +1.81 points and beech holds 81–86 % of trunk.
+  Leave beech nuts to spread locally while jays still carry acorns and oak gains 1.87–3.37 points
+  (0.87–1.55 m²/ha) against carrying both. At 1 % carried the sign varies. Both rates are guesses.
+  Seed trees remain next door throughout, so the new trees need not replace themselves.
+- **Earlier storm and edge trials used the old middle count of 0.002.**
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
   With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
