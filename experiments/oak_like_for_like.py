@@ -1,7 +1,7 @@
 """Building #9. Young past 1.3 m in weald's standing woods beside one Swedish inventory, and oak's shortfall parted into
 number and light door (oak_like_for_like.yaml). Reads the runs of oak_counted.py.
 
-uv run python experiments/oak_like_for_like.py [ends | thin | door]
+uv run python experiments/oak_like_for_like.py [ends | thin | door | lit | leaf]
 """
 import os
 import sys
@@ -54,13 +54,15 @@ def flows(zs, how):
             "steps": {k: {a: s(a, k) / s("crown", k) for a in ("offered", "past_light", "let_in", "past_1_3m")} for k in KINDS}}
 
 
-def ends(hows=("whole run", "grown trees as Sweden's", "trunk 25 to 35 m2"), thin=""):
+def ends(hows=("whole run", "grown trees as Sweden's", "trunk 25 to 35 m2"), thin="", woods=("lakes", "lowland")):
     for how in hows:
-        for wood in ("lakes", "lowland"):
+        for wood in woods:
             for arm, name, where in (("low" + thin, "low", ENDS), ("ruler" + thin, "middle", ENDS), ("today" + thin, "high", ENDS),
                                      (NEW + thin, "set to Sweden", ENDS if thin else ARMS)):
                 O.OUT = where
-                f = flows(O.load_runs(wood, arm), how)
+                if not (zs := O.load_runs(wood, arm)):
+                    continue
+                f = flows(zs, how)
                 if f is None:
                     print(f"{how} | {wood} {name}: no such years")
                     continue
@@ -76,6 +78,19 @@ def ends(hows=("whole run", "grown trees as Sweden's", "trunk 25 to 35 m2"), thi
 def thin():
     ends(("whole run",), "_thin")
     door((("whole run", "_thin", ENDS),))
+
+
+def lit():
+    ends(("whole run",), "_lit", ("lowland",))
+
+
+def leaf():
+    print("ln of light lost to leaf under 5 m, 5 to 15, over 15; floor light as it is, without leaf under 5 m, without trees under 5 m")
+    for arm in ("low_lit", "ruler_lit", "today_lit", "ruler", "ruler_thin"):
+        for p in sorted(ENDS.glob(f"lowland-{arm}-[0-9].npz")):
+            if "leaves" in (z := np.load(p)):
+                v = z["leaves"][300:].mean(0)
+                print(f"  {p.stem}: " + " ".join(f"{x:.2f}" for x in v[:3]) + " | " + " ".join(f"{100 * x:.1f}" for x in v[3:]) + f" % | trunk {z['trunk'][300:].sum(1).mean():.0f}")
 
 
 def door(reads=(("whole run", "", ARMS), ("trunk 25 to 35 m2", "", ARMS))):
@@ -107,4 +122,4 @@ def door(reads=(("whole run", "", ARMS), ("trunk 25 to 35 m2", "", ARMS))):
 
 
 if __name__ == "__main__":
-    {"ends": ends, "thin": thin, "door": door}[sys.argv[1] if sys.argv[1:] else "ends"]()
+    {"ends": ends, "thin": thin, "door": door, "lit": lit, "leaf": leaf}[sys.argv[1] if sys.argv[1:] else "ends"]()

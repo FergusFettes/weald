@@ -1,0 +1,16 @@
+# The preset's three ends in the light wood: which stands nearest the Swedish counts there? And what fills the floor. weald #9, fifth step, 1 January 2027
+status: building
+written: "before any of these runs. By heartwood's letter 6468ef97"
+arms: "the preset's low, middle and high ends for every kind, lowland, gaps once in 100 years, ash dieback (high end of its deaths, 5 % spared) from year 150; seeds 1 to 3. The wood that stood at 11.7 % floor light with oak 0.037, ash 0.42, beech 0.22 (oak_like_for_like.yaml). Read over years 300 to 600 by oak_like_for_like.py lit"
+judge: "as before: the mean of |ln(weald / Swedish middle)| over oak, ash and beech, by the crown and by the tree, and kind by kind. An end is only judged at the light it makes itself, which is printed"
+no verdict where: "an end's floor light is under 8 % or over 18: then it is no light wood as Sweden's nearest measured (14 % of sky open) is"
+seen before: "the 0.037 wood, whose flows scaled by the number put in give what follows: ash wants 0.13 and beech 0.29"
+forecast, times the Swedish middle, by the crown:
+  low: {oak: 0.06, ash: 0.2, beech: 0.6, mean miss: 5}
+  middle: {oak: 0.1, ash: "0.9 [0.6, 1.4]", beech: "1.0 [0.6, 1.5]", mean miss: "2.2 [1.9, 3]"}
+  high: {oak: 0.14, ash: "4 [2.5, 5.5]", beech: 1.9, mean miss: 4}
+forecast, floor light in %: {low: 17, middle: 14, high: 9}
+so the forecast is: "the middle nearest by both rulers, and by kind for ash and beech; oak nearest at the high end and still 5 to 10 times short"
+leaf by height for issue 1: "leaf overhead as light meets it (ln of light lost), under 5 m, 5 to 15, over 15; and the floor's light with the leaf under 5 m taken away, and with the trees under 5 m taken away. Printed in the lit arms and, for the dark side, the lowland middle end as it is and thinned, one seed each"
+guess for the dark wood: "a quarter of the leaf stands under 5 m; without it the floor would have 8 % for 4.3. Thinned, half stands under 5 m"
+wrong if: "another end than the middle is nearest by either ruler, or ash in the middle end is under 0.5 or over 2 times Sweden's"

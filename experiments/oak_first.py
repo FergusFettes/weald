@@ -35,6 +35,7 @@ ARMS |= {"low": {"young_end": "low"}, "ruler": {"young_end": "middle"}, "low_gap
 ARMS |= {"middle": MIDDLE, "middle_entry": MIDDLE | OAK, "middle_gaps": MIDDLE | GAPS, "middle_both": MIDDLE | OAK | GAPS}
 STEPS = ("landed", "offered", "past_light", "let_in", "past_1.3m", "past_7cm")
 SHOW = ("oak", "ash", "beech", "birch", "elm")
+LEAF_M = ((0, 5), (5, 15), (15, None))  # m; trees enter at 1.3
 EARLY, LATE = slice(100, 300), slice(300, 600)
 
 
@@ -93,6 +94,7 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
     thin: m2 of trunk a ha kept; at each look trees over 15 cm are taken by lot, whatever their kind, until the whole bench is down to it."""
     from weald.core.model import RAW
     from weald.processes import rates
+    from weald.processes.registry import get
     t0, r = time.time(), make(wood, arm, seed)
     st, names, ha = sow(r, wood, seed), list(r.lib.names), M * M * CELL**2 / 1e4
     live, T = r.model.live(r.params), len(names)
@@ -101,10 +103,18 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
     def thick(st):
         h, n, q, _ = r.model._elements(st, live)
         return rates.stem_dbh(h, q)
+
+    @jax.jit
+    def leaf(st, area):
+        """Leaf overhead as light meets it (ln of light lost), by height; and floor light as it is, without the leaf under 5 m, and without the trees under 5 m."""
+        h, n, q, _ = r.model._elements(st, live)
+        tau, beer = r.model._tau(st, h, n, q, area), get("light", "layered_beer_lambert").fn
+        by = tau @ jax.numpy.asarray(rates.LEAF_SPREAD, tau.dtype)
+        return [by[..., a:b].sum(-1).mean() for a, b in LEAF_M] + [beer(tau)[1].mean(), jax.numpy.exp(-by[..., 5:].sum(-1)).mean(), beer(tau.at[..., :5].set(0.0))[1].mean()]
     col = {"landed": "e_seed", "offered": "e_offer", "past_light": "e_light", "let_in": "e_fit", "past_1.3m": "recruits",
            "crown": "ca", "trunk": "ba", "reset": "reset", "felled": "felled", "slow": "slow", "age": "age", "disease": "disease"}
     got = {k: np.zeros((years, T)) for k in (*col, "past_7cm", "stems_7cm", "waiting", "young", "young_4.9cm", "grown_15cm")}
-    floor, full = np.zeros(years), 0
+    floor, full, leaves = np.zeros(years), 0, np.zeros((years, len(LEAF_M) + 3))
     was_d, was_n = np.asarray(thick(st)), np.asarray(st["n"])
     for y in range(0, years, step):
         if then and y == then[0]:
@@ -116,6 +126,7 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
         for k, c in col.items():
             got[k][w] = raw[..., RAW.index(c)].sum(1) / ha
         floor[w] = raw[:, :, 0, RAW.index("floor")].sum(1) / np.asarray(area).reshape(step, -1).sum(1)
+        leaves[w] = np.asarray(leaf(st, jax.numpy.asarray(area)[-1]))
         d, n, tx = np.asarray(thick(st)), np.asarray(st["n"]), np.asarray(st["tx"])
         if thin is not None:
             ba = np.pi / 4e4 * d**2 * n / ha
@@ -133,7 +144,7 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None):
         full = max(full, int((n > 0).sum(-1).max()))
         was_d, was_n = d, n
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / f"{wood}-{name or arm}-{seed}.npz", names=names, floor=floor, full=full, **{k.replace(".", "_"): v.astype(np.float32) for k, v in got.items()})
+    np.savez_compressed(OUT / f"{wood}-{name or arm}-{seed}.npz", names=names, floor=floor, full=full, leaves=leaves, **{k.replace(".", "_"): v.astype(np.float32) for k, v in got.items()})
     print(wood, name or arm, seed, f"{years} years, fullest stand {full} of {SLOTS} slots, {time.time() - t0:.0f} s", flush=True)
 
 
