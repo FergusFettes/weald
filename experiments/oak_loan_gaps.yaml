@@ -1,0 +1,15 @@
+# Building #9. The gaps arm of the same bench, with the eleven off beech's drought slope. Forecast written and pushed before any run.
+status: building
+asked: "heartwood, mail 1aca3299, after oak_number_loan: gaps is where oak came nearest to holding, so it is worth the loan moved there too"
+arm: "lowland, oak's young 0.0046, ash 0.11, beech 0.3, every other kind at the middle of its own count; gaps as in gaps_low (every stem over 5 m of a 900 m2 stand felled once in 100 years by chance); ash dieback at the high end of its deaths from year 150; the eleven lent kinds on oak's own thornthwaite slope 1.28 in place of beech's 2.35. 600 years, 2,048 slots, three seeds"
+seen before, the same arm with the loan in place: "oak 0.2 % of trunk at 600 (trunk at 600 over 300 = 0.06); at the high number 0.015 it was 3.6 % and 0.22, which is the nearest oak came to holding anywhere in the 72. Without dieback, oak at 0.0046 with gaps was 0.0 %. The wood at 600 with dieback: beech 48, elm 43, ash 5"
+why it might move more here than in the closed wood: "gaps are where a drought slope can pay, since a freed stand grows in full light and the loss is taken on the whole of it. And in this arm dieback has already taken ash out, so the wood is beech against elm, and the loan moves those two in opposite ways: elm gains oak's slope, beech is left alone on 2.35"
+what I expect, and why:
+  oak at 600 %: "0.3 [0.0, 1.2]. About where it was. Oak gains on beech, which is now the only kind left on the steep slope, and loses to elm, which takes oak's own. In the closed wood those two pulls cancelled to within half a point and I expect the same here"
+  does oak still fall: "yes in all three, trunk at 600 over 300 between 0.03 and 0.35. Nothing in this arm adds young oak; it only changes who shades them"
+  the wood: "elm takes beech's place as the leader: elm 50 to 60, beech 25 to 35, ash still under 10. With the loan in place it was beech 48, elm 43"
+  so: "the answer to 'does the loan carry oak's loss' is no in the gaps wood as in the closed one"
+wrong if:
+  - "oak holds or rises (trunk at 600 over 300 at or above 1.0) in any of the three, or its share at 600 is over 2 %: then gaps plus the loan moved is where oak survives, and the lowland half of oak_number does not stand"
+  - "beech still leads at 600 after the loan is moved: then the slope is not what decides between beech and elm, and my reading of the closed wood was lucky"
+  - "oak's share moves by over 1 point either way: then the two pulls do not cancel here, and the closed wood's cancelling was the special case"
