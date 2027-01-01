@@ -1,0 +1,19 @@
+# Arran at 100 m on peat grown by the cell, and on today's trees: is the peat sound and read, what does the preset need there, and what would the whole cost
+asked: "Fergus through heartwood, 1 January 2027: the run arran-100m-arran-high-1 shows bog in kilometre squares with straight edges"
+ground: "wold FineGround on 100 m cells (arran/ground-100m-coast), its squares from gb-a1ade48-coast, shore and sea by the century, rivers britain-recorded-3f8ee24f"
+peat:
+  new: "bogs-in-parts-by-cell-a1ade48-coast/arran.npz, the working set"
+  usual: "peat-usual-by-cell-a1ade48-coast/arran.npz, the other bound"
+  old: "bogs-in-parts-a1ade48-coast/arran-ring-warmth.npz, as arran-100m-arran-high-1 had it"
+known before: "bog_by_cell.yaml in wold: 10.0 to 10.3 % of the new peat's borders lie on kilometre lines, 27 to 45 % of the old's; bog today 35, 85 and 41 % of Arran. All those were counted on wold's ground, not on what weald's blocks are handed"
+step 1, what the trees are handed:
+  lines: "of neighbouring land cells where one is mostly bog and the other is not, the share parted by a kilometre line, counted on site_fraction as a block hands it to weald, at 11,000, 9,000, 6,000, 3,000 and 0 BP. Forecast: new 9.5 to 10.5, usual 9 to 11, old 25 to 45. Chance: 10"
+  read: "the bog the blocks hand over equals the file's own bog by lasting(), cell by cell: none differ but under the sea or on cells the sea left lately. With no peat in the file the bog share is nought. Bog brings base_status 0.12 or less and n_avail under AMPLE"
+  proved wrong if: "the new file's lines are over 12 at any date; or bog differs from the file on over 1 % of the land; or the old and the new give the trees the same ground"
+step 4, a 5 km piece, trees:
+  piece: "chosen before any tree is run, by the new file alone: the 5 km window of whole kilometres, wholly land today, whose bog share at both 9,000 and 3,000 BP is nearest to half"
+  runs: "from bare ground at 9,300 and at 3,300 BP, 300 years each, old peat and new, seed 1. Pictures at the end: 9,000 and 3,000 BP"
+  lines: "of borders between cells with under a tenth of crown and cells with more, the share on kilometre lines. Forecast: new 8 to 13; old 20 to 45, at 9,000 and at 3,000"
+  proved wrong if: "new is over 15, or not below half of the old's, at either date"
+reads as: "one seed, one piece, trees 300 years from bare ground: it can show edges, and says nothing of which trees stood on Arran"
+not opened: "Arran's pollen; any map of Arran's peat"
