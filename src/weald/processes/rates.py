@@ -588,15 +588,17 @@ HAZEL_TRUNK_CM2 = 19.0
 # parents counted); birch Harmer 1999 Foxenhole (low) and Holmstrom 2016 Halland (high, every plot); oak, hazel, beech their own ends
 # GUESSES, parents not told (Halliku, crown near a guess; young-ruler-1 section 3's row ends; aspen ONE tree): a count without its seed
 # trees is no share per crown, so these move together with young_end and none may decide a result alone
-YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0012, 0.0028), "hazel": (0.042, 0.29), "beech": (0.16, 0.52),
+# Oak: the two storm woods where oak led before, Labbra and the French gaps (experiments/oak_number.yaml), off the others' ruler since
+# 1 January 2027; its middle was chosen after both counts were seen. Before: 0.0012 | 0.002 | 0.0028, kept by name in YOUNG_OAK_ENDS
+YOUNG_BY_SEED = {"pine": (0.083, 0.43), "birch": (0.19, 1.4), "oak": (0.0016, 0.015), "hazel": (0.042, 0.29), "beech": (0.16, 0.52),
                  "elm": (0.0083, 0.17), "alder": (0.075, 1.5), "ash": (0.026, 0.52), "willow": (0.0082, 0.19), "aspen": (0.00014, 0.019)}
 YOUNG_PARENTS_UNTOLD = ("elm", "alder", "ash", "willow", "aspen")
 # no count. Berry kinds, bird-sown: hazel's (nuts carried by jays), at its LOW end at both ends, a guess. The rest by seed size, by eye
 YOUNG_BY_SEED_AS = {"rowan": "hazel", "juniper": "hazel", "holly": "hazel", "yew": "hazel", "lime": "beech", "spruce": "pine"}
 YOUNG_LOW_ONLY = ("rowan", "juniper", "holly", "yew")
-# every kind at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between kinds hold; the two ends above mix rows'
+# every kind but oak at the middle of one ruler (young-ruler-1.csv, section 1), so that ratios between them hold; the two ends above mix rows'
 # middles with their tops. The main case in boxes (run.boxes YOUNG_MAIN). Lime, juniper, holly and yew NONE, A GUESS there. Not on the page: rowan stays as at both ends, spruce as pine
-YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.002, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
+YOUNG_MIDDLE = {"pine": 0.19, "birch": 0.38, "oak": 0.0046, "hazel": 0.11, "beech": 0.3, "elm": 0.036, "alder": 0.33, "ash": 0.11, "willow": 0.04,
                 "aspen": 0.0023, "lime": 0.05, "juniper": 0.05, "holly": 0.05, "yew": 0.05, "rowan": 0.042, "spruce": 0.19}
 
 
@@ -618,7 +620,15 @@ def young_by_seed(names, end):
     return out
 
 
-YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13}
+# old_*: the preset's own three before 1 January 2027; a run of that time is made again with them (old_oak)
+YOUNG_OAK_ENDS = {"counted": 0.002, "by_seeds": 0.065, "bench_high": 0.13, "old_low": 0.0012, "old_middle": 0.002, "old_high": 0.0028}
+
+
+def old_oak(end, names):
+    """The setting that puts oak's young back to the preset's number before 1 January 2027 at this end; nothing in a wood without oak."""
+    return {"young_oak": f"old_{end}"} if "oak" in names else {}
+
+
 CROWN_CROWDED = 0.45  # crowded and unthinned against all standings, counted for beech alone (Pretzsch, 636 trees)
 
 

@@ -28,6 +28,12 @@ def test_oak_totals(tmp_path, edge, monkeypatch):
         assert row["stems"] == row["year"]
         assert row["oak_seed"] == 4 * row["year"] / 50
         assert row["oak"] == (75 if edge else 0)
+    old = tmp_path / "old.csv"  # a file stored under the preset's name before oak's number moved
+    old.write_text(path.read_text().replace(HASH, "c9e2930c"))
+    assert list(summaries(old)) == rows
+    old.write_text(path.read_text().replace(HASH, "c9e2930c", 3))  # two presets in one file
+    with pytest.raises(ValueError):
+        list(summaries(old))
     with path.open("a") as stream:
         stream.write(path.read_text().splitlines()[-1] + "\n")
     with pytest.raises(ValueError):

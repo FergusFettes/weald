@@ -2,7 +2,7 @@
 status: building
 written: "the number first, pushed by itself; the forecast after it; then the runs. By heartwood's brief oak-number.md. Fergus approved the work, not a value; the preset is not moved"
 number: {low: 0.0016, middle: 0.0046, high: 0.015}
-now in the preset: {low: 0.0012, middle: 0.002, high: 0.0028}
+now in the preset: {low: 0.0012, middle: 0.002, high: 0.0028}  # when this was written. The number above went in on 1 January 2027, later that day: oak_preset.yaml
 seen before: "every oak run so far: oak falls beside beech 0.3 and ash 0.11 at 0.006 and at 0.017. So I am not blind. The rule below takes no run, and its middle came out under the 0.006 to 0.02 I had pointed to"
 
 the rule:

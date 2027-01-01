@@ -183,9 +183,30 @@ def test_the_middle_is_one_ruler_and_named():
     assert cfg["young_end"] == "middle" and name == low.replace("young_end=low", "young_end=middle")
     names = list(NATIVES)
     got, ends = rates.young_by_seed(names, "middle"), [rates.young_by_seed(names, e) for e in ("low", "high")]
-    assert set(got) == set(names) and round(got["ash"] / got["oak"]) == 55
+    assert set(got) == set(names) and round(got["ash"] / got["pine"], 2) == 0.58 and [x["oak"] for x in (ends[0], got, ends[1])] == [0.0016, 0.0046, 0.015]
     outside = {k for k in names if not ends[0][k] <= got[k] <= ends[1][k]}
     assert outside <= {"lime", "juniper", "holly", "yew"}  # the page's guesses, not counts
+
+
+def test_a_moved_young_number_moves_the_presets_name():
+    from weald.run.boxes import YOUNG, fingerprint
+    assert fingerprint() == HASH != "c9e2930c"
+    assert fingerprint(YOUNG | {"middle": YOUNG["middle"] | {"oak": 0.002}}) != HASH
+    assert fingerprint(YOUNG | {"ends": YOUNG["ends"] | {"ash": (0.026, 0.5)}}) != HASH
+
+
+def test_oak_goes_back_to_its_old_three_by_name():
+    from weald.bench.common import boxes_runner, taxa
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes.rates import old_oak
+    names, was = list(NATIVES), {"low": 0.0012, "middle": 0.002, "high": 0.0028}
+    g = SyntheticGround.sites([{}], patches=1, cell_m=30.0)
+    for end, old in was.items():
+        run = [boxes_runner(g, lib=taxa(names), young_end=end, seedling_end="hill", bog="none", drought_slopes=g.pet_form, light_even=True,
+                            changes=c).model._young_m2 for c in ({}, old_oak(end, names))]
+        k = names.index("oak")
+        assert run[1][k] == old != run[0][k] and (np.delete(run[1], k) == np.delete(run[0], k)).all()
+    assert old_oak("low", ["pine"]) == {}
 
 
 class _Wold:

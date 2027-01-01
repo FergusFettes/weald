@@ -333,7 +333,7 @@ class Config:
     count_once: bool | str = False
     seedling_death: float | None = None  # a year, in place of rates.SEEDLING_DEATH; read under seedling_stage unless count_once is True
     entry_ground_ref: float | str | None = None  # a share, or "counted" (rates.ENTRY_GROUND_REF a kind)
-    young_oak: str | None = None  # counted | by_seeds | bench_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
+    young_oak: str | None = None  # counted | by_seeds | bench_high | old_low | old_middle | old_high: oak's young a m2 of crown by name (rates.YOUNG_OAK_ENDS), in place of young_m2's
     # counted entry: young a m2 of ground a year for all kinds together, shared by what each offers (young_m2 x crown x light);
     # None: each kind fills est_max by itself
     entry_room: float | None = None
