@@ -1,0 +1,27 @@
+# Overnight, 1 to 2 January 2027: which kind wins by how the young die in shade; why chalk and clay grow one wood; why bogs close over
+asked: "heartwood, for Fergus (briefs/night-common.md, night-shade-soil-bog.md)"
+label: building
+runs on: "weald exp/night-shade-soil (weald#189 and exp/pollen-start merged), boxes@1cf1b502, wold f0fc203"
+already settled, not done again: "600 years on two small grounds: young_p0 0.30 gives beech, the measured deaths elm or beech by beech's end, the preset ash (young_shade_death.yaml). Oak is saved by none of them. Dorset from bare, preset, one seed: beech 63 % of crown at 600 (weald#187). From the planted wood, preset, three seeds: run by exp/pollen-start and read here as the control; its first seed was seen before this forecast (elm 58, beech 27, ash 11 at 2,000)"
+starts:
+  planted: "pollen_start.py's wood of 6,000 BP, its climate going on, seed from outside by the pollen's shares"
+  bare: "the middle 10 km of Dorset in today's climate, outside seed in the first century alone"
+  arran: "5 km piece, new peat, from bare at 3,300 BP, 300 years, 50 years of a little seed everywhere"
+seeds: 1 to 3
+A shade deaths:
+  arms: "young_p0 0.30 (the high end of an assumed range); measured deaths of ash, beech and oak, with beech's low and high end; the other kinds keep the counted rule"
+  forecast:
+    planted, 2,000: "p30: beech leads in two seeds or more, 40 to 75 % of crown. beech_low: beech or elm leads, each 25 to 65. beech_high: elm leads in all three, 60 to 90, beech under 15. Ash under its preset share in all three arms"
+    bare, 2,000: "preset beech 60 to 90; p30 beech 70 to 95; beech_low beech 50 to 90; beech_high elm leads, beech under 40"
+    kinds: "no arm has more kinds at 5 % of the crown than the preset at 2,000. Oak under 2 % in every arm"
+  rules out: "if one kind leads in every arm, the shade rule does not pick the winner over 2,000 years. If an arm keeps four kinds or more at 5 %, the rule can hold a mixture, and its number is worth measuring first"
+  after: "one pair: p30 with the measured end that keeps more kinds at 2,000"
+B soils:
+  read before the forecast: "hand-over by soil and the code. Base status differs (chalk 0.96, clay 0.57, sand 0.33 to 0.43) and the model's factor for it differs by kind (beech 0.70 on chalk and 0.98 on clay, ash and elm 0.95 and 0.86, oak 0.59 and 0.88), but the preset's entry rule, counted_young, never reads that factor and growth has none. Water kept up differs by 0.05 (0.90 chalk, 0.85 sand), through soil depth alone, for this wold holds the same water in a metre of any soil. No nitrogen is handed over. Dorset at 600: beech 53 to 64 % on every soil but river gravel"
+  arms: "from bare, 600 years, the west half made extreme and the east left: water index x 0.6; base 0.1 (very poor); forest guide's food rows with carbonate west and poor east; nitrogen 30 kg west; base 1.0 west and 0.35 east with the unused factor put on entry. All knock-outs"
+  forecast: "dry: pine or oak leads the west, beech the east. sour: pine or birch over 60 % of the west. food: ash or elm up by 20 points or more in the west against the east, beech the other way. hungry: ash and elm under a third of their east share. base: ash and elm up by under 15 points in the west, beech still leads both"
+  rules out: "if no arm parts the halves by 20 points in any kind, the trees cannot sort by soil whatever is handed over"
+C bog:
+  arms: "bog none; growth guess 0.1 (its low end) and 0.03; entry a tenth; death by water from 0.3 m up; the guide's growth ratio on very poor ground; tallest trees cut as by a tenth of the yield class"
+  forecast: "trunk on whole bog cells at 300, preset 56: none under 5; growth10 40 to 55; growth03 15 to 45; entry10 45 to 58; death30 under 20; esc 40 to 55; short 10 to 35. Dry cells within 5 of the preset's in every arm but growth03"
+  rules out: "if growth10, growth03, entry10 and esc all end over 30, slowing trees cannot keep a bog open, and the missing step is one that limits how much a bog carries: height or death"
