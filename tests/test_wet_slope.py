@@ -4,6 +4,7 @@ import pytest
 from weald.bench.common import runner
 from weald.ground.synthetic import SyntheticGround
 from weald.processes import rates
+from weald.run.boxes import BOG
 from weald.taxa.library import load
 
 KINDS = ["birch", "pine", "hazel", "alder"]
@@ -108,6 +109,14 @@ def test_planted_uses_capped_may_to_october_for_both():
     out = _drv(depth, "planted")
     for k in ("pine", "birch"):
         assert out[k]["est_ok"] == pytest.approx(float(rates.wet_slope_entry(0.5 / 6, rates.PLANTED_ENTRY[k])))
+
+
+def test_the_presets_two_wet_guesses_leave_bog_and_dry_ground_to_the_bit():
+    new = {k: v for k, v in BOG["thin"].items() if k != "wet_slope"}
+    old = new | {"wet_slope_guess_fed": new["wet_slope_guess"]}
+    for depth, base in ((0.2, 0.1), (3.0, 0.1), (3.0, 0.3)):
+        assert _drv(depth, "hard", base, **new) == _drv(depth, "hard", base, **old)
+    assert _drv(0.2, "hard", 0.2, **new)["pine"]["f_wet"] < _drv(0.2, "hard", 0.2, **old)["pine"]["f_wet"]
 
 
 def test_the_fed_guess_holds_off_very_poor_ground_alone():

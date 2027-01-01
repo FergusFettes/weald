@@ -21,7 +21,7 @@ SAARINEN = {
     "trial 1, fig. 7B, fifth year": [(10.5, 4.2), (16.4, 7.9), (16.4, 12.1), (22, 15.4), (25.3, 17.9), (29, 20.3)],
     "trial 2, fig. 8B, third year, bare peat": [(17, 1.9), (24, 6.2), (27, 7.6), (30, 9.5), (43, 11.3)],
 }
-RULES = {"guess": {}, "trees": {"wet_slope_guess": None}, "hard": {"seedling_wet": "hard"}, "kind": {"seedling_wet": "kind"}}
+RULES = {"guess": {}, "trees": {"wet_slope_guess": None, "wet_slope_guess_fed": None}, "hard": {"seedling_wet": "hard"}, "kind": {"seedling_wet": "kind"}}
 MAP_CM = [int(x) for x in os.environ.get("CM", "3,7,12,18,25,35,45").split(",")]
 ARMS = ["whole+bog" + x for x in os.environ.get("YOUNG", ",+leaders,+birchtrial").split(",")]
 

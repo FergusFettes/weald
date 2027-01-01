@@ -26,6 +26,7 @@ result:  # seed 1, year 200, % of trunk; floodplain in m2/ha
 so 131 moved the floodplain: "ALL OF CARLISLE AND THE FYLDE'S FLOODPLAIN, a side effect it said would be under a point. wold's bog water moved the Fylde's bog, as meant"
 
 option: "wet_slope_guess_fed 0.1: the guess of 0.3 on very poor ground alone (base status 0.12 or less, wold's mark for bog), 0.1 elsewhere. Off; which the preset holds is Fergus's"
+option, decided: "in the preset since 1 January 2027, boxes@c9e2930c (preset_middle_bog.yaml). Every run in this file came before it and names its own figure"
 option, forecast:  # before its runs: the Fylde, Carlisle and Rannoch, seed 1, low end, sun
   Carlisle: "the stored run's digits"
   the Fylde: "floodplain as a, bog as today: box pine 47 to 51 %, alder 22 to 25"

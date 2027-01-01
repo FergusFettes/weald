@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-BLOCK, READ = 5, (50, 100, 200)
+BLOCK, READ = 5, (50, 100, 200, 300, 600)
 SITES = {"Rannoch": (253000, 749000), "Lakes": (327000, 507000), "Carlisle": (338000, 552000), "Fylde": (340000, 440000), "Wicken": (550000, 265000), "Breckland": (582000, 278000)}
 SLOPES = {"warmth": "runs", "sun": "sun"}
 SUMMER, WINTER = [4, 5, 6, 7, 8], [11, 0, 1]
@@ -87,7 +87,7 @@ def run(a):
 
     t0 = time.time()
     g, mg, lib = ground(a)
-    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
+    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess, "wet_slope_guess_fed": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
         cfg["drought_b"] = tuple((k, a.lent) for k in lib.names if k not in ("oak", "beech", "pine", "alder"))
         name += f" bench: drought_b {a.lent} for kinds not counted"
@@ -192,8 +192,8 @@ def main():
     p.add_argument("--slots", type=int, default=3072)
     p.add_argument("--peat", nargs=2)
     p.add_argument("--lent", type=float)
-    p.add_argument("--wet-guess", type=float)
-    p.add_argument("--wet-fed", type=float, help="the same off very poor ground: fylde_moved.yaml")
+    p.add_argument("--wet-guess", type=float, help="on all wet ground, unless --wet-fed is given; 0.3 is the preset before 1 January 2027")
+    p.add_argument("--wet-fed", type=float, help="off very poor ground: fylde_moved.yaml")
     p.add_argument("--birch", type=float)
     p.add_argument("--bog-water", choices=("off", "on"))
     a = p.parse_args(sys.argv[2:])

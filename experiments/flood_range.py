@@ -105,7 +105,8 @@ def run(a):
     g = Bank(Grid(len(rows), len(DAYS), 100.0), classes=(RIPARIAN,), site_fraction=np.ones(1),
              class_overrides={"scour": 0.0, "base_status": np.array([r["base"] for r in rows])[:, None, None]})
     lib = load("british15+riparian")
-    r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none", wet_slope="hard", wet_slope_guess=0.3, wet_adults=not a.no_deaths, wet_days=a.wet_days)
+    from weald.run.boxes import BOG
+    r = runner("bins", g, lib=lib, seed_rain=1.0, disturbance="none", **BOG["thin"], wet_adults=not a.no_deaths, wet_days=a.wet_days)
     todo = arms(lib, a.limits, a.what)
     if a.small:
         todo = {k: todo[k] for k in list(todo)[:5]}
