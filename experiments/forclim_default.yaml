@@ -1,0 +1,29 @@
+issue: 120
+status: building
+forecast: |
+  Switch Config, SyntheticGround and TileGround to stabilize if both tests pass.
+  Stopping the monthly draw at equilibrium should raise AET/PET from about
+  0.58 to 0.77 at 850 mm and 0.1 m (10 C, synthetic default amplitude).
+  Expect about 35 extra m²/ha there in the British grid and no deep change.
+  Expect little change in reserve error under the continuous drought rule.
+design: |
+  Use forclim_draw_coupled.py at e3fff07, seeds 1, 2, 3 paired within site.
+  Compare stabilize minus forclim. Keep full_access descriptive only.
+  britain_bins, all 35 sites, eight patches, 400 years, last 100 averaged.
+  reserves_boxes_03m, boxes@1cf1b502, all 20 eligible Hülsmann build plots,
+  12 cells each, assumed 0.3 m and 9 C amplitude, years 300 to 500 every 25.
+  Use the earlier bench's stem threshold, taxon sets, wind and low/lowland ends.
+marks: |
+  Require AET/PET gain >0.15 in the single shallow check as in the unit test.
+  Each seed must gain at least 20 m²/ha at 850 mm / 0.1 m and gain on average
+  below 0.8 m (conservative against the earlier 36 and 5). At every grid site
+  from 0.8 m require identical AET/PET, area, stems and all area shares.
+  For reserves compare median absolute log errors across plots in stems,
+  quadratic mean diameter, stand density index and trunk area against observations.
+  For each measure allow at most log(1.05) increase averaged over seed pairs
+  (prior tolerance of 5% in error factor for assumed soil, comparable to seed
+  scatter in the earlier 1 m boxes). Show constant median baseline, paired
+  changes by seed and plot, and sensitivity to dropping each reserve.
+  Reject nonfinite results or capacity hits. No universal depth ordering test.
+  These are regression checks on spent and synthetic inputs, not field
+  validation of soil depth or of any taxon's share.
