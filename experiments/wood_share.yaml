@@ -1,0 +1,16 @@
+what: "building #1. In old mixed woods weald's trees crowd into one step of growth, and its leading trees are slow. (1) How would the stand's wood have to be shared between big and small trees to give the reserves' spread? (2) What slows the leading ash and oak? Heartwood's yes, 1 January 2027: sums, no new setting"
+command: uv run python experiments/wood_share.py run lowland|lakes SEED; share thin-tree-growth.csv; leaders thin-tree-growth.csv
+runs: "oak_first.py's two mixed woods at the preset's middle, seeds 1 to 3, 510 years, run as stored so that each year's cuts can be kept"
+share: "a tree's part of the wood is multiplied by (thickness over the stand's mean)^p. What the stand's trees from 7 cm make is kept, no tree passes its own pace, and p is fitted on lowland beech alone, then shown on oak, pine and ash and on the Lakes wood without refitting. Beside it, wood shared by lit crown area in place of lit leaf: nothing fitted"
+it is no more than a curve through beech if: "with beech's p, fewer than two of pine, oak and ash come nearer the reserves, thin and thick together, by 5 points or more"
+leaders: "dry years first. It is the loan of beech's dry-year slope if Lakes ash, with no drought, has 45 % or more of its leaders over 0.3 cm a year (reserves 52, lowland 19) and lowland ash with drought lifted comes to 35 % or more"
+forecast: {p: "1.5 [0.75, 2.5]", beech: "thin and thick together from 96 off to 65", others: "pine nearer, ash and oak no nearer: a curve through beech and pine", lit crown: "nearer than now in beech by under 10", ash leaders: "Lakes 30 %, drought lifted 25 %: not the loan. Size is the larger part, as weald's leaders are thicker than the reserves'"}
+mind: "the reserves are richer and wetter than an English lowland; weald's thick oaks are 74 cm in the middle and the reserves' 30 to 48"
+
+# ---- results, read 1 January 2027: 6 runs, no failures; the wood limit worked out here equals weald's own ----
+off by, thin and thick trees together: {lowland: {now: {beech: 98, pine: 102, oak: 67, ash: 60}, p 3: {beech: 31, pine: 40, oak: 59, ash: 72}, lit crown: {beech: 83, pine: 39, oak: 60, ash: 74}}, lakes: {now: {beech: 89, pine: 90, oak: 65, ash: 53}, p 3: {beech: 20, pine: 43, oak: 67, ash: 54}, lit crown: {beech: 75, pine: 34, oak: 58, ash: 57}}}
+p: "3, and 2.25 to 3.75 nearly as well (34 to 31). With leaf as thickness^1.7 that makes 4.7, before light: too steep for crown size"
+verdict, share: "passes its mark in the lowland (pine and oak nearer) and not in the Lakes (pine only). Ash is further off. Lit crown, nothing fitted, does as well for pine"
+leaders over 0.3 cm a year, lowland and Lakes: {ash: {now: [19, 24], no drought: [25, 24], full warmth: [23, 30], full light: [21, 27], no wood limit: [25, 40], full light and no limit: [72, 87], all lifted: [98, 98], reserves: 52}, oak: {now: [21, 21], no drought: [26, 21], full warmth: [27, 29], full light: [27, 26], no wood limit: [23, 23], full light and no limit: [67, 67], all lifted: [90, 90], reserves: 65}}
+verdict, leaders: "not the loan: Lakes ash 24 for 45, lowland ash without drought 25 for 35. No one cut; shade and the wood limit together are the largest. Not size: leaders of 40 to 60 cm are slower, 18 % in ash and 8 in oak"
+scoring me: "right: not the loan; pine nearer, ash not. Wrong: p 3 for 1.5; beech 31 for 65; size"
