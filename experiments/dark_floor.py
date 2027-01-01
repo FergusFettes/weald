@@ -1,10 +1,11 @@
 """Building #1. Is weald's closed floor too dark for its trunk, and what closes the roof again after one thinning? (dark_floor.yaml)
 
-uv run python experiments/dark_floor.py run KIND SEED     (KIND oak | beech | ash | pine | birch | mixed; OAK_OUT, ~/tmp/dark-floor; about a minute)
+uv run python experiments/dark_floor.py run KIND SEED     (KIND oak | beech | ash | pine | birch | mixed | catenaia | champenoux; OAK_OUT, ~/tmp/dark-floor; about a minute)
 uv run python experiments/dark_floor.py table
 
 oak_first.py's lowland bench, 64 stands of 30 m, every kind at the preset's middle, planted with one kind alone at 5,000 a hectare, 2 m tall, or sown with all. At year 120
 a copy loses 30 % of its trunk area, by lot among trees over 15 cm; it and the whole wood then run 30 years with the same draws.
+catenaia, champenoux: the same as two measured cuts, beech at 57 years from below and oak at 43 from the biggest down.
 """
 import os
 import sys
@@ -16,14 +17,16 @@ import oak_first as O
 
 OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/dark-floor"))
 O.SLOTS = int(os.environ.get("SLOTS", 2048))
-CUT, AFTER, TAKE, THICK, KINDS = 120, 30, .3, 5000, ("oak", "beech", "ash", "pine", "birch", "mixed")
+AFTER, THICK = 30, 5000
+CUTS = {k: (k, 120, .3, "lot") for k in ("oak", "beech", "ash", "pine", "birch", "mixed")}  # kind, year, share of trunk taken, which trees first
+CUTS |= {"catenaia": ("beech", 57, .29, "small"), "champenoux": ("oak", 43, .35, "big")}  # as two measured cuts (light-after-thinning-1.md)
 
 
-def run(kind, seed):
+def run(name, seed):
     import jax
 
-    from weald.core.model import RAW
     from weald.processes import rates
+    kind, cut_at, share, first = CUTS[name]
     t0, r = time.time(), O.make("lowland", "ruler", seed)
     if kind == "mixed":
         st = O.A.sow(r, O.M, seed)
@@ -38,62 +41,61 @@ def run(kind, seed):
         leaf = n * r.model._leaf94(h, n, q, area) * rates.K_LATT / area[..., None]
         return rates.stem_dbh(h, q), leaf, r.model._tau(st, h, n, q, area).sum(-1)
 
-    def look(st, area):
+    def look(st, area, was=None):
+        """was: the look before, a year ago. A tree is its slot, and a new one where the slot was empty or its trunk is thinner than it was."""
         nonlocal full
-        d, leaf, tau = (np.asarray(x, float).reshape(-1, O.SLOTS) if np.ndim(x) == np.ndim(st["n"]) and np.shape(x)[-1] == O.SLOTS else np.asarray(x, float).ravel() for x in trees(st, area))
-        n = np.asarray(st["n"], float).reshape(-1, O.SLOTS)
-        assert np.allclose(leaf.sum(1), tau, rtol=1e-3, atol=1e-4), "leaf by tree does not add up to the stand's"
+        d, leaf, tau = (np.asarray(x, float) for x in trees(st, area))
+        d, leaf, n = (np.asarray(x, float).reshape(-1, O.SLOTS) for x in (d, leaf, st["n"]))
+        assert np.allclose(leaf.sum(1), tau.ravel(), rtol=1e-3, atol=1e-4), "leaf by tree does not add up to the stand's"
         full = max(full, int((n > 0).sum(1).max()))
-        where, slot = np.nonzero(n > 0)
-        tag = np.asarray(st["vig"]).reshape(-1, O.SLOTS)[where, slot]
-        names = [(int(a), float(b)) for a, b in zip(where, tag)]
-        assert len(set(names)) == len(names), "two trees share a tag"
-        return dict(zip(names, leaf[where, slot] / len(n))), np.pi / 4e4 * (d**2 * n).sum() / (len(n) * .09), np.exp(-leaf.sum(1))
+        here, tx = n > 0, np.asarray(st["tx"]).reshape(-1, O.SLOTS)
+        old = here if was is None else here & was["old"] & (tx == was["tx"]) & (d >= was["d"] - 1e-6)
+        return dict(old=old, tx=tx, d=d, leaf=leaf / len(n), trunk=np.pi / 4e4 * (d**2 * n).sum() / (len(n) * .09), light=np.exp(-leaf.sum(1)))
     def stems(st, area):
         """Stems over 7 cm a hectare and their mean thickness by trunk area, cm."""
         d, n = np.asarray(trees(st, area)[0]), np.asarray(st["n"], float)
         big = n * (d >= O.BIG)
         return big.sum() / (O.M**2 * .09), np.sqrt((big * d**2).sum() / max(big.sum(), 1e-9))
     track = []
-    for y in range(0, CUT, 10):
-        st, raw, area = r.run(range(y, y + 10), state=st, seed=seed)
+    for y in range(0, cut_at, 10):
+        to = min(y + 10, cut_at)
+        st, raw, area = r.run(range(y, to), state=st, seed=seed)
         area = jax.numpy.asarray(area)[-1]
-        _, trunk, light = look(st, area)
-        track.append((y + 10, trunk, light.mean(), np.median(light), *stems(st, area)))
-    before, trunk, light = look(st, area)
-    d = np.asarray(trees(st, area)[0])
+        v = look(st, area)
+        track.append((to, v["trunk"], v["light"].mean(), np.median(v["light"]), *stems(st, area)))
     n = np.asarray(st["n"]).copy()
-    ba = (d**2 * n).ravel()
-    lot = np.random.default_rng([16, seed]).permutation(np.flatnonzero((ba > 0) & (d.ravel() > 15)))
-    n.ravel()[lot[:np.searchsorted(np.cumsum(ba[lot]), TAKE * ba.sum()) + 1]] = 0
-    cut = st | {"n": jax.numpy.asarray(n)}
-    whole, old, rows = st, set(look(cut, area)[0]), []
-    for y in range(CUT, CUT + AFTER + 1):
-        a, ga, la = look(whole, area)
-        b, gb, lb = look(cut, area)
-        gone = set(before) - old
-        rows.append([y - CUT, ga, gb, la.mean(), lb.mean(), sum(a.values()), sum(b.values()),
-                     sum(v for k, v in a.items() if k in gone),  # the whole wood's leaf on the trees the cut took
-                     sum(v - a[k] for k, v in b.items() if k in old and k in a),  # more leaf on the same trees
-                     sum(v for k, v in b.items() if k in old and k not in a) - sum(v for k, v in a.items() if k in old and k not in b),  # trees living longer
-                     sum(v for k, v in b.items() if k not in old) - sum(v for k, v in a.items() if k not in before),  # trees come since
-                     sum(v for k, v in b.items() if k not in old)])
-        if y < CUT + AFTER:
-            whole = r.run(range(y, y + 1), state=whole, seed=seed, continuing=True)[0]
-            cut = r.run(range(y, y + 1), state=cut, seed=seed, continuing=True)[0]
+    d = np.asarray(trees(st, area)[0]).ravel()
+    ba = d**2 * n.ravel()
+    lot = np.random.default_rng([16, seed]).permutation(np.flatnonzero((ba > 0) & (d > (15 if first == "lot" else 0))))
+    lot = lot if first == "lot" else lot[np.argsort(d[lot] * (1 if first == "small" else -1), kind="stable")]
+    n.ravel()[lot[:np.searchsorted(np.cumsum(ba[lot]), share * ba.sum()) + 1]] = 0
+    whole, cut, rows = st, st | {"n": jax.numpy.asarray(n)}, []
+    a, b = look(whole, area), look(cut, area)
+    left = b["old"]
+    for y in range(cut_at, cut_at + AFTER + 1):
+        la, lb, both = a["leaf"], b["leaf"], left & a["old"] & b["old"]
+        rows.append([y - cut_at, a["trunk"], b["trunk"], a["light"].mean(), b["light"].mean(), la.sum(), lb.sum(),
+                     la[a["old"] & ~left].sum(),  # the whole wood's leaf on the trees the cut took
+                     (lb - la)[both].sum(),  # more leaf on the same trees
+                     lb[left & b["old"] & ~a["old"]].sum() - la[left & a["old"] & ~b["old"]].sum(),  # trees living longer
+                     lb[~b["old"]].sum() - la[~a["old"]].sum(),  # trees come since
+                     lb[~b["old"]].sum()])
+        if y < cut_at + AFTER:
+            whole, cut = (r.run(range(y, y + 1), state=x, seed=seed, continuing=True)[0] for x in (whole, cut))
+            a, b = look(whole, area, a), look(cut, area, b)
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / f"{kind}-{seed}.npz", track=np.array(track), rows=np.array(rows), full=full, light=light, raw=len(RAW))
-    print(kind, seed, f"fullest stand {full} of {O.SLOTS}, {time.time() - t0:.0f} s", flush=True)
+    np.savez_compressed(OUT / f"{name}-{seed}.npz", track=np.array(track), rows=np.array(rows), full=full)
+    print(name, seed, f"fullest stand {full} of {O.SLOTS}, {time.time() - t0:.0f} s", flush=True)
 
 
 def table():
-    for kind in KINDS:
+    for kind in CUTS:
         zs = [np.load(p) for p in sorted(OUT.glob(f"{kind}-[0-9].npz"))]
         if not zs:
             continue
         t, w = np.mean([z["track"] for z in zs], 0), np.mean([z["rows"] for z in zs], 0)
         print(f"\n{kind}, {len(zs)} seeds, fullest {max(int(z['full']) for z in zs)}\n  closed: " + " | ".join(
-            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f}), {s:.0f} a ha of {d:.0f} cm" for y, g, m, _, s, d in t[[3, 5, 7, 9, 11]]))
+            f"{int(y)}: {g:.0f} m2 {100 * m:.1f} % ({-np.log(m) / g:.3f}), {s:.0f} a ha of {d:.0f} cm" for y, g, m, _, s, d in t[3::2]))
         print("  year after | trunk whole, cut | floor % whole, cut | leaf x dimming whole, cut | share of the cut leaf made good: same trees, living longer, new trees | sum")
         for i in (0, 1, 2, 3, 5, 10, 20, 30):
             y, ga, gb, la, lb, a, b, gone, same, longer, new, _ = w[i]
@@ -101,7 +103,7 @@ def table():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["run"] and len(sys.argv) == 4 and sys.argv[2] in KINDS:
+    if sys.argv[1:2] == ["run"] and len(sys.argv) == 4 and sys.argv[2] in CUTS:
         run(sys.argv[2], int(sys.argv[3]))
     elif sys.argv[1:] == ["table"]:
         table()

@@ -17,3 +17,11 @@ forecast, year 120 whole, trunk m2 a ha and floor %:
   # so dimming stays under the measured in beech and birch, and near it in oak and pine
 forecast, after the cut: "mixed floor 5 to 12 % at once, half the gain gone in 5 years [3, 10], back within a fifth of the whole wood's in 12 [6, 25]. Of the cut leaf made good by year 10: same trees 0.5, new trees 0.2, living longer 0.1"
 wrong if: "any pure wood's dimming is over the measured range for its kind: then weald hangs too much leaf on that kind's trunk. Or new trees make good more than the same trees do"
+
+# ---- after 15 of the 18 runs were read, before any of the two below ----
+split void: "the runs followed trees by their growth vigour, which drifts each year, so no tree was known again and the split by trees came out empty. Mended to follow slots; all 18 run again. Light, trunk and stems do not use it"
+read by then: "pure beech holds 6 to 9 % light at 43 m2 and ash, oak and beech cut by lot take 20 to 30 years to close. So the fault, if any, is a beech floor too light and a roof too slow, the other way round from the brief"
+measured since, after the forecast above was pushed (librarian, light-after-thinning-1.md): "beech at Catenaia, 57 years, 29 % of trunk cut from below: leaf against the uncut wood 0.72 in summer 1, 0.69, 0.86 and 0.92 in summers 4, 5 and 10; light 12.8 % in summer 1, near the uncut by 7. Oak at Champenoux, 43 years, 35 % cut from the upper crowns: 0.65 and 0.79 in two summers"
+two cuts like them, three seeds each: "catenaia and champenoux in dark_floor.py"
+forecast, leaf of the cut wood against the whole: {catenaia: "0.80 in year 1, 0.84 in 5, 0.88 in 10: loses less at once, closes slower than measured", champenoux: "0.66 in year 1, 0.68 in 2"}
+forecast, light: "catenaia 9 % whole and 13 % in year 1"
