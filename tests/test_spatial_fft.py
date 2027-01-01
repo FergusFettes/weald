@@ -86,6 +86,8 @@ def test_rooks_take_hazel_only_by_name():
     off, on = (runner("bins", g, rook_hazel=v, **kw).model for v in (False, True))
     np.testing.assert_allclose(off.rook_share, [0, 0, 0.1], rtol=1e-6)
     np.testing.assert_allclose(on.rook_share, [0, 0.1, 0.1], rtol=1e-6)
+    hazel_only = runner("bins", g, rook_hazel=True, rook_oak=False, **kw).model
+    np.testing.assert_allclose(hazel_only.rook_share, [0, 0.1, 0], rtol=1e-6)
     assert np.array_equal(off.K[2], on.K[2]) and np.isclose(on.K[1].sum(), 0.9)
 
 

@@ -277,6 +277,15 @@ Numbered as in `methods.md`.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
   before that day keep the end they name. Its numbers come from two storm woods, Halliku and Labbra, with pine from the Causse Méjean and beech set by hand at 0.3. One Swedish inventory of ash and beech, seen with guessed crowns and years, is the only check that favoured it.
   Lime, juniper, holly and yew are still guesses, and lime's middle, 0.05, lies under both its ends: for lime low to high is no range.
+- **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
+  On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
+  With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
+  but only 27–34 % as many acorns land. No oak remains at 600. Without beech, oak loses 0.59–1.08 points against the preset and ends below 1 %.
+  Neither wood receives outside seed. Storm strength remains open, so these stronger storms are a what-if.
+- **Jays help oak reach bare ground beside a wood.** On a made-up strip with oak, ash, birch and beech at one end, carrying 10 % of the crop
+  adds 1.6–3.7 standing oaks a hectare on the bare side by year 100. Oak gains 0.36–1.73 points of trunk, beech 13.6–15.2.
+  At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too, the high rate gives oak another
+  0.39–0.79 points. The run ends before we know whether the new oaks replace themselves ([same runs](../experiments/oak_edge.yaml)).
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
   door most of the rest. No seedling dies waiting, by rule, and from 1.3 m to 7 cm oak does as well as ash and beech in the Lakes, 2–3 times worse in the lowland.
