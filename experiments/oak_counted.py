@@ -2,7 +2,9 @@
 
 Every kind but oak and ash (and beech, where given) at the middle of its own count, rowan at hazel's low as the preset lends it.
 
-uv run python experiments/oak_counted.py run WOOD OAK ASH GAPS SEED [BEECH]   (WOOD lakes | lowland; OAK, ASH, BEECH young a m2 of crown a year; GAPS 0 | 1)
+uv run python experiments/oak_counted.py run WOOD OAK ASH GAPS SEED [BEECH [dieback]]   (WOOD lakes | lowland; OAK, ASH, BEECH young a m2 of crown a year; GAPS 0 | 1;
+    dieback: ash dieback, high end of its deaths, 5 % of ash spared and not by seed, from year 150)
+uv run python experiments/oak_counted.py end WOOD ARM SEED     (ARM low | ruler | today: the preset at its low end, every kind at its middle, the high end)
 uv run python experiments/oak_counted.py table
 uv run python experiments/oak_counted.py roof      (woods without gaps: young past 1.3 m a year a m2 of crown, years 300 to 600, to set beside counts in standing woods)
 """
@@ -16,6 +18,7 @@ import oak_first as O
 O.OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/oak-counted"))
 O.SLOTS = int(os.environ.get("SLOTS", 2048))
 START, END = slice(290, 300), slice(590, 600)
+ILL_FROM = int(os.environ.get("ILL_FROM", 150))
 KEEP = 1.25  # oak's trunk area at 600 over 300, mean of seeds: over it oak rises, under one over it oak falls, between it holds
 
 
@@ -24,6 +27,13 @@ def arm(oak, ash, gaps, beech=None):
     name = f"oak{oak}_ash{ash}_{f'beech{beech}_' if beech else ''}{'gaps' if int(gaps) else 'none'}"
     O.ARMS[name] = {"young_m2": tuple(young.items())} | (O.GAPS if int(gaps) else {})
     return name
+
+
+def dieback(name):
+    """The same arm with ash dieback alone: elm disease stays off, so one thing moves."""
+    from weald.run.boxes import BOXES
+    O.ARMS[name + "_dieback"] = O.ARMS[name] | {"disease": "high", "mortality": (*BOXES["mortality"], "ash_dieback")}
+    return name + "_dieback"
 
 
 def table():
@@ -59,9 +69,13 @@ def roof():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["run"] and len(sys.argv) in (7, 8):
+    if sys.argv[1:2] == ["run"] and len(sys.argv) in (7, 8, 9):
         wood, oak, ash, gaps, seed = sys.argv[2:7]
-        O.run(wood, arm(oak, ash, gaps, *sys.argv[7:]), int(seed), int(os.environ.get("YEARS", O.YEARS)))
+        name, ill = arm(oak, ash, gaps, *sys.argv[7:8]), sys.argv[8:] == ["dieback"]
+        sick = dieback(name) if ill else None
+        O.run(wood, name, int(seed), int(os.environ.get("YEARS", O.YEARS)), then=(ILL_FROM, sick) if ill else None, name=sick)
+    elif sys.argv[1:2] == ["end"] and len(sys.argv) == 5:
+        O.run(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(os.environ.get("YEARS", O.YEARS)))
     elif sys.argv[1:] == ["table"]:
         table()
     elif sys.argv[1:] == ["roof"]:
