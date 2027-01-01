@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import oak_counted as C  # noqa: E402
-import oak_first as O  # noqa: E402
+import oak_counted as C
+import oak_first as O
 
 LENT = ("birch", "rowan", "aspen", "willow", "alder", "hazel", "juniper", "holly", "ash", "elm", "lime")  # every kind the set does not count
 OAK_B = 1.28  # oak's own hard slope on thornthwaite, the bench's form
