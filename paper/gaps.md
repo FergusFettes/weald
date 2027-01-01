@@ -301,6 +301,10 @@ Numbered as in `methods.md`.
   at 7.7 %, under the 8 % set for a verdict. Oak is gone by year 600 at every end.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
+- **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
+  storm gaps. France's 0.017 above used steps for a 40-year wood on gaps of 20; on the right ones it is 0.0076. With Halliku's one oak the middle is 0.0032; on the other
+  kinds' own woods it stays 0.002. The preset is not moved. At all three oak falls in both woods, gaps or none, dieback or none (72 runs). The dark floor comes first: the light
+  door passes 3–6 % of oak's young without gaps, against 13–16 % of ash's and beech's. Dieback gives oak under 3 points.
 - **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went

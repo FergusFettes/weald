@@ -62,3 +62,24 @@ options:
   0.0032: "all three storm woods: keeps the others' ruler and adds France; lets in one tree with unknown parents. Also what Labbra and France give if the French text is right"
   0.002: "Labbra and Halliku: today's middle, one ruler with the rest; leaves out 42 gaps, the largest count there is"
   so: "every option lies between 0.002 and 0.005"
+
+# ---- what the 72 runs said; number, rule and forecast stand as written ----
+oak's share of trunk at 600 % (trunk area at 600 over 300), low | middle | high:
+  no dieback: {lakes: "1.6 (0.22) | 2.2 (0.24) | 4.4 (0.27)", lakes with gaps: "0 | 0 | 0", lowland: "2.4 (0.30) | 3.9 (0.36) | 9.1 (0.41)", lowland with gaps: "0 | 0 | 1.6 (0.18)"}
+  dieback: {lakes: "1.4 (0.18) | 2.3 (0.24) | 5.9 (0.32)", lakes with gaps: "0 | 0 | 0.2 (0.03)", lowland: "3.0 (0.36) | 4.4 (0.37) | 12.0 (0.46)", lowland with gaps: "0.1 (0.12) | 0.2 (0.06) | 3.6 (0.22)"}
+  so: "oak falls in all 24. Fullest stand 1,601 of 2,048 slots"
+  the three options: "0.0016 to 0.0046 moves oak by 1.5 points at most, so which of 0.002, 0.0032 and 0.0046 is taken hardly shows in these woods"
+the trouble, at the middle number, years 300 to 600:
+  light door passes: "oak 3 to 6 % without gaps, ash and beech 13 to 16; with gaps oak 8 to 12 %, ash 16 to 20, beech 14 to 19"
+  offered a m2 of crown: "oak 0.0045, ash 0.087 to 0.109, beech 0.027 to 0.077: ash 19 to 24 times oak, beech 6 to 17"
+  beside Sweden's 0.0023 past 1.3 m a m2 of crown: "without gaps 0.00021 to 0.00030, 8 to 11 times short; with gaps 0.0006 to 0.0007, three to four times"
+  light: "floor 3.7 to 4.5 % without gaps, 5.7 to 9.2 with. The middle number gives Sweden's flow where the door passes half, by weald's own curve an even floor near 14 %; that is the sky open in the nearest measured woods, which is not the same measure"
+  ash: "dieback gives oak 0.1 and 0.5 points at the middle without gaps, 2.9 at most anywhere. Beech and elm take the ground"
+  after 1.3 m: "to 7 cm oak keeps pace with ash and beech in gaps (26 to 31 % for 22 to 43), and falls to half of beech without"
+  so: "the dark floor first (#1); then that oak sends few young and is outnumbered in every gap, which the counts say is so. Not ash"
+  not shown: "that light alone would save oak. Nothing was tuned to try"
+scoring me:
+  right: "falls in all 24; shares without dieback within 0.5 points; dieback under 2 points at the middle; the door in gaps; no wrong-if fired"
+  wrong: "lowland with gaps and dieback at the high number: 3.6 % and x 0.22 for 20 % and 0.7. The door without gaps 3 to 6 % for 2 to 4. Short of Sweden 8 to 11 times for 10 to 20"
+  a caution: "0.037 held there beside ash 0.42 and beech 0.22 (oak_like_for_like.yaml); 0.015 does not beside ash 0.11 and beech 0.3. So oak holds only at over twice the top of its counts"
+a judge: "none in hand. To ask for: the French national inventory's plots seen twice, oaks newly past 7.5 cm beside the oak trunk standing. Named from memory, not looked at; it would judge number, light and growth together, and most of those woods are cut"
