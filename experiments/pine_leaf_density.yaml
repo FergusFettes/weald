@@ -1,0 +1,61 @@
+status: building
+code: 479290f
+question: Can stem density replace stand trunk area in the pine leaf equation and bring trunk area down to 46 m2/ha at 100 years?
+setting: leaf_stem forrester2017_density, off by default
+source: >
+  Forrester et al. 2017 Table A.5 equation 6, as transcribed in
+  experiments/pine_leaf_stand.py (by_hand). Projected needle area in m2
+  is 1.0350 exp(-3.8863) d^1.9074 N^0.1812 with d in cm. As in the previous
+  experiment, double this for weald. Assume N counts every live stem per ha,
+  including small trees of every kind. This matters because even small trees
+  add to the leaf assigned to their larger neighbours. At a fixed diameter,
+  doubling N adds 13.4 percent per pine. No new observations opened.
+design: >
+  Pine benches from closed_deaths.py. Boxes with the same exceptions as
+  rannoch_ba.py and finn_control.py, seeds 1, 2, 3 in both arms. Synthetic
+  Rannoch, nine stands from bare, both young ends, trunk from 7 cm.
+  Finnish controls pooled as before, no entry or storms, 13 years from
+  27.1 m2/ha and 218 m3/ha. Subtract rounded start from rounded end.
+  Measured gains 9.5 m2/ha and 156 m3/ha in 12.3 years on average.
+  The longer simulation favours the model. Pine alone throughout.
+gusts_sha256: 2050c52d7a8043ca5041f3753c98b42bdbc4f463605768994dabed1d62bf6b36
+run: |
+  export GUSTS=<Rannoch gusts npz>
+  uv run python experiments/pine_leaf_density.py >pairs.jsonl
+  uv run python experiments/pine_leaf_density.py wide >wide.jsonl
+  uv run python experiments/pine_leaf_density.py pairs.jsonl wide.jsonl
+cheap_check: >
+  Seed 1 low, 53.8 m2/ha and 4898 stems/ha. A change worth pairing
+  against the preset, still above the mark. Seed 1 high filled a patch
+  during the run, hence double the slots for both arms at that end.
+cost: 18 CPU runs in 4 min 41 s, 3 seeds, local JAX compilation cache
+# Each row is preset, density, then density minus preset, each in seed order.
+pine_low:
+  ba_ha: [[62.0, 60.1, 60.7], [53.8, 53.1, 52.5], [-8.2, -7.0, -8.2]]
+  stems7_ha: [[1172, 1164, 1184], [954, 941, 933], [-218, -223, -251]]
+  stems_ha: [[4135, 4122, 4168], [4898, 4823, 4943], [763, 701, 775]]
+  leaf_m2_m2: [[6.0, 5.89, 5.94], [5.31, 5.22, 5.22], [-0.69, -0.67, -0.72]]
+  floor_light: [[0.05, 0.053, 0.051], [0.07, 0.074, 0.074], [0.02, 0.021, 0.023]]
+pine_high_1536_diagnostic_only:
+  # Only the high density arm reached capacity, on all three seeds.
+  ba_ha: [[62.5, 61.4, 61.3], [49.9, 49.7, 48.9], [-12.6, -11.7, -12.4]]
+  stems7_ha: [[1069, 1073, 1075], [777, 768, 764], [-292, -305, -311]]
+  stems_ha: [[8852, 8898, 8847], [11991, 11826, 12136], [3139, 2928, 3289]]
+finn:
+  gain_m2_ha: [[9.4, 9.2, 9.3], [8.2, 8.0, 8.1], [-1.2, -1.2, -1.2]]
+  gain_m3_ha: [[102, 101, 102], [87, 85, 86], [-15, -16, -16]]
+  final_stems_ha: [[1324, 1320, 1320], [1324, 1320, 1320], [0, 0, 0]]
+  dead_ba_yr: [[0.023, 0.037, 0.031], [0.022, 0.034, 0.030], [-0.001, -0.003, -0.001]]
+pine_high_3072:
+  ba_ha: [[62.5, 61.4, 61.3], [50.0, 49.5, 48.9], [-12.5, -11.9, -12.4]]
+  stems7_ha: [[1069, 1073, 1075], [778, 765, 764], [-291, -308, -311]]
+  stems_ha: [[8852, 8898, 8847], [11943, 11858, 12144], [3091, 2960, 3297]]
+  leaf_m2_m2: [[6.91, 6.86, 6.82], [6.38, 6.30, 6.28], [-0.53, -0.56, -0.54]]
+  floor_light: [[0.032, 0.032, 0.033], [0.041, 0.043, 0.043], [0.009, 0.011, 0.010]]
+result: >
+  Six more CPU runs in 89 seconds. No capacity warning at 3072.
+  Doubling slots changes high-end trunk area by at most 0.2 m2/ha.
+  The stand has more stems but fewer past 7 cm at both ends. All six
+  comparisons miss 46, and Finnish wood gain falls further behind with
+  the same number of survivors. Leave off. No inference about birch or
+  mixed stands. The mark includes a guessed allowance for thinnings.

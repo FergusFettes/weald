@@ -1,3 +1,4 @@
+# For corrected light sharing see shaded_shares.yaml. The original rows below use the pinned code.
 status: building
 question: Does leaf that falls on a trunk of given thickness as the leaf above it grows (Didion et al. 2009) hold closed woods to their marks?
 code: c504e0d (arms); the leaf readout below was added to bench_box/rannoch_ba.py after it and changes no run

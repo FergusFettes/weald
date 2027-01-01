@@ -373,6 +373,14 @@ rules:
     read: secondhand
     how: 'Config.leaf_stem forrester2017, off by default. Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more'
     numbers: {10.0: 'cm, first thickness compared', 20.0: 'cm, second thickness compared'}
+  leaf by stem and stand density:
+    code: [processes.rates.leaf_density_factor]
+    equation: 'pine projected needle area in m2 = C exp(a) d^b N^s, diameter in cm and N in stems/ha'
+    status: published
+    cite: forrester2017 Table A.5 eq. 6
+    read: secondhand
+    how: 'Config.leaf_stem forrester2017_density, off by default. Count all modelled stems of every kind, including small trees (assumption). Only pine changes.'
+    numbers: {1.0e4: 'm2 per ha'}
   leaf by stem and stand trunk area:
     code: [processes.rates.leaf_stand_factor, core.model.Model._leaf94]
     equation: 'pine: one-sided leaf m2 = C exp(a + s B) d^b, B the trunk area of the stand, all kinds, m2/ha, held within LEAF_STAND_HELD'
@@ -1074,6 +1082,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.SHADE_SCORE: {status: published, cite: 'niinemets2006tolerance Appendix A', read: source, what: 'shade scores of the trees with a measured death curve'}
   run.national.GRASS_ROUND_KM: {status: borrowed, cite: 'wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec)', read: secondhand, what: 'side of the block over which open grass is averaged'}
   processes.rates.LEAF_STEM: {status: published, cite: 'forrester2017 Table A.5 via librarian leaf-area-1.md', read: secondhand, what: '(a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders'}
+  processes.rates.LEAF_DENSITY: {status: published, cite: 'forrester2017 Table A.5 eq. 6 via experiments/pine_leaf_stand.py', read: secondhand, what: '(a, b, C, s) for pine by diameter and stems per hectare'}
   processes.rates.LEAF_STAND: {status: published, cite: 'forrester2017 Table A.5 eq. 4 (N 518, via librarian, swarm #7)', read: secondhand, what: '(a, b, C, s) of pine''s leaf by breast-height thickness and stand trunk area'}
   processes.rates.LEAF_STAND_HELD: {status: assumed, cite: '', read: none, what: 'm2/ha, ends within which stand trunk area moves pine''s leaf; the whole line by default'}
   processes.rates.SOIL_FOOD_MEASURED: {status: adapted, cite: 'reich2005linking table 1 (lime, beech, pedunculate oak) and measured height by pH (sessile oak, beech), by the librarian, poor-ground-1.md and grown-poor-ground-1.md', read: secondhand, what: 'rows that replace the guide''s'}
