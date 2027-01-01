@@ -1,0 +1,75 @@
+issue: 119
+tier: building
+base: 50408ad
+replay: |
+  uv run python checks/c4_5b_felling.py
+  uv run python -m experiments.gale_gaps
+question: |
+  Can partial exposure to gaps with one allowance for sway bring the six
+  1987 pine classes to 13.9 points while keeping Carron spruce below or
+  at 70%? Both storms are spent. No random draws.
+rule: |
+  Use ten rows as in gale_edge.yaml, Nicoll anchorage, log SD .25,
+  station transfer .59, Gardiner peak and hourly factor 1.28 as in
+  gale_numbers.yaml. Remove crown weight on both sides of the cap.
+  Use the neighbour heights in check 4.5b for shelter. Also omit shelter
+  as a sensitivity. As before, stem probabilities stand for area losses.
+  Let a fraction of files start at an edge and the rest five heights in.
+  Each fall independently opens a fresh edge with probability r. Otherwise
+  advance one spacing along the Gardiner profile, even if the tree fell.
+  Also try immediate return to interior load after one spacing. These are
+  assumptions. Use the same two probabilities across heights and storms.
+  Pine strength .72 (first damage, storm_roots.yaml), 1 (ultimate) and
+  .86 (midpoint). Spruce always at ultimate.
+search: |
+  Sweep r from zero to one by .001. At each r, expected loss is linear
+  in the initial edge fraction. Try both endpoints and every crossing
+  of an observed pine score to minimise mean absolute error. Repeat
+  limiting the fraction so no upper Carron class at 38 m/s exceeds
+  70%, the highest of the two soil scores. This exploratory ceiling
+  allows overshoots within individual classes. Refit for each wind.
+results: |
+  Middle gust 45 m/s. First damage. Pine errors in points. Compare
+  default 43.29, constant mean 26.08, lift 13.9.
+  recovery    shelter    pine alone    with ceiling    lower bound
+  immediate      no         13.789         16.110         14.56
+  gradual        no         14.455         16.395         15.42
+  immediate      yes        15.907         21.303         20.75
+  gradual        yes        15.218         21.651         21.41
+
+  With shelter and the ceiling, immediate recovery favours r=.766,
+  initial edge share .9986. Gradual favours r=0, initial share .8883.
+  Percent fallen from shortest to tallest, rounded.
+  pine seen       9.9 22.6 28.8 34.6 71.0 94.3
+  immediate       0    0   10.5 37.7 43.4 48.0
+  gradual         0    0   11.2 35.9 41.4 45.4
+  Carron soils    0–.3 7–11 37–52 49–51 62–70
+  immediate       0    0    38.6  53.2  70
+  gradual         0    0    36.4  52.5  70
+  Both clear the card's height step. Parkland is unchanged at 36 m/s,
+  oak 1.1% and beech 16.4% against 30%. At 41 and 51 m/s sheltered
+  pine errors with the ceiling are 35.49 and 15.22 immediate, 35.20
+  and 14.94 gradual.
+bound: |
+  Couple two files with the same uniform draws for falls and openings.
+  A nearer edge, higher r or weaker roots can only increase loss. Every
+  gap in the less exposed file opens in the more exposed one as well.
+  Thus over each .001 interval take the largest permitted initial edge
+  share at the left end and predict pine at the right end with weakest
+  roots. Count only shortfalls, ignoring all excess falls. The smallest
+  such mean, rounded down above, bounds every fit from .72 to 1 even
+  if pine strength varies by height. This argument uses the middle
+  winds and the shared geometry. Different woods could have different
+  gaps. Carron's local wind is uncertain.
+scatter: |
+  Repeat the sheltered middle winds with the same log SD for both
+  species from .20 to .35 in .01 steps (Nicoll Fig. 3 range in rates.py).
+  Across those 16 values and both recovery rules the lowest bound
+  is 19.25 points, gradual at .35. There first damage scores 20.31.
+  This says nothing about correlated strength within a stand.
+decision: |
+  Reject this family before growth runs. The three paired spread scores
+  in storm_roots.yaml apply only to the fitted pulse. No default change.
+  Lothar stays shut. Next integrate over a common anchorage draw per
+  stand before averaging file losses. Compare shared log SD .15 with
+  zero at fixed total .25 (storm_spread.yaml, swarm #48).
