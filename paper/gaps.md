@@ -297,7 +297,11 @@ Numbered as in `methods.md`.
 - **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
   To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
   wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
-- **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
+- **Thinning lights the floor for 10 to 20 years** ([runs](../experiments/dark_floor.yaml), three seeds, no gales): 30 % of trunk taken by lot at year 120 takes the mixed wood from 5.3 to
+  12.7 %; half the gain is gone in 11 years, by fewer deaths first, then more leaf on the same trees. The woods held near 32 m²/ha for centuries stayed at 3–7 %, but changed
+  kind (82 % alder, 54 % birch), so they do not show that thinning fails.
+- **The floor is not too dark for its trunk** (same runs): pure oak is level with French stands of like trunk and stems and twice too light by age and trunk; old beech is two to three times
+  too light. After a cut like one measured in Italy, beech has 0.76 of the uncut wood's leaf in year 10, measured 0.92: a tree gains leaf only by gaining trunk.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **How far each end is from Sweden's count:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
@@ -306,6 +310,10 @@ Numbered as in `methods.md`.
   3–4 % of trunk at the middle and 1–3 % at the ends, thickest on the drier ground, where pine still leads. At the middle and high ends it was still rising there. Why is not worked out.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
+- **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
+  storm gaps. France's 0.017 above used steps for a 40-year wood on gaps of 20; on the right ones it is 0.0076. With Halliku's one oak the middle is 0.0032; on the other
+  kinds' own woods it stays 0.002. The preset is not moved. At all three oak falls in both woods, gaps or none, dieback or none (72 runs). The dark floor comes first: the light
+  door passes 3–6 % of oak's young without gaps, against 13–16 % of ash's and beech's. Dieback gives oak under 3 points.
 - **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
