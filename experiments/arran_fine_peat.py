@@ -238,7 +238,7 @@ def build(a):
         p = Isle(mg, b, extra, crop, seed_years=a.seed_years)
         p.mainland = main
         r = make(recipe(REP), p, lib=lib, chunk=a.period, dtype=a.dtype, **cfg)
-        r.frames = True
+        r.frames, r.bucket = True, a.bucket
         return r
 
     nat = National(one, mg.grid.ny, mg.grid.nx, a.block, a.block, mg.grid.land, cell_m=float(mg.grid.cell_m), seed=a.seed, state_copy=a.state, far="logsech", far_q=far_q_set("middle"), founder="weighted")
@@ -310,9 +310,9 @@ def deep(files):
     """Trees on bog whose water lies over 1 m down against trees on the rest of the bog, of cells that are all bog."""
     for p in files:
         z = np.load(p)
-        start = int(z["bp"]) + 5
-        mg, _ = ground(str(z["peat"]), start, 5, tuple(z["box"].tolist()), 5, 4, 1)
-        g = {k: v[0] for k, v in mg.forcing(range(5)).items()}
+        start = int(z["bp"]) + 300  # the tries' own first year, or a whole century before the frame
+        mg, _ = ground(str(z["peat"]), start, 300, tuple(z["box"].tolist()), 5, 4, 1)
+        g = {k: v[0] for k, v in mg.forcing(range(295, 300)).items()}
         d = g["water_depth"][..., -1, 4:9].mean(-1)
         bog = z["land"] & (z["share"][..., -1] > 0.99)
         for what, q in (("water within 1 m", bog & (d <= 1)), ("over 1 m down", bog & (d > 1)), ("no bog", z["land"] & (z["share"][..., -1] == 0) & (z["ca"].sum(-1) > 0))):
@@ -413,6 +413,7 @@ def main():
     p.add_argument("--state", default="compact")
     p.add_argument("--frames", type=int, nargs="+", default=[])
     p.add_argument("--pool", type=float)
+    p.add_argument("--bucket", type=int, default=128, help="a block's stands are filled up to a multiple of this; the runner's own 1,024 is eight times what 1 km holds")
     p.add_argument("--fit", action="store_true")
     run(p.parse_args(rest))
 
