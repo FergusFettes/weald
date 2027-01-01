@@ -1,0 +1,21 @@
+what: "building #1, #9. Weald gives one open tree 2 cm of trunk a year at its best, twice the most measured, and its young woods hold too much trunk. Does that pace make the early trunk? Heartwood's yes, 1 January 2027. A bench setting, no rule"
+command: uv run python experiments/oak_pace.py run 10000 SEED oak|beech 2.0|1.0; table
+runs: "pure oak with the peak at 1.0 cm, pure beech at 2.0 and at 1.0, each planted 10,000 a hectare at 2 m, no gales, seeds 1 to 3: 9 runs. Oak at 2.0 is in oak_pace.yaml"
+marks measured: {oak, Slovakia, trunk m2 at 42 and 57: [30.1, 36.5], beech, Kalsa, at 37, 45, 55, 65: [28.9, 32.4, 36.2, 36.3], beech, Dobroc, at 20 and 50: [14.9, 31.0], top height of class 8 oak at 25, 60, 80: [12.5, 23.8, 27.5]}
+wrong if: "oak still holds 40 m2 or more at 42 years: then caught light sets the early trunk and the pace does not"
+borne out if: "oak holds 34 m2 or less at 42. Between: in part"
+one number cannot serve if: "top height at 60 is under 0.85 of class 8's"
+forecast: {oak trunk at 42 and 57: "39 [33, 44] and 41", oak thickness at 42: "12.5 cm for 14.4 now", oak top height at 25 and 60: "10.5 and 19 m, so 0.8 of class 8 at 60: one number cannot serve", beech trunk at 37 as it is: "54", beech at 1.0 at 37 and 65: "45 and 48"}
+by sums before any run, a start put off: "at 10,000 weald's oak holds Slovakia's 30 m2 of year 42 at about year 9, and its 37 of year 57 at about year 12. So a start put off by one number of years cannot fit both: weald climbs in 3 years what Slovakia climbs in 15"
+kept out: "the trial near Vienna and the French second visits: they are to judge a rule, if one comes"
+
+# ---- results, read 1 January 2027: 9 runs, no failures ----
+where 2 cm comes from: "librarian, best-trunk-gain-1.md: Huber 2019 pp. 135-136, the best single year of the fastest 1 core in 100, ring bank, over 50,000 cores; ash and pedunculate oak not among them. None of 1,385 cores checked kept it over any span. Kept up in the open, good ground (White 1998): oak 0.8, beech and ash 1.0"
+oak, 1.0, at 42 and 57 years, stems, cm, trunk m2: [[4461, 10.5, 38.4], [2627, 13.8, 39.1]]
+oak, 1.0, trunk grown at 20, 40, 60, 80: {weald: [32, 52, 64, 74], class 8: [23, 49, 64, 76]}
+oak, 1.0, top height at 25, 60, 80, m: {weald: [9.8, 17.5, 20.4], class 8: [12.5, 23.8, 27.5]}
+beech trunk at 20, 37, 50, 65: {peak 2.0: [51.8, 55.2, 52.8, 49.6], peak 1.0: [33.4, 46.8, 49.5, 49.8], measured: [14.9, 28.9, 31.0, 36.3]}
+beech stems when 9.9 and 17.4 cm thick: {peak 2.0: [6962, 2229], peak 1.0: [6100, 2096], Kalsa: [3760, 1524]}
+beech height at 50 years and 18 cm, m: {weald at 2.0, weighted by trunk: 15.8, Dobroc's mean: 22.3}
+verdict: "in part: oak 38.4 m2 at 42 years, between 34 and 40. One number cannot serve: top height 0.74 of class 8's at 60. Beech is not mended by pace: it fills to 50 m2 either way"
+scoring me: "right: oak's and beech's trunk within 2 m2, top height failing. Wrong: oak's thickness at 42 years, 10.5 cm for 12.5; its top height lower than I said"
