@@ -442,6 +442,9 @@ def test_the_models_room_follows_the_rule_on_a_stand():
     # and more under equation 6. Oak stays constant.
     ("pine", dict(leaf_stem="forrester2017_stand"), 10, 20., 15., [2, 1]),
     ("pine", dict(leaf_stem="forrester2017_density"), 30, 20., 15., [1, 2]),
+    # In sparse and dense patches respectively, pine has more and less
+    # leaf than oak under dynamic foliage. Static foliage gives less in both.
+    ("pine", dict(canopy="forclim2009"), 16, 20., 15., [2, 1]),
     # Half as many hazels as oaks. Each stool has about four times the
     # leaf of an oak by crown, but the same by stem at these diameters.
     ("hazel", {}, 5, 5., 6., [1, 1]),
@@ -452,8 +455,8 @@ def test_merge_ranks_pairs_by_patch_leaf(kind, settings, count, diameter, height
     from weald.ground.synthetic import SyntheticGround
 
     model = runner("individuals", SyntheticGround.sites([{}], patches=1),
-                   lib=load("british15").subset([kind, "oak"]), canopy="forclim1994",
-                   patch_m2=None, slots=4, cohort_sizes=2, **settings).model
+                   lib=load("british15").subset([kind, "oak"]),
+                   patch_m2=None, slots=4, cohort_sizes=2, **({"canopy": "forclim1994"} | settings)).model
     # Equal diameter gaps leave the pair with less leaf first to merge.
     area = jnp.array([10000., 100.])
     tx = jnp.array([[0, 0, 1, 1]] * 2)
@@ -466,3 +469,7 @@ def test_merge_ranks_pairs_by_patch_leaf(kind, settings, count, diameter, height
     np.testing.assert_array_equal((merged["n"][:, :2] > 0).sum(-1), expected)
     np.testing.assert_array_equal((merged["n"] > 0).sum(-1), 3)
     np.testing.assert_array_equal(merged["n"].sum(-1), n.sum(-1))
+    # Trunk area is proportional to squared diameter. Keep it for each kind.
+    merged_h, merged_n, pe, _ = model._elements(merged, model.params0)
+    after = merged_n * rates.stem_dbh(merged_h, pe) ** 2
+    np.testing.assert_allclose(after.reshape(2, 2, 2).sum(-1), (n * d**2).reshape(2, 2, 2).sum(-1), rtol=1e-6)
