@@ -1,0 +1,37 @@
+# The preset's three ends in the light wood: which stands nearest the Swedish counts there? And what fills the floor. weald #9, fifth step, 1 January 2027
+status: building
+written: "before any of these runs. By heartwood's letter 6468ef97"
+arms: "the preset's low, middle and high ends for every kind, lowland, gaps once in 100 years, ash dieback (high end of its deaths, 5 % spared) from year 150; seeds 1 to 3. The wood that stood at 11.7 % floor light with oak 0.037, ash 0.42, beech 0.22 (oak_like_for_like.yaml). Read over years 300 to 600 by oak_like_for_like.py lit"
+judge: "as before: the mean of |ln(weald / Swedish middle)| over oak, ash and beech, by the crown and by the tree, and kind by kind. An end is only judged at the light it makes itself, which is printed"
+no verdict where: "an end's floor light is under 8 % or over 18: then it is no light wood as Sweden's nearest measured (14 % of sky open) is"
+seen before: "the 0.037 wood, whose flows scaled by the number put in give what follows: ash wants 0.13 and beech 0.29"
+forecast, times the Swedish middle, by the crown:
+  low: {oak: 0.06, ash: 0.2, beech: 0.6, mean miss: 5}
+  middle: {oak: 0.1, ash: "0.9 [0.6, 1.4]", beech: "1.0 [0.6, 1.5]", mean miss: "2.2 [1.9, 3]"}
+  high: {oak: 0.14, ash: "4 [2.5, 5.5]", beech: 1.9, mean miss: 4}
+forecast, floor light in %: {low: 17, middle: 14, high: 9}
+so the forecast is: "the middle nearest by both rulers, and by kind for ash and beech; oak nearest at the high end and still 5 to 10 times short"
+leaf by height for issue 1: "leaf overhead as light meets it (ln of light lost), under 5 m, 5 to 15, over 15; and the floor's light with the leaf under 5 m taken away, and with the trees under 5 m taken away. Printed in the lit arms and, for the dark side, the lowland middle end as it is and thinned, one seed each"
+guess for the dark wood: "a quarter of the leaf stands under 5 m; without it the floor would have 8 % for 4.3. Thinned, half stands under 5 m"
+wrong if: "another end than the middle is nearest by either ruler, or ash in the middle end is under 0.5 or over 2 times Sweden's"
+
+# ---- what the runs said; the forecast stands as written ----
+slots: "the high end filled all 2,048 slots in a stand on every seed; run again with SLOTS=4096 (fullest 3,024), and those are the numbers here. No flow moved by over 3 % but oak's, which rests on a tree or two. The other 8 runs stayed under 1,514"
+times the Swedish middle, by the crown | by the tree:
+  low: {floor: "9.1 %", oak: "0.05 | 0.08", ash: "0.29 | 0.08", beech: "0.79 | 0.58", mean miss: "4.4 | 6.5"}
+  middle: {floor: "7.7 %", oak: "0.13 | 0.24", ash: "0.94 | 0.21", beech: "1.03 | 0.86", mean miss: "2.0 | 2.8"}
+  high: {floor: "5.3 %", oak: "0.07 | 0.12", ash: "2.85 | 0.59", beech: "1.41 | 1.53", mean miss: "3.8 | 2.8"}
+verdict: "none by the rule set: the middle and high ends darken their own floor to under 8 %, so only the low end was judged in a light wood. For what it is worth the middle is nearest by the crown, on ash and beech both within 6 %, and level with the high end by the tree"
+oak: "gone by year 600 at all three ends, where 0.037 beside ash 0.42 and beech 0.22 gave it 53 % of trunk. Its flow rests on a few last trees"
+who holds the wood at 600, % of trunk: {low: "beech 98", middle: "beech 83, elm 17", high: "elm 77, beech 18, ash 3"}
+by the tree, ash: "few grown ash are left under dieback, 1 to 18 a ha, and young stand under trees that died. Weak ground for that ruler"
+what fills the floor:  # ln of light lost to leaf under 5 m | 5 to 15 | over 15; floor light as it is | without leaf under 5 m | without trees under 5 m
+  dark wood, middle end, 43 m2: "0.37 | 0.74 | 2.07; 4.3 | 6.2 | 5.4 %"
+  the same thinned, 33 m2: "0.43 | 2.20 | 0.37; 5.0 | 7.7 | 5.8 %"
+  light wood, low, middle, high: "0.40 | 1.48 | 1.17; 9.1 | 14.3 | 11.4 %. 0.47 | 1.51 | 1.23; 7.6 | 13.1 | 10.2 %. 0.67 | 1.59 | 1.29; 5.2 | 11.4 | 8.3 %"
+  so: "the leaf under 5 m is an eighth to a fifth of it. Thinned, the leaf over 15 m goes and the leaf at 5 to 15 m grows by as much: 3.0 lost for 3.2. The leaf overhead stays near one sum whatever the trunk"
+  measured how: "each tree's leaf spread evenly over the top half of its height (rates.LEAF_SPREAD). weald's own light puts it all at the tree's top, which does not change the floor. Single seeds for the dark pair; the floor light comes out as the model's own"
+scoring me:
+  right: "the middle nearest by the crown, its ash 0.94 for 0.9 and beech 1.03 for 1.0, miss 2.0 for 2.2; the low end's miss; oak 8 to 20 times short everywhere"
+  wrong: "the floor: 9, 8 and 5 % for 17, 14 and 9. Oak 0.05 to 0.13 of Sweden, the middle end and not the high nearest. The leaf under 5 m an eighth of the dark wood's for a quarter, and a seventh for half when thinned"
+  wrong-if: "no other end is nearest, but by the tree the high end is level with the middle"
