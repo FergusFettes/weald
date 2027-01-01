@@ -275,7 +275,7 @@ Numbered as in `methods.md`.
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
-  before that day keep the end they name. The middle rests on one Swedish inventory for ash and beech, with guessed crowns and years.
+  before that day keep the end they name. Its numbers come from two storm woods, Halliku and Labbra, with pine from the Causse Méjean and beech set by hand at 0.3. One Swedish inventory of ash and beech, seen with guessed crowns and years, is the only check that favoured it.
   Lime, juniper, holly and yew are still guesses, and lime's middle, 0.05, lies under both its ends: for lime low to high is no range.
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
