@@ -59,3 +59,8 @@ result: >
   comparisons miss 46, and Finnish wood gain falls further behind with
   the same number of survivors. Leave off. No inference about birch or
   mixed stands. The mark includes a guessed allowance for thinnings.
+scope_note: >
+  The high arm with 3072 slots counts 11,858–12,144 live stems/ha,
+  including small trees. The transcription gives no density range for
+  the fit, so equation 6 may be extrapolating here. These single-tree
+  runs never merge cohorts.

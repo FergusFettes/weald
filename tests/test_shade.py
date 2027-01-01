@@ -423,3 +423,29 @@ def test_the_models_room_follows_the_rule_on_a_stand():
     big = _stand(["hazel", "oak"], plant, (("hazel", 0.11), ("oak", 0.002)), entry_room=1e6)  # a room never full: each kind its offer x light
     for k in alone:
         assert alone[k] <= big[k] * 1.0001, (k, alone, big)
+
+
+@pytest.mark.parametrize("line, pine, expected", [
+    ("forrester2017_stand", 10, [2, 1]),
+    ("forrester2017_density", 30, [1, 2]),
+])
+def test_merge_ranks_pine_and_oak_by_patch_leaf(line, pine, expected):
+    from weald.bench.common import runner
+    from weald.ground.synthetic import SyntheticGround
+
+    model = runner("individuals", SyntheticGround.sites([{}], patches=1),
+                   lib=load("british15").subset(["pine", "oak"]), canopy="forclim1994",
+                   leaf_stem=line, patch_m2=None, slots=4, cohort_sizes=2).model
+    # Equal diameter gaps. The same stems on less ground carry less pine
+    # leaf under equation 4 and more under equation 6. Oak stays constant.
+    area = jnp.array([10000., 100.])
+    tx = jnp.array([[0, 0, 1, 1]] * 2)
+    n = jnp.array([[pine, pine, 10., 10.]] * 2)
+    d = jnp.array([20., 21., 20., 21.])
+    h = jnp.full_like(n, 15.)
+    state = dict(n=n, h=h, tx=tx, slow=jnp.zeros_like(n), frac=area / model.cell_area,
+                 d0=d - rates.dbh(h, model.params0["h_max"][tx]))
+    merged = model._merge(state, model.params0, jnp.ones_like(area))
+    np.testing.assert_array_equal((merged["n"][:, :2] > 0).sum(-1), expected)
+    np.testing.assert_array_equal((merged["n"] > 0).sum(-1), 3)
+    np.testing.assert_array_equal(merged["n"].sum(-1), n.sum(-1))
