@@ -108,10 +108,17 @@ rowan_35cm_year_1000_low:
   wg03_ppe05_preset: 9.18
   wg03_ppe10_preset: 1.47
 reading: >
-  Every forecast was met on all three paired seeds.
+  The forecast for 5-17 cm held at wet_slope_guess = 0.1 but only partly
+  at 0.3. Each depth averages both counts and four starts per seed.
+  At 0.3 and 1,000 years, removing the birch entry penalty cut pine by
+  15.62, 11.44 and 14.19 points at 10 cm and 10.57, 10.77 and 15.89 at
+  17 cm (seeds 1-3). Four of nine drops fell below the forecast 15-35
+  points. All three at 5 cm fell within it. At 400 years three drops
+  exceeded the rough 5-10 point range at 0.3 (10 cm on seeds 1 and 3,
+  17 cm on seed 3, with drops of 11.27, 10.27 and 11.01 respectively).
   1. Real peat matters: restoring base_status = 0.1 turns on the guessed
      poor_peat_entry = 0.5 for birch, which all earlier synthetic bog runs
-     missed. Removing that half costs pine 7.50-8.63 points at 400 and
+     missed. Averaged equally over five depths, removing that half costs pine 7.50-8.63 points at 400 and
      18.33-19.91 at 1,000 under wet_slope_guess = 0.1 (cutting year-1,000
      pine majorities from 81 to 37 of 120), and 8.39-9.95 at 400 and
      11.57-14.27 at 1,000 under wet_slope_guess = 0.3 (6 to 0 of 120).
@@ -124,8 +131,11 @@ reading: >
   3. Under wet_slope_guess = 0.3, removing the guessed poor_peat_entry = 0.5
      beats seedling_wet="birch" on every seed at 5 cm (year 400: -8.79 to
      -9.52 vs -6.04 to -7.67; year 1,000: -19.96 to -24.83 vs -4.95 to -8.76)
-     and across all five depths at year 1,000 (-11.57 to -14.27 vs -8.30 to
-     -9.88).
+     and in each seed’s mean over five depths at year 1,000 (-11.90, -11.57,
+     -14.27 vs -8.30, -8.83, -9.88 points). Withdraw the depth-by-depth
+     ranking. Growth cut pine more in three of 15 comparisons at year 1,000
+     (entry vs growth, in points): 17 cm on seed 2 (10.77 vs 10.87),
+     25 cm on seed 2 (11.68 vs 12.47) and 35 cm on seed 1 (3.25 vs 3.50).
   4. At 35 cm (low count, year 1,000), real-peat wg=0.1 reproduces a 44.9%
      late rowan surge because rowan is unrated in poor_peat_entry (1.0) and
      free of wet limits past 30 cm while birch is halved and slowed. Moving
