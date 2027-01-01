@@ -1,0 +1,19 @@
+# Is weald's closed floor too dark for its trunk, and what closes the roof again after one thinning? weald #1, 1 January 2027
+status: building
+written: "before any of these runs. By heartwood's brief dark-floor.md: a look and a plan, small benches only. Judged by light and leaf, never by whether oak lives"
+measure: "weald's floor is usable light (its dimming, 0.25 on both sides of a leaf, is 0.5 on one). Set only beside usable light by meter; sky open and cover are other measures"
+dimming: "-ln(usable light) over trunk area, a m2/ha"
+measured, usable light:  # librarian's closed-wood-light-1, -2, -3
+  oak, 29 French stands: "the paper's rule: at 42 m2 2.8, 4.5 and 7.0 % at 100, 150 and 200 years; at 32 m2 6.5, 9.5 and 13. Dimming 0.099 at 50 years, 0.086, 0.074, 0.063"
+  beech: "Suserup, uncut, 1.1 to 2.5 %, no trunk area; SW Germany 2.0 % at 27 m2 and 3.1 at 21, dimming 0.145 and 0.165"
+  ash, Suserup: "1.3 to 1.9 %, beech coming under"
+  pine, S Finland: "7 % at 20 years, 13 at 40, 18 at 85 to 105, trunk 20 to 35; dimming 0.05 to 0.09 past 39 years. Thinned"
+  birch, Sweden: "6 to 30 % at 19 to 34 years, trunk 13 to 22; dimming 0.07 to 0.17. Most thinned"
+seen before, from stored runs: "mixed lowland 46 m2 and 5.0 % at 200 years (dimming 0.065), 44 and 3.7 at 590 (0.075); Lakes 43 and 3.8. So for its trunk weald's floor is lighter than beech or birch measured and level with old oak"
+an old claim of mine in doubt: "the woods held at 32 m2 by lot (oak_like_for_like.yaml) did not stay the same wood: by year 300 the Lakes one is 82 % alder and the lowland one 54 % birch, by year 590 at the preset's low end holly. So 'fullness is not what darkens it' set unlike kinds side by side"
+bench: "dark_floor.py: lowland, 64 stands of 30 m, preset's middle; planted with one kind alone, 5,000 a ha and 2 m tall, as the measured even-aged woods were begun, or sown with all as before; at year 120 a copy loses 30 % of its trunk by lot among trees over 15 cm, once; both run 30 years on the same draws; every tree followed. Kinds oak, beech, ash, pine, birch, mixed; seeds 1 to 3. 18 runs of about a minute"
+forecast, year 120 whole, trunk m2 a ha and floor %:
+  {oak: "38, 5", beech: "46, 3", ash: "42, 4", pine: "55, 7", birch: "38, 6", mixed: "46, 5"}
+  # so dimming stays under the measured in beech and birch, and near it in oak and pine
+forecast, after the cut: "mixed floor 5 to 12 % at once, half the gain gone in 5 years [3, 10], back within a fifth of the whole wood's in 12 [6, 25]. Of the cut leaf made good by year 10: same trees 0.5, new trees 0.2, living longer 0.1"
+wrong if: "any pure wood's dimming is over the measured range for its kind: then weald hangs too much leaf on that kind's trunk. Or new trees make good more than the same trees do"
