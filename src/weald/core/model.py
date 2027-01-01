@@ -242,6 +242,7 @@ class Config:
     # birds carry and bury a share of nuts in one hop (spatial.BIRD_HOPS): off | low | high (shares guessed, spatial.BIRD_SHARE);
     # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
     bird_carry: str = "off"
+    # This switch affects the local kernel only. National far seed has its own travel rules.
     jay_beech: bool = True  # turn off to leave beech on its local kernel while jays carry acorns
     nutcracker: bool = False
     rook_oak: bool = True  # turn off to isolate jays under bird_carry

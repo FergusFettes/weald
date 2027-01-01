@@ -43,14 +43,14 @@ pulse minus ordinary at 600:
     total trunk: [-2.75, -2.37, -2.93]
   without beech:
     oak share: [-1.78, -0.98, -1.13]
-    oak reaching 1.3 m: [-31.95, -31.77, -46.18]
+    oak reaching 1.3 m: [-31.94, -31.77, -46.18]
     felled all kinds: [4194, 4369, 4930]
     all stems: [2443, 2586, 2449]
     total trunk: [-5.86, -6.37, -6.02]
 edge:
   high minus off:
     oak share at 100: [3.72, 2.36, 0.99]
-    oak share at 600: [1.81, -1.59, 0.08]
+    oak share at 600: [1.81, -1.58, 0.08]
     beech share at 600: [53.46, 54.65, 71.02]
   low minus off:
     oak share at 100: [0.19, 0.00, -0.05]
@@ -58,7 +58,7 @@ edge:
   local_high minus high at 600:
     oak share: [3.37, 2.45, 1.87]
     oak trunk: [1.55, 1.14, 0.87]
-    oak stems: [7.64, 3.94, 2.32]
+    oak stems: [7.64, 3.94, 2.31]
     beech share: [-59.26, -54.86, -73.67]
     all stems: [-878, -1066, -669]
     total trunk: [-0.02, 0.53, 0.50]
