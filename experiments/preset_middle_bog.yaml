@@ -29,6 +29,10 @@ forecast, years 300 and 600, weakly held:
   woods: "pine leads at 300 in all three. By 600 beech, ash and lime have 15 to 50 % in the Fylde's and Wicken's drier ground, beech most at the low end, ash at the high; the middle between. In the Lakes pine and birch still hold over 60 %"
   oak: "under 2 % of the box at 600, at every end"
 forecast, flood_range: "at wold's own days low, high and double still give today's digits; the wet boxes still do not part; pine decides less at 20 and 40 days on fed floodplain by 0 to 15 points"
+added before any result was in (heartwood):
+  reading: "ends are set seed 1 beside seed 1, and a gap between two ends counts as real only if it is over the spread of the middle's three seeds"
+  two changes kept apart: "old high to new high, and old low to new low, is the wet growth; new high to new middle, and new low to new middle, the young set"
+  flood_range boxes: "stored ones ran at low with 0.3, so the middle run moves two things. Wicken is run at low on the new preset too, whole and half, seed 1; and at low on the old, whole, against the stored digits, for wold has moved on since. Expected: half moves Wicken's floodplain by 1 to 6 points at either end"
 a mistake if:
   - "mapped bog moves by over 1 m2/ha between old and new at one end and seed, or dry slopes by over 1 (the years dealt are the same)"
   - "alder falls on fed floodplain"

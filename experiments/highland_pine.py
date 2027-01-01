@@ -154,7 +154,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
     if "treecurve" in on:
         changes |= {"wet_slope_guess": None, "wet_slope_guess_fed": None}
     for key in on.intersection(BOG_GUESSES):
-        changes["wet_slope_guess"] = BOG_GUESSES[key]
+        changes |= {"wet_slope_guess": BOG_GUESSES[key], "wet_slope_guess_fed": BOG_GUESSES[key]}  # its ground is very poor under "peat" alone
     if "unhalved" in on:
         changes["poor_peat_entry"] = (("birch", 1.0),)
     if "winter" in on:
