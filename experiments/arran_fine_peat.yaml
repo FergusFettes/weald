@@ -1,0 +1,26 @@
+# Arran at 100 m on peat grown by the cell, and on today's trees: is the peat sound and read, what does the preset need there, and what would the whole cost
+asked: "Fergus through heartwood, 1 January 2027: the run arran-100m-arran-high-1 shows bog in kilometre squares with straight edges"
+ground: "wold FineGround on 100 m cells (arran/ground-100m-coast), its squares from gb-a1ade48-coast, shore and sea by the century, rivers britain-recorded-3f8ee24f"
+peat:
+  new: "bogs-in-parts-by-cell-a1ade48-coast/arran.npz, the working set"
+  usual: "peat-usual-by-cell-a1ade48-coast/arran.npz, the other bound"
+  old: "bogs-in-parts-a1ade48-coast/arran-ring-warmth.npz, as arran-100m-arran-high-1 had it"
+known before: "bog_by_cell.yaml in wold: 10.0 to 10.3 % of the new peat's borders lie on kilometre lines, 27 to 45 % of the old's; bog today 35, 85 and 41 % of Arran. All those were counted on wold's ground, not on what weald's blocks are handed"
+step 1, what the trees are handed:
+  lines: "of neighbouring land cells where one is mostly bog and the other is not, the share parted by a kilometre line, counted on site_fraction as a block hands it to weald, at 11,000, 9,000, 6,000, 3,000 and 0 BP. Forecast: new 9.5 to 10.5, usual 9 to 11, old 25 to 45. Chance: 10"
+  read: "the bog the blocks hand over equals the file's own bog by lasting(), cell by cell: none differ but under the sea or on cells the sea left lately. With no peat in the file the bog share is nought. Bog brings base_status 0.12 or less and n_avail under AMPLE"
+  proved wrong if: "the new file's lines are over 12 at any date; or bog differs from the file on over 1 % of the land; or the old and the new give the trees the same ground"
+step 1, found: "new 9.9 to 10.2, usual 10.1 to 10.6, old 26.5 to 44.0: as forecast. Bog differs from the file on 0 to 56 cells of 43,422, all once under the sea. Bog over water more than 1 m down: 0.3 to 7.2 % of the new's, 0.0 to 19.3 % of the old's; a cell's bog is its own and its water its square's"
+step 4, a 5 km piece, trees:
+  piece: "chosen before any tree is run, by the new file alone: the 5 km window of whole kilometres, wholly land today, whose bog share at both 9,000 and 3,000 BP is nearest to half"
+  runs: "from bare ground at 9,300 and at 3,300 BP, 300 years each, old peat and new, seed 1. Pictures at the end: 9,000 and 3,000 BP"
+  lines: "of borders between cells with under a tenth of crown and cells with more, the share on kilometre lines. Forecast: new 8 to 13; old 20 to 45, at 9,000 and at 3,000"
+  proved wrong if: "new is over 15, or not below half of the old's, at either date"
+  added later: "after the new peat's frames of 9,200 and 9,100 BP, before any frame on old peat: trees stand on all of the piece, bog too, so open ground has no borders there. Two more counts: borders between leading trees, share on kilometre lines; and the jump in crown between neighbours on the lines over that elsewhere. Forecast: new 8 to 13 and 0.9 to 1.15; old 15 to 40 and over 1.3. Proved wrong if new is over 15 or over 1.25, or old is no higher than new. The 3,000 BP pair runs in blocks of 1 km, for speed and to see what small blocks save; the 9,000 BP pair in one block of 5 km"
+step 4, found:
+  edges: "new then old. Leaders' borders on kilometre lines: 8.6 and 9.8 % at 9,000 BP, 10.0 and 11.2 at 3,000. Crown jumps on the lines over elsewhere: 1.04 and 2.27; 0.97 and 1.96. Bog's own borders: 8.1 and 47.9 %; 7.6 and 29.6. The new as forecast; the old's crown jumps as forecast, its leaders' borders not (15 to 40 said): pine leads on bog and off it. The first count, wooded against open, has nothing to count: all of the piece is wooded"
+  bog: "whole bog cells at 9,000 BP, new peat: crowns over 0.9 of the ground and 56 m2/ha, 1.3 and 57 off bog. The old run's own bogs held 0.7 to 1.0 m2/ha. Bog over water more than 1 m down: 57 m2/ha, birch 27 % for 20, and at 3,000 BP 56 for 57, so neither harmed nor much helped"
+  places: "one 30 x 30 m stand in a hundred holds over 700 trees, the fullest 1,934, on riverbank and floodplain; none full at 3,072"
+  blocks: "2.5 km asks 0.73 of the places of 5 km, 1 km 0.40 to 0.48; but weald plants the mainland's seed 2,048 stands at a time whatever a block holds, and 1 km took five times as long. At 256 at a time the answer is the same to the bit and planting takes a seventh"
+reads as: "one seed, one piece, trees 300 years from bare ground: it can show edges, and says nothing of which trees stood on Arran"
+not opened: "Arran's pollen; any map of Arran's peat"
