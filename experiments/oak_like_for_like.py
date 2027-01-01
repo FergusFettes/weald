@@ -72,6 +72,7 @@ def ends():
 
 def door():
     import jax.numpy as jnp
+
     from weald.processes import rates
     from weald.run.boxes import BOXES
     bar = {k: 0.0 for k in KINDS}
