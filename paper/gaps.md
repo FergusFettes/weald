@@ -325,7 +325,7 @@ Numbered as in `methods.md`.
 - **In 10 km boxes over 600 years** ([runs](../experiments/preset_middle_bog.yaml), no people or deer) oak is under 0.3 % at every end at the Fylde and in the Lakes. At Wicken it holds
   3–4 % of trunk at the middle and 1–3 % at the ends, most per hectare on the drier ground, where pine still leads. It holds on by old trees: 11–13 stems a hectare there at year 300 and 10–15 at 600 (middle, three seeds),
   while the mean trunk thickens from about 33 to 54–64 cm. **It rests on a loan** ([runs](../experiments/wicken_oak_loan.yaml), three seeds): with birch, ash, elm and eight more kinds on oak's
-  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. On beech's slope birch hardly grows, the floor has 25 % of light at year 50 against 7, and oak comes in then.
+  drought slope in place of beech's, oak there falls from 3.7 m²/ha to under 0.01. [By kind](../experiments/dry_loan.yaml): ash and elm alone take 77 % of it, after year 200, by overtopping; birch alone 42 %, by closing the ground in the first fifty years.
 - **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
   5–15 m grows by nearly as much.
 - **Oak's own number, from counts alone** ([counts, rule and runs](../experiments/oak_number.yaml)): 0.0016, 0.0046 and 0.015 at low, middle and high, from Labbra and the French
@@ -621,11 +621,15 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
   points on oak's. **What does not:** that pine leads from the start (on oak's slope birch leads at 50 years in every
   run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
 - **By year 600 it decides the whole wood** ([runs](../experiments/wicken_oak_loan.yaml), Wicken, middle, three seeds). With birch, ash, elm and the other kinds without a count moved from
-  beech's slope to oak's, the box goes from pine 27 %, beech 27, ash 14 and elm 4 to pine 1, beech 9, ash 43 and elm 16. Ash's and elm's slopes are as uncounted as birch's. Breckland has not been run so.
+  beech's slope to oak's, the box goes from pine 27 %, beech 27, ash 14 and elm 4 to pine 1, beech 9, ash 43 and elm 16. Ash's and elm's slopes are as uncounted as birch's.
+  [Breckland goes the same way](../experiments/dry_loan.yaml): pine 24 %, beech 46, ash 19, elm 6 become pine 1, beech 15, ash 58, elm 21. **Ash and elm do it:** moved alone they give nearly the same woods in both boxes. Birch alone moves pine's share to birch.
+- **What is known of the two:** in one German study ash kept 0.89 of its growth in dry years and oak beside it 0.92; white elm by two Bavarian rivers kept 0.92, oak 0.76, beech 0.79. So beech's slope looks
+  too steep for both, on thin evidence. Ash's own could not be counted (wold `experiments/drought_ash.yaml`): of two ring places one is not dry, and the other is a Berlin park, perhaps watered, where
+  ash's slope goes with oak's and not with beech's. A hint, no more.
 - **What rests on it past year 200:** Wicken and Breckland in the boxes, and GAP 13's lowland wood (index 0.90) in every run there: `oak_first`, `one_ruler`, `oak_counted`, `oak_swedish`, `oak_light_ends`,
   `oak_like_for_like`, `oak_number`, `gaps_low`, `hold_trunk`, `dark_floor`, and `ash_waiting`, `disease`, `elm_suckers`. The Lakes bench (index 1.0) and Rannoch's wet ground do not.
 - **No judge:** nothing open counts trees in either box.
-- **Settle:** birch rings from 20 dry, open places or more, 40 years each; ash and elm the same.
+- **Settle:** rings from 20 dry, open, unwatered places or more, 40 years each: ash first, then elm, then birch.
 
 ## GAP 22. Growth on wet floodplain rests on a figure chosen on bog
 

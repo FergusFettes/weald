@@ -24,3 +24,19 @@ read after the forecasts and after Breckland's first runs began, before any resu
   elm: "no support for beech's slope: white elm by rivers kept 0.92, oak 0.76, beech 0.79 (schmucker2023growth), 41 trees. Oak's slope, a guess"
   birch: "split: downy birch lost more than beech in a Spanish mountain wood (rubiocuadrado2018, 11 birches), and wold's four ring places lost nothing. Both ends stay"
   so the arms mean: "ash and elm alone is the best supported of these for those two kinds, with birch at its steep end; all eleven is the same with birch at oak's slope, and seven more kinds moved. Ash at 1.72 is not run"
+result:  # dry_loan.jsonl; uv run python experiments/dry_loan.py
+  Breckland, all eleven, % of the box at 600: "pine 24 to 0.8, beech 46 to 14.5, ash 19 to 58, elm 6 to 21, oak 1.3 to 0.3. At 200 pine 83 to 54, birch 8 to 35"
+  Wicken's slopes at 600, m2/ha, as stored, birch alone, ash and elm, all eleven:
+    oak: "3.66, 2.13, 0.83, 0.00"
+    oak by seed: "4.01 3.46 3.50 | 1.75 2.19 2.45 | 0.71 0.52 1.26 | 0.00 0.01 0.00"
+    others: "pine 30.9, 12.7, 0.8, 0.4; beech 15.0, 10.6, 1.5, 1.2; birch 0.1, 24.9, 0.0, 0.0; ash 1.7, 1.0, 25.2, 24.8; elm 1.0, 0.7, 12.4, 11.6"
+  Wicken, oaks a hectare at 50 and at 600: "3.4 and 13.7 as stored; 2.0 and 6.6, birch alone; 3.4 and 2.7, ash and elm; 1.4 and 1.3, all eleven"
+  Breckland, ash and elm alone: "ADDED AFTER THE FORECASTS, on heartwood's word, AND RUN WITH NO FORECAST: a lapse of mine. Seeds 2 and 3 are still running"
+marks scored:
+  a kind alone does it: "ash and elm: MET, oak down 77 % and lower in all three seeds. Birch: NOT MET, down 42 % for the half asked, though lower in all three"
+  early light is the road: "NOT MET. Birch alone fails the first mark and leaves 57 % of the stored oaks at year 50, not under half. Ash and elm leave year 50 as it was, as asked"
+  Breckland rests on the loan as Wicken does: "MET: ash leads at 600 in all three seeds"
+forecast scored:
+  right: "Wicken, ash and elm: all but elm and ash's top end, 36 to 39 for 25 to 38. Birch alone: pine and ash. Breckland: oak, and birch's gain at 200"
+  wrong: "birch alone: oak 2.1 for 0.1 to 1.0, beech 10.6 for 12 to 22, and birch is not gone by 600 but holds 25 m2. Breckland: pine 0.8 for 2 to 8, beech 14.5 for 15 to 30, ash 58 for 40 to 55, elm 21 for 12 to 20: the turn is stronger than I said"
+what it shows: "two steps. Ash and elm do the turning: on oak's slope they come up under the pine from year 200 and take its place, and beech's and oak's with it. Birch, by closing the ground early, costs oak some two fifths and holds the slopes itself to 600. Only both together take all the oak"
