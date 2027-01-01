@@ -59,7 +59,7 @@ rules:
     code: [processes.rates.shade_light, processes.rates.death_kin, processes.rates._nearest]
     equation: 'saplings (dbh < SAPLING_D): hazard SHADE_H5 exp(-(L - 0.05) / SHADE_S) at the crown''s light'
     status: adapted
-    cite: petritan2007 p. 406 via librarian light-by-tree-1.md section 3 (rates from a fitted growth-death model, not counts)
+    cite: petritan2007 p. 405 via librarian light-by-tree-1.md section 3 (rates from a fitted growth-death model, not counts; p. 406's ten-year figures are the check, and were read as three-year until 1 January 2027)
     read: source
     how: add shade_light to Config.mortality; one curve for every taxon, from beech, ash and sycamore
   mortality/slow_growth_forclim:
@@ -1113,7 +1113,7 @@ tables:     # lookup tables and names in the modules
   processes.rates.ASH_DIEBACK_D: {status: published, cite: 'marcais2017: classes under 5, 5 to 25 and over 25 cm; klesse2021 splits at 26', read: source, what: 'trunk sizes between the classes of ASH_DIEBACK, cm'}
   processes.rates.ASH_DIEBACK: {status: adapted, cite: 'high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end''s step (35 / 10.5), a guess', read: source, what: 'yearly share of ash killed by trunk size, low and high end'}
   processes.rates.ASH_TOLERANT: {status: adapted, cite: 'high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602', read: source, what: 'share of ash the disease never kills, low and high end'}
-  processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 406 via librarian light-by-tree-1.md', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
+  processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 405 via librarian light-by-tree-1.md; p. 406 gives the same trees over ten years (75/10, 85/20, 95/40) and these hazards return it to within 3 points. The ten-year figures stood here as three-year ones until the librarian''s correction of 1 January 2027, which made every shade_light death about three times too fast', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.LEAF_SPREAD: {status: assumed, cite: 'SIDE_CROWN', read: none, what: 'share of the leaf held in each layer that lies in each layer once spread over the top SIDE_CROWN of a tree that tall; used by side_light swap only'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.WOOD_EDGES: {status: assumed, cite: 'prior', read: none, what: 'Diameter boundaries in cm at death for small, medium and large stems. Boundary goes to the larger class.'}
@@ -1138,9 +1138,9 @@ constants:
   rates.SCORE_BAND: {value: 1.0, cite: 'one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance)', status: assumed, read: source}
   rates.K_MAX: {value: 20.0, cite: 'numerical: the curve is near straight by here over 5-50 % light', status: assumed, read: none}
   rates.K_STEPS: {value: 4000, cite: 'numerical: grid for the k search', status: assumed, read: none}
-  rates.SHADE_H5: {value: 0.663, cite: 'geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406)', status: adapted, read: source}
-  rates.SHADE_S: {value: 0.0237, cite: 'mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %)', status: adapted, read: source}
-  rates.SHADE_L5: {value: 0.05, cite: 'petritan2007 p. 406, the lower light given', status: published, read: source}
+  rates.SHADE_H5: {value: 0.1833, cite: 'geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 405); was 0.663 on the ten-year figures read as three-year, mended 1 January 2027', status: adapted, read: source}
+  rates.SHADE_S: {value: 0.0250, cite: 'mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %)', status: adapted, read: source}
+  rates.SHADE_L5: {value: 0.05, cite: 'petritan2007 p. 405, the lower light given', status: published, read: source}
   default_read: {processes.rates: none, processes.water: none, processes.ground_layer: none, core.model: none, core.spatial: none, ground.synthetic: none, ground.tiles: none, ground.landsim: none, ground.contract: none, ground.parts: none, ground.patched: none, run.runner: none, run.national: none, run.events: none, run.recipe: none, core.model.Config: none, ground.synthetic.SyntheticGround: none, ground.tiles.TileGround: none, ground.landsim.LandsimGround: none}
   rates.H0: {value: 1.3, cite: huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35), status: published, read: source}
   rates.LAYER_M: {value: 1.0, status: assumed, how: numerical resolution of the light profile, range: [0.5, 2.0], cite: '', read: none}

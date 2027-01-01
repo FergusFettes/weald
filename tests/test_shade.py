@@ -21,10 +21,22 @@ def test_saturating_light_keeps_full_light_growth_and_grows_in_shade():
 
 
 def test_shade_death_matches_petritan_at_five_and_near_nothing_at_fifteen():
+    """Petritan 2007 p. 405, over three years: beech 32, ash 40, sycamore 57 % at 5 % light; 3, 8, 13 at 10 %."""
     h = lambda L: float(rates.shade_light(0.0, {"light": jnp.asarray(L)}, {}))
-    assert 1 - math.exp(-3 * h(0.05)) == np.clip(1 - math.exp(-3 * h(0.05)), 0.75, 0.95)
-    assert 1 - math.exp(-3 * h(0.10)) == np.clip(1 - math.exp(-3 * h(0.10)), 0.10, 0.40)
+    assert 1 - math.exp(-3 * h(0.05)) == np.clip(1 - math.exp(-3 * h(0.05)), 0.32, 0.57)
+    assert 1 - math.exp(-3 * h(0.10)) == np.clip(1 - math.exp(-3 * h(0.10)), 0.03, 0.13)
     assert h(0.15) < 0.02 and h(1.0) < 1e-9
+
+
+@pytest.mark.parametrize("kind,three,ten", [("beech", (0.32, 0.03), (0.75, 0.10)), ("ash", (0.40, 0.08), (0.85, 0.20)),
+                                            ("sycamore", (0.57, 0.13), (0.95, 0.40))])
+def test_each_tree_s_curve_returns_both_spans_petritan_gives(kind, three, ten):
+    """p. 405's three years are what SHADE_DEAD holds; p. 406's ten years are the check, to within 5 points."""
+    h5, s = rates.SHADE_CURVES[kind]
+    for L, a3, a10 in ((0.05, three[0], ten[0]), (0.10, three[1], ten[1])):
+        hz = h5 * math.exp(-(L - rates.SHADE_L5) / s)
+        assert 1 - math.exp(-3 * hz) == pytest.approx(a3, abs=0.01)
+        assert 1 - math.exp(-10 * hz) == pytest.approx(a10, abs=0.05)
 
 
 def test_k_on_full_lights_ruler_and_spans_for_kinds_without_a_curve():
