@@ -294,7 +294,11 @@ Numbered as in `methods.md`.
 - **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
   To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
   wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
-- **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
+- **Thinning lights the floor for 10 to 20 years** ([runs](../experiments/dark_floor.yaml), three seeds, no gales): 30 % of trunk taken by lot at year 120 takes the mixed wood from 5.3 to
+  12.7 %; half the gain is gone in 11 years, by fewer deaths first, then more leaf on the same trees. The woods held near 32 m²/ha for centuries stayed at 3–7 %, but changed
+  kind (82 % alder, 54 % birch), so they do not show that thinning fails.
+- **The floor is not too dark for its trunk** (same runs): pure oak is level with French stands of like trunk and stems and twice too light by age and trunk; old beech is two to three times
+  too light. After a cut like one measured in Italy, beech has 0.76 of the uncut wood's leaf in year 10, measured 0.92: a tree gains leaf only by gaining trunk.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is

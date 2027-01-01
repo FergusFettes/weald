@@ -26,3 +26,19 @@ measured since, after the forecast above was pushed (librarian, light-after-thin
 two cuts like them, three seeds each: "catenaia and champenoux in dark_floor.py"
 forecast, leaf of the cut wood against the whole: {catenaia: "0.80 in year 1, 0.84 in 5, 0.88 in 10: loses less at once, closes slower than measured", champenoux: "0.66 in year 1, 0.68 in 2"}
 forecast, light: "catenaia 9 % whole and 13 % in year 1"
+
+# ---- results: 24 runs without gales, 3 seeds each, read 1 January 2027 ----
+pure woods at 120 years, trunk m2 and floor %: {oak: [41, 6.9], beech: [43, 6.8], ash: [41, 6.2], pine: [60, 9.6], birch: [57, 7.8], mixed: [46, 5.3]}
+pure beech younger: "50 m2 and 1.8 % at 57 years, 45 and 5.2 at 100"
+against measured: "oak by the French rule at 120 years and 41 m2: 3.7 %; by trunk and stems the two nearest stands have 6.0 and 7.0. Old beech two to three times too light. Ash, no trunk given: no verdict"
+after 30 % by lot, share of lost leaf made good by year 10 as same trees, living longer, new trees: {oak: [0.05, 0.10, 0.00], beech: [0.10, 0.09, 0.06], ash: [0.13, 0.14, 0.06], mixed: [0.14, 0.23, 0.03]}
+half the extra light gone, years: {oak: 30, beech: 13, ash: 11, pine: "over 30", birch: 10, mixed: 11}
+catenaia, leaf of cut against uncut, years 1, 4, 7, 10: {weald: [0.66, 0.70, 0.73, 0.76], measured: [0.72, 0.69, 0.76, 0.92]}
+catenaia, extra light in points, same years: {weald: [5.4, 4.7, 4.1, 3.6], measured: [11.4, 6.1, 1.0, 0.2]}
+catenaia, ten years' growth: {weald: "trunk x 1.11, leaf x 1.08", measured: "trunk x 1.25, leaf x 1.43"}
+champenoux, years 1 and 2: {weald: [0.73, 0.74], measured: [0.65, 0.79]}
+scoring me:
+  right: "the mixed wood's floor after the cut (12.7 % for 12); within a fifth of the whole wood by year 20 (6 to 25 given)"
+  wrong: "trunk and floor of birch (57 m2 for 38) and pine; half the gain gone in 11 years for 3 to 10; the same trees 0.14 for 0.5 by year 10; catenaia 0.66, 0.71 and 0.76 for 0.80, 0.84 and 0.88, and its floor 1.8 and 7.3 % for 9 and 13"
+  wrong-ifs: "no wood is darker for its trunk than its kind is measured. New trees make good more than the same trees in birch by year 10 and in beech by year 20, not in oak, ash or the mixed wood"
+seen by mistake: "lines of old-beech-1.md, a judge weald is told not to read, in a search for trunk area. Not used"
