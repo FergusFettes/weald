@@ -425,24 +425,29 @@ def test_the_models_room_follows_the_rule_on_a_stand():
         assert alone[k] <= big[k] * 1.0001, (k, alone, big)
 
 
-@pytest.mark.parametrize("line, pine, expected", [
-    ("forrester2017_stand", 10, [2, 1]),
-    ("forrester2017_density", 30, [1, 2]),
+@pytest.mark.parametrize("kind, settings, count, diameter, height, expected", [
+    # On less ground the same stems carry less pine leaf under equation 4
+    # and more under equation 6. Oak stays constant.
+    ("pine", dict(leaf_stem="forrester2017_stand"), 10, 20., 15., [2, 1]),
+    ("pine", dict(leaf_stem="forrester2017_density"), 30, 20., 15., [1, 2]),
+    # Half as many hazels as oaks. Each stool has about four times the
+    # leaf of an oak by crown, but the same by stem at these diameters.
+    ("hazel", {}, 5, 5., 6., [1, 1]),
+    ("hazel", dict(leaf_crown=(("hazel", 16.6),)), 5, 5., 6., [2, 2]),
 ])
-def test_merge_ranks_pine_and_oak_by_patch_leaf(line, pine, expected):
+def test_merge_ranks_pairs_by_patch_leaf(kind, settings, count, diameter, height, expected):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
 
     model = runner("individuals", SyntheticGround.sites([{}], patches=1),
-                   lib=load("british15").subset(["pine", "oak"]), canopy="forclim1994",
-                   leaf_stem=line, patch_m2=None, slots=4, cohort_sizes=2).model
-    # Equal diameter gaps. The same stems on less ground carry less pine
-    # leaf under equation 4 and more under equation 6. Oak stays constant.
+                   lib=load("british15").subset([kind, "oak"]), canopy="forclim1994",
+                   patch_m2=None, slots=4, cohort_sizes=2, **settings).model
+    # Equal diameter gaps leave the pair with less leaf first to merge.
     area = jnp.array([10000., 100.])
     tx = jnp.array([[0, 0, 1, 1]] * 2)
-    n = jnp.array([[pine, pine, 10., 10.]] * 2)
-    d = jnp.array([20., 21., 20., 21.])
-    h = jnp.full_like(n, 15.)
+    n = jnp.array([[count, count, 10., 10.]] * 2)
+    d = diameter + jnp.array([0., 1., 0., 1.])
+    h = jnp.full_like(n, height)
     state = dict(n=n, h=h, tx=tx, slow=jnp.zeros_like(n), frac=area / model.cell_area,
                  d0=d - rates.dbh(h, model.params0["h_max"][tx]))
     merged = model._merge(state, model.params0, jnp.ones_like(area))
