@@ -18,9 +18,9 @@
 | rates.SCORE_BAND | 1.0 | assumed | source | assumed: one band of the shade score (janse2007 p. 1253 bands, niinemets2006tolerance) |
 | rates.K_MAX | 20.0 | assumed | none | assumed: numerical: the curve is near straight by here over 5-50 % light |
 | rates.K_STEPS | 4000 | assumed | none | assumed: numerical: grid for the k search |
-| rates.SHADE_H5 | 0.6632793806343267 | adapted | source | geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 406) |
-| rates.SHADE_S | 0.023676586734377485 | adapted | source | mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %) |
-| rates.SHADE_L5 | 0.05 | published | source | petritan2007 p. 406, the lower light given |
+| rates.SHADE_H5 | 0.18329380294502295 | adapted | source | geometric mean of the three hazards at 5 % in SHADE_DEAD (petritan2007 p. 405); was 0.663 on the ten-year figures read as three-year, mended 1 January 2027 |
+| rates.SHADE_S | 0.025010474587566823 | adapted | source | mean over SHADE_DEAD of 0.05 / ln(hazard at 5 % / hazard at 10 %) |
+| rates.SHADE_L5 | 0.05 | published | source | petritan2007 p. 405, the lower light given |
 | rates.H0 | 1.3 | published | source | huber2019projections ch. 3 Appendix S1 eqs. 1-3 p. 185 (breast height 1.3 m); recruits enter at 1.27 cm dbh (ch. 1 p. 35) |
 | rates.LAYER_M | 1.0 | assumed | none | assumed: numerical resolution of the light profile |
 | rates.N_LAYERS | 48 | assumed | none | assumed: numerical: layers cover 48 m |

@@ -1899,10 +1899,11 @@ def flood_stress(R, drv, p):
     return drv.get("flood_hazard", 0.0) + 0 * R
 
 
-# Petritan 2007 p. 406 (via librarian light-by-tree-1.md section 3): saplings about 15 years old dead in 3 years at 5 % / 10 %
-# light, beech 75 / 10 %, ash 85 / 20 %, sycamore 95 / 40 %, near none at 15 %. One curve for every taxon, h = H5 exp(-(L - 0.05)
-# / S): H5 the geometric mean of the three hazards at 5 %, S the mean of each tree's fall from 5 to 10 %.
-SHADE_DEAD = {"beech": (0.75, 0.10), "ash": (0.85, 0.20), "sycamore": (0.95, 0.40)}
+# Petritan 2007 p. 405 (via librarian light-by-tree-1.md section 3): saplings about 15 years old dead in 3 years at 5 % / 10 %
+# light, beech 32 / 3 %, ash 40 / 8 %, sycamore 57 / 13 %, near none at 15 %. The paper's p. 406 gives the same trees over TEN
+# years, 75 / 10, 85 / 20, 95 / 40, which these hazards return to within 5 points. One curve for every taxon, h = H5 exp(-(L -
+# 0.05) / S): H5 the geometric mean of the three hazards at 5 %, S the mean of each tree's fall from 5 to 10 %.
+SHADE_DEAD = {"beech": (0.32, 0.03), "ash": (0.40, 0.08), "sycamore": (0.57, 0.13)}
 _h = {t: (-math.log1p(-a) / 3, -math.log1p(-b) / 3) for t, (a, b) in SHADE_DEAD.items()}
 SHADE_H5 = math.exp(sum(math.log(a) for a, _ in _h.values()) / len(_h))
 SHADE_L5 = 0.05
