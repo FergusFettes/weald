@@ -14,3 +14,6 @@ forecast, 300 and 600, weakly held:
   Rannoch: "pine and birch together over 80 % at 600 at every end, for it is cold; beech under 10; oak under 0.5"
 reading: "as preset_middle_bog.yaml: seed 1 beside seed 1, and a gap between ends counts only over the spread of the middle's three seeds"
 a mistake if: "Rannoch's low end is not the stored run at year 200; slots fill; mapped bog differs from the stored run by over 1 m2/ha at the same end and seed"
+added at heartwood's asking, before any result of these runs was read:
+  floor light: "sun_boxes.py now also writes, at the years it reads, light at the floor: the mean of the ground and the mean weighted by oak's trunk. Read from the state, so no run changes. Rannoch at the low end had started without it"
+  Wicken once more: "middle, seed 1, for its oak: the trunk must be the stored run's in every digit. Expected: where oak stands the floor has over 6 % of light under pine, against 3 to 4 % under beech and ash in the closed benches; if it has not, light is not why oak holds there"

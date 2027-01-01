@@ -113,6 +113,9 @@ def run(a):
             stand, land = per_ha(raw[-1], area[-1]), np.asarray(area[-1]) * dry
             h, n, q, _ = model.model._elements(state, model.model.live(model.params))
             big = (np.asarray(n) * (np.asarray(rates.stem_dbh(h, q)) >= 10)).sum(-1) / cfg["patch_m2"] * 1e4
+            ground_m2 = model.model.stand_area(state["frac"])
+            floor = np.asarray(model.model._light(state, model.model._tau(state, h, n, q, ground_m2))[1])  # a look at the state; no year's growth reads it
+            under_oak = stand[..., lib.names.index("oak"), 1]
             water = [np.mean([s[k] for s in g.seen[-6:]], 0) for k in range(4)]  # the last thirty years
             out = {}
             for j, z in enumerate(zones):
@@ -125,6 +128,7 @@ def run(a):
                     continue
                 mean = lambda v, w=w, all_=all_: float((np.nan_to_num(v) * w).sum() / all_)  # noqa: E731
                 out[z] = {"ha": round(all_ / 1e4, 1), "summer_m": round(float(np.median(water[0][w > 0])), 3), "winter_m": round(float(np.median(water[1][w > 0])), 3), "index": round(mean(water[2]), 4),
+                          "floor": round(mean(floor), 4), "floor_by_oak": round(mean(floor * under_oak) / max(mean(under_oak), 1e-9), 4),  # light at the floor: of the ground, and weighted by oak's trunk
                           "big_ha": round(mean(big), 1), "stems": {k: round(mean(stand[..., i, 0]), 2) for i, k in enumerate(lib.names)}, "trunk": {k: round(mean(stand[..., i, 1]), 4) for i, k in enumerate(lib.names)}}
             at[now] = out
     asked = round(float(np.mean([s[3][mg.at].mean() for s in g.seen])), 1)
