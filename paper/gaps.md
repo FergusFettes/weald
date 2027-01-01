@@ -289,8 +289,13 @@ Numbered as in `methods.md`.
 - **Truth or weald's fault is open.** The marks, set first: under 0.006 the failure stands as counted, over 0.02 it is weald's fault. The counts no longer settle
   it. Those of 0.001–0.002 are from standing woods, with shade in them, so they are no level for a number the light door then cuts. What is left is the
   French storm gaps: 0.006, or 0.017 on Labbra's steps, under or between the marks.
-- **Settle:** beech and oak on one ruler. The bench gives beech 18–50 times oak; one Swedish inventory of standing wood gives about twice (0.6–5), beech counted
-  over its southern part only. Then young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not.
+- **Beech does not decide it** ([runs](../experiments/oak_swedish.yaml), three seeds). With oak, ash and beech by one Swedish inventory's ratios (oak 0.010, ash
+  0.11), oak falls in both woods, gaps or none, and beech at 0.6, 2.2 or 5 times oak moves its share by 0.6 points at most. Ash leads.
+- **Yet oak's number looks low.** Set beside young passing 1.3 m in weald's own standing woods, after its shade, the Swedish middles ask for oak near 0.037, ash 0.42
+  and beech 0.22: the preset's high end for ash and beech, 13 times its number for oak (5 at the Swedish low). Seen after the runs; one inventory, guessed crowns
+  and years. At 0.065 beside ash and beech at 0.52 oak still falls, so a better number would not by itself mend it.
+- **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
+  wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
   from 10 to 25 % oak when stems under 5 m were spared.
 
