@@ -294,11 +294,14 @@ Numbered as in `methods.md`.
 - **Mostly it is the dark floor** ([runs](../experiments/oak_like_for_like.yaml), three seeds; the Swedish count set beside young passing 1.3 m in weald's own woods).
   To give Sweden's flow oak's number must be 0.07–0.12 at weald's 3–4 % floor light. At 10–14 % it is 0.004–0.007 if the light is even, and 0.020 in the one
   wood run that is so light. The French gaps give 0.006, or 0.017; the preset's high end is 0.0028. So darkness is most of it, and the number may still be 2–7 times low.
-- **Thinning lights the floor for 10 to 20 years** ([runs](../experiments/dark_floor.yaml), three seeds, no gales): 30 % of trunk taken by lot at year 120 takes the mixed wood from 5.3 to
-  12.7 %; half the gain is gone in 11 years, by fewer deaths first, then more leaf on the same trees. The woods held near 32 m²/ha for centuries stayed at 3–7 %, but changed
-  kind (82 % alder, 54 % birch), so they do not show that thinning fails.
-- **The floor is not too dark for its trunk** (same runs): pure oak is level with French stands of like trunk and stems and twice too light by age and trunk; old beech is two to three times
-  too light. After a cut like one measured in Italy, beech has 0.76 of the uncut wood's leaf in year 10, measured 0.92: a tree gains leaf only by gaining trunk.
+- **One thinning lights the floor for 10 to 20 years** ([runs](../experiments/dark_floor.yaml), three seeds, no gales): 30 % of trunk taken by lot at year 120 takes the mixed wood from 5.3 to
+  12.7 %; half the gain is gone in 11 years, by fewer deaths first, then more leaf on the same trees.
+- **Less trunk, held, does not** ([runs](../experiments/hold_trunk.yaml), three seeds, `building`): at 37 m²/ha from year 200, by even cuts over kinds and sizes, the floor before each cut is 4.0 % in
+  Lakes and 4.4 in the lowland, 4.0 and 4.3 left alone. Leaf lost over 15 m comes back at 5–15 m, and stand leaf does not move. Nor is the floor plainly too dark: the French oak rule gives
+  about 5 % at 37 m²/ha and 120 years.
+- **A tree gains leaf only by gaining trunk** (same runs): after a cut measured in Italy, begun at its own 33.5 m²/ha, beech grows trunk x 1.22 in ten years (measured 1.25) and leaf x 1.18 (1.43),
+  so the roof stays open. One plot. Beech's leaf by thickness is within 15 % of an Austrian line at 40–60 cm and a third over at 20.
+- **Pure oak is too thick and too few for its age:** at 60–134 years a third of the stems of French stands at twice the thickness (middle of seven); their ground and past are not told.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
   [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is

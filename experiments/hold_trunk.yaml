@@ -17,3 +17,22 @@ test 3, catenaia_own in dark_floor.py, 3 runs:
   forecast, leaf of the cut wood against the whole: {year 1: 0.67, year 5: 0.73, year 10: 0.80}
   wrong if: "0.90 or more at year 10: then crowding, and not leaf tied to trunk, kept the roof open"
 oaks beside the French stands, no test: "pure oak to 210 years (oak_old, 3 runs more): stems and thickness by age beside closed-wood-light-oak.csv's 29 stands. Whether those were thinned is not told"
+
+# ---- results, read 1 January 2027: 18 runs, no failures ----
+years 300 to 600, left alone and held:
+  trunk m2: {lakes: [42.6, 38.1], lowland: [43.2, 38.1]}
+  floor before each cut, %: {lakes: [4.0, 4.0], lowland: [4.3, 4.4]}
+  floor, mean, %: {lakes: [4.0, 4.2], lowland: [4.3, 4.6]}
+  leaf x dimming under 5 m, 5 to 15, over 15: {lakes alone: [0.43, 0.83, 2.00], lakes held: [0.47, 1.24, 1.54], lowland alone: [0.37, 0.74, 2.06], lowland held: [0.39, 1.16, 1.62]}
+  stems over 7 cm a ha: {lakes: [590, 803], lowland: [579, 775]}
+  past 1.3 m a ha a year: {lakes: {oak: [0.02, 0.01], ash: [31, 30], beech: [21, 26]}, lowland: {oak: [0.04, 0.01], ash: [24, 26], beech: [26, 31]}}
+  kinds: "beech's share of trunk up 9 points in Lakes and 11 in the lowland: under 15"
+verdict, test 1: "WRONG in both woods. The trunk is not what keeps the floor dark; young trees at 5 to 15 m put back what leaf is taken above"
+years 200 to 300: "floor before each cut 4.5 for 4.3 % in Lakes, 5.7 for 5.0 in the lowland"
+catenaia_own: {leaf cut over whole years 1, 5, 10: [0.65, 0.66, 0.67], measured: [0.72, 0.86, 0.92], extra light years 1 and 10: [10.6, 8.3], light measured: [11.4, 0.2], ten years trunk and leaf: [1.22, 1.18], growth measured: [1.25, 1.43]}
+verdict, test 3: "not wrong: 0.67, under 0.90. Trunk growth is near and leaf is not, so leaf tied to trunk is the fault. One plot"
+test 2, beech's leaf line, by sum: {cm: [20, 30, 40, 50, 60], weald over Austria: [1.33, 1.13, 1.01, 0.93, 0.87]}
+verdict, test 2: "ruled out by its own rule, within 15 % at 40 to 60 cm; its 6 runs not made. Ash 1.2 to 1.3 times its line up to 27 cm, no measure past that"
+oak beside France, medians of weald over the stand at its age, trunk, stems, thickness: {20 to 59: [1.75, 0.74, 1.54], 60 to 119: [1.51, 0.35, 2.08], 120 to 159: [1.17, 0.31, 2.00], 160 and over: [2.02, 1.49, 1.08]}
+oak beside France, not told: "whether those stands were thinned or coppiced, their ground, and the least stem counted"
+scoring me: "wrong: floor held 4.0 and 4.4 for 6.3; oak past 1.3 m halved or worse for 2.5 times; catenaia_own 0.67 for 0.80. Right: kinds within 15 points; ash and beech up or level, by less than I said"

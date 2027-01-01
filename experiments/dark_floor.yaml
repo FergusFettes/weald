@@ -41,4 +41,5 @@ scoring me:
   right: "the mixed wood's floor after the cut (12.7 % for 12); within a fifth of the whole wood by year 20 (6 to 25 given)"
   wrong: "trunk and floor of birch (57 m2 for 38) and pine; half the gain gone in 11 years for 3 to 10; the same trees 0.14 for 0.5 by year 10; catenaia 0.66, 0.71 and 0.76 for 0.80, 0.84 and 0.88, and its floor 1.8 and 7.3 % for 9 and 13"
   wrong-ifs: "no wood is darker for its trunk than its kind is measured. New trees make good more than the same trees in birch by year 10 and in beech by year 20, not in oak, ash or the mixed wood"
+corrected the same day (leaf-by-stem-beech-ash-1.md): "the SW German beech above is 1 % at 27 m2 and 5 % at 21, not 2.0 and 3.1, which were sums from leaf area. So 'old beech two to three times too light' does not stand as written: weald's 3.7 % at 80 years lies between the two, and only Suserup's 1.2 to 1.6 % at 160 to 250 years, trunk not told, is left against 5.2 to 6.8 % at 100 to 120"
 seen by mistake: "lines of old-beech-1.md, a judge weald is told not to read, in a search for trunk area. Not used"
