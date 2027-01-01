@@ -301,6 +301,9 @@ class Config:
     leaf_stem: str = "off"
     leaf_crown: tuple = ()  # (taxon, m2 of leaf a kg) pairs: these are stools, leaf read from crown (rates.leaf_area)
     shade_death: str = "pooled"  # shade_light's curve: pooled (one for all) | kin (rates.death_kin)
+    # counted (young_shade_p on the counted darkest living light) | petritan (SHADE_CURVES' fitted hazard at the crown,
+    # young stems only, faded by young_weight as the counted rule is). petritan needs shade_death="kin"
+    young_shade: str = "counted"
     # weald (shared cap, then filters) | forclim1994 (per taxon, kLy floor threshold, seed never limiting) |
     # forclim1994_seeded (forclim1994 times weald's seed saturation 1 - exp(-seed / SEED_HALF))
     # establishment: forclim1994_seeded | forclim1994 | weald | huber2019_shared (one total per stand, kTrMax,
@@ -773,6 +776,10 @@ class Model:
         if set(lc) - set(self.taxa):
             raise ValueError(f"leaf_crown: not taxa here: {sorted(set(lc) - set(self.taxa))}")
         self.params0["leaf_crown"] = jnp.asarray([float(lc.get(t, 0.0)) for t in self.taxa])
+        if cfg.young_shade not in ("counted", "petritan"):
+            raise ValueError("young_shade: counted | petritan")
+        if cfg.young_shade == "petritan" and (cfg.shade_death != "kin" or cfg.young_light != "counted"):
+            raise ValueError("young_shade petritan needs shade_death=kin and young_light=counted")
         if cfg.shade_death == "kin":
             kin = rates.death_kin(list(self.taxa), np.asarray(self.params0["shade_score"], float))
             self.params0["shade_h5"] = jnp.asarray([rates.SHADE_CURVES[a][0] for a, _ in kin], float)
@@ -2140,8 +2147,11 @@ class Model:
                 if cfg.young_shade_light is not None:  # LPJ-GUESS's shade-intolerant class (est_max 0.2) by its own pair
                     light = pe["est_max"] >= rates.EST_MAX_INTOLERANT
                     p0, mm = jnp.where(light, cfg.young_shade_light[0], p0), jnp.where(light, cfg.young_shade_light[1], mm)
-                p_sh = rates.young_shade_p(L, l0, p0, mm)
-                drv_e = drv_e | {"shade_young_hz": -pe["_young_w"] * jnp.log1p(-p_sh)}
+                if cfg.young_shade == "petritan":
+                    hz_sh = pe["_young_w"] * pe["shade_h5"] * jnp.exp(-(L - rates.SHADE_L5) / pe["shade_s"])
+                else:
+                    hz_sh = -pe["_young_w"] * jnp.log1p(-rates.young_shade_p(L, l0, p0, mm))
+                drv_e = drv_e | {"shade_young_hz": hz_sh}
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
         else:

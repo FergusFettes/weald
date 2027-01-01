@@ -25,7 +25,7 @@ REP = "individuals"
 BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3, wet_slope_guess_fed=0.1), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like, on very poor ground and off it; none: no tree lives on it
 ENDS = {"young_end": ("low", "high", "middle"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
 YOUNG_MAIN = "middle"  # the main case; low and high are its range (not lime's: its middle, a guess, is under both). A run still names its own: boxes() has no default
-TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "poor_peat_entry")  # off in the preset; a building run may turn one on under changes
+TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "poor_peat_entry", "young_shade", "shade_death")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
 OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
 HASH = hashlib.sha1(json.dumps({"boxes": BOXES, "ends": ENDS, "bog": BOG}, sort_keys=True, default=str).encode()).hexdigest()[:8]
