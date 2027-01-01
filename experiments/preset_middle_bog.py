@@ -36,6 +36,14 @@ def share(t):
     return {k: 100 * v / sum(t.values()) for k, v in t.items()}
 
 
+def say(v):
+    return " ".join("    -" if x is None else f"{x:5.1f}" for x in v)
+
+
+def line(v, m):
+    return f"{say(v[:2])} | {say(v[2:])} | {say(m)}  ({np.ptp(m):.1f})"
+
+
 def tables():
     by = {(r["site"], r["young"], r["seed"], r["wet"]): r["at"] for r in map(json.loads, HERE.read_text().splitlines())}
     for site in dict.fromkeys(k[0] for k in by):
@@ -45,8 +53,6 @@ def tables():
             cols = [by.get((site, e, 1, w)) for e, w in (("low", "old"), ("high", "old"), ("low", "new"), ("middle", "new"), ("high", "new"))]
             b = [box(c[y]) if c else None for c in cols]
             mid = [box(by[site, "middle", s, "new"][y]) for s in seeds]
-            say = lambda v, d=1: " ".join("   -" if x is None else f"{x:5.{d}f}" for x in v)  # noqa: E731
-            line = lambda v, m: f"{say(v[:2])} | {say(v[2:])} | {say(m)}  ({np.ptp(m):.1f})"  # noqa: E731
             print(f" year {y}  trunk    {line([sum(x.values()) if x else None for x in b], [sum(x.values()) for x in mid])}")
             s, sm = [share(x) if x else None for x in b], [share(x) for x in mid]
             for k in sorted(sm[0], key=lambda k: -np.mean([x[k] for x in sm])):
