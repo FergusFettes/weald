@@ -49,12 +49,12 @@ def gather():
         if int(z["full"]) >= 4096:
             raise ValueError(f"{f.name}: slots full")
         names = [str(k) for k in z["names"]]
-        rows.append({"place": f"bench {wood}", "arm": arm, "seed": int(seed), "at": {y: dict(zip(names, z["trunk"][int(y) - 10:int(y)].mean(0).round(4).tolist())) for y in YEARS}})
+        rows.append({"place": f"bench {wood}", "arm": arm, "seed": int(seed), "at": {y: dict(zip(names, z["trunk"][int(y) - 10:int(y)].mean(0).round(6).tolist())) for y in YEARS}})
     for f in sorted((OUT / "boxes").glob("*.jsonl")):
         r, (site, arm, seed) = json.loads(f.read_text().splitlines()[-1]), f.stem.split("-")
         if r["peak_slots"] >= r["slots"] or (r["site"], r["seed"], r["years"]) != (site, int(seed), 600) or ("drought_b" in r["name"]) != arm.endswith("lent") or ("young_oak" in r["name"] or "boxes@c9e2930c" in r["name"]) != arm.startswith("old"):
             raise ValueError(f"{f.name}: slots full, or not the run its name says")
-        rows.append({"place": f"box {site}", "arm": arm, "seed": int(seed), "oak_young": r.get("oak_young", 0.002), "name": r["name"], "at": {y: {k: round(v, 4) for k, v in box(r["at"][y]).items()} for y in YEARS}})
+        rows.append({"place": f"box {site}", "arm": arm, "seed": int(seed), "oak_young": r.get("oak_young", 0.002), "name": r["name"], "at": {y: {k: round(v, 6) for k, v in box(r["at"][y]).items()} for y in YEARS}})
     (HERE / "oak_preset.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     print(len(rows), "runs")
 
@@ -81,7 +81,7 @@ def tables():
     for place, arm in dict.fromkeys(k[:2] for k in new if not k[1].startswith("old")):
         print(f"\n==== {place}, {arm}")
         for tag, runs in (("old", old), ("new", new)):
-            seeds = sorted(k[2] for k in runs if k[:2] == (place, arm))
+            seeds = sorted(k[2] for k in runs if k[:2] == (place, arm) and (*k[:2], k[2]) in new)  # the same seeds, old and new
             if not seeds:
                 print(f" {tag}: none stored")
                 continue
