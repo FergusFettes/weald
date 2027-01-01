@@ -616,6 +616,8 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
   run, and at the low end the two are level at 100), and that evaporation by the sun moves the dry east from birch to pine (with the older lent slope, 1.87, it does not).
 - **By year 600 it decides the whole wood** ([runs](../experiments/wicken_oak_loan.yaml), Wicken, middle, three seeds). With birch, ash, elm and the other kinds without a count moved from
   beech's slope to oak's, the box goes from pine 27 %, beech 27, ash 14 and elm 4 to pine 1, beech 9, ash 43 and elm 16. Ash's and elm's slopes are as uncounted as birch's. Breckland has not been run so.
+- **What rests on it past year 200:** Wicken and Breckland in the boxes, and GAP 13's lowland wood (index 0.90) in every run there: `oak_first`, `one_ruler`, `oak_counted`, `oak_swedish`, `oak_light_ends`,
+  `oak_like_for_like`, `oak_number`, `gaps_low`, `hold_trunk`, `dark_floor`, and `ash_waiting`, `disease`, `elm_suckers`. The Lakes bench (index 1.0) and Rannoch's wet ground do not.
 - **No judge:** nothing open counts trees in either box.
 - **Settle:** birch rings from 20 dry, open places or more, 40 years each; ash and elm the same.
 
