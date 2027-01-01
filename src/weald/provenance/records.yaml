@@ -885,6 +885,7 @@ plumbing:   # code that moves, reads or checks data and holds no rule
   - processes.rates.young_l0_at
   - processes.rates.young_weight
   - processes.rates.young_shade_p
+  - processes.rates.young_death_measured
   - processes.rates.shade_young
   - run.national._big
   - run.national._padded
@@ -1113,7 +1114,8 @@ tables:     # lookup tables and names in the modules
   processes.rates.ASH_DIEBACK_D: {status: published, cite: 'marcais2017: classes under 5, 5 to 25 and over 25 cm; klesse2021 splits at 26', read: source, what: 'trunk sizes between the classes of ASH_DIEBACK, cm'}
   processes.rates.ASH_DIEBACK: {status: adapted, cite: 'high: marcais2017 abstract, 35, 10 to 11 and 3.2 % a year; low: klesse2021 fig. 3 and p. 4, 2.0 and 0.9 % a year in 2019 less 0.4 and 0.3 before the disease, and under 5 cm the high end''s step (35 / 10.5), a guess', read: source, what: 'yearly share of ash killed by trunk size, low and high end'}
   processes.rates.ASH_TOLERANT: {status: adapted, cite: 'high: John Innes Centre, Ashes from ashes: 5 to 10 % of trees have much less damage than the local average; low: coker2019 p. 52, deaths in woodland level off at 0.602', read: source, what: 'share of ash the disease never kills, low and high end'}
-  processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 405 via librarian light-by-tree-1.md; p. 406 gives the same trees over ten years (75/10, 85/20, 95/40) and these hazards return it to within 3 points. The ten-year figures stood here as three-year ones until the librarian''s correction of 1 January 2027, which made every shade_light death about three times too fast', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
+  processes.rates.YOUNG_DEATH_MEASURED: {status: adapted, cite: 'ash and beech high petritan2007 p. 405 (a fitted growth-death model, never checked against counts); beech low and oak kunstler2005 south France, plots seen yearly 2000-2003 (counted), via librarian young-deaths-by-light-2.md; oak''s three numbers least squares on his five lights, which they return to within 0.4 points; beech low''s s 0.05 is a guess fitting his "1 to 2 % above 5 % light"', read: secondhand, what: 'young trees dead a year by the light at their crown, floor + amp exp(-(L - 0.05) / s), each kind from its own source; only ash, beech and oak are counted and downy oak stands in for ours'}
+  processes.rates.SHADE_DEAD: {status: adapted, cite: 'petritan2007 p. 405 via librarian light-by-tree-1.md; p. 406 gives the same trees over ten years (75/10, 85/20, 95/40) and these hazards return it to within 5 points (worst: ash at 10 % light, 24 for 20). The ten-year figures stood here as three-year ones until the librarian''s correction of 1 January 2027, which made every shade_light death about three times too fast', read: source, what: 'saplings dead in 3 years at 5 % and 10 % light'}
   processes.rates.LEAF_SPREAD: {status: assumed, cite: 'SIDE_CROWN', read: none, what: 'share of the leaf held in each layer that lies in each layer once spread over the top SIDE_CROWN of a tree that tall; used by side_light swap only'}
   processes.rates.SCORE_LIGHT: {status: adapted, cite: 'janse2007 p. 1253, bands of niinemets2006tolerance: 1 over 50 %, 2 25-50, 3 10-25, 4 5-10, 5 2-5', read: source, what: 'shade score and the low edge of its light band'}
   processes.rates.WOOD_EDGES: {status: assumed, cite: 'prior', read: none, what: 'Diameter boundaries in cm at death for small, medium and large stems. Boundary goes to the larger class.'}

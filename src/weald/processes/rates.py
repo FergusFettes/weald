@@ -1911,6 +1911,23 @@ SHADE_S = sum(SHADE_L5 / math.log(a / b) for a, b in _h.values()) / len(_h)
 SHADE_CURVES = {t: (a, SHADE_L5 / math.log(a / b)) for t, (a, b) in _h.items()}  # each tree's (hazard at 5 %, fall)
 SHADE_SCORE = {"beech": 4.56, "ash": 2.66}  # niinemets2006tolerance; sycamore not in the table at hand
 
+# Young trees dead a year by the light at their crown, each kind from its own source: hazard = floor + amp exp(-(L - SHADE_L5) / s).
+# ash and beech "high": petritan2007 p. 405's fitted model, the same curves as SHADE_CURVES, which fade to nought in full light.
+# beech "low": kunstler2005's count, 2 % a year at 5 % light and 1 to 2 % above, so a floor of 1.5 % with s a guess.
+# oak: kunstler2005's counted downy oak, least squares on his five lights (16 % a year at 5 %, 13 at 10, 9 at 20, 6 at 50, 5 in
+# the open), which the fit returns to within 0.4 points. Downy oak stands in for ours, and below 20 % light that is a loan.
+# Oak's floor holds deaths weald counts already (drought, old age, slow growth over 4 cm): see the page, which shows both.
+YOUNG_DEATH_MEASURED = {"ash": (0.0, *SHADE_CURVES["ash"]), "beech_high": (0.0, *SHADE_CURVES["beech"]),
+                        "beech_low": (0.01511, 0.00509, 0.05), "oak": (0.05129, 0.12306, 0.1485)}
+
+
+def young_death_measured(names, beech="high"):
+    """(floor, amp, s, on) a taxon, on 0 where no count stands and the counted rule holds."""
+    if beech not in ("low", "high"):
+        raise ValueError("young_beech: low | high")
+    have = {"ash": "ash", "beech": f"beech_{beech}", "oak": "oak"}
+    return np.array([(*YOUNG_DEATH_MEASURED[have[t]], 1.0) if t in have else (0.0, 0.0, 1.0, 0.0) for t in names], float).T
+
 
 def death_kin(names, scores):
     """For each taxon, (the tree whose death curve it takes, how chosen): its own; else nearest in lowest light; else
