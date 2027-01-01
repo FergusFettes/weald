@@ -3,7 +3,8 @@
 uv run python experiments/pollen_start.py shares POLLEN_ENGLAND.csv
 WOLD_RAW_PATH set; uv run --with-editable WOLD python experiments/pollen_start.py grow STORE LINES OUT KIND            one kind alone, for its trees
 WOLD_RAW_PATH set; uv run --with-editable WOLD python experiments/pollen_start.py run STORE LINES OUT GROWN [--mix middle] [--climate then] [--outside shares] [--age 300] [--seed 1]
-uv run python experiments/pollen_start.py read OUT ..."""
+uv run python experiments/pollen_start.py read OUT ...
+uv run python experiments/pollen_start.py why OUT ...            trunk grown, died and come in by kind, and what the trees died of"""
 
 import argparse
 import csv
@@ -248,8 +249,8 @@ def run(a):
 def main():
     if sys.argv[1] == "shares":
         return shares(sys.argv[2])
-    if sys.argv[1] == "read":
-        return read(sys.argv[2:])
+    if sys.argv[1] in ("read", "why"):
+        return {"read": read, "why": why}[sys.argv[1]](sys.argv[2:])
     p = argparse.ArgumentParser()
     for k in ("store", "lines", "out", "kind" if sys.argv[1] == "grow" else "grown"):
         p.add_argument(k)
@@ -279,6 +280,29 @@ def read(folders):
                 c = c[c.sum(-1) > 0]
                 c = c / c.sum(-1, keepdims=True)
                 print(f"        leader {np.median(c.max(1)):.2f} of a square's crown; kinds at 5 % or more {(c >= .05).sum(1).mean():.1f}; of the start's trunk {100 * z[f'start_left_{y}'].sum() / ba[0].sum():.0f} % still stands or grew on")
+
+
+def why(folders, spans=((0, 100), (100, 300), (300, 600), (600, 1000), (1000, 2000))):
+    """`lost` has two years in five, the first and last of a period, so only its shares are told."""
+    for o in folders:
+        z = np.load(Path(o) / "book.npz")
+        names, years, causes = [str(t) for t in z["taxa"]], [int(y) for y in z["years"]], [str(c) for c in z["causes"]]
+        print(f"{o}: m2/ha of trunk; of the trees over 20 cm at the end, the share of trunk; deaths by cause, % of trees")
+        for a, b in spans:
+            if b not in years:
+                continue
+            took = [y for y in years if a < y <= b]
+            g, d, c, lost = (sum(z[f"{k}_{y}"] for y in took) for k in ("grown", "died", "came", "lost"))
+            was, now = z[f"size_{a}"].sum(0), z[f"size_{b}"]
+            print(f"  {a} to {b}")
+            for k in KINDS:
+                i = names.index(k)
+                if max(was[i], now[:, i].sum()) < 2e3:
+                    continue
+                died = lost[:-1, i]
+                of = ", ".join(f"{q} {100 * v / died.sum():.0f}" for q, v in zip(causes, died) if v > 0.02 * died.sum())
+                print(f"    {k:7s} {was[i] / 1e4:5.1f} + grown {g[i] / 1e4:5.1f} - died {d[i] / 1e4:5.1f} + came {c[i] / 1e4:4.1f} = {now[:, i].sum() / 1e4:5.1f}; over 20 cm {100 * now[2:, i].sum() / max(now[:, i].sum(), 1e-9):3.0f} %; "
+                      f"of the start {100 * z[f'start_left_{b}'][i] / max(z['size_0'].sum(0)[i], 1e-9):3.0f} %; {of}")
 
 
 if __name__ == "__main__":
