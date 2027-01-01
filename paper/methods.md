@@ -350,7 +350,9 @@ $\alpha_{min} = 1 - k_{DrTol}$ (`drought_scale: forclim`):
 $$f_{dr} = \sqrt{\mathrm{clip}\!\left(1 - \frac{1 - m}{1 - \alpha_{min}},\ 0,\ 1\right)}$$
 
 $m$ is computed by one of three indices (`drought_index`). The default is `forclim`, ForClim's one-layer monthly bucket
-(`water.forclim_bucket`; Huber 2019 ch. 2 eqs. 1–9; Bugmann 1996 p. 2061).
+(`water.forclim_bucket`; Huber 2019 ch. 2 eqs. 1–9; Bugmann 1996 p. 2061). `Config`, `SyntheticGround` and `TileGround`
+default to the stabilized draw rule (`forclim_draw="stabilize"`), while direct calls to `water.forclim_bucket` without
+options keep the original fractional draw (`"forclim"`).
 
 The bucket:
 - **Size:** $W_{max}$ = 150 mm per m of soil depth, with no depth limit (`AWC_PER_M`, GAP 2).
@@ -360,20 +362,34 @@ The bucket:
   - melt: 0.5 mm per degree-day above −1 °C, below 5.5 °C, at most the pack;
   - demand $D = \max(\mathrm{PET} - \text{intercepted}, 0)$;
   - available water $A = \max(W + P - P_i - P_{snow} + M, 0)$ mm, with opening store $W$,
-    precipitation $P$, interception $P_i$, snowfall after interception $P_{snow}$ and melt $M$;
-  - evaporation $E = \min(120\,W/W_{max}, D, A)$ mm and closing store $\min(A-E, W_{max})$.
+    precipitation $P$, interception $P_i$, snowfall after interception $P_{snow}$, melt $M$,
+    and liquid inflow $I = \max(A - W, 0)$ mm;
+  - draw limit (`forclim_draw="stabilize"`): on shallow soil with $W_{max} < 120$ mm (depth under 0.8 m),
+    $\text{draw} = \min\!\big(120,\ W + I(1 - W_{max}/120)\big)$ mm, stopping at the steady store $I\,W_{max}/120$
+    instead of overshooting it; on deeper soil ($W_{max} \ge 120$ mm), ForClim's fractional draw
+    $\text{draw} = 120\,W/W_{max}$ mm;
+  - evaporation $E = \min(\text{draw}, D, A)$ mm and closing store $\min(A-E, W_{max})$.
     Any excess drains away.
 - **The index:** $m = \sum E / \sum D$ over months at or above 5.5 °C, or 1 if there are none.
 - **Spin-up:** the bucket starts full in the previous year.
 
-**Known fault.** Deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET),
-AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m.
+**Known fault.** Stabilizing shallow draw removes the alternate-month oscillation below 0.8 m (at 240 mm/year of even
+rain at 52° N, 10 °C mean, 7 °C amplitude, Thornthwaite PET, AET/PET is 0.248 at both 0.4 m and 0.8 m; under the older
+`forclim_draw="forclim"` it fell from 0.267 at 0.4 m to 0.248 at 0.8 m). Deeper soil can still read slightly drier in
+colder, drier climates even on unchanged deep soils: at 5 °C mean, 10 °C amplitude and 190 mm/year, AET/PET falls from
+0.2386 at 0.80 m to 0.2385 at 0.81 m.
 
 The ground may supply $m$ as `aet_pet_tm`. SyntheticGround and TileGround compute it with this bucket and a previous
-year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald and no
-`aet_pet_tm`, weald runs one year from a full bucket, with no previous year (GAP 3).
+year. In wold's engine (coupling B) wold computes it with its own copy. With water tracked by weald, the runner asks
+the ground for the configured `forclim_draw` (as `tracked_aet_pet_tm`), so SyntheticGround and TileGround keep their
+previous-year spin-up, including through Patched and PartedGround. Any other ground that supplies `aet_pet_tm` without
+reading `tracked_draw` (such as `LandsimGround`) has its `aet_pet_tm` ignored—even under `forclim_draw="forclim"`—and
+silently gets a one-year bucket starting full, with no previous year (GAP 3).
 
 Alternatives, not defaults:
+- **`forclim_draw="forclim"` and `forclim_draw="full_access"`.** `"forclim"` uses ForClim's original fractional draw
+  $120\,W/W_{max}$ at all depths (retaining the shallow-soil oscillation below 0.8 m). `"full_access"` drops the
+  fractional draw at all depths ($E = \min(120, D, A)$), preserving depth order everywhere while altering deep soils.
 - **`supply_pet` and `annual_supply`.** These read weald's two-layer bucket:
   - a 0.3 m top layer and a subsoil, each at 150 mm/m;
   - at most 80% of the top store and 40% of the subsoil drawn a month;

@@ -23,11 +23,12 @@ Numbered as in `methods.md`.
   (prior ranking, bench 2026-12-22-v0.5.1-fixed). The depth effect is not measured.
 
 ## GAP 3. Tracked water without a matching ground index has no spin-up year
-- **Unclear:** with `water: tracked` and no `aet_pet_tm` from the ground, weald runs the bucket for one year from full.
-  SyntheticGround uses the previous year's weather and TileGround repeats its climate.
-  Both keep this spin-up when the runner requests a different draw, including
-  through Patched and PartedGround. Other grounds
-  need a matching index or the model can use only the current year.
+- **Unclear:** with `water: tracked` and `drought_index: forclim`, the model reads `tracked_aet_pet_tm` rather than
+  `aet_pet_tm`, and falls back to running the bucket for one year from full when it is absent.
+  SyntheticGround uses the previous year's weather and TileGround repeats its climate; both honour `tracked_draw` and
+  keep this spin-up for any configured `forclim_draw`, including through Patched and PartedGround. Any other ground
+  that supplies `aet_pet_tm` without reading `tracked_draw` (such as `LandsimGround`) has its `aet_pet_tm` ignored—even
+  under `forclim_draw="forclim"`—and silently gets a one-year bucket starting full.
 - **Matters:** at 120 mm/year, 10 °C and 1 m depth a full January bucket gives
   0.347148 against 0.117086 after a dry year (building, `test_tracked_draw_keeps_previous_dry_year`).
 - **Settle:** pass the previous year into the tracked path.

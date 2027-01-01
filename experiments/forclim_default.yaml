@@ -107,8 +107,12 @@ verdict: |
   at 34.82 to 35.85. Area error falls whichever reserve is left out, though
   the stabilized error (0.132 to 0.142) is close to the constant's 0.135.
   The stem improvement can reverse on omission. Density index error rises
-  in all three pairs, by less than the allowed 0.04879. Soil depth and
-  wind are stand-ins. Shares describe simulated mixtures only.
+  in all three pairs, by less than the allowed 0.04879. In the earlier coupled
+  gradient run (experiments/forclim_draw_coupled.yaml), British 0.5 m sites
+  lost 2.10 to 2.69 m²/ha and 59.0 to 93.4 stems/ha across all three seeds,
+  with closed stands falling from 8 to 7 where forclim had overshot
+  equilibrium by +0.002 across pine's 0.630 gate at 9.5 C and 550 mm. Soil
+  depth and wind are stand-ins. Shares describe simulated mixtures only.
 credit: |
   Contains information from Calibration data for empirical mortality models of 18 European tree species
   (Hülsmann, L., Bugmann, H., Cailleret, M., Brang, P., Meyer, P.; EnviDat, 2017;
