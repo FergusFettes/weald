@@ -80,6 +80,28 @@ def _prec(method):
     return wrapped
 
 
+def bog_is_very_poor(cfg, ground):
+    """Refuses wold's ground where wet growth is parted by rates.VERY_POOR_BASE (wet_slope_guess_fed) and bog may lie over it:
+    its trees would take the other wet ground's growth, in silence."""
+    if cfg.wet_slope_guess_fed is None or cfg.wet_slope_guess_fed == cfg.wet_slope_guess:
+        return
+    while not hasattr(ground, "under_bog"):  # only wold's MapGround has it
+        ground = getattr(ground, "mg", None) or getattr(ground, "inner", None)  # the wrappers in use
+        if ground is None:
+            return
+    say = f"wet_slope_guess {cfg.wet_slope_guess} is for bog, by base status {rates.VERY_POOR_BASE} or less, and {cfg.wet_slope_guess_fed} for the rest"
+    if getattr(ground, "grown", None) is not None:
+        if not ground.bog_soil:
+            raise ValueError(f"{say}; grown bog has the rock's base status under bog_soil=False")
+        return
+    bog = getattr(ground, "mapped_bog", None)
+    if bog is None:
+        raise ValueError(f"{say}; this ground does not say that its mapped bog has peat's: use bog_soil=True and wold 3f55288 or later")
+    base = np.asarray(ground.slow["base_status"])[ground.at][np.asarray(bog)]
+    if (over := int((~(base <= rates.VERY_POOR_BASE)).sum())):
+        raise ValueError(f"{say}; {over} of {base.size} mapped bog places are over it, up to {base.max():.3f}")
+
+
 class Runner:
     @_prec
     def __init__(self, cfg: Config, lib: Library, ground: Ground, chunk: int = 10, hold: bool = False):
@@ -87,6 +109,7 @@ class Runner:
             raise ValueError(f"drought line: slopes fitted on {cfg.drought_slopes}'s evaporation, ground's index on {pf}'s; never crossed")
         if getattr(ground, "yearly", False) and chunk != 1:
             raise ValueError(f"{type(ground).__name__} exchanges fields every year: use chunk=1, not {chunk}")
+        bog_is_very_poor(cfg, ground)
         if cfg.observe != "stand" and (getattr(ground, "yearly", False) or getattr(ground, "block", None)):  # block: years between its meetings with the trees
             raise ValueError(f'{type(ground).__name__} takes back crown cover by stand: use observe="stand", not {cfg.observe!r}')
         self.cfg = cfg

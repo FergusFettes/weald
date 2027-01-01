@@ -1,6 +1,9 @@
+import numpy as np
 import pytest
 
+from weald.core.model import Config
 from weald.run.boxes import ENDS, HASH, YOUNG_MAIN, boxes
+from weald.run.runner import Runner, bog_is_very_poor
 
 
 def test_every_end_must_be_named():
@@ -183,3 +186,40 @@ def test_the_middle_is_one_ruler_and_named():
     assert set(got) == set(names) and round(got["ash"] / got["oak"]) == 55
     outside = {k for k in names if not ends[0][k] <= got[k] <= ends[1][k]}
     assert outside <= {"lime", "juniper", "holly", "yew"}  # the page's guesses, not counts
+
+
+class _Wold:
+    """What weald asks of wold's MapGround about bog: one square, a slope with bog on it and a bank."""
+
+    under_bog, at, grown, bog_soil = np.array([True, False]), (np.array([0]), np.array([0])), None, True
+
+    def __init__(self, base, **kw):
+        self.slow, self.mapped_bog = {"base_status": np.array([[[base, 0.5]]], "f4")}, np.array([[True, False]])
+        self.__dict__ |= kw
+
+
+class _Wrapped:
+    def __init__(self, mg):
+        self.mg = mg
+
+
+def test_bog_over_the_very_poor_mark_is_refused():
+    def cfg(**kw):
+        return Config(**boxes(young_end="middle", seedling_end="hill", bog="thin", drought_slopes="sun", **kw)[0])
+    bog_is_very_poor(cfg(), _Wrapped(_Wold(0.1)))
+    with pytest.raises(ValueError, match="1 of 1 mapped bog places"):
+        bog_is_very_poor(cfg(), _Wrapped(_Wold(0.125)))
+    with pytest.raises(ValueError, match="1 of 1 mapped bog places"):
+        bog_is_very_poor(cfg(), _Wold(np.nan))
+    with pytest.raises(ValueError, match="does not say"):
+        bog_is_very_poor(cfg(), _Wold(0.1, mapped_bog=None))
+    with pytest.raises(ValueError, match="grown bog"):
+        bog_is_very_poor(cfg(), _Wold(0.1, mapped_bog=None, grown=1, bog_soil=False))
+    bog_is_very_poor(cfg(), _Wold(0.1, mapped_bog=None, grown=1))
+    bog_is_very_poor(cfg(changes={"wet_slope_guess_fed": 0.3}), _Wold(0.125))  # one growth on all wet ground: nothing to part
+
+
+def test_the_runner_asks_about_bog_before_it_builds():
+    cfg, _ = boxes(young_end="middle", seedling_end="hill", bog="thin", drought_slopes="sun")
+    with pytest.raises(ValueError, match="mapped bog places"):
+        Runner(Config(**cfg), None, _Wold(0.125, pet_form="sun"))

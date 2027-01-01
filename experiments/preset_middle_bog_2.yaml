@@ -1,0 +1,30 @@
+# Breckland and Rannoch on the box preset of 1 January 2027, as preset_middle_bog.yaml did for three other woods. weald #9
+status: building
+preset: boxes@c9e2930c
+runs: "sun_boxes.py, wold f0fc203, sun, 600 years, 6,144 slots; each box at the middle, seeds 1 to 3, and at low and high, seed 1. New preset only: no old run, so the wet growth and the young set are told apart only where a stored run to year 200 allows"
+left out: "Mar, which has no site"
+seen before, year 200, seed 1, % of trunk:
+  Breckland: "0.3 on all wet ground: middle pine 82.5, birch 8.4; high pine 85.9, birch 7.0; low pine 72.5, birch 17.1"
+  Rannoch: "0.3 on all wet ground: middle pine 60.0, birch 34.6; high 60.2, 34.5. 0.1 off bog: low pine 48.5, birch 44.5, alder 1.6"
+forecast, year 200:
+  wet growth: "no kind of either box by over 2 points from the stored run at the same end and seed; Rannoch at the low end gives the stored run's digits"
+  young set: "pine at the middle nearer the high end than the low in both; pine leads in both at every end"
+forecast, 300 and 600, weakly held:
+  Breckland: "pine still leads at 600, over 45 % at every end; beech 5 to 30, most at the low end; oak 1 to 5 %, as on Wicken's slopes"
+  Rannoch: "pine and birch together over 80 % at 600 at every end, for it is cold; beech under 10; oak under 0.5"
+reading: "as preset_middle_bog.yaml: seed 1 beside seed 1, and a gap between ends counts only over the spread of the middle's three seeds"
+a mistake if: "Rannoch's low end is not the stored run at year 200; slots fill; mapped bog differs from the stored run by over 1 m2/ha at the same end and seed"
+added at heartwood's asking, before any result of these runs was read:
+  floor light: "sun_boxes.py now also writes, at the years it reads, light at the floor: the mean of the ground and the mean weighted by oak's trunk. Read from the state, so no run changes. Rannoch at the low end had started without it"
+  Wicken once more: "middle, seed 1, for its oak: the trunk must be the stored run's in every digit. Expected: where oak stands the floor has over 6 % of light under pine, against 3 to 4 % under beech and ash in the closed benches; if it has not, light is not why oak holds there"
+result:  # preset_middle_bog_2.jsonl, peak 4,343 slots of 6,144; % of trunk, low / middle / high, seed 1, and the spread of the middle's three seeds
+  tables: "uv run python experiments/preset_middle_bog.py 2"
+  Breckland: "200: pine 72.5 / 82.6 / 85.9 (1.9), birch 16.9 / 8.3 / 6.9 (0.6). 300: pine 62.5 / 73.9 / 77.4. 600: beech 63.6 / 45.8 / 24.3 (1.2), pine 17.0 / 23.4 / 33.0 (1.9), ash 7.6 / 20.1 / 28.6 (2.3), oak 1.1 / 0.7 / 0.2 (0.8)"
+  Rannoch: "200: pine 48.5 / 59.1 / 59.3 (0.3), birch 44.5 / 34.8 / 34.7 (0.1). 300: pine 41.3 / 53.1 / 53.3. 600: birch 41.7 / 37.9 / 33.8 (0.6), pine 11.9 / 20.1 / 26.3 (1.5), beech 19.9 / 17.8 / 14.3 (0.8), ash 8.4 / 12.2 / 13.3 (1.1), oak 0.0"
+  wet growth, stored to new at one end and seed, year 200: "Breckland by 0.1 points at most; Rannoch pine -0.8 and -0.9, alder +0.7; its bog by under 0.01 m2/ha. Rannoch at the low end is the stored run in every digit of trunk"
+  light at Wicken: "the run again has the stored run's trunk in every digit. Floor on its slopes, seed 1: 25 % at year 50, 5.0 at 100, 6.8 at 200, 7.7 at 300, 5.0 at 600; weighted by oak's trunk the same within 0.2. Its riverbank has 15 to 17 % and 0.5 m2/ha of oak at 600. Breckland's slopes, middle: 4.4 to 5.3 % from 100 on"
+forecast scored:
+  right: "the wet growth in both; Rannoch's low end; pine's order between the ends; pine leads at 200 everywhere; Rannoch's oak"
+  wrong: "Breckland at 600: pine leads at the high end alone, 17 to 33 % for over 45, and beech has 24 to 64 for 5 to 30; its oak 0.7 to 1.6 at the middle for 1 to 5. Rannoch at 600: pine and birch 54 to 60 % for over 80, beech 14 to 20 for under 10. As in the first three boxes, beech and ash come faster than I think"
+  light: "half right: over 6 % where oak stands at 200 and 300, not at 100 or 600"
+  marks: "no mistake mark met"
