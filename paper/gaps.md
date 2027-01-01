@@ -297,6 +297,10 @@ Numbered as in `methods.md`.
 - **Thinning does not light the floor:** held near 32 m²/ha by lot, it stays at 3–7 %, as young trees fill what is taken.
 - **With ash dieback** oak (at 0.037) still falls in three woods of four, and holds in the lowland with gaps, at 53 % of trunk.
 - **Which end of the preset:** the middle stands nearest over the three kinds, but ash alone picks the high end, beech the low, and oak none.
+  [In a lighter wood](../experiments/oak_light_ends.yaml) (gaps and dieback) the middle gives ash 0.94 and beech 1.03 of Sweden's count by the crown, but its floor is
+  at 7.7 %, under the 8 % set for a verdict. Oak is gone by year 600 at every end.
+- **What fills the floor** (one seed): leaf under 5 m is an eighth to a fifth of the leaf overhead. Thinned from 43 to 33 m²/ha, the leaf over 15 m goes and the leaf at
+  5–15 m grows by nearly as much.
 - **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
