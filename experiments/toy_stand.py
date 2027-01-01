@@ -123,7 +123,7 @@ def pine(kind, plot):
     first = settle(kind, np.full(CLASSES, nc / CLASSES), np.maximum(dc + sc * z, 3), np.maximum(hc + shc * z, 3)).min()
     foot = np.minimum(np.maximum(first if kind.shed else 0, lone(kind, d, h)[0]), h)
     left = n0 * (n1 / n0)**(np.cumsum(steps) / SPAN)
-    return d, n, grow(kind, n, d, h, foot, CLIMB * steps / SPAN, left, steps)
+    return d, h, n, grow(kind, n, d, h, foot, CLIMB * steps / SPAN, left, steps)
 
 
 def climb_oak(t):
@@ -155,14 +155,15 @@ def mean(n, x):
     return (n * x).sum() / n.sum()
 
 
-ARMS = {"whole": {}, "leaf loss off": {"shed": False}, "height not spared": {"spared": False}, "Pressler off": {"pressler": False}}
+ARMS = {"whole": {}, "leaf loss off": {"shed": False}, "height not spared": {"spared": False}, "Pressler off": {"pressler": False},
+        "all three off": {"shed": False, "spared": False, "pressler": False}}
 
 
 def show_pine(kind, name, full=True):
     gains, short, over, depth = {}, [], [], 0
     print(f"\npine, {name}\n  plot                  girth gained (measured) | over controls' | wood a year (measured) | trunk at end (measured) | crown share | m a cm")
     for plot, (_, d0, _, _, _, g0, _, d1, g1, v) in PINE.items():
-        d, nn, (n, e, h, foot, wood) = pine(kind, plot)
+        d, h_first, nn, (n, e, h, foot, wood) = pine(kind, plot)
         gains[plot], trunk = mean(n, e) - mean(nn, d), (n * np.pi / 4 * (e / 100)**2).sum()
         start = (nn * np.pi / 4 * (d / 100)**2).sum()
         share = mean(n, (h - foot) / h)
@@ -171,7 +172,7 @@ def show_pine(kind, name, full=True):
         over += [plot] if trunk > 1.25 * g1 or trunk - start > 1.25 * (g1 - g0) else []
         if full:
             print(f"  {plot:21s} {gains[plot]:5.1f} ({d1 - d0:.1f})             {gains[plot] / gains['control']:4.2f} ({(d1 - d0) / 3.3:.2f})      {wood / SPAN:5.1f} ({v / SPAN:.1f})"
-                  f"             {trunk:5.1f} ({g1})             {share:.2f}          {CLIMB / gains[plot]:.2f}")
+                  f"             {trunk:5.1f} ({g1})             {share:.2f}          {(mean(n, h) - mean(nn, h_first)) / gains[plot]:.2f}")
     want = {p: x[7] - x[1] for p, x in PINE.items()}
     near = [p for p in PINE if abs(gains[p] / want[p] - 1) <= .25]
     g = [gains[p] for p in PINE]
@@ -212,11 +213,30 @@ def picture(path):
                           '<line x1="10" x2="450" y1="360" y2="360" stroke="#555"/>' + "".join(out) + "</svg>\n")
 
 
+def power():
+    """How a tree's gain in trunk area rises with its trunk area in the last step: slope over five fifths, as the librarian counts it in the reserves."""
+    print("\npower of gain on trunk area, last year; reserves: oak 1.5, pine 0.7 on poor ground; no beech toy, for want of leaf by crown")
+    for arm, off in ARMS.items():
+        row = []
+        for kind, name in ((PINES, "pine controls"), (OAKS, "oak innermost"), (OAKS, "oak outermost")):
+            k = replace(kind, **off)
+            n, d, h, foot, _ = pine(k, "control")[3] if kind is PINES else oak(k, 0 if name.endswith("innermost") else 7)
+            live = n > 0
+            n, d, h, foot = n[live], d[live], h[live], foot[live]
+            _, e, *_ = grow(k, n, d, h, foot, [.3], [n.sum()], [1.0])
+            a, g = d**2, e**2 - d**2
+            five = np.array_split(np.arange(len(n)), 5)
+            A, G = (np.array([mean(n[i], x[i]) for i in five]) for x in (a, g))
+            on = G > 0
+            row.append(f"{name} " + (f"{np.polyfit(np.log(A[on]), np.log(G[on]), 1)[0]:.2f}" if on.sum() >= 4 else "not countable") + (f" ({(~on).sum()} fifth stopped)" if not on.all() else ""))
+        print(f"  {arm:18s} " + ", ".join(row))
+
+
 def main():
     for arm, off in ARMS.items():
         show_pine(replace(PINES, **off), arm)
     print("\npine, beside the main case")
-    for name, other in {"limit 0.09, black pine": {"limit": .09}, "limit 0.15": {"limit": .15}, "dimming 0.34": {"dim": .34}, "dimming 0.34, limit 0.09": {"dim": .34, "limit": .09}, "light use 0.35": {"use": .35},
+    for name, other in {"limit 0.09, black pine": {"limit": .09}, "limit 0.15": {"limit": .15}, "dimming 0.34": {"dim": .34}, "dimming 0.34, limit 0.09": {"dim": .34, "limit": .09}, "dimming 0.34, leaf loss off": {"dim": .34, "shed": False}, "light use 0.35": {"use": .35},
                         "leaf 2.8": {"leaf": 2.8}, "leaf 6.5": {"leaf": 6.5}}.items():
         show_pine(replace(PINES, **other), name, full=False)
     print()
@@ -230,6 +250,7 @@ def main():
                 show_oak(replace(OAKS, limit=limit, dim=dim, leaf=leaf), f"limit {limit}, dimming {dim}, leaf {leaf}")
     for spread in ((.1, .05), (.3, .15)):
         show_oak(OAKS, f"first spread {spread}", spread=spread)
+    power()
     if len(sys.argv) == 2:
         picture(sys.argv[1])
 
