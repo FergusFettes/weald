@@ -1,6 +1,6 @@
 """Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
 
-WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE] [--wet-guess SHARE] [--wet-fed SHARE] [--birch SLOPE]
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE [--lent-to KIND ...]] [--wet-guess SHARE] [--wet-fed SHARE] [--birch SLOPE]
 uv run python experiments/sun_boxes.py read OUT.jsonl ...
 
 Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
@@ -89,8 +89,11 @@ def run(a):
     g, mg, lib = ground(a)
     cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | ({"wet_slope_guess": a.wet_guess, "wet_slope_guess_fed": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
-        cfg["drought_b"] = tuple((k, a.lent) for k in lib.names if k not in ("oak", "beech", "pine", "alder"))
-        name += f" bench: drought_b {a.lent} for kinds not counted"
+        uncounted = [k for k in lib.names if k not in ("oak", "beech", "pine", "alder")]
+        if bad := sorted(set(a.lent_to or ()) - set(uncounted)):
+            raise ValueError(f"--lent-to: {bad} are not kinds with a borrowed slope, {uncounted}")
+        cfg["drought_b"] = tuple((k, a.lent) for k in a.lent_to or uncounted)
+        name += f" bench: drought_b {a.lent} for {' and '.join(a.lent_to) if a.lent_to else 'kinds not counted'}"
     model = make(recipe(REP), g, lib=lib, chunk=BLOCK, **cfg)
     state, peak, at = model.init_state(0), 0, {}
     classes, dry = [c.name for c in model.classes], np.array([not c.treeless for c in model.classes])
@@ -196,6 +199,7 @@ def main():
     p.add_argument("--slots", type=int, default=3072)
     p.add_argument("--peat", nargs=2)
     p.add_argument("--lent", type=float)
+    p.add_argument("--lent-to", nargs="+", help="only these of the kinds with a borrowed slope")
     p.add_argument("--wet-guess", type=float, help="on all wet ground, unless --wet-fed is given; 0.3 is the preset before 1 January 2027")
     p.add_argument("--wet-fed", type=float, help="off very poor ground: fylde_moved.yaml")
     p.add_argument("--birch", type=float)
