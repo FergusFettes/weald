@@ -33,7 +33,7 @@ CELL_FIELDS = ("t_cold", "t_warm", "gdd5", "moisture", "soil_maturity", "tas", "
 COLD_MEAN_YEARS = 20  # lpjguess30 vegdynam.cpp establish() and survive(): mtemp_min20
 CLOSED_COVER = 0.5  # crown cover over which a starting stand counts as a closed wood for the bins warning
 SLOT_FLOOR = 128  # smallest slot count a fitted single-tree run starts from, halving from cfg.slots
-SLOT_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "tol", "ash_a", "dd_bar", "dd_bar5", "dd_n")
+SLOT_FIELDS = ("n", "h", "tx", "slow", "d0", "vig", "spot", "tol", "ash_a", "dd_bar", "dd_bar5", "dd_n")
 CLASS_FIELDS = ("soil_depth", "base_status", "flood_days", "scour", "wetness", "burned", "gust", "gust_50", "gleyed", "creg_soil", "n_avail", "soil_food", "browse_h")
 
 
@@ -760,6 +760,7 @@ class Runner:
                 f" young_light={c.young_light} est_light={c.est_light} mortality={','.join(c.mortality)} crowns={c.crowns}"
                 f"{'/elm:' + c.crown_elm + '/ash:' + c.crown_ash if c.crowns != 'today' else ''}{hz}{dr} growth_mean={c.growth_mean}"
                 f" disturbance={c.disturbance}{' disease=' + c.disease if c.disease else ''}{' arrival=' + str(c.disease_arrival) if c.disease_arrival else ''}{' ash_inherit=' + str(c.ash_inherit) if c.ash_inherit else ''}{young}" + (f" entry_cap={c.entry_cap} count_once={c.count_once}" if c.establishment == "counted_young" else "")
+                + (f" light_spots={c.light_spots}/{c.light_spots_keep:.3g}" if c.light_spots else "")
                 + (" dead_wood=True" if c.dead_wood else "") + self._stand_ins)
 
     def export(self, raw, area) -> dict:

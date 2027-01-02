@@ -127,7 +127,7 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None, e
         return [by[..., a:b].sum(-1).mean() for a, b in LEAF_M] + [beer(tau)[1].mean(), jax.numpy.exp(-by[..., 5:].sum(-1)).mean(), beer(tau.at[..., :5].set(0.0))[1].mean()]
     col = {"landed": "e_seed", "offered": "e_offer", "past_light": "e_light", "let_in": "e_fit", "past_1.3m": "recruits",
            "crown": "ca", "trunk": "ba", "reset": "reset", "felled": "felled", "slow": "slow", "age": "age", "disease": "disease"}
-    got = {k: np.zeros((years, T)) for k in (*col, "past_7cm", "stems_7cm", "waiting", "young", "young_4.9cm", "grown_15cm")}
+    got = {k: np.zeros((years, T)) for k in (*col, "past_7cm", "past_15cm", "past_30cm", "stems_7cm", "waiting", "young", "young_4.9cm", "grown_15cm")}
     floor, full, leaves = np.zeros(years), 0, np.zeros((years, len(LEAF_M) + 3))
     was_d, was_n = np.asarray(thick(st)), np.asarray(st["n"])
     for y in range(0, years, step):
@@ -152,8 +152,8 @@ def run(wood, arm, seed, years=YEARS, step=5, then=None, name=None, thin=None, e
             n = n.copy()
             n.ravel()[take] = 0
             st = st | {"n": jax.numpy.asarray(n)}
-        up = (n > 0) & (d >= BIG) & ~((was_n > 0) & (was_d >= BIG)) if y else np.zeros(n.shape, bool)
-        for k, v in (("past_7cm", n * up / step), ("stems_7cm", n * (d >= BIG)), ("young", n * (d < BIG)),
+        up, up15, up30 = ((n > 0) & (d >= w_) & ~((was_n > 0) & (was_d >= w_)) if y else np.zeros(n.shape, bool) for w_ in (BIG, 15.0, 30.0))
+        for k, v in (("past_7cm", n * up / step), ("past_15cm", n * up15 / step), ("past_30cm", n * up30 / step), ("stems_7cm", n * (d >= BIG)), ("young", n * (d < BIG)),
                      ("young_4.9cm", n * (d <= 4.9)), ("grown_15cm", n * (d > 15))):
             got[k][w] = np.bincount(tx.ravel(), weights=v.ravel(), minlength=T)[:T] / ha
         got["waiting"][w] = np.asarray(st["sdl"]).sum(-1).reshape(-1, T).sum(0) / ha

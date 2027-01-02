@@ -1,0 +1,149 @@
+issue: 9
+status: building
+written: "forecast before any run past year 60. Seen before: two 60-year smoke runs, read only to see that they finish"
+question: |
+  GAP 13 says the dark floor comes first. The entry door lets in 3-6 %
+  of oak's young and 13-16 % of ash's and beech's. weald gives every
+  young tree in a 900 m2 stand that stand's mean floor light, 3.7-4.5 %,
+  and oak's bar at 1.3 m is 3.4 %. Real floors are uneven. Does an uneven
+  floor with the same mean bring oak back?
+change: |
+  Config.light_spots, off by default. Each tree keeps a spot and gets
+  exp(-(L^-c - 1) G), G gamma of shape 1/c and mean 1/c, so that the spots'
+  mean stays L and open ground stays even. The door is averaged over
+  the spots and a new tree stands where its kind got in.
+spread: |
+  Balandier et al. 2006 (Trees 20:363-370, abstract only read) give a
+  within-stand variation of 5 to 45 % over 29 even-aged oak stands.
+  At 45 %, c is 0.02 if those floors had 4 % light and 0.05 if 15 %.
+  The abstract does not say which. Spots last as weald's own thinned
+  floors do (half gone in 11 years), a prior.
+by sums, at a floor of 3.7 % (door, % let in):
+  even: {oak: 1.6, ash: 13.2}
+  c 0.02: {oak: 3.7, ash: 12.9}
+  c 0.05: {oak: 5.0, ash: 12.5}
+design: |
+  oak_first.py's three woods (lakes, nobeech, lowland), 64 stands of
+  900 m2 from sowing, 600 years, seeds 1-3 paired, middle counts and
+  today's oak 0.0046. Storms: ordinary gales, the advancing edge
+  (gales_edge), and 1 % of the ground a year felled over 5 m (gaps).
+  Light: even, c 0.02, c 0.05, and c 0.05 with every tree changing its
+  spot each year (so only entry gains).
+forecast:
+  door for oak, years 300-600, gales: "up 1.5 to 2.5 times at c 0.05"
+  oak past 1.3 m, gales: "up 1.5 to 3 times at c 0.05"
+  oak share of trunk at 600, gales: "even 2-4 %, c 0.02 up 0.5 points, c 0.05 up 1-3 points"
+  s05_moving: "under half of s05's gain"
+  gaps: "oak still under 1 % at 600"
+  whole wood: "total trunk moves under 5 %, small stems up, ash's share down by 0-5 points"
+wrong if: |
+  Oak's share at 600 does not rise on at least 7 of 9 wood and seed
+  pairs under gales at c 0.05. Then the even floor is not what holds
+  oak back. Call oak restored only if its trunk at 600 is at least 0.8
+  of that at 300, the mark earlier runs used for holding.
+
+second forecast: |
+  Written after the 108 runs above were read and before any run below.
+  Uneven light failed: oak rose on 3 of 9 pairs. But oak's stems over
+  7 cm die slowest of the three kinds and are not replaced: under gales
+  13-24 % of those lost in years 300-600 are made good on an even floor
+  and 39-45 % at c 0.05. Oak's count runs to 0.015 (oak_number.yaml),
+  3.3 times the middle, and alone it was not enough. Together they
+  multiply to about 1.3, less what oaks take from each other.
+second design: |
+  The same woods, storms and seeds with oak at 0.015 and every other
+  kind at the middle, on an even floor and at c 0.05 (54 runs).
+second forecast, years 300-600:
+  replaced, gales: {even: "0.4 to 0.8", c 0.05: "1.0 to 1.4"}
+  oak trunk at 600 over 300, gales: {even: "0.25 to 0.45", c 0.05: "0.6 to 1.0"}
+  gaps: "oak under 2 % of trunk at 600 either way"
+second wrong if: |
+  Replacement at c 0.05 and 0.015 is under 0.9 in two of three woods
+  under gales. Then something besides light at entry and the number
+  of young keeps oak from replacing itself.
+
+third look: |
+  The second forecast failed as well: 0.63-0.64 replaced, for 1.0-1.4.
+  "Lost" counts newcomers that die, so the ratio stays under 1 if new
+  oaks pass 7 cm and die young. Same runs under gales, counting stems
+  that reach 15 and 30 cm.
+third forecast: |
+  Of oaks past 7 cm, under a third reach 30 cm with uneven light and
+  over half on an even floor, where only oaks in lit stands get that
+  far. Ash does no better than oak.
+
+# ---- what the runs said; the forecasts stand as written ----
+batches:  # one commit each, 32 CPU threads, no stand filled its 2,048 slots
+  first: "38d4846, 108 woods, 2281 s, peak 21.1 GB. Cheaper check beforehand: the sums at the door above and two 60-year woods"
+  second: "9f8e058, 54 woods, 1083 s, peak 21.0 GB"
+  third: "6644156, 36 woods of the first two under gales, run again; every shared number came out the same"
+reproduce: |
+  swarm jobs submit -p weald --mem 60 oak9-spots -- bash experiments/light_spots.sh
+  swarm jobs submit -p weald --mem 60 oak9-many -- env LIGHTS="even_many s05_many" bash experiments/light_spots.sh
+  swarm jobs submit -p weald --mem 60 oak9-steps -- env LIGHTS="even s05 even_many s05_many" STORMS=gales bash experiments/light_spots.sh
+  light_spots.csv is the table of the first two, light_spots_steps.csv the steps of the third
+oak share of trunk at 600, points against the even floor, seeds 1-3:
+  gales c 0.02: {lakes: [-0.32, -0.40, -0.51], nobeech: [-0.41, -0.02, -1.52], lowland: [-2.35, 0.64, -0.88]}
+  gales c 0.05: {lakes: [-1.89, 0.51, -0.07], nobeech: [-0.33, 0.46, -1.01], lowland: [-1.56, 0.22, -1.72]}
+  edge c 0.05: {lakes: [0.42, 1.19, -0.51], nobeech: [1.01, -0.11, -0.63], lowland: [-1.38, 0.01, -1.72]}
+  gales, oak 0.015 on an even floor: {lakes: [3.66, 1.12, 1.86], nobeech: [3.17, 2.86, 2.97], lowland: [3.38, 7.42, 4.83]}
+  gales, c 0.05 against even, both at 0.015: {lakes: [-2.32, 0.85, 0.30], nobeech: [2.48, -0.49, -0.62], lowland: [0.25, 1.60, 0.47]}
+gales, years 300-600, lakes | nobeech | lowland:
+  floor light %: {even: "4.0 | 4.3 | 4.4", c 0.05: "3.2 | 3.4 | 3.9"}
+  oak's door %: {even: "4.0 | 4.8 | 5.8", c 0.05: "4.4 | 4.7 | 6.3"}
+  oaks past 7 cm a ha: {even: "1.0 | 0.8 | 2.2", c 0.05: "3.4 | 3.8 | 6.0"}
+  oak from 1.3 m to 7 cm %: {even: "4.7 | 3.7 | 6.8", c 0.05: "17 | 20 | 19", ash even: "10 | 9 | 10", ash c 0.05: "15 | 16 | 18"}
+  oaks over 15 cm replaced %: {even: "4 | 8 | 6", c 0.05: "10 | 21 | 17", 0.015 even: "23 | 24 | 33", 0.015 and c 0.05: "39 | 39 | 46"}
+  stems over 7 cm a ha at 600: {even: "651 | 564 | 630", c 0.05: "815 | 816 | 763"}
+scoring me:
+  right: "trunk moves under 5 %; more small stems; oak under 1 % in gaps at the middle count; 0.015 alone replaces 0.41-0.52 by the old ratio; under a third of oaks past 7 cm reach 30 cm with uneven light; ash does no better"
+  wrong: |
+    Oak's share and door with uneven light. My sums held the floor at
+    3.7 %, but more small trees lived and darkened it, which took the
+    door's gain back. Ash rose in the lowland. The two causes together
+    came to 0.63-0.64 and not 1.0-1.4. Oaks past 7 cm on an even floor
+    reach 30 cm in 13-50 %, not over half. In gaps the lowland passes
+    2 % on one seed at 0.015.
+  wrong-ifs: "the first and the second both fired"
+what is left: |
+  Even with both helps, oaks over 15 cm are 2.2-2.6 times short of
+  replacing themselves, by a sum that the fourth look below finds too
+  kind: more young alone do not do it. Uneven light gives more stems over
+  7 cm (GAP 12), not followed up.
+not shown: |
+  That real floors last as spots do here, or that their light is gamma
+  spread. Waiting seedlings still grow by the mean light. No browsing,
+  disease or outside seed, and the lowland wood rests on lent drought
+  slopes (GAP 21).
+
+how far c 0.05 spreads the light: |  # added 2 January 2027, after review; no new runs
+  At 4 % light c 0.05 is a variation of 75 %, and 76-81 % on the floors
+  these woods ended with. That is past Balandier's 45 % unless those
+  stands were much lighter. c 0.02 is 45-48 % here, the top of the range.
+gales c 0.02, years 300-600, lakes | nobeech | lowland:
+  floor light %: "3.5 | 3.8 | 4.0"
+  oaks past 7 cm, times the even floor: "1.9 | 2.4 | 1.5"
+  oak trunk at 600 over 300: "0.20 | 0.16 | 0.28"
+  verdict: "oak's share at 600 rises on 1 of 9 pairs; stems over 15 cm were not counted in this arm"
+
+# ---- a fourth look, forecast before it ran ----
+fourth why: |
+  The 2.2-2.6 above is a sum. night_hazel_oak.yaml, merged meanwhile,
+  gave oak ten times the young in another wood and oak did not replace
+  itself over 2,000 years. So the sum is run: oak at 0.046, ten times
+  its middle, even floor and c 0.05, gales, the same woods and seeds.
+fourth forecast: |
+  By the sum, at c 0.05 oaks over 15 cm are replaced 100 % or more and
+  oak's trunk at 600 is 0.8 or more of that at 300. Under 80 % in two
+  of three woods, the sum is wrong, oak's young are not the only lack,
+  and GAP 13 must say so.
+fourth result:  # commit 608af3f, 18 woods, 407 s, peak 20.1 GB. lakes | nobeech | lowland
+  oaks over 15 cm replaced %: {even: "54 | 52 | 54", c 0.05: "71 | 71 | 77"}
+  oak trunk at 600 over 300, by seed: {even: "0.48 0.42 0.36 | 0.55 0.52 0.46 | 0.47 0.53 0.44", c 0.05: "0.56 0.51 0.47 | 0.73 0.60 0.50 | 0.64 0.60 0.60"}
+  oak share at 600 %: {even: "12-15 | 14-17 | 17-22", c 0.05: "15-17 | 14-20 | 24-28"}
+  verdict: |
+    The sum was wrong: under 80 % in all three woods. Young oaks are
+    the largest lack and not the only one. Small oaks dying in shade are
+    the other, as night_hazel_oak's ko_oak_slow shows by taking those
+    deaths away. Neither ends inside what has been counted.
+  rows: "added to both csv files as gales_even_ten and gales_s05_ten"
