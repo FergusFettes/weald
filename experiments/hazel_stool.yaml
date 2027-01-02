@@ -1,0 +1,39 @@
+# Hazel as a bush that sheds stems in shade and keeps itself: before and after
+asked: "heartwood for Fergus, hazel-stool.md, 2 January 2027: shaded stools do send up new shoots (settled). Open: how often, for how long"
+label: building
+switch: "Config.stool_life: low | middle | high, off by default (boxes, under changes). No default moves"
+the shape: "a hazel in this preset is already a whole bush: its crown, its leaf and its trunk were set from whole stools (rates.HAZEL_TRUNK_CM2, STOOL). Yet shade killed it whole, as one stem. Now a hazel of 6 cm or more, when shade alone stops it, loses stems: trunk, crown and height shrink, to no less than a bush of 6 cm, and it grows again when light comes. New shoots need no dead stem first; they are what holds the bush at its least size"
+why not a dead stem that comes back as a shoot: "that made each shoot a new plant with a place of its own, and none ever died: thousands of them"
+dies whole of: "age, ln(100)/age a year; light under its darkest, at the young's rate there, 5 % a year and up; ground too poor, dry or wet to grow on, as before. Death by size is now stems shed, as the notes have thick stems die first"
+under 6 cm: "hazels are young plants from seed under the young's own rules, unchanged"
+ends:  # rates.STOOL_LIFE
+  low: "2.2 % of trunk shed a year, dies under 2.6 % light, 100 years (4.5 % a year): Evans 1984, uncut stools over 40 years 'rapidly die'; Harmer 2004, perhaps 70 to 100"
+  middle: "1.7 %, 2.6 %, 600 years (0.77 % a year)"
+  high: "1.2 %, 0.8 %, 1,500 years (0.31 % a year)"
+counted: "the crown's loss (Dalby: cover down 2.5 % a year, places 0.8) and the living bushes at 2.6 % light. Guessed: the light a bush dies at (never found), the yearly death under it, the age"
+fitted to: "the shed rate is Dalby's own, so the elm and ash bench below is no proof. Vessers Udde is not run and nothing is set from it; its outcome for hazel is printed in hazel-stools-2.md and common-sense-1.md, which the brief had me read, so I have seen it"
+runs:
+  woods: "night_hazel_oak's planted and bare starts, Dorset 10 km, wold f0fc203, 2,000 years, seeds 1 to 3, each end; before is that night's base"
+  benches: "off and each end, seeds 1 to 3, 24 stands of 30 m: hazel over a third of the ground under 30 m2/ha of elm and ash, of oak, of beech, 40 and 80 years; hazel alone, 200 years; four Hungarian plots that held hazel (Szalafo, building half), their own trees and years, 1,000 bushes a ha of 8 cm"
+marks:
+  hazel is held: "5 % of crown or more at 2,000 in all three seeds (night_hazel_oak's)"
+  under elm and ash, 40 years: "the reviewer's, 25 December (hazel-bench-2.md): crown left 25 to 60 % of the start, bushes 60 to 100 %, bushes fall slower than crown in every seed"
+  oak and beech: "hazel does worse under beech than under oak, in every seed"
+  alone, from 50 years: "the reviewer's: crowns 60 to 150 % of the ground, trunk 9 to 25 m2/ha, hazels of 5 cm and more under 1,600 a ha"
+  Hungary: "an end that keeps under one bush in ten in three of the four plots is refused"
+  no carpet: "the floor's light within half a point of the base's at 1,000 and 2,000, and oak's entry within a fifth"
+forecast:
+  planted, hazel % of crown at 300, 600 and 2,000 (base 4, 0.2, 0):
+    low: "4 [2, 7], 0.3 [0, 1], 0"
+    middle: "8 [5, 14], 3 [1, 6], 0.5 [0, 2]: bushes outlast the trees over them, but few young reach 6 cm to follow"
+    high: "11 [7, 18], 7 [3, 12], 3 [0.5, 8]"
+  held: "not at low or middle; high may be near"
+  bare, at 2,000: "hazel under 1 % at every end: beech closes over it"
+  who pays: "nobody by more than 3 points at 2,000; elm and ash at 300 by up to 3"
+  elm and ash bench, 40 years: "middle: crown 45 % of the start, bushes 70; low: 15 and 15, so outside the marks; high: 60 and 88; off: 15 and 15"
+  oak and beech: "middle, 80 years: bushes 50 % under oak, 25 under beech"
+  alone: "crown 60 to 110 % at every end, low the thinnest; off as now"
+each would rule out:
+  middle holds hazel at 2,000: "that hazel's loss is now one of entry"
+  hazel gone by 600 at high: "that how a shaded bush dies is what loses hazel at all"
+  low passes the elm and ash marks: "my reading that Evans and the counts cannot both be right"

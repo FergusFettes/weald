@@ -414,6 +414,7 @@ class Config:
     observe_light: bool = False  # RAW's lit, floor and gap: a second light pass each year
     sprout_table: str = "stumps"  # stumps: rates.SPROUT_STUMPS and SPROUT_BY_D, measured on cut stumps | 2015: rates.SPROUT
     stool_size: bool = False  # diameter growth stops at STOOL_D for the multi-stemmed taxa listed there
+    stool_life: str | None = None  # None | low | middle | high (rates.STOOL_LIFE): a hazel past rates.STOOL_LIFE_D is a bush that sheds stems in shade and keeps itself by new shoots; it dies whole of age, of ground too poor or dry to grow on, and of light under its darkest
     stool_keep: bool = False  # a stem of a STOOL_D taxon killed by slowness leaves its stool, which sprouts (needs resprout="stump")
     hazel_seed_lag: float = 3.0  # top_height: seasons hazel from seed trails the coppice regrowth its curve is fitted to
     kg_rule: str = "g1"  # diameter: g1 (Huber's peak increment by h_max) | canopy (matches canopy_yr) | g1_listed
@@ -994,6 +995,16 @@ class Model:
             self.params0["stool_keep"] = jnp.asarray([float(cfg.stool_keep and t in rates.STOOL_D) for t in self.taxa], float)
         if cfg.stool_keep and cfg.resprout != "stump":
             raise ValueError("stool_keep needs resprout='stump'")
+        if cfg.stool_life is not None:
+            if cfg.stool_life not in rates.STOOL_LIFE:
+                raise ValueError(f"stool_life: {' | '.join(rates.STOOL_LIFE)} | None")
+            if cfg.young_light != "counted" or cfg.growth_state != "diameter" or cfg.representation != "individuals" or cfg.cohort_sizes or cfg.dbh_growth != "allometric":
+                raise ValueError("stool_life needs individuals growing by diameter, with young_light counted")
+            if cfg.stool_keep or cfg.stool_size or cfg.dead_wood:
+                raise ValueError("stool_life goes with neither stool_keep nor stool_size (each is another stool), and sends no shed stems to dead_wood")
+            if "slow_growth_forclim" not in cfg.mortality:
+                raise ValueError("stool_life takes the place of slow_growth_forclim for shaded bushes; name it among mortality")
+            self.params0["stool_life"] = jnp.asarray([float(t in rates.STOOL_D) for t in self.taxa], float)
         if cfg.stool_size:
             if cfg.growth_state != "diameter":
                 raise ValueError("stool_size needs growth_state='diameter'")
@@ -2220,6 +2231,12 @@ class Model:
             p_bg = jnp.minimum(a * (rates.stem_dbh(h, pe) / d_ref) ** k, 0.999)
             age = pe["mort_bg"] if cfg.mortality_form == "size_plus_age" else 0.0
             pe = pe | {"mort_bg": -jnp.log1p(-p_bg) + age}
+        bush = None
+        if cfg.stool_life is not None:  # death by size is a stem's: a bush sheds it, and dies of its own age
+            bush_rule = rates.STOOL_LIFE[cfg.stool_life]
+            bush = (pe["stool_life"] > 0) & (rates.stem_dbh(h, pe) >= rates.STOOL_LIFE_D - 1e-3)
+            shed = jnp.where(bush, pe["mort_bg"], 0.0) if cfg.mortality_size else jnp.zeros_like(h)
+            pe = pe | {"mort_bg": jnp.where(bush, np.log(100.0) / bush_rule["age"], pe["mort_bg"])}
         if cfg.growth_state == "diameter":
             d_now = rates.stem_dbh(h, pe)
             g_s, kg = self._slope(pe, L)
@@ -2283,6 +2300,8 @@ class Model:
                     hz_sh = pe["_young_w"] * jnp.where(pe["yd_on"] > 0, meas, told)
                 else:
                     hz_sh = -pe["_young_w"] * jnp.log1p(-rates.young_shade_p(L, l0, p0, mm))
+                if bush is not None:
+                    hz_sh = jnp.where(bush, rates.stool_dark_hz(L, bush_rule, p0, mm), hz_sh)
                 drv_e = drv_e | {"shade_young_hz": hz_sh}
             if cfg.stool_size:  # a stool at full size is not a slow tree
                 dd_d = jnp.clip(jnp.minimum(dd_d, pe["d_stool"] - d_now), 0.0)
@@ -2323,6 +2342,10 @@ class Model:
             slow_on = slow_on & (d_e >= rates.SAPLING_D)
         if counted_from is not None or cfg.young_slow:
             drv_e = drv_e | {"slow_on": slow_on.astype(d_e.dtype)}
+        if bush is not None:  # stopped by shade alone: stems go and the bush stays; stopped with light given back, it dies as any tree
+            shaded = bush & (dd_out >= rates.SLOW_DD) & (R_out >= rates.STRESS_R)
+            drv_e = drv_e | {"slow_on": drv_e.get("slow_on", jnp.ones_like(d_e)) * ~shaded}
+            shed = shed - jnp.log1p(-bush_rule["shed"]) * (shaded & (slow >= rates.SLOW_YEARS))
         slow_read = slow
         spans = {k: v for k, v in (("dd_bar", cfg.growth_mean), ("dd_bar5", rates.YOUNG_SLOW_YEARS if cfg.young_slow or cfg.slow_mean else 0)) if v}
         if spans:  # one count of years held serves every mean, each over min(count, its span)
@@ -2455,7 +2478,10 @@ class Model:
             hh = h
             if cfg.growth_state == "diameter":
                 hh = jnp.minimum(h + (dh if cfg.height_growth == "split" else fh * dd_d), pe["h_max"])
-                state = state | {"d0": d_now + dd_d - rates.dbh(hh, pe["h_max"])}
+                dg = d_now + dd_d
+                if bush is not None:
+                    dg, hh = rates.stool_shed(dg, hh, jnp.where(bush, shed, 0.0))
+                state = state | {"d0": dg - rates.dbh(hh, pe["h_max"])}
             for _ in range(cfg.substeps if cfg.growth_state == "height" else 0):
                 gi, _ = get("growth", "optimum_times_reduction").fn(hh, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
                 hh = hh + gi * pe.get("clgf", 1.0) / cfg.substeps

@@ -250,6 +250,33 @@ TOP_HEIGHT_STANDIN = {"lime": ("BE10", 40.0), "holly": ("BE10", 40.0), "yew": ("
 # (FCIN 56) Table 3: neglected hazel stools at Herriard, 10-21 stems, 157-250 cm2 basal area at 30 cm by month of cut,
 # so 14-18 cm equivalent (largest 1029 cm2, 36 cm); stool age not given. Under Config.stool_size diameter growth stops here.
 STOOL_D = {"hazel": 17.8}
+# Config.stool_life: a hazel is a bush of many stems, its diameter that of all their trunk area together. Several new shoots come up
+# each year without cutting (FC Bulletin 27, PDF p. 16; Coppins 2003), so shade takes stems and crown before it takes the bush.
+# STOOL_LIFE_D, cm: a bush no smaller than those found alive at 2.6 % light (catoni2015: five, 2.15 m tall, 3.1 m3 of crown, so 1.4 to
+# 2.2 m2, at HAZEL_TRUNK_CM2 5.9 to 7.2 cm); shade cuts it no lower. Thinner hazels are young plants under the young's own rules.
+# shed: share of trunk, so of crown, lost a year while shade stops it. Dalby 1935-75 (librarian hazel-two-counts-1.md): cover down
+# 2.5 % a year (2 to 3), places held down 0.8, so 1.7 a bush (1.2 to 2.2). age: the whole bush dies by ln(100) / age a year. 100: uncut
+# stools "perhaps 70 to 100" (harmer2004), over 40 years "rapidly die" (evans1984 p. 83); 600 the trait's prior, 0.77 % a year, the most
+# counted at Dalby (0 to 0.8); 1,500 hicks2022. dark: under it the bush dies at the young's rate there, 5 % a year and up (a guess). The
+# light at which a bush dies is NOT FOUND: 0.026 is where living ones stood, 0.008 the librarian's reading of Dalby and Vardsatra.
+STOOL_LIFE_D = 6.0
+STOOL_LIFE = {"low": {"shed": 0.022, "dark": 0.026, "age": 100.0},
+              "middle": {"shed": 0.017, "dark": 0.026, "age": 600.0},
+              "high": {"shed": 0.012, "dark": 0.008, "age": 1500.0}}
+
+
+def stool_dark_hz(L, rule, p0, m):
+    """Hazard a year that shade kills a whole bush: none in light over its darkest."""
+    return jnp.where(L < rule["dark"], -jnp.log1p(-young_shade_p(L, rule["dark"], p0, m)), 0.0)
+
+
+def stool_shed(d, h, hz):
+    """Diameter and height of a bush after it loses 1 - exp(-hz) of its trunk area, no lower than STOOL_LIFE_D; height goes with diameter,
+    as the thickest stems go first and crown width runs near to height (pajtik2025)."""
+    d1 = jnp.where(hz > 0, jnp.maximum(d * jnp.exp(-hz / 2), jnp.minimum(d, STOOL_LIFE_D)), d)
+    return d1, jnp.where(d1 < d, H0 + (h - H0) * (d1 - D_REC) / jnp.maximum(d - D_REC, 1e-9), h)
+
+
 # Stump and stool sprouting: (share of dying stems that come back, youngest and oldest age at which they do, years).
 # Shares: leonardsson2015 (Sweden, 9 years after cutting) live stumps for hazel 0.95, lime 0.85, beech 0.08, birch 0.08;
 # the rest cantarello2017 Table 1 (New Forest, after Newton 2013), whose 0/1 shares are assumptions. Ages: cantarello2017;

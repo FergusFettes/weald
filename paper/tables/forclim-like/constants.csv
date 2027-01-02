@@ -42,6 +42,7 @@ constant,rates.D_REC,1.27,,published,bugmann1996forclim; huber2019projections ch
 constant,rates.DD_TOP,4.0,,assumed,,"the largest dbh increment, cm/yr, diameter classes' substeps keep under one class a substep; ForClim's peak optimum increments are 1-2 cm/yr (huber2019projections ch. 3 p. 136)",
 constant,rates.KG_TALL,30.0,,published,huber2019projections ch. 3 p. 136: species reaching about 30 m have about twice the maximum ring width (growth_state diameter only),,
 constant,rates.BROWSE_H,2.0,,assumed,"prior: red deer's reach about 1.8-2 m, roe about 1.2 m (orchestrator's note, secondhand); the ground's browse_h overrides it",,
+constant,rates.STOOL_LIFE_D,6.0,,adapted,"catoni2015 via librarian hazel-in-shade-1.md: five bushes alive at 2.6 % light, 2.15 m tall, 3.1 m3 of crown, so 1.4 to 2.2 m2, at HAZEL_TRUNK_CM2",,"[5.9, 7.2]"
 constant,rates.TOP_HEIGHT_CAP,2.0,,adapted,"huber2019projections ch. 3 p. 136 (the tall group's optimum peak dbh increment), here for every taxon as a cap that binds near h_max under height_growth top_height",,
 constant,rates.WHITE_OPEN_AS,0.62,,assumed,,"oak's open kG over its Huber kG under split (british15 oak, 209.6 / 338.2), for kinds White leaves out",
 constant,rates.CROWD_K,0.14,,adapted,kuehne2013 via young-heights-1.md,"slope of log thickness of the leading oaks on log room a plant over the eight rings, 0.33 to 9.8 m2; ash gives 0.136",
