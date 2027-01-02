@@ -4,7 +4,8 @@ uv run python experiments/light_spots.py run WOOD ARM SEED [YEARS]     one wood,
 uv run python experiments/light_spots.py table DIR                     one row a run, CSV on stdout
 
 WOOD: lakes | nobeech | lowland (oak_first.py's). ARM: a storm rule (gales | edge | gaps), then the light: even | s02 | s05 |
-s05_moving (every tree changes its spot each year, so only entry sees them). gales_s05 and so on. Middle counts, today's oak.
+s05_moving (every tree changes its spot each year, so only entry sees them). gales_s05 and so on. Middle counts, today's oak;
+_many at the end gives oak the top of its own count, 0.015 a m2 of crown a year, and leaves the rest at the middle.
 """
 import csv
 import sys
@@ -16,13 +17,15 @@ import oak_first as bench
 STORMS = {"gales": {}, "edge": {"storm_rule": "gales_edge"}, "gaps": bench.GAPS}
 LIGHT = {"even": {}, "s02": {"light_spots": 0.02}, "s05": {"light_spots": 0.05}, "s05_moving": {"light_spots": 0.05, "light_spots_keep": 0.0}}
 ARMS = {f"{a}_{b}": {"young_end": "middle", "disperse_method": "fft"} | x | y for a, x in STORMS.items() for b, y in LIGHT.items()}
+ARMS |= {f"{k}_many": v | {"young_m2": (("oak", 0.015),)} for k, v in ARMS.items()}
 WATCH = ("oak", "ash", "beech", "birch", "elm", "lime", "holly", "hazel")
 
 
 def table(folder):
     out = csv.writer(sys.stdout)
     out.writerow(["wood", "arm", "seed", "floor_300_600", "trunk_300", "trunk_600", "stems7_600", "young_600", "oak_trunk_300", "oak_trunk_600",
-                  "oak_stems7_600", "oak_door", "ash_door", "beech_door", "oak_recruits", "oak_past7", "ash_past7", "beech_past7", *(f"{k}_600" for k in WATCH)])
+                  "oak_stems7_600", "oak_door", "ash_door", "beech_door", "oak_recruits", "oak_past7", "ash_past7", "beech_past7",
+                  "oak_lost7", "ash_lost7", "beech_lost7", *(f"{k}_600" for k in WATCH)])
     for p in sorted(Path(folder).glob("*.npz")):
         z = np.load(p)
         wood, arm, seed = p.stem.split("-")
@@ -36,9 +39,11 @@ def table(folder):
         flow = {k: z[k][late].sum(0) for k in ("offered", "past_light", "past_1_3m", "past_7cm")}
         door = flow["past_light"] / np.maximum(flow["offered"], 1e-12)
         t3, t6 = at("trunk", 300), at("trunk", 600)
+        lost = flow["past_7cm"] + z["stems_7cm"][299] - z["stems_7cm"][599]  # stems over 7 cm gone, years 300-600
         row = [z["floor"][late].mean() * 100, t3.sum(), t6.sum(), at("stems_7cm", 600).sum(), at("young", 600).sum(), of(t3, "oak"), of(t6, "oak"),
                of(at("stems_7cm", 600), "oak"), *(100 * of(door, k) for k in ("oak", "ash", "beech")), of(flow["past_1_3m"], "oak"),
-               *(of(flow["past_7cm"], k) for k in ("oak", "ash", "beech")), *(100 * of(t6, k) / t6.sum() for k in WATCH)]
+               *(of(flow["past_7cm"], k) for k in ("oak", "ash", "beech")),
+               *(of(lost, k) for k in ("oak", "ash", "beech")), *(100 * of(t6, k) / t6.sum() for k in WATCH)]
         out.writerow([wood, arm, seed, *(f"{v:.4g}" for v in row)])
 
 

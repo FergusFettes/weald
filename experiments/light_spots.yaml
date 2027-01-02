@@ -41,3 +41,23 @@ wrong if: |
   pairs under gales at c 0.05. Then the even floor is not what holds
   oak back. Call oak restored only if its trunk at 600 is at least 0.8
   of that at 300, the mark earlier runs used for holding.
+
+second forecast: |
+  Written after the 108 runs above were read and before any run below.
+  Uneven light failed: oak rose on 3 of 9 pairs. But oak's stems over
+  7 cm die slowest of the three kinds and are not replaced: under gales
+  13-24 % of those lost in years 300-600 are made good on an even floor
+  and 39-45 % at c 0.05. Oak's count runs to 0.015 (oak_number.yaml),
+  3.3 times the middle, and alone it was not enough. Together they
+  multiply to about 1.3, less what oaks take from each other.
+second design: |
+  The same woods, storms and seeds with oak at 0.015 and every other
+  kind at the middle, on an even floor and at c 0.05 (54 runs).
+second forecast, years 300-600:
+  replaced, gales: {even: "0.4 to 0.8", c 0.05: "1.0 to 1.4"}
+  oak trunk at 600 over 300, gales: {even: "0.25 to 0.45", c 0.05: "0.6 to 1.0"}
+  gaps: "oak under 2 % of trunk at 600 either way"
+second wrong if: |
+  Replacement at c 0.05 and 0.015 is under 0.9 in two of three woods
+  under gales. Then something besides light at entry and the number
+  of young keeps oak from replacing itself.
