@@ -1,0 +1,94 @@
+status: building
+question: Do closed pine and birch hold too much trunk because overtopped trees live on in light where their kind keeps no leaf (#1)?
+rule: >
+  light_foot, off by default. A grown tree (from 3 to 5 cm, as the grown light curve fades in) does not grow
+  while the light at its top is under the light at its kind's lowest living leaf in closed woods, and then
+  dies as stopped trees do. The curve above the stop is untouched, so leaders grow as before. It can only
+  raise a kind's stop, since light at the lowest leaf is a floor under light at the top, not a measure of it.
+light:
+  high: {pine: 0.22, birch: 0.11, ash: 0.17, oak: 0.08}
+  low: {pine: 0.09, birch: 0.08, ash: 0.17, oak: 0.04}
+  today: every light-lover 0.08, ash 0.065, beech 0.05 (ForClim's curve). Oak and beech do not move.
+  doubt: >
+    Pine's 0.22 is one Scots pine stand on one clear day; 0.09 is black pine's. Ash's is one figure.
+second_rule: >
+  leaf_stem forrester2017_birch, birch's measured leaf alone. Why this row and not oak's or pine's, which
+  GAP 17 left open: light measured under each kind, as -ln(light) over trunk area. Birch 0.07 to 0.17 (Sweden), where
+  weald at 8 to 30 m2/ha has 0.075 to 0.107, the low half, so more leaf is allowed. Pine 0.05 to 0.09, where weald
+  at 62 m2/ha has 0.048, already under it, so the row that cuts pine's leaf goes the wrong way. Oak 0.063 to
+  0.099 by age against weald's 0.065 at 120 years, where the French rule gives about 0.080: some more leaf, not the row's 1.7 times.
+run: |
+  GUSTS=<wold's Rannoch gusts> uv run python experiments/light_foot.py run out.jsonl 16
+  uv run python experiments/reserve_boxes.py grow reserves.jsonl 16 foot
+seen_before: >
+  Seed 1, low end, 100 years. Pine 62.0 (off), 61.4 at a stop of 0.10, 55.4 at 0.15, 47.9 at 0.22, with 591 stems from 7 cm for
+  1,172. Birch at 80 years 42.8, then 42.0 at 0.11. Halving or cutting to a third birch's light use left it at 44 and 36 (high end), so
+  birch's borrowed light use is not its fault. Earlier runs had birch at 25 to 28 on its measured leaf.
+marks: pine at 100 yr 46 by class 4, 51 by class 6 (its own height); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47; several kinds at 300 yr; Finland gains 9.5 in 12.3 years; Pfynwald 2 holds 29.1
+forecast:
+  pine_100yr: {foot: 46 to 53 on all six, middle: 53 to 58, low: within 1 of the preset}
+  birch_80yr: {foot: 40 to 48, leaf: 25 to 31, both: 23 to 30}
+  oak_and_beech: the same to the last digit
+  finland: {foot: "gain 7.0 to 8.8, stems 1,100 to 1,270"}
+  kinds_300yr: three or more in every run; pine and ash lose crowns, oak, elm and hazel gain
+  pfynwald_2: 51 falls to 38 to 45 at 300 to 500 years
+  reserves_median_area: within 1.5 m2/ha of the preset, since beech leads 15 of 20
+sinks_it: pine over 51 on two seeds of three at either end, fewer than three kinds on two seeds at either end, or Finland's gain under 7
+birch_leaf_alone_on_reserves: >  # written after the rows with both rules, before this run
+  The stop takes pine out of three plots it leads, so birch's leaf is run there without it. Forecast: no beech-led
+  median moves by over 0.5 m2/ha; Pfynwald 1, pine with birch, falls by 2 to 8 at the low end and under 2 at the high.
+Cost: 91 bench runs of 100 to 300 years and 660 reserve runs of 500 years (two thirds of them the preset and default again), 32 cores, under 30 min, 3 paired seeds
+# ---- results, 2 January 2027. Seeds 1, 2, 3; trunk m2/ha from 7 cm. No bench run filled its tree slots; some reserve stands did
+pine_100yr:
+  low: {base: [62.0, 60.1, 60.7], foot: [47.9, 45.6, 46.3], middle: [54.7, 53.1, 53.1], low: [61.6, 59.9, 60.4]}
+  high: {base: [62.5, 61.4, 61.3], foot: [47.3, 46.8, 46.9], middle: [55.5, 54.3, 54.6]}
+  stems_7cm_low: {base: [1172, 1164, 1184], foot: [591, 590, 580]}
+  floor_light_low: {base: [0.050, 0.053, 0.051], foot: [0.079, 0.085, 0.082]}
+  made_a_year_80_100_low: {base: [0.81, 0.82, 0.81], foot: [0.80, 0.81, 0.80], booklet34_class6: 0.40}
+birch_80yr:
+  low: {base: [42.8, 42.6, 42.6], foot: [42.0, 41.7, 41.7], leaf: [25.8, 25.7, 25.8], both: [24.5, 24.5, 24.5]}
+  high: {base: [49.3, 48.8, 49.2], foot: [47.4, 46.7, 47.1], leaf: [27.9, 27.6, 28.1], both: [26.4, 26.1, 26.7]}
+  floor_light_low: {base: [0.055, 0.057, 0.056], leaf: [0.045, 0.046, 0.045]}
+oak_and_beech: {seed: 1, oak_200yr: [37.7, 37.7], beech_100yr: [46.4, 46.4], read: base then foot; equal in every figure told}
+finland_gain: {base: [9.4, 9.2, 9.3], foot: [7.2, 7.1, 7.1], middle: [9.3, 9.1, 9.2], measured: 9.5}
+finland_stems: {base: [1324, 1320, 1320], foot: [1176, 1178, 1171], middle: [1321, 1315, 1317], measured: 1249}
+kinds_300yr:
+  low: {base: [5, 6, 5], foot: [5, 7, 6], leaf: [5, 6, 6], both: [6, 7, 7], both_no_ash: [6, 7, 7]}
+  high: {base: [4, 4, 4], foot: [5, 4, 5], leaf: [3, 4, 4], both: [4, 3, 4], both_no_ash: [3, 4, 3]}
+pine_share_of_crowns_300yr_low: {base: [0.25, 0.26, 0.26], foot: [0.12, 0.12, 0.13], leaf: [0.23, 0.23, 0.24]}
+# Huelsmann et al.'s build reserves, years 300 to 500; measured, then the mean of seeds at the low lowland and high hill ends.
+# Contains information from Huelsmann et al., EnviDat doi:10.16904/envidat.27, ODbL 1.0 (checks/data/odbl/README.md)
+reserves:
+  trunk_m2_ha:
+    Pfynwald 2, pine alone: {measured: 29.1, base: [54.1, 54.9], foot: [42.3, 42.5], leaf: [54.1, 54.9]}
+    Pfynwald 1, pine: {measured: 17.9, base: [55.8, 56.8], foot: [48.1, 47.5], leaf: [45.0, 55.8]}
+    Weidel 1, pine: {measured: 26.7, base: [42.4, 56.4], foot: [41.5, 37.6], leaf: [42.4, 56.4]}
+    Vorm Stein 3, pine: {measured: 58.7, base: [43.7, 60.2], foot: [43.2, 44.2], leaf: [43.7, 60.2]}
+    Thurspitz 2, ash: {measured: 29.8, base: [37.4, 35.7], foot: [34.9, 34.6], leaf: [37.4, 35.7]}
+  leading_kinds_share_of_trunk:
+    Pfynwald 1: {base: [0.70, 0.94], foot: [0.19, 0.18], leaf: [0.78, 0.95]}
+    Weidel 1: {base: [0.14, 0.85], foot: [0.00, 0.19], leaf: [0.14, 0.85]}
+    Vorm Stein 3: {base: [0.10, 0.83], foot: [0.00, 0.10], leaf: [0.10, 0.83]}
+    Thurspitz 2: {base: [0.79, 0.17], foot: [0.02, 0.00], leaf: [0.79, 0.17]}
+  Pfynwald 2 stems a ha by seed, low then high: {measured: 1369, base: [968, 1077, 984, 984, 974, 996], foot: [573, 609, 635, 509, 516, 552]}
+  Pfynwald 2 dq cm by seed, low then high: {measured: 16.4, base: [27.1, 25.6, 26.8, 26.7, 27.1, 27.0], foot: [30.7, 30.1, 29.2, 33.2, 32.7, 31.4]}
+  # median absolute log error over the 20 plots, by seed
+  error_low_lowland: {base: {stems: [0.477, 0.433, 0.471], dq: [0.271, 0.251, 0.246], sdi: [0.203, 0.203, 0.227]}, foot: {stems: [0.511, 0.576, 0.554], dq: [0.309, 0.244, 0.309], sdi: [0.162, 0.176, 0.198]}, leaf: {stems: [0.474, 0.421, 0.431], dq: [0.271, 0.251, 0.246], sdi: [0.203, 0.203, 0.227]}}
+  error_high_hill: {base: {stems: [0.522, 0.512, 0.473], dq: [0.319, 0.324, 0.283], sdi: [0.203, 0.215, 0.202]}, foot: {stems: [0.620, 0.665, 0.728], dq: [0.374, 0.382, 0.395], sdi: [0.173, 0.204, 0.186]}, leaf: {stems: [0.522, 0.512, 0.473], dq: [0.319, 0.324, 0.283], sdi: [0.203, 0.215, 0.202]}}
+verdict: >
+  light_foot is not adopted, though no sinks_it line was met. It nearly reaches pine's mark, 45.6 to 47.9 for 46, but by
+  killing half the stems. In the one unmanaged wood of pine alone weald already has too few stems and too thick, and the stop
+  takes it further off on both. It takes pine from the three plots it leads with other kinds, and ash from its one. I set no
+  line for that beforehand and should have. So light at the lowest living leaf is not the light at which these grown trees stop.
+  Birch's measured leaf alone passes its mark on all six runs and harms none of these benches: a candidate for the preset.
+pine_next: >
+  At Pfynwald 2 weald has three quarters of the measured stems and 1.6 times their thickness. Any rule that
+  only kills more pines moves away from that. What is too great is the girth each standing pine puts on.
+scoring_me: >
+  Right: pine at both ends (one seed 0.4 under), the low stop, birch with leaf alone and with both, oak and beech, Finland, kinds, Pfynwald 2, and
+  for leaf alone the beech plots and the high end of Pfynwald 1. Too mild: I said pine and ash
+  would lose crowns, not that they would all but go from woods they lead. Wrong: birch's leaf took 10.8 off Pfynwald 1 at the low end for 2 to 8.
+limits: >
+  All building. Pfynwald is dry ground. Birch's 31 is a thinned table and a guessed half more. The floor under birch gets darker with its
+  measured leaf (4.5 % for 5.5 at 80 years, low end), against 6 to 30 % in younger Swedish stands, most of them thinned.
+  Birch's leaf was not run on bog or in the dry east, where birch and pine decide the wood.

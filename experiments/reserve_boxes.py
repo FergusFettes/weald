@@ -24,6 +24,9 @@ MID = dict(rules="boxes", young_end="low", seedling_end="lowland")  # the arm th
 ARMS |= {"no gales": MID | {"changes": {"disturbance": "none"}}, "windier": MID | {"wind": {"dams": 14.0, "share": 0.9, "gust": 40.0}}}
 SITE = {" swing": {"t_amp": 9.0}, " swing thin": {"t_amp": 9.0, "soil_depth": 0.3}}  # GUESSES: an inland year in place of the card's 6 degrees, and 0.3 m of soil in place of 1 m
 ARMS |= {a + k: rules for k in SITE for a, rules in (("default", {}), ("low lowland", MID))}
+TRIES = {"birchleaf": {"leaf_stem": "forrester2017_birch"}, "foot": {"light_foot": "high"}, "foot birchleaf": {"light_foot": "high", "leaf_stem": "forrester2017_birch"}}  # experiments/light_foot.yaml
+ARMS |= {f"{k}: boxes {y} {s}": dict(rules="boxes", young_end=y, seedling_end=s, changes=c) for k, c in TRIES.items()
+         for y, s in (("low", "lowland"), ("high", "hill"))}
 LEAD = {("Pfynwald", "1"): "pine", ("Pfynwald", "2"): "pine", ("Vorm Stein", "3"): "pine", ("Weidel", "1"): "pine", ("Thurspitz", "2"): "ash"}  # the rest beech: tools/hulsmann_plots.py --lead
 
 
