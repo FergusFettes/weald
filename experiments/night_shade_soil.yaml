@@ -25,3 +25,9 @@ C bog:
   arms: "bog none; growth guess 0.1 (its low end) and 0.03; entry a tenth; death by water from 0.3 m up; the guide's growth ratio on very poor ground; tallest trees cut as by a tenth of the yield class"
   forecast: "trunk on whole bog cells at 300, preset 56: none under 5; growth10 40 to 55; growth03 15 to 45; entry10 45 to 58; death30 under 20; esc 40 to 55; short 10 to 35. Dry cells within 5 of the preset's in every arm but growth03"
   rules out: "if growth10, growth03, entry10 and esc all end over 30, slowing trees cannot keep a bog open, and the missing step is one that limits how much a bog carries: height or death"
+pair:
+  written: "after the 60 single runs, before the pair runs"
+  why both ends: "the rule was to take beech's end that keeps more kinds at 2,000; both keep two on both starts, so both are run"
+  arms: "p30_low, p30_high: young_p0 0.30 for the eleven kinds without counts, measured deaths for ash, beech and oak"
+  forecast: "no more than two kinds at 5 % in any run at 2,000. p30_low: beech leads both starts. p30_high: elm leads the planted wood, beech the bare one, each over 60"
+  rules out: "three kinds or more in any run would mean the two rules together hold what neither holds alone"
