@@ -1,6 +1,6 @@
 """Building #9. Run one paired comparison arm per invocation, CSV on stdout.
 
-uv run python experiments/oak_edge.py lakes|nobeech gales|gales_pulse|pulse_oak|pulse_others [years] [--current]
+uv run python experiments/oak_edge.py lakes|nobeech gales|gales_edge|gales_pulse|pulse_oak|pulse_others [years] [--current]
 uv run python experiments/oak_edge.py edge off|low|high|both_low|both_high|local_low|local_high [years] [--current]
 
 Defaults to the historical oak count, 600 years in woods and 100 at the edge.
