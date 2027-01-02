@@ -1,0 +1,70 @@
+# Overnight, 1 to 2 January 2027: which kind wins by how the young die in shade; why chalk and clay grow one wood; why bogs close over
+asked: "heartwood, for Fergus (briefs/night-common.md, night-shade-soil-bog.md)"
+label: building
+runs on: "weald exp/night-shade-soil (weald#189 and exp/pollen-start merged), boxes@1cf1b502, wold f0fc203"
+already settled, not done again: "600 years on two small grounds: young_p0 0.30 gives beech, the measured deaths elm or beech by beech's end, the preset ash (young_shade_death.yaml). Oak is saved by none of them. Dorset from bare, preset, one seed: beech 63 % of crown at 600 (weald#187). From the planted wood, preset, three seeds: run by exp/pollen-start and read here as the control; its first seed was seen before this forecast (elm 58, beech 27, ash 11 at 2,000)"
+starts:
+  planted: "pollen_start.py's wood of 6,000 BP, its climate going on, seed from outside by the pollen's shares"
+  bare: "the middle 10 km of Dorset in today's climate, outside seed in the first century alone"
+  arran: "5 km piece, new peat, from bare at 3,300 BP, 300 years, 50 years of a little seed everywhere"
+seeds: 1 to 3
+A shade deaths:
+  arms: "young_p0 0.30 (the high end of an assumed range); measured deaths of ash, beech and oak, with beech's low and high end; the other kinds keep the counted rule"
+  forecast:
+    planted, 2,000: "p30: beech leads in two seeds or more, 40 to 75 % of crown. beech_low: beech or elm leads, each 25 to 65. beech_high: elm leads in all three, 60 to 90, beech under 15. Ash under its preset share in all three arms"
+    bare, 2,000: "preset beech 60 to 90; p30 beech 70 to 95; beech_low beech 50 to 90; beech_high elm leads, beech under 40"
+    kinds: "no arm has more kinds at 5 % of the crown than the preset at 2,000. Oak under 2 % in every arm"
+  rules out: "if one kind leads in every arm, the shade rule does not pick the winner over 2,000 years. If an arm keeps four kinds or more at 5 %, the rule can hold a mixture, and its number is worth measuring first"
+  after: "one pair: p30 with the measured end that keeps more kinds at 2,000"
+B soils:
+  read before the forecast: "hand-over by soil and the code. Base status differs (chalk 0.96, clay 0.57, sand 0.33 to 0.43) and the model's factor for it differs by kind (beech 0.70 on chalk and 0.98 on clay, ash and elm 0.95 and 0.86, oak 0.59 and 0.88), but the preset's entry rule, counted_young, never reads that factor and growth has none. Water kept up differs by 0.05 (0.90 chalk, 0.85 sand), through soil depth alone, for this wold holds the same water in a metre of any soil. No nitrogen is handed over. Dorset at 600: beech 53 to 64 % on every soil but river gravel"
+  arms: "from bare, 600 years, the west half made extreme and the east left: water index x 0.6; base 0.1 (very poor); forest guide's food rows with carbonate west and poor east; nitrogen 30 kg west; base 1.0 west and 0.35 east with the unused factor put on entry. All knock-outs"
+  forecast: "dry: pine or oak leads the west, beech the east. sour: pine or birch over 60 % of the west. food: ash or elm up by 20 points or more in the west against the east, beech the other way. hungry: ash and elm under a third of their east share. base: ash and elm up by under 15 points in the west, beech still leads both"
+  rules out: "if no arm parts the halves by 20 points in any kind, the trees cannot sort by soil whatever is handed over"
+C bog:
+  arms: "bog none; growth guess 0.1 (its low end) and 0.03; entry a tenth; death by water from 0.3 m up; the guide's growth ratio on very poor ground; tallest trees cut as by a tenth of the yield class"
+  forecast: "trunk on whole bog cells at 300, preset 56: none under 5; growth10 40 to 55; growth03 15 to 45; entry10 45 to 58; death30 under 20; esc 40 to 55; short 10 to 35. Dry cells within 5 of the preset's in every arm but growth03"
+  rules out: "if growth10, growth03, entry10 and esc all end over 30, slowing trees cannot keep a bog open, and the missing step is one that limits how much a bog carries: height or death"
+pair:
+  written: "after the 60 single runs, before the pair runs"
+  why both ends: "the rule was to take beech's end that keeps more kinds at 2,000; both keep two on both starts, so both are run"
+  arms: "p30_low, p30_high: young_p0 0.30 for the eleven kinds without counts, measured deaths for ash, beech and oak"
+  forecast: "no more than two kinds at 5 % in any run at 2,000. p30_low: beech leads both starts. p30_high: elm leads the planted wood, beech the bare one, each over 60"
+  rules out: "three kinds or more in any run would mean the two rules together hold what neither holds alone"
+results:
+  read: "72 runs and the three planted controls of exp/pollen-start, 2 January; crown % unless said; seeds 1, 2, 3"
+  A planted at 2,000:
+    preset: "elm 58 61 59, beech 27 25 26, ash 11 10 12"
+    p30: "beech 62 60 60, elm 36 38 37, ash under 1. By trunk elm leads still, 51 52 50 against 46 45 47"
+    beech_low: "elm 66 68 72, beech 31 29 25, ash 0.1"
+    beech_high: "elm 90 89 90, beech 7 8 6, ash under 0.3"
+    p30_low: "beech 66 61 61, elm 32 37 36. By trunk 49 45 47 against 47 52 50"
+    p30_high: "elm 59 63 65, beech 38 34 32"
+  A bare at 2,000:
+    preset: "beech 83 83 83, ash 9 9 10, elm 6 6 5"
+    p30: "beech 98 98 98"
+    beech_low: "beech 90 90 90, elm 9 9 8"
+    beech_high: "beech 70 69 71, elm 28 29 26"
+    p30_low: "beech 99 99 98"
+    p30_high: "beech 96 96 96"
+  A kinds at 5 % at 2,000: "preset 3 on both starts; the measured ends 2; p30 2 planted, 1 bare; the pairs 2 planted, 1 bare. Oak 0.2 or less everywhere"
+  A forecasts: "held: p30 and beech_high planted; no arm has more kinds than the preset; oak; p30_low. Wrong: beech_high from bare (said elm leads, beech does by 41 to 45 points); elm in beech_low planted passed the 65 given; p30 from bare passed the 95 given; p30_high planted is 59 in one seed, said over 60"
+  B west against east at 600:
+    preset: "beech 65 65 66 west, 64 66 66 east"
+    west_dry: "pine 90 86 88 and oak 10 14 12 west; beech 64 66 66 east"
+    west_sour: "pine 9 10 9, birch 4 5 6, beech 65 64 65 west: alder alone is lost"
+    west_food: "west beech 41 43 42, yew 49 48 49, ash 5 4 5; east beech 79 78 79, ash 0; elm 0 in both. Yew has no row in the guide, so nothing brakes it: its share is a gap in the table and no finding"
+    west_hungry: "pine 27 28 27 against 19 18 19; ash and elm 0 against 2 to 3; beech 70 69 69 against 71 72 72"
+    west_base: "elm 10 9 10 against 5 4 4; ash 12 13 14 against 9 8 8; beech 62 61 60 against 71 71 74"
+  B forecasts: "held: dry, hungry, base, and that some arm parts the halves by 20 points (dry, food). Wrong: sour (pine or birch over 60), food (ash up by 4 to 5 points and not 20, elm gone)"
+  C trunk m2/ha and crown on whole bog cells at 300 years:
+    preset: "56.5 56.6 56.6; 0.91"
+    none: "0.2 in all; 0.00"
+    growth10: "51.0 51.0 51.3; 0.84"
+    growth03: "31.0 30.9 31.2; 0.57. Was 4 at year 100: still filling"
+    entry10: "53.8 53.6 54.0; 1.00. Was 24 at year 100"
+    esc: "52.5 52.5 52.5; 0.85"
+    death30: "19.0 21.8 19.9; 0.54 0.61 0.56"
+    short: "25.1 25.0 25.1; 1.48, birch 97 %: lower and more closed"
+    dry cells: "57.8 to 58.5 in every arm"
+  C forecasts: "held, but for death30 in seed 2 (21.8, said under 20). Growth and entry arms all end over 30, so the missing step is how much a bog carries"
