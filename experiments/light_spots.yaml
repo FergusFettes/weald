@@ -106,9 +106,9 @@ scoring me:
     2 % on one seed at 0.015.
   wrong-ifs: "the first and the second both fired"
 what is left: |
-  Young oaks past 1.3 m a m2 of oak crown. Even with both helps oak
-  over 15 cm is 2.2-2.6 times short of replacing itself. That is by
-  proportion and was not run. Uneven light gives weald more stems over
+  Even with both helps, oaks over 15 cm are 2.2-2.6 times short of
+  replacing themselves, by a sum that the fourth look below finds too
+  kind: more young alone do not do it. Uneven light gives more stems over
   7 cm (GAP 12), not followed up.
 not shown: |
   That real floors last as spots do here, or that their light is gamma
@@ -127,3 +127,13 @@ fourth forecast: |
   oak's trunk at 600 is 0.8 or more of that at 300. Under 80 % in two
   of three woods, the sum is wrong, oak's young are not the only lack,
   and GAP 13 must say so.
+fourth result:  # commit 608af3f, 18 woods, 407 s, peak 20.1 GB. lakes | nobeech | lowland
+  oaks over 15 cm replaced %: {even: "54 | 52 | 54", c 0.05: "71 | 71 | 77"}
+  oak trunk at 600 over 300, by seed: {even: "0.48 0.42 0.36 | 0.55 0.52 0.46 | 0.47 0.53 0.44", c 0.05: "0.56 0.51 0.47 | 0.73 0.60 0.50 | 0.64 0.60 0.60"}
+  oak share at 600 %: {even: "12-15 | 14-17 | 17-22", c 0.05: "15-17 | 14-20 | 24-28"}
+  verdict: |
+    The sum was wrong: under 80 % in all three woods. Young oaks are
+    the largest lack and not the only one. Small oaks dying in shade are
+    the other, as night_hazel_oak's ko_oak_slow shows by taking those
+    deaths away. Neither ends inside what has been counted.
+  rows: "added to both csv files as gales_even_ten and gales_s05_ten"
