@@ -246,11 +246,11 @@ rules:
     numbers: {0.01792: constant of a, 0.49239: constant of a, 1.514: exponent of the heat index, 16.0: 'mm a month at the reference', 6.75e-07: constant of a, 7.71e-05: constant of a}
   water.forclim_bucket:
     code: [processes.water.forclim_bucket, processes.water._forclim_step]
-    equation: A = max(W + P - Pi - Psnow + melt, 0); D = max(PET - Pi, 0); E = min(kCw W / kBS, D, A); W' = min(A - E, kBS); index = sum E / sum D over months with T >= 5.5 C
+    equation: A = max(W + P - Pi - Psnow + melt, 0); D = max(PET - Pi, 0); I = max(A - W, 0); draw = min(kCw, W + I (1 - kBS / kCw)) for stabilized monthly kBS < kCw, otherwise kCw W / kBS under fractional draw; E = min(draw, D, A); W' = min(A - E, kBS); index = sum E / sum D over months with T >= 5.5 C
     status: adapted
     cite: huber2019projections ch. 2 eqs. 1-8 pp. 89-90; bugmann1996forclim eq. 6 and p. 2061 (store carried from the previous December)
     read: source
-    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. Earlier runs could overcount evaporation where kBS < kCw. Known fault: deeper soil can still read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET), AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m. Experimental equal steps divide liquid input, D and kCw by the step count. With stabilize=True (draw="stabilize") and kBS below the step limit L, replace kCw W / kBS by min(L, W + I (1 - kBS / L)) for liquid input I. Derived by stopping at the steady store I kBS / L instead of crossing it. See experiments/forclim_steps.yaml. Alternative prior full_access=True (draw="full_access") assumes roots can use all liquid water up to the step limit L, so E = min(L, D, A). This drops the reduction with fractional fullness even in deep soils, and can raise or lower deep scores (e.g. 0.2386 to 0.2350 at 80 cm in the 5 °C, 190 mm/year case). Exposed via forclim_draw on SyntheticGround, TileGround, and Config (default "forclim"). See experiments/forclim_season.yaml and experiments/forclim_draw_coupled.yaml.'
+    how: 'eqs. 7-8 as printed sum monthly ratios; read as a ratio of sums, as bugmann1996 eq. 6 (annual sums). Pi = kIcpt P (no formula read). kBS = AWC_PER_M x soil depth. Spun up from a full bucket over the previous year. The available-water bound follows from mass balance. Earlier runs could overcount evaporation where kBS < kCw. With the original fractional draw, deeper soil can read drier. With 240 mm/year of even rain at 52° N (10 °C mean, 7 °C amplitude, Thornthwaite PET), AET/PET falls from 0.267 at 0.4 m to 0.248 at 0.8 m. Experimental equal steps divide liquid input, D and kCw by the step count. With stabilize=True (draw="stabilize") and kBS below the step limit L, replace kCw W / kBS by min(L, W + I (1 - kBS / L)) for liquid input I. Derived by stopping at the steady store I kBS / L instead of crossing it. See experiments/forclim_steps.yaml. Alternative prior full_access=True (draw="full_access") assumes roots can use all liquid water up to the step limit L, so E = min(L, D, A). This drops the reduction with fractional fullness even in deep soils, and can raise or lower deep scores (e.g. 0.2386 to 0.2350 at 80 cm in the 5 °C, 190 mm/year case). SyntheticGround, TileGround and tracked water in Config now default to forclim_draw="stabilize". Use "forclim" to reproduce the old oscillation on shallow soil. The low-level bucket retains the original draw when called without options. See experiments/forclim_season.yaml, experiments/forclim_draw_coupled.yaml and experiments/forclim_default.yaml.'
   water.annual_supply_index:
     code: [processes.water.annual_supply_index]
     equation: sum min(PET, pr + TOP_DRAW w1 + reach SUB_DRAW w2) / sum PET over months with T >= 5.5 C
@@ -449,6 +449,14 @@ rules:
     read: source
     how: 'Stand and open moments use spruce drag for Sitka and pine drag for all other taxa (DRAG_CN). lam = breadth x depth x CD / spacing^2 is twice the rhomboid frontal area per ground (capped at 0.6), so displacement uses sqrt(cd1 x lam) while friction uses sqrt(cs + cr x lam / 2) (0.305 at the cap, matching fgr gammasolved_fun.R); shelter: the log profile over a closed canopy (Raupach at its cap, same lam / 2) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand. Off in Config. In boxes the shared SD is 0.15 (prior), leaving 0.20 between trees, the low end of the GALES_SIGMA reading. Nicoll Fig. 3 does not give the split.'
     numbers: {1024: 'the live pool sized in whole 1,024s, so a run compiles for few sizes', 0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+  storm, advancing edge:
+    code: [processes.rates.edge_loads, processes.rates.edge_fall]
+    equation: 'After the first row, p(next falls) = interior + EDGE_RESET x p(fall) x (edge - interior), conditional on shared strength'
+    status: fitted
+    cite: 'Gardiner 2000 eqs. 4–6 as in fgr, experiments/gale_numbers.yaml and gale_shared.yaml'
+    read: secondhand
+    how: 'Use the peak at zero or five heights over the mean at five. Replace the base gust factor and remove the extra crown weight on both loads. Like stems stand in for upwind neighbours. Fit the two gap probabilities on 1987 pine and Carron at shared log SD 0.15.'
+    numbers: {0.075: minimum spacing/height, 0.45: maximum spacing/height, 5: interior distance in heights, 2.7193: peak, 0.061: peak, 0.9701: peak, 1.273: peak, 1.1127: peak, 0.0311: peak, 0.68: mean, 0.0385: mean, 0.4785: mean, 1.7239: mean, 0.0316: mean, 1.0611: base gust factor, 4.2: base gust factor}
   storm, conifer sway:
     code: [processes.rates.sway_period]
     equation: 'Effective period = 1 / (PULSE_HEIGHTS times pooled frequency in Hz)'
@@ -790,8 +798,8 @@ rules:
     how: a tiled run equals the untiled run bit for bit (fixed offset order, halo exchange)
     numbers: {1500: 'radii of the quadrature', 512: 'angles of the quadrature', 8: 'corners alike', 13: 'cells of radius over which the sum is made in one pass'}
   seed carried by birds:
-    code: [core.spatial.hop_kernel, core.model.Model.rook_density]
-    equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried evenly over a ring (BIRD_HOPS); jays mix into the local kernel of oak, hazel and beech, rooks (rook_oak enabled by default) carry oak onto the landing stand in proportion to its floor light, the nutcracker carries hazel only by name'
+    code: [core.spatial.hop_kernel, core.model.Model.rook_density, core.model.Model.directed_bird_density]
+    equation: 'bird_carry low | high: a share (BIRD_SHARE) of a kind''s seed is buried over a ring (BIRD_HOPS); under bird_target uniform (default) jays mix evenly into the local kernel of oak, hazel and (unless jay_beech is false) beech, and rooks (rook_oak enabled by default) scale oak onto the landing stand by floor light; under bird_target light | open jays and rooks direct their in-domain carried seed to reachable land stands in proportion to floor light (light) or floor light squared (open), conserving carried seed across reachable land; the nutcracker carries hazel only by name'
     status: assumed
     cite: 'librarian far-seed-shares-1.md: jays with acorns 1.2 km at most counted, rooks 1-4 km over open grass, nutcrackers with hazel 2-6 km (no British record after the ice); how often, not counted'
     read: secondhand
@@ -1217,6 +1225,12 @@ constants:
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
   rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}
   rates.GREEN_DENSITY: {value: 900.0, cite: 'ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3', status: published, read: source}
+  rates.EDGE_START: {value: 0.71, cite: '1987 pine and Carron, experiments/gale_shared.yaml', status: fitted, range: [0, 1], read: source, how: 'Fraction of files starting at a gap.'}
+  rates.EDGE_RESET: {value: 0.84, cite: '1987 pine and Carron, experiments/gale_shared.yaml', status: fitted, range: [0, 1], read: source, how: 'Probability a fall exposes the next tree.'}
+  rates.EDGE_ROWS: {value: 10, status: assumed, read: none, how: 'Illustrative file length in rows as in experiments/gale_edge.yaml.'}
+  rates.WOOD_WIND: {value: 0.59, cite: 'Oliver and Mayhead 1974, experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Hourly mean over wood relative to station, extended from one pine wood to all stands.'}
+  rates.HOUR_PEAK: {value: 1.28, cite: 'experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Scale peak moment from 30 seconds to an hour.'}
+  rates.PINE_PULL: {value: 3.589, cite: 'Peltola 2000, experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Uprooting moment in N m per m height and squared cm diameter from 44 Finnish pines.'}
   rates.PINE_HOLD: {value: 0.72, cite: 'Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml', status: assumed, range: [0.72, 1.0], read: secondhand, how: 'Range spans first damage to ultimate strength. First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights.'}
   rates.PULSE_HEIGHTS: {value: 0.63, cite: '1987 pine and Carron 1968, experiments/storm_roots.yaml', status: fitted, range: [0.56, 0.68], read: source, how: 'Pulse length in tree heights fitted with pooled sway and PINE_HOLD. Range tested, not confidence limits.'}
   rates.PULSE_PERIOD: {value: 3.6, cite: '1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml', status: fitted, range: [3.4, 3.8], read: source, how: 'Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits.'}

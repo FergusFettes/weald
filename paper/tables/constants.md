@@ -77,6 +77,12 @@
 | rates.F_CW | 1.1 | assumed | none | assumed: leaning crown's weight; ForestGALES computes it from Neild and Wood 1999, not given |
 | rates.STEM_FORM | 0.45 | assumed | none | assumed: between a cone (0.33) and a paraboloid (0.5) |
 | rates.GREEN_DENSITY | 900.0 | published | source | ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3 |
+| rates.EDGE_START | 0.71 | fitted | source | 1987 pine and Carron, experiments/gale_shared.yaml; Fraction of files starting at a gap. |
+| rates.EDGE_RESET | 0.84 | fitted | source | 1987 pine and Carron, experiments/gale_shared.yaml; Probability a fall exposes the next tree. |
+| rates.EDGE_ROWS | 10 | assumed | none | assumed: Illustrative file length in rows as in experiments/gale_edge.yaml. |
+| rates.WOOD_WIND | 0.59 | adapted | secondhand | Oliver and Mayhead 1974, experiments/gale_numbers.yaml; Hourly mean over wood relative to station, extended from one pine wood to all stands. |
+| rates.HOUR_PEAK | 1.28 | adapted | secondhand | experiments/gale_numbers.yaml; Scale peak moment from 30 seconds to an hour. |
+| rates.PINE_PULL | 3.589 | adapted | secondhand | Peltola 2000, experiments/gale_numbers.yaml; Uprooting moment in N m per m height and squared cm diameter from 44 Finnish pines. |
 | rates.PINE_HOLD | 0.72 | assumed | secondhand | assumed: Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml; Range spans first damage to ultimate strength. First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights. |
 | rates.PULSE_HEIGHTS | 0.63 | fitted | source | 1987 pine and Carron 1968, experiments/storm_roots.yaml; Pulse length in tree heights fitted with pooled sway and PINE_HOLD. Range tested, not confidence limits. |
 | rates.PULSE_PERIOD | 3.6 | fitted | source | 1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml; Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits. |

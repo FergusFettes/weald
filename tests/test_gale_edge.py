@@ -93,3 +93,34 @@ def test_bound_allows_more_gaps_than_the_right_endpoint(monkeypatch):
     assert lower_bound(pair, seen, limit) == pytest.approx(.3)
     assert best(pair, seen, limit)[0] == 42.
     assert best(pair, np.array([.25]))[0] == 0.
+
+
+@pytest.mark.parametrize("shared", [0., .15])
+@pytest.mark.parametrize("kind", ["pine", "spruce"])
+def test_edge_rule_matches_integrated_file(monkeypatch, kind, shared):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from checks.c4_5b_felling import _edge_scores
+    from experiments.gale_shared import profiles, recovery, shared_files
+    from weald.processes import rates
+
+    classes = [(16., 800., 21., 0.), (19., 580., 26., 0.)]
+    h, n, dbh, _ = np.array(classes).T
+    load = profiles(kind, classes, 26., 1.7, None, .72, kind == "pine")
+    pair = shared_files(recovery(load, False), shared, order=96)
+    a, b = pair[:, round(1000 * rates.EDGE_RESET)]
+    expected = a + rates.EDGE_START * (b - a)
+    actual = _edge_scores(h, np.sqrt(1e4 / n), dbh, 26., 26. * 1.7, kind, shared)
+    np.testing.assert_allclose(actual, expected, atol=1e-9)
+
+
+def test_shared_strength_preserves_marginals_without_gap_feedback(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    from experiments.gale_shared import shared_files
+
+    load = np.array([[.1], [-.2], [-.3], [-.4]])
+    independent = shared_files(load, 0.)
+    shared = shared_files(load, .15)
+    np.testing.assert_allclose(independent[:, 0], shared[:, 0], atol=1e-12)
+    assert shared[1, -1, 0] > independent[1, -1, 0]
+    with pytest.raises(ValueError):
+        shared_files(load, .25)

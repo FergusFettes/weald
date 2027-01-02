@@ -6,8 +6,8 @@ import runpy
 import sys
 
 
-def batch(stands):
-    os.environ.update(M="1", N=str(stands), REP="individuals", GPLACE="9", READ="200", RULE="gales_roots")
+def batch(stands, *, rule="gales_roots"):
+    os.environ.update(M="1", N=str(stands), REP="individuals", GPLACE="9", READ="200", RULE=rule)
     for kind in ("pine", "oak"):
         for spread in (".15", ".24999799999199993"):
             os.environ["SPREAD"] = spread
@@ -16,12 +16,12 @@ def batch(stands):
                 runpy.run_path(sys.argv[0], run_name="__main__")
 
 
-def score(lines):
+def score(lines, *, rule="gales_roots"):
     """Take the 200-year trunk-area marks on unrounded values."""
     rows = {}
     for line in lines:
         r = json.loads(line)
-        assert r["M"] == 1 and r["rule"] == "gales_roots" and r["gplace"] == 9
+        assert r["M"] == 1 and r["rule"] == rule and r["gplace"] == 9
         end = r["at"]["200"]
         kind = r["kind"]
         area = end["ba_unrounded"]

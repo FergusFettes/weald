@@ -22,12 +22,12 @@ Numbered as in `methods.md`.
 - **Move:** `AWC_PER_M` alone, at 100 against 200 mm/m, moves basal area by up to 32.5 m²/ha at a British 0.5 m site
   (prior ranking, bench 2026-12-22-v0.5.1-fixed). The depth effect is not measured.
 
-## GAP 3. Tracked water without a matching ground index has no spin-up year
-- **Unclear:** with `water: tracked` and no `aet_pet_tm` from the ground, weald runs the bucket for one year from full.
-  SyntheticGround uses the previous year's weather and TileGround repeats its climate.
-  Both keep this spin-up when the runner requests a different draw, including
-  through Patched and PartedGround. Other grounds
-  need a matching index or the model can use only the current year.
+## GAP 3. Tracked water without a ground index has no spin-up year
+- **Unclear:** with `water: tracked` and `drought_index: forclim`, weald starts the bucket full when the ground
+  supplies neither index. SyntheticGround and TileGround provide `tracked_aet_pet_tm` for the requested draw.
+  SyntheticGround uses the previous year's weather and TileGround repeats its climate. Both keep this spin-up
+  through Patched and PartedGround. If only `aet_pet_tm` is available, as on LandsimGround, weald keeps that
+  index under `forclim_draw="forclim"` and raises an error for other draws.
 - **Matters:** at 120 mm/year, 10 °C and 1 m depth a full January bucket gives
   0.347148 against 0.117086 after a dry year (building, `test_tracked_draw_keeps_previous_dry_year`).
 - **Settle:** pass the previous year into the tracked path.
@@ -270,9 +270,9 @@ Numbered as in `methods.md`.
 - **Settle:** compare ingrowth and 4–20 cm deaths with the reserves.
 - **Move:** basal area is already inside the reserves' range, so mainly stems and Dq.
 
-## GAP 13. Oak does not regenerate
+## GAP 13. Young oaks arrive but oak loses ground
 - **Unclear:** how many young oaks a m² of oak crown gives. Since 1 January 2027 the preset takes 0.0016, 0.0046 and 0.015 a year past 1.3 m at its low, middle and
-  high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the number every run named below as the preset's was made at). A sum from
+  high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the counts in the older trials below). A sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
@@ -290,6 +290,43 @@ Numbered as in `methods.md`.
   −0.4 at Breckland (0.8 %), down on all ten seeds; elsewhere the mean moves by 0.4 % or less. Why is not shown.
 - **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
   Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
+- **Opening gaps with the advancing storm edge costs oak more than it gains** ([building runs](../experiments/oak_advancing.yaml), three paired seeds per wood).
+  This optional rule counts sway once. Compared with ordinary gales it fells 134–227 more stems per hectare over 600 years.
+  Oak falls from 5.89–10.00 % of trunk at year 300 to 0.44–1.67 % at 600 with beech, and from 6.24–7.81 % to 0.64–0.80 % without.
+  At 600 that leaves oak 0.53–1.45 percentage points below ordinary gales with beech and 0.18–1.99 below without.
+  Ash holds 48–52 % with beech and 61–65 % without.
+  Giving oak alone the new risk costs it 0.19–1.83 points across the six pairs. Giving only its neighbours the new risk moves oak
+  by +0.02 to +0.56 points with beech and −0.18 to +0.31 without. Losing oak to wind also costs the wood seed.
+  With the new risk on all trees, 11–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
+  That explains the extra loss under stronger wind. The earlier light trials below bear on why oak declines even under ordinary gales.
+  The storm fit rests on pine and spruce. How often oak falls remains uncertain.
+- **Under the same advancing edge, jays still help oak early on bare ground beside a wood** ([same runs](../experiments/oak_advancing.yaml)).
+  At year 100 carrying 1 % of the crop adds 0.19–0.42 points of oak against no birds, and carrying 10 % adds 2.08–3.45.
+  At 600 the lower rate costs oak 0.24–0.64 points. At the higher rate the change runs from −0.30 to +0.92 points and beech holds 83–87 %.
+  Jays also carry beech nuts. Neither guessed rate gives a lasting gain on all three seeds.
+- **On today’s middle count, more felling still costs oak** ([building runs](../experiments/oak_jays.yaml), three paired seeds).
+  On the moist bench under ordinary gales, oak falls from 7.5–10.6 % of trunk at 300 years to 1.3–2.8 % at 600.
+  Without beech it falls from 8.8–9.5 % to 1.0–2.8 %. With beech, stronger storms leave no oak standing at year 600
+  in any of the three runs, a loss of 1.28–2.77 percentage points. Without beech the loss is 0.98–1.78 points, and one of the three runs also ends with no oak standing.
+  Across all six pairs, 1.31–1.82 times as many oaks reached 1.3 m per acorn landed,
+  but only 29–40 % as many acorns landed. The stronger rule counts sway twice.
+- **Jays give oak a head start on bare ground, and beech a lasting one** ([same runs](../experiments/oak_jays.yaml)).
+  Carrying 10 % of both crops adds 0.99–3.72 points of oak trunk share at year 100 against no birds.
+  At 600 the difference runs from −1.58 to +1.81 points and beech holds 81–86 % of trunk.
+  Leave beech nuts to spread locally while jays still carry acorns and oak gains 1.87–3.37 points
+  (0.87–1.55 m²/ha) against carrying both. At 1 % carried the sign varies. Both rates are guesses.
+  Seed trees remain next door throughout, so the new trees need not replace themselves.
+- **Directing bird caches toward open ground lifts oak strongly at the edge, but not in forest gaps** ([building runs](../experiments/oak_directed.yaml), three paired seeds, opt-in `bird_target="light"|"open"`, off by default).
+  On the bare strip beside seed trees at 10 % carry with beech left local, weighting jay landings by floor light (`light`) raises year-600 oak share from 2.35–5.59 % to 6.43–11.68 % (+4.08 to +6.09 points, +1.83 to +2.82 m²/ha), and weighting by floor light squared (`open`) raises it to 9.34–15.97 % (+6.06 to +10.38 points, 14.6–25.9 oaks/ha).
+  Directing rooks too (`both_local_high`: 10 % of acorns by rooks, 9 % by jays and 81 % local, conserving in-domain carried acorns instead of discarding shaded landings) lifts year-600 oak from 7.72–13.38 % (`uniform`) to 11.38–20.68 % under `light` (+0.16 to +7.30 points) and 13.06–25.16 % under `open` (+5.34 to +11.79 points over uniform rooks, +10.31 to +24.75 points over no birds).
+  When jays also direct beech nuts at 10 % carry, beech holds 81.20–88.14 % (`high_light`) and 81.67–85.87 % (`high_open`) of trunk at year 600 with jays alone (oak 1.88–2.93 % and 1.36–3.85 %), and 79.08–85.27 % (`both_high_light`) and 78.42–86.19 % (`both_high_open`) with directed rooks too (oak 3.07–5.89 % and 3.60–7.41 %).
+  At 1 % carry with beech left local (`local_low`), directing jays moves year-600 oak by −0.0003 to +0.79 points (`light`) and −0.0032 to +1.02 points (`open`), ending at 0.86–3.54 %.
+  Inside closed 2 km woods under ordinary gales, directed jays move oak by −0.35 to +0.93 points.
+  Inside 1 %/yr stand-clearing gaps sparing stems under 5 m, directed jays raise cumulative oak recruits by 30.5–82.2 % (+11.28 to +34.55/ha under `open`), yet year-600 oak stays at 0–0.11 %: no oak stands in all six `light` runs or in four of the six `open` runs (0 stems/ha, 0 % trunk), while the other two `open` runs each retain 0.1736 stems/ha (0.0015 % of trunk without beech, rounding to 0.00 % at two decimals, and 0.1084 % with beech).
+  Directing beech too into gaps (`lakes gaps_high_open` against `gaps_off`) raises beech by 41.72–53.13 points to 70.12–84.72 % (oak absent in two seeds, 0.23 % and 0.35 stems/ha in the third).
+  These pooled whole-wood summaries (half of which exclude beech) do not establish why oak still fails in gaps; one hypothesis is that with 90 % of acorns staying local, the extra directed recruits (48–96 cumulative oak recruits/ha across the whole wood against 10,750–17,891/ha for ash) remain too few against ash (and beech where present).
+  The carrying shares and light exponents are priors, and the edge source columns stay connected throughout.
+- **Earlier storm and edge trials used the old middle count of 0.002.**
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
   With the stronger gust rule tried for GAP 19, the wood with beech produces 1.64–1.75 times as many young oaks past 1.3 m per acorn landing,
@@ -311,7 +348,7 @@ Numbered as in `methods.md`.
   These differences include the effect of losing seed trees. The stronger rule is a diagnostic trial (GAP 19).
 - **Jays help oak reach bare ground beside a wood.** On a made-up strip with oak, ash, birch and beech at one end, carrying 10 % of the crop
   adds 1.6–3.7 standing oaks a hectare on the bare side by year 100. Oak gains 0.36–1.73 points of trunk, beech 13.6–15.2.
-  At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too, the high rate gives oak another
+  At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too (10 % of acorns by rooks, 9 % by jays), the high rate gives oak another
   0.39–0.79 points. The run ends before we know whether the new oaks replace themselves ([same runs](../experiments/oak_edge.yaml)).
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the
@@ -621,6 +658,23 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
   under many pulls short of failure, and on soaked soil, within 20 %; (3) how much of the 1987 and Carron woods stood within a tree height of an
   edge; (4) pulling tests on British pine over 18 m, 30 trees on three sites or more; (5) 1987's planting years by district. Until then no rule
   is built, and the peak and the carried wind go in together, never one alone.
+
+### 2 January 2027, building. A falling tree exposes the next
+
+An optional rule counts sway once and reaches 13.62 points of pine error
+against 13.9 for the height rule. It uses the Finnish pine pulling equation
+and assumes repeated loading finishes a pine at first root damage. Both storms
+helped set how often the first tree stands exposed and how often a fall
+exposes the next. The three taller Carron classes lose 37, 51 and 67 %,
+within the two soil readings in each class ([runs](../experiments/gale_shared.yaml), `gales_edge`).
+
+The fit depends on the wind. At the lower and upper winds pine error reaches
+23.46 and 25.60 points. Even at the middle wind, 16.3 m pine loses 63 %
+against 35 % seen. At the assumed Carron wind of 38 m/s the tallest spruce
+loses 67 %, at 30 m/s only 25 %. On the hectare bench the present spread
+passes all 18 trunk area marks against 17 for the former spread. The sole
+miss is 0.12 m²/ha over the upper limit for oak. Pine has only a ceiling.
+Keep the rule for exploration. Lothar stays shut.
 
 ## GAP 20. An opening gets full light whatever stands round it
 - **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside

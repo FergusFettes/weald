@@ -11,7 +11,7 @@ STOCK = ("stems", "ba", "oak_stems")
 FLOW = ("felled", "oak_recruits", "ash_recruits", "oak_seed")
 
 
-def summaries(path):
+def _read_arm(path):
     groups, name = defaultdict(dict), None
     with path.open() as stream:
         reader = csv.DictReader(stream)
@@ -25,9 +25,21 @@ def summaries(path):
             groups[key][location] = {k: float(row[k]) for k in (*STOCK, *FLOW, *kinds)}
     if len({key[:2] for key in groups}) != 1 or {key[2] for key in groups} != {1, 2, 3}:
         raise ValueError(f"Expected three paired seeds in {path}")
+    return name, groups, kinds
+
+
+def summaries(path):
+    _, groups, kinds = _read_arm(path)
+    yield from _summarize(path, groups, kinds)
+
+
+def _summarize(path, groups, kinds):
+    last_year = max(year for rows in groups.values() for year, _ in rows)
     for (wood, arm, seed), rows in groups.items():
         columns = range(2, 8) if wood == "edge" else [0]
-        stops = (100,) if wood == "edge" else (300, 600)
+        stops = (300, 600)
+        if wood == "edge":
+            stops = (100, 300, 600) if last_year > 100 else (100,)
         expected = {(y, c) for y in range(50, stops[-1] + 1, 50) for c in columns}
         if rows.keys() != expected:
             raise ValueError(f"Incomplete or unexpected grid in {path}")
@@ -43,7 +55,13 @@ def summaries(path):
 
 
 def write(paths, stream):
-    rows = [row for path in paths for row in summaries(path)]
+    rows, preset = [], None
+    for path in paths:
+        name, groups, kinds = _read_arm(path)
+        if preset is not None and name != preset:
+            raise ValueError(f"Mixed oak presets in {path}: expected {preset}, got {name}")
+        preset = name
+        rows.extend(_summarize(path, groups, kinds))
     # The full wood supplies the kind order. A wood without beech has zero beech.
     fields = ["wood", "arm", "seed", "year", "stems", "ba", "felled", "oak_stems", *FLOW[1:]]
     fields.extend(k for k in max(rows, key=len) if k not in fields)

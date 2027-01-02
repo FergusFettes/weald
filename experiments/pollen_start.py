@@ -283,7 +283,7 @@ def read(folders):
 
 
 def why(folders, spans=((0, 100), (100, 300), (300, 600), (600, 1000), (1000, 2000))):
-    """`lost` has two years in five, the first and last of a period, so only its shares are told."""
+    """`lost` adds each five years' mean year and last year, so only its shares are told."""
     for o in folders:
         z = np.load(Path(o) / "book.npz")
         names, years, causes = [str(t) for t in z["taxa"]], [int(y) for y in z["years"]], [str(c) for c in z["causes"]]

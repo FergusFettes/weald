@@ -1,0 +1,52 @@
+status: building
+issue: 115
+question: How much does inheritance change the share spared among recruits and among living ash after 100 and 300 years?
+design: >
+  Same made-up wood as ash_ends.yaml at high seedling production. Grow 8 by 8 stands
+  for 150 years, then apply high disease mortality for 300 years. All pollen and seed
+  come from the wood. Use 4096 slots and pair each run with the fixed draw at the
+  same start, year and seed (1, 2, 3). Each seed has equal weight.
+assumptions: >
+  As in ash_tolerance.yaml, use 3% nearly undamaged crowns as a proxy for permanent
+  protection against dieback, bracketed by 1% and 5%. A 40% survivor fraction on
+  a mortality curve measures something different. Use it only for sensitivity.
+  The 40% start here still uses high mortality, unlike the low end of #7.
+  The model divides each size class's death probability by the susceptible fraction
+  at the start. Compare inheritance within each start because changing the start
+  also changes the risk for susceptible trees. Transferring crown damage heritability
+  to protection against death is an assumption (h² 0.45, sensitivity 0.2).
+reproduce: |
+  uv run python experiments/ash_starts.py run runs
+  uv run python experiments/ash_starts.py table runs > experiments/ash_starts.csv
+columns: >
+  Recruit percentage is the mean probability of protection among ash reaching
+  1.3 m in the last 20 years. Living percentage counts protected trees among
+  all living ash above the seedling stage. Both counts are raw simulated trees.
+  Stand totals per hectare and each species' percentage of trunk area include
+  stems over 7 cm in diameter. Changes are paired differences in percentage
+  points from h² zero, computed before rounding.
+run: "7660fb7, 36 runs on one CUDA GPU. The four pool calculations agreed with hand sums before the batch."
+Cost: "64 stands, 41.1 min, 41.1 GPU-min, 4599 MB peak host memory, 3 seeds"
+means_percent: |
+  Each cell gives year 100 / year 300. Seed differences are in ash_starts.csv.
+  Start    h²    Recruits       Living ash     Ash trunk share
+    1%    0.00   1.00 / 1.00    37.67 / 26.49  8.18 / 17.42
+    1%    0.20   1.04 / 3.44    38.42 / 43.54  8.56 / 16.92
+    1%    0.45   1.14 / 11.66   38.32 / 68.14  8.33 / 18.55
+    3%    0.00   3.00 / 3.00    61.02 / 41.44  15.51 / 28.25
+    3%    0.20   3.32 / 7.61    61.50 / 58.35  15.81 / 29.86
+    3%    0.45   3.99 / 18.25   62.85 / 76.87  16.11 / 31.46
+    5%    0.00   5.00 / 5.00    68.71 / 51.32  19.73 / 35.00
+    5%    0.20   5.59 / 10.71   69.70 / 66.44  19.74 / 36.43
+    5%    0.45   6.79 / 23.06   71.54 / 82.01  19.61 / 38.66
+   40%    0.00   40.00 / 40.00  94.65 / 93.30  35.05 / 64.45
+   40%    0.20   43.30 / 47.19  95.11 / 94.96  35.22 / 64.54
+   40%    0.45   47.56 / 57.44  95.79 / 96.55  35.29 / 65.32
+finding: >
+  From 1% at h² 0.2 the year 100 changes in recruit chance were +0.18,
+  -0.01 and -0.05 percentage points. By year 300 all 24 inherited runs
+  exceeded their fixed draws. From 3% at h² 0.45 the gains were +1.42,
+  +0.91 and +0.63 points at 100 and +15.90, +14.62 and +15.22 at 300.
+  Deaths alone left 61% of living ash protected by year 100 from a fixed
+  3% draw. That survivor share alone cannot tell us how much was inherited.
+  These synthetic woods do not establish the effect in the field.

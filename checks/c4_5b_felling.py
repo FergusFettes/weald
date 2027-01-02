@@ -61,7 +61,25 @@ PARK_GUST = 36.0  # m/s; Bulletin 97 p. 90 (Gibbs): "generally in the region of 
 PARK_SIZE = {"oak": (22.0, 100.0, 20.0, 15.0), "beech": (26.0, 90.0, 18.0, 18.0), "scots_pine": (20.0, 55.0, 10.0, 8.0)}  # h, dbh, crown breadth, depth; assumed
 
 
-def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, pine_hold=1.0):
+def _edge_scores(h, spacing, dbh, wind, gust, kind, spread):
+    """Average conditional row losses over the common log shift, including the near-all-shared case."""
+    anchor = (rates.PINE_PULL * h * dbh**2 * rates.PINE_HOLD if kind == "pine"
+              else rates.anchorage(h, dbh, rates.CREG_REF))
+    cap = rates.open_moment(h, spacing, h / 3, gust, kind)
+    loads = rates.edge_loads(h, spacing, spacing, h / 3, wind, cap, kind, anchor)
+    if not 0 <= spread < rates.GALES_SIGMA:
+        raise ValueError("shared SD must leave some tree variation")
+    residual = np.sqrt(rates.GALES_SIGMA**2 - spread**2)
+    # At least four samples per residual SD even for the old .001 residual.
+    # Truncate the standard normal beyond eight SDs (tail mass < 2e-15).
+    step = min(.05, residual / (4 * rates.GALES_SIGMA))
+    z = np.arange(-8., 8., step)
+    w = np.exp(-z**2 / 2)
+    losses = rates.edge_fall(*loads, spread * z[:, None], residual)
+    return (w / w.sum()) @ np.asarray(losses)
+
+
+def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, pine_hold=1.0, edge_spread=None, carron_wind=38.0):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     # A period model takes genus, height (m) and diameter (cm) by class.
     out = {}
@@ -78,10 +96,13 @@ def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, 
     for key, share in (("stands", 1.0), ("stands_shelter", rates.shelter(h, float(np.mean(h))))):
         for name, gust, ratio in winds:
             u = gust / ratio
-            moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior, period=periods)
-            if capped:
-                moment = np.minimum(moment, rates.open_moment(h, D, h / 3, gust * share, "pine"))
-            pct = 100 * np.asarray(rates.gales_fall(moment, anchor))
+            if edge_spread is not None:
+                pct = 100 * _edge_scores(h, D, dbh, u * share, gust * share, "pine", edge_spread)
+            else:
+                moment = rates.stand_moment(h, D, D, h / 3, u * share, "pine", interior=interior, period=periods)
+                if capped:
+                    moment = np.minimum(moment, rates.open_moment(h, D, h / 3, gust * share, "pine"))
+                pct = 100 * np.asarray(rates.gales_fall(moment, anchor))
             out[f"{key}_{name}"] = float(np.mean(np.abs(pct - seen)))
             if name == "mid":
                 out[f"{key}_pct"] = [round(float(x), digits) for x in pct]
@@ -94,11 +115,15 @@ def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, 
     anchor = rates.anchorage(h, dbh, rates.CREG_REF)
     periods = period("spruce", h, dbh) if callable(period) else period
     for key, share in (("carron_pct", 1.0), ("carron_shelter_pct", rates.shelter(h, nb))):
-        u = 38.0 * share
-        moment = rates.stand_moment(h, D, D, h / 3, u, "spruce", interior=interior, period=periods)
-        if capped:
-            moment = np.minimum(moment, rates.open_moment(h, D, h / 3, u * rates.GUST_MEAN, "spruce"))
-        out[key] = [round(100 * float(x), digits) for x in rates.gales_fall(moment, anchor)]
+        u = carron_wind * share
+        if edge_spread is not None:
+            loss = _edge_scores(h, D, dbh, u, u * rates.GUST_MEAN, "spruce", edge_spread)
+        else:
+            moment = rates.stand_moment(h, D, D, h / 3, u, "spruce", interior=interior, period=periods)
+            if capped:
+                moment = np.minimum(moment, rates.open_moment(h, D, h / 3, u * rates.GUST_MEAN, "spruce"))
+            loss = rates.gales_fall(moment, anchor)
+        out[key] = [round(100 * float(x), digits) for x in loss]
     return out
 
 
@@ -108,7 +133,7 @@ def _gales(data):
     return out
 
 
-def _park_scores(*, winter=False, pine_hold=1.0):
+def _park_scores(*, winter=False, pine_hold=1.0, edge_cap=False):
     out = {"park36_pct": {}, "park_pct": {}}
     for k, (hh, d, b, dep) in PARK_SIZE.items():
         tx = "pine" if k == "scots_pine" else k
@@ -118,7 +143,12 @@ def _park_scores(*, winter=False, pine_hold=1.0):
         drag = rates.WINTER_DRAG[tx] if winter else 1.0
         for key, gust in (("park36_pct", PARK_GUST), ("park_pct", GUST)):
             moment = rates.open_moment(hh, b, dep, gust, tx, drag_scale=drag)
-            out[key][k] = round(100 * float(rates.gales_fall(moment, rates.anchorage(hh, d, cr))), 1)
+            anchor = rates.anchorage(hh, d, cr)
+            if edge_cap:
+                moment /= rates.F_CW
+                if tx == "pine":
+                    anchor = rates.PINE_PULL * hh * d**2 * rates.PINE_HOLD
+            out[key][k] = round(100 * float(rates.gales_fall(moment, anchor)), 1)
     return out
 
 
@@ -137,5 +167,11 @@ if __name__ == "__main__":
     roots = _stand_scores(directory.joinpath, period=lambda _, h, d: rates.sway_period(h, d),
                           capped=True, pine_hold=rates.PINE_HOLD)
     print("gales_roots", json.dumps(roots), json.dumps(_park_scores(pine_hold=rates.PINE_HOLD)))
+    for spread in (0., .15, .24999799999199993):
+        print("gales_edge", spread, json.dumps(_stand_scores(directory.joinpath, edge_spread=spread, digits=2)))
+    for wind in (29, 30, 31, 41):
+        scores = _stand_scores(directory.joinpath, edge_spread=.15, carron_wind=wind, digits=2)
+        print("gales_edge Carron", wind, scores["carron_shelter_pct"])
+    print("gales_edge open cap", json.dumps(_park_scores(edge_cap=True)))
     print("open crowns", json.dumps(_park_scores()))
     print("open winter crowns", json.dumps(_park_scores(winter=True)))

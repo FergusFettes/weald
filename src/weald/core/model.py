@@ -240,11 +240,19 @@ class Config:
     support_m: float = 150.0
     disperse_method: str = "shift"  # shift (fixed offset order) | fft (same sum by FFT; for a wide kernel)
     # birds carry and bury a share of nuts in one hop (spatial.BIRD_HOPS): off | low | high (shares guessed, spatial.BIRD_SHARE);
-    # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
+    # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name.
+    # Rooks take their share first and jays theirs of the rest: with both, high is 10 % rooks, 9 % jays, 81 % local for oak
     bird_carry: str = "off"
+    # This switch affects the local kernel only. National far seed has its own travel rules.
+    jay_beech: bool = True  # turn off to leave beech on its local kernel while jays carry acorns
     nutcracker: bool = False
     rook_oak: bool = True  # turn off to isolate jays under bird_carry
     rook_hazel: bool = False  # assumed, no source: rooks bury hazelnuts as they do acorns, same share and reach
+    # Where birds cache carried nuts within their hop ring (local kernel only):
+    # uniform (default: jays uniform in K, rooks scaled by floor so shaded landings are lost);
+    # light | open: jays (and rooks when on) direct in-domain carried seed to reachable land stands in proportion
+    # to floor light (light) or floor light squared (open), conserving in-domain carried seed.
+    bird_target: str = "uniform"
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
@@ -257,12 +265,13 @@ class Config:
     disturbance: str = "reset"
     fire_curve: str = "ryan1988"  # fire death logistic: ryan1988 (rates.RR, bark capped where it turns up) | ryan_amman1994 (rates.RA, the authors' saturating revision)
     melt: str = "forclim"  # snowmelt in weald's own bucket: forclim | degree_days (Kuusisto 1980, water.thaw)
-    forclim_draw: str = "forclim"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
+    forclim_draw: str = "stabilize"  # ForClim bucket draw rule when tracked: forclim | stabilize | full_access (water.DRAW_RULES)
     # gales: sd of one shift on log(moment/anchorage) shared by a stand's stems, the tree-to-tree spread shrunk to keep
     # GALES_SIGMA in all. Zero leaves all variation between individual trees.
     storm_spread: float = 0.0
     # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
     # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
+    # gales_edge fits advancing gaps to 1987 and Carron, with Finnish pine pulls and first damage.
     # gales_roots adds conifer sway and first damage for pine. Like gales_pulse it counts sway twice.
     # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
     storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
@@ -438,7 +447,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_roots", "gales_pulse", "gales_pulse_winter")
+        return self.storm_rule in ("gales", "gales_edge", "gales_winter", "gales_interior", "gales_roots", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -853,6 +862,8 @@ class Model:
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
+        if cfg.storm_rule == "gales_edge":
+            self.params0["edge_pine"] = jnp.asarray([t == "pine" for t in self.taxa], float)
         if cfg.storm_rule == "gales_roots":
             self.params0["sway_conifer"] = jnp.asarray([t in ("pine", "spruce") for t in self.taxa], float)
             self.params0["root_hold"] = jnp.asarray([rates.PINE_HOLD if t == "pine" else 1.0 for t in self.taxa])
@@ -1040,6 +1051,10 @@ class Model:
             self.gl_names, gp, _ = ground_layer.load(cfg.ground_kinds)
             self.gl_warm = bool(np.any(np.asarray(gp["warm_hi"]) > 0))
             self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
+        if cfg.bird_target not in ("uniform", "light", "open"):
+            raise ValueError("bird_target: uniform | light | open")
+        if cfg.bird_target != "uniform" and (cfg.bird_carry == "off" or cfg.dispersal == "none"):
+            raise ValueError("bird_target requires bird_carry != 'off' and dispersal != 'none'")
         if cfg.pine_local is not None and (cfg.dispersal != "two_dt" or "pine" not in self.taxa):
             raise ValueError("pine_local requires pine and two_dt dispersal")
         if cfg.dispersal != "none":
@@ -1051,15 +1066,28 @@ class Model:
                     raise ValueError("pine_local needs a positive scale below disp_m and a share in (0, 1]")
                 local, _ = kernels(cfg.dispersal, [scale], cell_m, cfg.support_m)
                 K[pine] = share * local[0] + (1 - share) * K[pine]
-            self.K, self.K_rook = K, None
+            self.K, self.K_jay, self.K_rook = K, None, None
             if cfg.bird_carry != "off":
                 share = BIRD_SHARE[cfg.bird_carry]
                 ways = ["jay"] + (["nutcracker"] if cfg.nutcracker else [])
+                jay_on = np.zeros(len(self.taxa))
                 for way in ways:
                     kinds, lo, hi = BIRD_HOPS[way]
+                    if way == "jay" and not cfg.jay_beech:
+                        kinds = tuple(k for k in kinds if k != "beech")
                     ring = hop_kernel(lo, hi, cell_m, self.radius)
-                    for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
-                        K[t] = (1 - share) * K[t] + share * ring
+                    if way == "jay" and cfg.bird_target != "uniform":
+                        if cfg.tiles:
+                            raise ValueError("directed bird caching is not tiled")
+                        for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
+                            K[t] = (1 - share) * K[t]
+                            jay_on[t] = share
+                        if jay_on.any():
+                            self.K_jay = ring[None] * np.ones((len(self.taxa), 1, 1))
+                    else:
+                        for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
+                            K[t] = (1 - share) * K[t] + share * ring
+                            jay_on[t] *= 1 - share
                 kinds, lo, hi = BIRD_HOPS["rook"]
                 if not cfg.rook_oak:
                     kinds = ()
@@ -1071,10 +1099,13 @@ class Model:
                     self.K_rook = hop_kernel(lo, hi, cell_m, self.radius)[None] * np.ones((len(self.taxa), 1, 1))
                     self.rook_share = jnp.asarray(on * share)
                     self.K = K * (1 - (on * share)[:, None, None])
+                    jay_on = jay_on * (1 - on * share)
                 else:
                     self.K = K
+                if self.K_jay is not None:
+                    self.jay_share = jnp.asarray(jay_on)
         else:
-            self.K, self.K_rook, self.radius = None, None, 0
+            self.K, self.K_jay, self.K_rook, self.radius = None, None, None, 0
 
     # ---- state -----------------------------------------------------------------------------------
 
@@ -1534,6 +1565,15 @@ class Model:
             drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
             curve = (pe["drag_c"], pe["drag_n"]) if "spruce" in self.taxa else "pine"
             dbh = rates.stem_dbh(hs, pe)
+            if self.cfg.storm_rule == "gales_edge":
+                anchor = jnp.where(pe["edge_pine"] > 0, rates.PINE_PULL * hs * dbh**2 * rates.PINE_HOLD,
+                                   rates.anchorage(hs, dbh, pe["creg"] * rates.CREG_REF)) * soil
+                cap = rates.open_moment(hs, b, depth, g, curve)
+                loads = rates.edge_loads(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
+                                         cap, curve, anchor)
+                if z is None:
+                    return rates.edge_fall(*loads, 0., rates.GALES_SIGMA)
+                return rates.edge_fall(*loads, sp * z, jnp.sqrt(rates.GALES_SIGMA**2 - sp**2))
             roots = self.cfg.storm_rule == "gales_roots"
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, curve,
@@ -1790,11 +1830,17 @@ class Model:
             elif di == "annual_supply":
                 swi = water.annual_supply_index(*args, xp=jnp)
             elif di == "forclim":
-                override = self.cfg.water == "tracked" and self.cfg.forclim_draw != "forclim"
-                index = "tracked_aet_pet_tm" if override else "aet_pet_tm"
-                if index in f:
-                    tm = f[index]
-                else:  # No matching ground index. Only this year's weather is available.
+                tracked = self.cfg.water == "tracked"
+                if tracked and "tracked_aet_pet_tm" in f:
+                    tm = f["tracked_aet_pet_tm"]
+                elif "aet_pet_tm" in f:
+                    if tracked and self.cfg.forclim_draw != "forclim":
+                        raise ValueError(
+                            f"Tracked water with forclim_draw={self.cfg.forclim_draw!r} requires "
+                            "tracked_aet_pet_tm. Use forclim_draw='forclim' to keep the ground's aet_pet_tm."
+                        )
+                    tm = f["aet_pet_tm"]
+                else:  # No ground index. Only this year's weather is available.
                     two = [x[..., None, None, :] for x in (f["pr"], f["pet"], f["tas"])]
                     tm = water.forclim_bucket(
                         *two, water.AWC_PER_M * depth, years=1, xp=jnp, melt=self.cfg.melt, draw=self.cfg.forclim_draw
@@ -2466,6 +2512,25 @@ class Model:
         landed = disperse(seeds_t.sum(-2) * self.rook_share, self.K_rook, self.cfg.edges, self.cfg.disperse_method)
         return jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
 
+    def directed_bird_density(self, seeds_t, share, K_ring, floor, area):
+        """Seeds per m2 carried by birds (share, K_ring) and directed to reachable land stands in proportion to
+        floor light (bird_target 'light') or floor light squared ('open'). Preserves boundary and treeless losses
+        while conserving carried seed where reachable land receives light. With no lit destination, the carried share is lost."""
+        land = 1 - self.treeless
+        w = jnp.clip(floor, 0.0, 1.0) * land
+        if self.cfg.bird_target == "open":
+            w = w * w
+        w_cell = (w * area).sum(-1, keepdims=True) / self.cell_area
+        land_cell = (land * area).sum(-1, keepdims=True) / self.cell_area
+        k1 = K_ring[:1]
+        reach_w = disperse(w_cell, k1, self.cfg.edges, self.cfg.disperse_method)
+        reach_m = disperse(land_cell, k1, self.cfg.edges, self.cfg.disperse_method)
+        mean_w = reach_w / jnp.maximum(reach_m, 1e-12)
+        src = seeds_t.sum(-2) * share
+        scaled = jnp.where(mean_w > 0, src / jnp.where(mean_w > 0, mean_w, 1.0), 0.0)
+        landed = disperse(scaled, K_ring, self.cfg.edges, self.cfg.disperse_method)
+        return (landed / self.cell_area)[..., None, :] * w[..., None]
+
     def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None, est=None):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
         cfg = self.cfg
@@ -2898,9 +2963,16 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, gcell, seed, year)
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
-        dens = self.seed_density(seeds_t if sp is None else seeds_t * sp[..., None], area if sp is None else area * sp, tiled=self.cfg.tiles)
+        seeds_cell = seeds_t if sp is None else seeds_t * sp[..., None]
+        area_cell = area if sp is None else area * sp
+        dens = self.seed_density(seeds_cell, area_cell, tiled=self.cfg.tiles)
+        if self.K is not None and self.K_jay is not None:
+            dens = dens + self.directed_bird_density(seeds_cell, self.jay_share, self.K_jay, floor, area_cell)
         if self.K is not None and self.K_rook is not None:  # rooks bury in the open
-            dens = dens + self.rook_density(seeds_t if sp is None else seeds_t * sp[..., None]) * floor[..., None]
+            if self.cfg.bird_target == "uniform":
+                dens = dens + self.rook_density(seeds_cell) * floor[..., None]
+            else:
+                dens = dens + self.directed_bird_density(seeds_cell, self.rook_share, self.K_rook, floor, area_cell)
         home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
@@ -3033,9 +3105,15 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
-        dens = lay.gather(self.seed_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]), lay.area, tiled=self.cfg.tiles))
+        seeds_dense = lay(seeds_t if sp is None else seeds_t * sp[..., None])
+        dens = lay.gather(self.seed_density(seeds_dense, lay.area, tiled=self.cfg.tiles))
+        if self.K is not None and self.K_jay is not None:
+            dens = dens + lay.gather(self.directed_bird_density(seeds_dense, self.jay_share, self.K_jay, lay(floor), lay.area))
         if self.K is not None and self.K_rook is not None:
-            dens = dens + lay.gather(self.rook_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]))) * floor[..., None]
+            if self.cfg.bird_target == "uniform":
+                dens = dens + lay.gather(self.rook_density(seeds_dense)) * floor[..., None]
+            else:
+                dens = dens + lay.gather(self.directed_bird_density(seeds_dense, self.rook_share, self.K_rook, lay(floor), lay.area))
         home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:

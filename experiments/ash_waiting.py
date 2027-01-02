@@ -13,6 +13,7 @@ RULE: today | d06 | d13 | curve | curve_d06 | curve_d13 | door06 | door13 | extr
 import json
 import sys
 import time
+from itertools import product
 from pathlib import Path
 
 import ash_tolerance as A
@@ -147,23 +148,23 @@ def born(r, st, years, seed, inherit):
     return st, [len(chance), float(np.mean(chance)) if chance else None]
 
 
-def run(rule, seeds, m=8, h2s=(0.0, 0.45), slots=4096):
+def run(rule, seeds, m=8, h2s=(0.0, 0.45), slots=4096, *, starts=(START,)):
     from weald.processes.rates import DISEASES
     from weald.run.boxes import BOXES
     OUT.mkdir(parents=True, exist_ok=True)
     back = patch(rule)
     try:
         for seed in seeds:
-            t0 = time.time()
             r0 = A.make(m, seed, slots=slots, **RULES[rule])
             by_kind(r0, rule)
             grown = r0.run(range(A.GROWN), state=A.sow(r0, m, seed), seed=seed)[0]
-            for h2 in h2s:
-                inherit = (h2, START, 0.0, 0.0)
+            for start, h2 in product(starts, h2s):
+                t0 = time.time()
+                inherit = (h2, start, 0.0, 0.0)
                 r = A.make(m, seed, disease="high", mortality=(*BOXES["mortality"], *DISEASES), ash_inherit=inherit, slots=slots, **RULES[rule])
                 by_kind(r, rule)
                 st = r.model.draw_tolerance(grown, r.gcell, seed, A.GROWN)
-                row = {"rule": rule, "m": m, "slots": slots, "seed": seed, "h2": h2, "year": {0: look(r, st, inherit)}}
+                row = {"rule": rule, "m": m, "slots": slots, "seed": seed, "h2": h2, "start": start, "year": {0: look(r, st, inherit)}}
                 at = 0
                 for mark in MARKS:
                     while at < mark - BORN_OVER:
@@ -174,7 +175,8 @@ def run(rule, seeds, m=8, h2s=(0.0, 0.45), slots=4096):
                     at = mark
                     row["year"][mark] = look(r, st, inherit) | {"born": got}
                 row["seconds"] = time.time() - t0
-                name = f"{rule}-{m}-{slots}-{h2}-{seed}.json"
+                suffix = "" if start == START else f"-start{start}"
+                name = f"{rule}-{m}-{slots}-{h2}-{seed}{suffix}.json"
                 (OUT / name).write_text(json.dumps(row))
                 last = row["year"][MARKS[-1]]
                 print(name, f"ash {last['ash']['alive']:.0f}", f"born {last['born'][1]}", f"{row['seconds']:.0f} s", flush=True)
@@ -221,6 +223,7 @@ def pace(m=8, seed=1, rule="today"):
 
 def table():
     rows = [json.loads(p.read_text()) for p in sorted(OUT.glob("*.json"))]
+    rows = [r for r in rows if r.get("start", START) == START]
     rows = [r for r in rows if r.get("slots") == 4096] or rows
     if not rows:
         sys.exit(f"nothing in {OUT}")
