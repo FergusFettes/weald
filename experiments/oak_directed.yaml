@@ -1,0 +1,209 @@
+issue: 9
+status: building
+code: 6b33380
+question: |
+  Under bird_carry, jays scatter nuts uniformly across their 200–1200 m
+  ring and rooks multiply uniform landings by floor light, discarding
+  (1 - floor) of their carried crop. If jays and rooks instead direct
+  in-domain carried seed toward lighter stands (bird_target="light" by
+  floor light, "open" by floor light squared, conserving carried seed
+  across reachable land), how much does that lift oak on open ground
+  beside a wood and inside a wood with canopy gaps?
+design: |
+  Synthetic ground, boxes@1cf1b502 middle (oak 0.0046), lowland seedlings,
+  no bog, flat ground without exposure or ESC, fixed weather, even light,
+  wet limits, no outside seed, no browsing or disease, FFT dispersal,
+  1536 slots, 600 years, three paired seeds 1–3.
+  Edge (16 arms): exact geometry of oak_edge.py — two columns of mature
+  sources (oak, ash, birch, beech) beside six bare columns, 250 m cells,
+  wrapped across (wrapped_y), support_m=4000, ordinary gales. Score only
+  the six initially bare columns. Compare off, high (10% jays on oak+beech),
+  local_high (10% jays, beech local), both_high (jays and rooks, beech
+  carried), both_local_high (jays and rooks, beech local), and local_low
+  (1% jays, beech local) across bird_target uniform, light, and open.
+  In both_high and both_local_high rooks take 10% of acorns first and jays
+  10% of the rest, so oak is split 10% rooks, 9% jays, 81% local (19%
+  carried, against 10% with jays alone). Rooks take no beech: jays carry
+  10% of it in both_high and none in both_local_high.
+  Woods (15 arms): 8 by 8 wrapped 250 m landscape (2 km by 2 km),
+  support_m=1500, Lakes weather with and without beech (lakes, nobeech),
+  rooks off. Compare closed woods under ordinary gales (gales_off,
+  gales_local_high, gales_local_high_open) against 1%/yr stand-clearing
+  gaps sparing stems under 5 m (reset_besides_wind=100, reset_spares_below=5:
+  gaps_off, gaps_local_high, gaps_local_high_light, gaps_local_high_open,
+  plus lakes gaps_high_open with jays also directing beech).
+  The carrying shares (1% and 10%) and light exponents (1 and 2) are priors.
+  The edge source columns stay connected throughout, so persistence there
+  does not prove closed-wood self-replacement.
+reproduce: |
+  swarm jobs submit -p weald --mem 32 --gpus 1 oak-dir-edge -- bash experiments/oak_directed.sh edge
+  swarm jobs submit -p weald --mem 32 --gpus 1 oak-dir-woods -- bash experiments/oak_directed.sh woods
+  swarm jobs wait EDGE_ID && swarm jobs wait WOODS_ID
+  swarm jobs pull EDGE_ID edge_run && swarm jobs pull WOODS_ID woods_run
+  uv run python experiments/oak_reduce.py edge_run/summary/*.csv woods_run/summary/*.csv > experiments/oak_directed.csv
+readout: |
+  Stems and trunk area (m²) per ha at years 100 (edge only), 300 and 600.
+  Felling, recruits past 1.3 m and acorns landed per ha are cumulative.
+  Shares use summed trunk areas across equal-area columns. Differences are
+  paired in seed order (1, 2, 3); share changes are in percentage points.
+  All four repeated uniform edge arms (off, high, local_high, local_low)
+  match experiments/oak_jays.csv with zero absolute difference.
+edge:
+  local_high_light minus local_high at 100:
+    oak share: [2.73, 2.03, 2.42]
+    oak trunk: [1.22, 0.85, 0.92]
+    oak stems: [9.26, 7.87, 8.80]
+    oak reaching 1.3 m: [10.42, 9.95, 10.65]
+    birch share: [-2.56, -1.93, -2.34]
+  local_high_open minus local_high at 100:
+    oak share: [3.13, 2.72, 4.10]
+    oak trunk: [1.40, 1.14, 1.67]
+    oak stems: [13.19, 10.88, 15.28]
+    oak reaching 1.3 m: [13.89, 12.73, 17.36]
+    birch share: [-2.95, -2.56, -2.93]
+  local_high_light minus local_high at 600:
+    oak share: [6.09, 5.16, 4.08]
+    oak trunk: [2.82, 2.31, 1.83]
+    oak stems: [7.87, 8.33, 8.80]
+    oak reaching 1.3 m: [87.04, 89.35, 99.31]
+    beech share: [0.22, -0.50, 2.30]
+    ash share: [-5.51, 0.54, -2.28]
+    birch share: [-0.80, -5.20, -4.10]
+    all stems: [82.64, 187.27, -109.95]
+    total trunk: [0.26, -1.01, -0.93]
+  local_high_open minus local_high at 600:
+    oak share: [10.38, 6.06, 6.99]
+    oak trunk: [4.66, 2.70, 3.05]
+    oak stems: [16.67, 9.49, 16.20]
+    oak reaching 1.3 m: [125.46, 105.32, 160.88]
+    beech share: [-1.72, -1.70, 3.27]
+    ash share: [-5.01, -2.47, 0.31]
+    birch share: [-3.65, -1.89, -10.58]
+    all stems: [-35.88, 253.24, 106.48]
+    total trunk: [-0.65, -1.26, -2.06]
+  high_light minus high at 600:
+    oak share: [0.71, 0.72, 1.40]
+    beech share: [3.14, 1.99, 0.01]
+    oak reaching 1.3 m: [27.78, 22.92, 24.31]
+  high_open minus high at 600:
+    oak share: [1.63, 0.19, 1.92]
+    beech share: [0.70, -0.28, 2.71]
+    oak reaching 1.3 m: [33.80, 26.85, 49.54]
+  both_local_high_light minus both_local_high at 600:
+    oak share: [7.30, 5.81, 0.16]
+    oak trunk: [3.23, 2.63, -0.02]
+    oak stems: [16.90, 12.04, 3.94]
+    oak reaching 1.3 m: [101.16, 95.60, 92.59]
+    all stems: [-21.53, 152.55, 397.69]
+    total trunk: [-0.31, -0.45, -0.82]
+  both_local_high_open minus both_local_high at 600:
+    oak share: [11.79, 5.34, 8.09]
+    oak trunk: [5.11, 2.15, 3.40]
+    oak stems: [25.23, 18.75, 17.36]
+    oak reaching 1.3 m: [154.40, 148.84, 207.64]
+    birch share: [-8.59, -3.71, -9.81]
+    all stems: [-130.32, 150.93, 44.44]
+    total trunk: [-0.80, -2.42, -0.94]
+  both_local_high_open minus off at 600:
+    oak share: [24.75, 10.31, 18.91]
+    oak trunk: [10.96, 4.44, 8.18]
+    oak stems: [46.53, 27.31, 39.81]
+    oak reaching 1.3 m: [322.92, 240.51, 347.69]
+    all stems: [-315.05, 73.15, -199.07]
+    total trunk: [-1.35, -2.73, -2.49]
+  both_high_light minus both_high at 600:
+    oak share: [0.14, 1.89, 3.98]
+    beech share: [3.16, -1.85, -1.17]
+    oak reaching 1.3 m: [33.33, 41.67, 47.92]
+  both_high_open minus both_high at 600:
+    oak share: [2.03, 2.43, 4.13]
+    beech share: [1.22, -0.93, -0.19]
+    oak reaching 1.3 m: [43.75, 67.13, 77.78]
+  local_low_light minus local_low at 600:
+    oak share: [0.3931, 0.7906, -0.0003]
+    oak reaching 1.3 m: [5.32, 6.48, 0.93]
+  local_low_open minus local_low at 600:
+    oak share: [1.0219, 0.7910, -0.0032]
+    oak reaching 1.3 m: [17.13, 6.48, 2.31]
+woods:
+  lakes at 600:
+    gales_local_high_open minus gales_local_high:
+      oak share: [0.46, 0.03, -0.35]
+      oak reaching 1.3 m: [2.43, 6.08, 2.43]
+      total trunk: [0.17, -0.36, 0.03]
+    gaps_local_high_light minus gaps_local_high:
+      oak share: [0.0, 0.0, 0.0]
+      oak stems: [0.0, 0.0, 0.0]
+      oak reaching 1.3 m: [9.55, 7.12, 13.02]
+      total trunk: [-0.46, 0.47, 0.14]
+    gaps_local_high_open minus gaps_local_high:
+      oak share: [0.0, 0.0, 0.1084]
+      oak stems: [0.0, 0.0, 0.1736]
+      oak reaching 1.3 m: [17.19, 11.28, 31.25]
+      all stems: [35.94, -10.76, 73.44]
+      total trunk: [-0.60, -0.34, -0.45]
+    gaps_high_open minus gaps_off:
+      oak share: [0.0, 0.0, 0.2277]
+      oak stems: [0.0, 0.0, 0.3472]
+      beech share: [53.13, 41.72, 48.03]
+      ash share: [-42.68, -33.68, -41.50]
+      all stems: [720.14, 430.21, 631.77]
+      total trunk: [4.93, 4.47, 3.61]
+  nobeech at 600:
+    gales_local_high_open minus gales_local_high:
+      oak share: [0.93, -0.17, 0.05]
+      oak reaching 1.3 m: [10.59, 2.26, 3.47]
+      total trunk: [0.18, 0.05, -0.83]
+    gaps_local_high_light minus gaps_local_high:
+      oak share: [0.0, 0.0, 0.0]
+      oak stems: [0.0, 0.0, 0.0]
+      oak reaching 1.3 m: [8.16, 10.24, 15.97]
+      total trunk: [-0.69, -0.22, 0.07]
+    gaps_local_high_open minus gaps_local_high:
+      oak share: [0.0015, 0.0, 0.0]
+      oak stems: [0.1736, 0.0, 0.0]
+      oak reaching 1.3 m: [17.01, 16.67, 34.55]
+      all stems: [37.85, -62.85, -1.74]
+      total trunk: [-0.25, -0.01, 0.06]
+finding: |
+  Directing bird caches toward lighter stands strongly lifts oak on open
+  ground beside a wood when beech remains local: at 10% carry, jays alone
+  raise year-600 oak share from 2.35–5.59% (uniform) to 6.43–11.68% (light,
+  +4.08 to +6.09 points) and 9.34–15.97% (open, +6.06 to +10.38 points,
+  14.6–25.9 oaks/ha). With rooks too (10% of acorns by rooks, 9% by jays,
+  81% local), directing both lifts year-600 oak from 7.72–13.38%
+  (uniform) to 11.38–20.68% under light (+0.16 to +7.30 points) and
+  13.06–25.16% under open (+5.34 to +11.79 points over uniform rooks,
+  +10.31 to +24.75 points over no birds).
+  When jays also direct beech nuts at 10% carry, beech holds 81.20–88.14%
+  (high_light) and 81.67–85.87% (high_open) of trunk at year 600 with jays
+  alone (oak 1.88–2.93% and 1.36–3.85%), and 79.08–85.27% (both_high_light)
+  and 78.42–86.19% (both_high_open) with directed rooks too (oak 3.07–5.89%
+  and 3.60–7.41%). At 1% carry with beech left local (local_low), directing
+  jays moves year-600 oak by -0.0003 to +0.79 points (light) and -0.0032 to
+  +1.02 points (open), ending at 0.86–3.54%.
+  Inside closed woods (gales) directed jays move oak by -0.35 to +0.93
+  points, as expected on a nearly uniform dark floor. Inside 1%/yr
+  stand-clearing gaps on the 2 km landscape, directed jays raise cumulative
+  oak recruits by 30.5–82.2% (+11.28 to +34.55/ha under open) yet still
+  leave 0–0.11% oak at year 600: standing oak is absent (0 stems/ha, 0%
+  trunk) in all six light runs and in four of the six open runs (lakes
+  seeds 1–2, nobeech seeds 2–3), while nobeech seed 1 retains 0.1736
+  stems/ha (0.0015% of trunk, rounding to 0.00% at two decimals) and lakes
+  seed 3 retains 0.1736 stems/ha (0.1084%). Directing beech too into gaps
+  (lakes gaps_high_open vs gaps_off) raises beech by 41.72–53.13 points to
+  70.12–84.72% (oak absent in two seeds, 0.23% and 0.35 stems/ha in seed 3).
+  These pooled whole-wood summaries (half of which exclude beech) do not
+  establish why oak still fails in gaps; one hypothesis is that with 90% of
+  acorns remaining local, the extra directed recruits (48–96 cumulative oak
+  recruits/ha across the whole wood against 10,750–17,891/ha for ash) remain
+  too few against ash (and beech where present).
+cost: |
+  Cheap check: tests/test_spatial_fft.py verified kernel mass balance,
+  uniform-floor equivalence, conservation across reachable land, and
+  concentration on bright gaps; a 50-year CPU smoke run of
+  experiments/oak_directed.py on seed 1 verified finite output and no slot
+  overflow before submitting the GPU batch.
+  Full batch: 93 runs of 64 stands for 600 years across two CUDA T4 GPUs
+  in parallel — oak-dir-edge (48 runs, 1509 s, peak 2060 MB) and
+  oak-dir-woods (45 runs, 1491 s, peak 2069 MB). No slot overflow or NaN.

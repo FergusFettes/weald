@@ -30,7 +30,8 @@ edge: |
   All arms use 4 km support to fit rooks. low and high switch off
   rook_oak and carry 1% or 10% by jay (oak, hazel and beech, 200–1200 m).
   both uses ordinary bird_carry, which also diverts 1% or 10% of oak
-  to rooks (1–4 km, weighted by floor light). Shares are guesses.
+  to rooks (1–4 km, weighted by floor light). Rooks take their share
+  first, leaving jays 0.99% or 9% of oak. Shares are guesses.
   Many rook flights leave this strip. This tests local arrival, with
   competing trees and subsequent seed production, not total dispersal.
 readout: |
