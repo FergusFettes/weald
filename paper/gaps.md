@@ -293,7 +293,7 @@ Numbered as in `methods.md`.
 - **On today’s middle count, more felling still costs oak** ([building runs](../experiments/oak_jays.yaml), three paired seeds).
   On the moist bench under ordinary gales, oak falls from 7.5–10.6 % of trunk at 300 years to 1.3–2.8 % at 600.
   Without beech it falls from 8.8–9.5 % to 1.0–2.8 %. With beech, stronger storms leave no oak standing at year 600
-  in any of the three runs, a loss of 1.28–2.77 percentage points. Without beech the loss is 0.98–1.78 points.
+  in any of the three runs, a loss of 1.28–2.77 percentage points. Without beech the loss is 0.98–1.78 points, and one of the three runs also ends with no oak standing.
   Across all six pairs, 1.31–1.82 times as many oaks reached 1.3 m per acorn landed,
   but only 29–40 % as many acorns landed. The stronger rule counts sway twice. Repeat both woods when #119 settles the rule.
 - **Jays give oak a head start on bare ground, and beech a lasting one** ([same runs](../experiments/oak_jays.yaml)).
@@ -302,6 +302,12 @@ Numbered as in `methods.md`.
   Leave beech nuts to spread locally while jays still carry acorns and oak gains 1.87–3.37 points
   (0.87–1.55 m²/ha) against carrying both. At 1 % carried the sign varies. Both rates are guesses.
   Seed trees remain next door throughout, so the new trees need not replace themselves.
+- **Directing bird caches toward open ground lifts oak strongly at the edge, but not in forest gaps** ([building runs](../experiments/oak_directed.yaml), three paired seeds, opt-in `bird_target="light"|"open"`, off by default).
+  On the bare strip beside seed trees at 10 % carry with beech left local, weighting jay landings by floor light (`light`) raises year-600 oak share from 2.35–5.59 % to 6.43–11.68 % (+4.08 to +6.09 points, +1.83 to +2.82 m²/ha), and weighting by floor light squared (`open`) raises it to 9.34–15.97 % (+6.06 to +10.38 points, 14.6–25.9 oaks/ha).
+  Directing rooks too (`both_local_high`, conserving in-domain carried acorns instead of discarding shaded landings) lifts year-600 oak to 13.06–25.16 % under `open` (+5.34 to +11.79 points over uniform rooks, +10.31 to +24.75 points over no birds, reaching 31–35 % at 1.25–1.5 km from the source wood).
+  When jays also direct beech nuts, beech still takes 81–88 % of trunk at year 600 and holds oak to 1.4–3.9 % (jays alone) or 3.6–7.4 % (with rooks); at 1 % carry the gain is 0.0–1.0 points.
+  Inside closed 2 km woods under ordinary gales, directed jays move oak by under 1 point. Inside 1 %/yr stand-clearing gaps sparing stems under 5 m, directed jays raise cumulative oak recruits by 31–82 % (+11.3 to +34.6/ha under `open`) yet still leave 0.0–0.11 % oak at year 600 (0.0 % in five of six runs), because 90 % of acorns stay local and ash and beech still outnumber oak in gaps; directing beech too into gaps raises beech by 41.7–53.1 points to 70.1–84.7 %.
+  The carrying shares and light exponents are priors, and the edge source columns stay connected throughout.
 - **Earlier storm and edge trials used the old middle count of 0.002.**
 - **Stronger storms also cost oak its seed supply** ([building runs](../experiments/oak_edge.yaml), three paired seeds, middle counts).
   On the moist bench oak falls from 5.8–8.5 % of trunk at year 300 to 0.8–2.2 % at 600 under the preset. Without beech it falls from 5.8–7.5 % to 0.6–2.0 %.
