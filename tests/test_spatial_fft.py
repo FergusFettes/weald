@@ -141,6 +141,9 @@ def test_directed_bird_caching_guards_mass_conservation_and_open_ground_concentr
             np.testing.assert_allclose(tot, 1.0, rtol=1e-12, atol=1e-12)
             if not jb:
                 assert float(m.jay_share[2]) == 0.0
+            # Rooks take their tenth of oak first, jays a tenth of the rest.
+            np.testing.assert_allclose(float(m.jay_share[1]), 0.09 if ro else 0.1, rtol=1e-6)
+            np.testing.assert_allclose(m.K[1].sum(), 0.81 if ro else 0.9, rtol=1e-6)
 
     # Uniform floor light matches uniform dispersal on land stands, even with sea cells and closed edges.
     for edges in ("wrapped", "wrapped_y", "closed"):

@@ -18,10 +18,13 @@ design: |
   sources (oak, ash, birch, beech) beside six bare columns, 250 m cells,
   wrapped across (wrapped_y), support_m=4000, ordinary gales. Score only
   the six initially bare columns. Compare off, high (10% jays on oak+beech),
-  local_high (10% jays, beech local), both_high (10% jays + 10% rooks,
-  beech carried), both_local_high (10% jays + 10% rooks, beech local),
-  and local_low (1% jays, beech local) across bird_target uniform, light,
-  and open.
+  local_high (10% jays, beech local), both_high (jays and rooks, beech
+  carried), both_local_high (jays and rooks, beech local), and local_low
+  (1% jays, beech local) across bird_target uniform, light, and open.
+  In both_high and both_local_high rooks take 10% of acorns first and jays
+  10% of the rest, so oak is split 10% rooks, 9% jays, 81% local (19%
+  carried, against 10% with jays alone). Rooks take no beech: jays carry
+  10% of it in both_high and none in both_local_high.
   Woods (15 arms): 8 by 8 wrapped 250 m landscape (2 km by 2 km),
   support_m=1500, Lakes weather with and without beech (lakes, nobeech),
   rooks off. Compare closed woods under ordinary gales (gales_off,
@@ -167,7 +170,8 @@ finding: |
   ground beside a wood when beech remains local: at 10% carry, jays alone
   raise year-600 oak share from 2.35–5.59% (uniform) to 6.43–11.68% (light,
   +4.08 to +6.09 points) and 9.34–15.97% (open, +6.06 to +10.38 points,
-  14.6–25.9 oaks/ha). Adding rooks lifts year-600 oak from 7.72–13.38%
+  14.6–25.9 oaks/ha). With rooks too (10% of acorns by rooks, 9% by jays,
+  81% local), directing both lifts year-600 oak from 7.72–13.38%
   (uniform) to 11.38–20.68% under light (+0.16 to +7.30 points) and
   13.06–25.16% under open (+5.34 to +11.79 points over uniform rooks,
   +10.31 to +24.75 points over no birds).

@@ -304,7 +304,7 @@ Numbered as in `methods.md`.
   Seed trees remain next door throughout, so the new trees need not replace themselves.
 - **Directing bird caches toward open ground lifts oak strongly at the edge, but not in forest gaps** ([building runs](../experiments/oak_directed.yaml), three paired seeds, opt-in `bird_target="light"|"open"`, off by default).
   On the bare strip beside seed trees at 10 % carry with beech left local, weighting jay landings by floor light (`light`) raises year-600 oak share from 2.35–5.59 % to 6.43–11.68 % (+4.08 to +6.09 points, +1.83 to +2.82 m²/ha), and weighting by floor light squared (`open`) raises it to 9.34–15.97 % (+6.06 to +10.38 points, 14.6–25.9 oaks/ha).
-  Directing rooks too (`both_local_high`, conserving in-domain carried acorns instead of discarding shaded landings) lifts year-600 oak from 7.72–13.38 % (`uniform`) to 11.38–20.68 % under `light` (+0.16 to +7.30 points) and 13.06–25.16 % under `open` (+5.34 to +11.79 points over uniform rooks, +10.31 to +24.75 points over no birds).
+  Directing rooks too (`both_local_high`: 10 % of acorns by rooks, 9 % by jays and 81 % local, conserving in-domain carried acorns instead of discarding shaded landings) lifts year-600 oak from 7.72–13.38 % (`uniform`) to 11.38–20.68 % under `light` (+0.16 to +7.30 points) and 13.06–25.16 % under `open` (+5.34 to +11.79 points over uniform rooks, +10.31 to +24.75 points over no birds).
   When jays also direct beech nuts at 10 % carry, beech holds 81.20–88.14 % (`high_light`) and 81.67–85.87 % (`high_open`) of trunk at year 600 with jays alone (oak 1.88–2.93 % and 1.36–3.85 %), and 79.08–85.27 % (`both_high_light`) and 78.42–86.19 % (`both_high_open`) with directed rooks too (oak 3.07–5.89 % and 3.60–7.41 %).
   At 1 % carry with beech left local (`local_low`), directing jays moves year-600 oak by −0.0003 to +0.79 points (`light`) and −0.0032 to +1.02 points (`open`), ending at 0.86–3.54 %.
   Inside closed 2 km woods under ordinary gales, directed jays move oak by −0.35 to +0.93 points.
@@ -334,7 +334,7 @@ Numbered as in `methods.md`.
   These differences include the effect of losing seed trees. The stronger rule is a diagnostic trial (GAP 19).
 - **Jays help oak reach bare ground beside a wood.** On a made-up strip with oak, ash, birch and beech at one end, carrying 10 % of the crop
   adds 1.6–3.7 standing oaks a hectare on the bare side by year 100. Oak gains 0.36–1.73 points of trunk, beech 13.6–15.2.
-  At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too, the high rate gives oak another
+  At 1 % carried, oak changes by −0.01 to +0.24 points. Both rates are guesses. With rooks too (10 % of acorns by rooks, 9 % by jays), the high rate gives oak another
   0.39–0.79 points. The run ends before we know whether the new oaks replace themselves ([same runs](../experiments/oak_edge.yaml)).
 - **Move:** building ([runs](../experiments/oak_first.yaml), three seeds, no deer or disease). On `boxes` oak falls to 0.5–1 stems over 7 cm
   a hectare by year 600, with beech or without. **Entry loses it:** that number is 62–73 % of oak's shortfall behind ash and beech, light at the

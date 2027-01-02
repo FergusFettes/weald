@@ -240,7 +240,8 @@ class Config:
     support_m: float = 150.0
     disperse_method: str = "shift"  # shift (fixed offset order) | fft (same sum by FFT; for a wide kernel)
     # birds carry and bury a share of nuts in one hop (spatial.BIRD_HOPS): off | low | high (shares guessed, spatial.BIRD_SHARE);
-    # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name
+    # jays for oak, hazel and beech, rooks for oak onto open ground (by floor light); the nutcracker for hazel only by name.
+    # Rooks take their share first and jays theirs of the rest: with both, high is 10 % rooks, 9 % jays, 81 % local for oak
     bird_carry: str = "off"
     # This switch affects the local kernel only. National far seed has its own travel rules.
     jay_beech: bool = True  # turn off to leave beech on its local kernel while jays carry acorns
