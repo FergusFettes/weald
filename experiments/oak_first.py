@@ -24,6 +24,7 @@ OUT = Path(os.environ.get("OAK_OUT", Path.home() / "tmp/oak-first"))
 M, YEARS, CELL, SLOTS, BIG = 8, 600, 30.0, 4096, 7.0
 WOODS = {"lakes": (8.5, 5.5, 1800.0), "nobeech": (8.5, 5.5, 1800.0), "lowland": (9.5, 6.2, 750.0)}
 OLD_OAK = True  # every arm here and in the benches built on this file ran at the preset's oak before 1 January 2027, 0.0012 | 0.002 | 0.0028, and is pinned to it; oak_preset.py turns this off
+OLD_LEAF = True  # every arm here and in the benches built on this file up to boxes@1cf1b502 ran with birch's old leaf (leaf_stem="off"); oak_edge.py --current turns this off
 OAK = {"young_oak": "by_seeds"}
 GAPS = {"disturbance": "storm+reset", "reset_besides_wind": 100.0, "reset_spares_below": 5.0}
 CLEAN, SWAP = {"reset_spares_below": 0.0}, {"side_light": "swap"}
@@ -77,7 +78,8 @@ def make(wood, arm, seed):
                 climate="fixed", wet_rule="limits", slots=SLOTS, observe_entry=True, observe_light=True) | ARMS[arm]
     if OLD_OAK:
         cfg |= old_oak(cfg["young_end"], kinds(wood), cfg)
-    cfg |= {"leaf_stem": ARMS[arm].get("leaf_stem", "off")}  # birch's leaf as the stored runs had it
+    if OLD_LEAF and "leaf_stem" not in ARMS[arm]:
+        cfg |= {"leaf_stem": "off"}
     return runner("individuals", ground, lib=load("british15").subset(kinds(wood)), **cfg)
 
 

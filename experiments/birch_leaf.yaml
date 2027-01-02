@@ -64,7 +64,9 @@ verdict: >
   All five lines are met, so the boxes preset takes forrester2017_birch: boxes@ec07d919, was boxes@1cf1b502. leaf_stem "off" puts the old leaf back,
   and the older scripts that kept oak's old number now name the old leaf too.
 scoring_me: >
-  Right: closed birch at Rannoch, dry Highland pine, bog at 400 years, the trial's seedlings at 1,000, the twelve kinds. Wrong: lowland closed birch came
+  Right: closed birch at Rannoch, dry Highland pine, bog at 5 and 17 cm (without trial seedlings) for pine's gain at 400 years, the trial's seedlings
+  at 1,000, the twelve kinds. Wrong: on 17 cm bog with the trial's seedlings at 400 years pine gained 7.4 to 9.3 points (above 3 to 8 at middle and
+  high ends), and birch fell by about a quarter to a third (27 to 31 %, and 32 to 39 % on 17 cm bog) rather than half; lowland closed birch came
   lower (21 to 26 for 25 to 33); with the lent slope pine gained 2 to 5 points only at 0.824, low end, as birch was hardly there; on the slopes with oak's
   slope the low end lost 21 m2/ha for 12 to 20; on the wettest floodplain pine lost 1 to 4 points for a gain of 2 to 6.
 limits: >

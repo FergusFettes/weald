@@ -45,7 +45,7 @@ g2 = type("G", (), {"pet_form": g.pet_form, "grid": g.grid, "classes": tuple(g.c
 TODAY = dict(crowns="crowded", young_light="counted", young_p0=0.05, young_m=10.0, young_k="today",
              mortality=("background_max_age", "slow_growth_forclim", "cold_dieback", "flood_stress", "shade_young"),
              drought_form="line", drought_end="hard", growth_budget="light", light_even=True, drought_slopes=g.pet_form, crown_hazel_cm2=19.0, crown_elm="lime",
-             leaf_crown=(("hazel", 16.6),), young_hazel_l0=0.026, young_hazel_seed=0.05, drought_keep=("alder",))
+             leaf_crown=(("hazel", 16.6),), leaf_stem=BOXES["leaf_stem"], young_hazel_l0=0.026, young_hazel_seed=0.05, drought_keep=("alder",))
 TAKE, TK = os.environ.get("TAKE", ""), os.environ.get("TAKE_KIND", "elm")
 lib = load("british15").subset(KINDS)
 if TAKE in ("shade", "height"):

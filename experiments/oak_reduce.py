@@ -1,4 +1,4 @@
-"""Reduce oak_edge or oak_replay stdout files, one complete arm per file."""
+"""Reduce oak_edge, oak_directed or oak_replay stdout files, one complete arm per file."""
 import csv
 import sys
 from collections import defaultdict
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from weald.run.boxes import HASH
 
-NAMES = (HASH, "c9e2930c")  # today's preset, and the one the stored oak_edge, oak_replay and oak_wind runs were written under
+NAMES = (HASH, "1cf1b502", "c9e2930c")  # today's preset, before birch's measured leaf (oak_directed, oak_jays, oak_advancing), and before oak's new count (oak_edge, oak_replay, oak_wind)
 STOCK = ("stems", "ba", "oak_stems")
 FLOW = ("felled", "oak_recruits", "ash_recruits", "oak_seed")
 
