@@ -7,16 +7,20 @@ import numpy as np
 import oak_first as bench
 
 from weald.core.model import RAW
-from weald.run.boxes import BOXES, HASH
+from weald.run.boxes import BOXES
+
+PRESET = "c9e2930c"  # historical oak and birch leaf (oak_replay.yaml)
 
 
-def run(wood, arm, folder, years=600):
+def setup(wood, arm):
+    bench.OLD_OAK = True
+    bench.OLD_LEAF = True
+    bench.CELL = 30.0
     bench.SLOTS = BOXES["slots"]
     rule = "gales_pulse" if arm == "replay" else arm
     bench.ARMS[arm] = dict(young_end="middle", disperse_method="fft", storm_rule=rule)
     r = bench.make(wood, arm, 1)
-    names = list(r.lib.names)
-    oak = names.index("oak")
+    oak = list(r.lib.names).index("oak")
     if arm == "replay":
         # Replace only oak. The bench has no background rain or rook dispersal.
         local = r.model.seed_density
@@ -25,15 +29,22 @@ def run(wood, arm, folder, years=600):
             return local(*args, **kwargs).at[..., oak].set(0)
 
         r.model.seed_density = without_oak
+    return r, PRESET
+
+
+def run(wood, arm, folder, years=600):
+    r, label = setup(wood, arm)
+    names = list(r.lib.names)
+    oak = names.index("oak")
 
     out = csv.writer(sys.stdout)
     out.writerow(["hash", "wood", "arm", "seed", "year", "column", "stems", "ba", "felled",
                   "oak_stems", "oak_recruits", "ash_recruits", "oak_seed", *names])
     for seed in (1, 2, 3):
         r.ground = bench.make(wood, arm, seed).ground
-        path = folder / f"{HASH}-{wood}-{seed}.npy"
+        path = folder / f"{label}-{wood}-{seed}.npy"
         if arm == "replay":
-            crop = np.load(path if path.exists() else folder / f"c9e2930c-{wood}-{seed}.npy")  # crops kept under the preset's name before 1 January 2027, same oak
+            crop = np.load(path)
 
             def forcing(span, read=r.ground.forcing, crop=crop):
                 incoming = np.zeros((*crop[span].shape, len(names)), dtype=crop.dtype)
@@ -59,7 +70,7 @@ def run(wood, arm, folder, years=600):
             ba = data[-1, :, RAW.index("ba")]
             stems = data[-1, :, RAW.index("stems")]
             recruits = data[:, :, RAW.index("recruits")].sum(0)
-            out.writerow([HASH, wood, arm, seed, year, 0, stems.sum(), ba.sum(),
+            out.writerow([label, wood, arm, seed, year, 0, stems.sum(), ba.sum(),
                           data[:, :, RAW.index("felled")].sum(), stems[oak], recruits[oak],
                           recruits[names.index("ash")], data[:, oak, RAW.index("e_seed")].sum(),
                           *(100 * ba / ba.sum())])

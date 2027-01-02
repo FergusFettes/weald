@@ -317,7 +317,8 @@ class Config:
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
     # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends) | forrester2017_stand: pine alone
-    # uses stand trunk area | forrester2017_density: pine alone uses stems per hectare | forrester2017_birch: birch's row alone
+    # uses stand trunk area | forrester2017_density: pine alone uses stems per hectare | forrester2017_birch: birch's row alone,
+    # as the boxes preset has it
     leaf_stem: str = "off"
     # Optional diameter (cm) below which stems count in proportion to trunk area in the density equation.
     leaf_density_full_cm: float = 0.0

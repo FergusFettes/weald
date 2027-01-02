@@ -54,7 +54,7 @@ ENTRY = {"planted": "planted", "mean": "hard_mean", "shared": "hard_shared"}
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG, "peat", "unhalved", *BOG_GUESSES}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG, "peat", "unhalved", "birchleaf", *BOG_GUESSES}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -163,6 +163,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
         changes["wet_slope"] = ENTRY[key]
     for key in on.intersection(YOUNG):
         changes["seedling_wet"] = YOUNG[key]
+    changes["leaf_stem"] = "forrester2017_birch" if "birchleaf" in on else "off"  # off as the stored runs had it; birch_leaf.yaml
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:

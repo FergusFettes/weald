@@ -251,7 +251,7 @@ def run_one(wold_data: Path, swings: dict[str, np.ndarray], profile: str, bog: s
     raw_wold_pet_form = mg.pet_form
 
     ground = BoxGround(mg, crop, elev, aspect)
-    changes = ({"slots": slots} if slots != BOXES["slots"] else {}) | rates.old_oak(young_end, kinds)  # oak as the stored runs had it
+    changes = ({"slots": slots} if slots != BOXES["slots"] else {}) | {"leaf_stem": "off"} | rates.old_oak(young_end, kinds)  # oak and birch's leaf as the stored runs had it
     cfg, name = boxes(
         young_end=young_end,
         seedling_end="hill",

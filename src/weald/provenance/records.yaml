@@ -387,7 +387,7 @@ rules:
     status: adapted
     cite: forrester2017 Table A.5 (via librarian leaf-area-1.md)
     read: secondhand
-    how: 'Config.leaf_stem forrester2017, off by default. Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more. forrester2017_birch takes birch''s row alone'
+    how: 'Config.leaf_stem, off by default; the boxes preset takes forrester2017_birch since 2 January 2027 (experiments/birch_leaf.yaml). forrester2017: Mends birch (12.9, 34.8 -> 18.8, 69.3 m2 at 10, 20 cm), pine (12.8, 33.8 -> 7.1, 23.9), oak (18.0, 58.6 -> 22.3, 98.0), alder (18.0, 58.6 -> 9.2, 31.0); aspen within a third, kept; the rest have no row. Stand-grown trees: a free tree carries more. forrester2017_birch takes birch''s row alone'
     numbers: {10.0: 'cm, first thickness compared', 20.0: 'cm, second thickness compared'}
   small stems in pine leaf density:
     code: [processes.rates.density_weight]

@@ -3,7 +3,7 @@
 uv run python experiments/oak_edge.py lakes|nobeech gales|gales_edge|edge_oak|edge_others|gales_pulse|pulse_oak|pulse_others [years] [--current]
 uv run python experiments/oak_edge.py edge off|low|high|both_low|both_high|local_low|local_high [years] [--current]
 
-Defaults to the historical oak count, 600 years in woods and 100 at the edge.
+Defaults to the historical preset (boxes@c9e2930c: old oak and birch leaf), 600 years in woods and 100 at the edge. --current uses today's preset.
 Prefix a bird arm with wind_ for gales_edge. local_* keeps beech local. Run one arm per process.
 """
 import csv
@@ -44,18 +44,15 @@ def split_wind(model, alternate, oak_only):
     model._gales = fall
 
 
-def run(wood, arm, years=None, *, current=False):
+def setup(wood, arm, *, current=False):
     bench.OLD_OAK = not current
+    bench.OLD_LEAF = not current
     pulse_split = arm in ("pulse_oak", "pulse_others")
     edge_split = arm in ("edge_oak", "edge_others")
     edge = wood == "edge"
-    if years is None:
-        years = 100 if edge else 600
-    if years <= 0 or years % 50:
-        raise ValueError("years must be a positive multiple of 50")
     changes = dict(young_end="middle", disperse_method="fft")
+    bench.CELL = 250.0 if edge else 30.0  # sample at quarter-km intervals over the jay reach
     if edge:
-        bench.CELL = 250.0  # sample at quarter-km intervals over the jay reach
         if arm.startswith("wind_"):
             changes["storm_rule"] = "gales_edge"
         birds = arm.removeprefix("wind_")
@@ -75,6 +72,16 @@ def run(wood, arm, years=None, *, current=False):
     if pulse_split:
         bench.ARMS["pulse"] = changes | dict(storm_rule="gales_pulse")
         split_wind(r.model, bench.make(site, "pulse", 1).model, arm == "pulse_oak")
+    return r, HASH if current else "c9e2930c", site, edge
+
+
+def run(wood, arm, years=None, *, current=False):
+    edge = wood == "edge"
+    if years is None:
+        years = 100 if edge else 600
+    if years <= 0 or years % 50:
+        raise ValueError("years must be a positive multiple of 50")
+    r, label, site, edge = setup(wood, arm, current=current)
     names = list(r.lib.names)
     oak = names.index("oak")
     out = csv.writer(sys.stdout)
@@ -97,7 +104,7 @@ def run(wood, arm, years=None, *, current=False):
                 ba = data[-1, :, RAW.index("ba")]
                 stems = data[-1, :, RAW.index("stems")]
                 recruits = data[:, :, RAW.index("recruits")].sum(0)
-                out.writerow([HASH if current else "c9e2930c", wood, arm, seed, year, col, stems.sum(), ba.sum(),
+                out.writerow([label, wood, arm, seed, year, col, stems.sum(), ba.sum(),
                               data[:, :, RAW.index("felled")].sum(), stems[oak], recruits[oak],
                               recruits[names.index("ash")], data[:, oak, RAW.index("e_seed")].sum(),
                               *(100 * ba / ba.sum() if ba.sum() else np.zeros_like(ba))])

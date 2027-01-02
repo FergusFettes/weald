@@ -2,7 +2,7 @@
 on lowland ground, the Finnish control plots, twelve kinds mixed. Arms: base | table (deaths by ten-year growth as counted) | size (and
 falling with thickness, oak's own count by size lent to all) | crown (crowded crowns half as wide again and nothing else, pine) |
 leaf (leaf by trunk as measured, Forrester 2017, where weald's is more than a third off) | density (pine by diameter and stems per ha) | shaded (leaf at a given trunk falls with the leaf above it, and growth
-with it: Didion 2009, canopy forclim2009) | shaded_leaf (the same shade with the growth cut switched off).
+with it: Didion 2009, canopy forclim2009, which reads no leaf_stem) | shaded_leaf (the same shade with the growth cut switched off).
 Both use 2009 leaf for shade and to share caught light among trees; shaded_leaf's switch (A_CLGF 1e9) also
 removes the crown-length factor beside the leaf ratio in the cut, so in a mixture it removes more than leaf lost.
 Each run is a process of its own; a run that fails is printed and counted.
@@ -16,8 +16,8 @@ TEN = json.dumps({"growth_mean": 10})
 ARMS = {"base": {}, "table": {"DEATHS": "growth_table", "ALSO": TEN},
         "size": {"DEATHS": "growth_table", "ALSO": TEN, "RATES": json.dumps({"GROWTH_DEATH_SIZE": 1.0})},
         "leaf": {"ALSO": json.dumps({"leaf_stem": "forrester2017"})},
-        "shaded": {"ALSO": json.dumps({"canopy": "forclim2009"})},
-        "shaded_leaf": {"ALSO": json.dumps({"canopy": "forclim2009"}), "RATES": json.dumps({"A_CLGF": 1e9})}}
+        "shaded": {"ALSO": json.dumps({"canopy": "forclim2009", "leaf_stem": "off"})},
+        "shaded_leaf": {"ALSO": json.dumps({"canopy": "forclim2009", "leaf_stem": "off"}), "RATES": json.dumps({"A_CLGF": 1e9})}}
 if len(sys.argv) > 3:
     ARMS["density"] = {"ALSO": json.dumps({"leaf_stem": "forrester2017_density"})}
     ARMS = {k: ARMS[k] for k in sys.argv[3].split(",")}

@@ -19,8 +19,9 @@ import oak_edge as edge_mod
 import oak_first as bench
 
 from weald.core.model import RAW
-from weald.run.boxes import BOXES, HASH
+from weald.run.boxes import BOXES
 
+PRESET = "1cf1b502"  # boxes before birch's measured leaf (oak middle 0.0046, leaf_stem="off")
 TARGETS = ("uniform", "light", "open")
 
 
@@ -83,17 +84,22 @@ def parse_arm(wood, arm):
     return changes
 
 
-def run(wood, arm, years=600, seeds=(1, 2, 3)):
-    if years <= 0 or years % 50:
-        raise ValueError("years must be a positive multiple of 50")
+def setup(wood, arm, seed=1):
     bench.OLD_OAK = False
+    bench.OLD_LEAF = True
     bench.CELL = 250.0
     bench.SLOTS = BOXES["slots"]
     changes = parse_arm(wood, arm)
     bench.ARMS[arm] = changes
     edge = wood == "edge"
     site = "lakes" if edge else wood
-    r = bench.make(site, arm, seeds[0])
+    return bench.make(site, arm, seed), PRESET, site, edge
+
+
+def run(wood, arm, years=600, seeds=(1, 2, 3)):
+    if years <= 0 or years % 50:
+        raise ValueError("years must be a positive multiple of 50")
+    r, label, site, edge = setup(wood, arm, seeds[0])
     names = list(r.lib.names)
     oak = names.index("oak")
     ash = names.index("ash")
@@ -116,7 +122,7 @@ def run(wood, arm, years=600, seeds=(1, 2, 3)):
                 ba = data[-1, :, RAW.index("ba")]
                 stems = data[-1, :, RAW.index("stems")]
                 recruits = data[:, :, RAW.index("recruits")].sum(0)
-                out.writerow([HASH, wood, arm, seed, year, col, stems.sum(), ba.sum(),
+                out.writerow([label, wood, arm, seed, year, col, stems.sum(), ba.sum(),
                               data[:, :, RAW.index("felled")].sum(), stems[oak], recruits[oak],
                               recruits[ash], data[:, oak, RAW.index("e_seed")].sum(),
                               *(100 * ba / ba.sum() if ba.sum() else np.zeros_like(ba))])

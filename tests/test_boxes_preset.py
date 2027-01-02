@@ -195,6 +195,19 @@ def test_a_moved_young_number_moves_the_presets_name():
     assert fingerprint(YOUNG | {"ends": YOUNG["ends"] | {"ash": (0.026, 0.5)}}) != HASH
 
 
+def test_the_preset_gives_birch_alone_its_measured_leaf():
+    from weald.bench.common import boxes_runner, taxa
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    g, names = SyntheticGround.sites([{}], patches=1), ["pine", "birch", "oak"]
+    now, old = (boxes_runner(g, lib=taxa(names), young_end="middle", seedling_end="hill", bog="none", drought_slopes=g.pet_form, light_even=True,
+                             changes={"leaf_crown": (), "drought_keep": ()} | c).model for c in ({}, {"leaf_stem": "off"}))
+    leaf = [[float(m.params0["fol_c2"][i] * m.params0["fol94_a1"][i] * 20.0 ** m.params0["fol94_a2"][i]) / 2 for i in range(3)] for m in (now, old)]
+    a, b, c = rates.LEAF_STEM["birch"]
+    assert leaf[0][1] == pytest.approx(c * np.exp(a) * 20.0**b, rel=1e-4) and leaf[1][1] == pytest.approx(34.8, abs=0.1)
+    assert leaf[0][::2] == leaf[1][::2]
+
+
 def test_oak_goes_back_to_its_old_three_by_name():
     from weald.bench.common import boxes_runner, taxa
     from weald.ground.synthetic import SyntheticGround
@@ -264,3 +277,36 @@ def test_an_old_bench_keeps_the_old_oak_unless_its_caller_names_one(bench, monke
     assert oak() == 0.0028
     assert oak(young_m2=(("oak", 0.0046),)) == 0.0046
     assert oak(young_oak="old_low") == 0.0012
+
+
+def test_oak_first_old_leaf_flag_and_mix_cell_follow_preset(monkeypatch):
+    import ast
+    import importlib
+    from pathlib import Path
+
+    from weald.run.boxes import BOXES
+
+    root = Path(__file__).parents[1]
+    monkeypatch.syspath_prepend(str(root / "experiments"))
+    mod = importlib.import_module("oak_first")
+    monkeypatch.setattr(mod, "M", 1)
+    monkeypatch.setattr(mod, "OLD_LEAF", True)
+    monkeypatch.setitem(mod.ARMS, "trial", {})
+    assert mod.make("lowland", "trial", 1).model.cfg.leaf_stem == "off"
+    monkeypatch.setitem(mod.ARMS, "trial", {"leaf_stem": "forrester2017_birch"})
+    assert mod.make("lowland", "trial", 1).model.cfg.leaf_stem == "forrester2017_birch"
+    monkeypatch.setattr(mod, "OLD_LEAF", False)
+    monkeypatch.setitem(mod.ARMS, "trial", {})
+    assert mod.make("lowland", "trial", 1).model.cfg.leaf_stem == BOXES["leaf_stem"]
+
+    # mix_cell.py follows the preset's leaf_stem so closed_deaths.py's base/table/size arms do not mix two leaves.
+    tree = ast.parse((root / "bench_box/mix_cell.py").read_text())
+    today_calls = [
+        node.value for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "TODAY" for t in node.targets)
+        and isinstance(node.value, ast.Call)
+    ]
+    assert len(today_calls) == 1
+    leaf_kw = {kw.arg: ast.unparse(kw.value) for kw in today_calls[0].keywords}
+    assert leaf_kw.get("leaf_stem") == "BOXES['leaf_stem']"
