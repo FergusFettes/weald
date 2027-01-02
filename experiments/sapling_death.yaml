@@ -1,0 +1,10 @@
+# The borrowed 30 % a year under 4 cm: is that what loses oak and hazel?
+asked: "heartwood, sapling-death.md, 2 January 2027"
+label: building
+the guess to break: "slow growth kills stems under 4 cm at stress_p_sapling 0.30 a year, every kind, a number of birch and Douglas fir saplings (dekker2009); that is what loses oak and hazel"
+seen in the code before any run: "under this preset (young_light counted) a stem under 4 cm is judged slow on its growth with the LIGHT part out, so the dark cannot bring the 0.30 on; what kills in the dark under 4 cm is shade_young, at 5 % a year at each kind's darkest living light and more below it. experiments/young_shade_death.yaml said so on 31 December. The 0.30 can fire only where the ground, the drought or the shared-out growth stops a stem. night_hazel_oak's knock-outs took off both rules, so 'slow growth' there means either"
+step 1:
+  runs: "planted wood of night_hazel_oak, seed 1, 1,000 years, no rate changed: one tells the deaths under 4 cm apart (shade rule; slow by R; slow by width alone), one those of 4 to 20 cm. And the same with stress_p_sapling 0.049 for every kind, not counted"
+  forecast: {oak, years 0 to 1000, share of deaths: "under 4 cm 75 % [55, 90], nearly all by the shade rule; the 0.30 rule under 5 %; 4 to 20 cm slow 20 % [5, 40]", hazel: "under 4 cm 80 %, the 0.30 rule under 10 %", crowns with 0.049: "every kind within 2 points of the base at 600 and 1,000"}
+  the guess stands if: "the 0.30 rule takes over a third of oak's or of hazel's deaths, or 0.049 moves oak's or hazel's crown by over 5 points at 1,000"
+  else: "the guess is wrong: say so and stop, and steps 2 and 3 are not run"
