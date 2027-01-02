@@ -2515,7 +2515,7 @@ class Model:
     def directed_bird_density(self, seeds_t, share, K_ring, floor, area):
         """Seeds per m2 carried by birds (share, K_ring) and directed to reachable land stands in proportion to
         floor light (bird_target 'light') or floor light squared ('open'). Preserves boundary and treeless losses
-        while conserving carried seed across reachable land stands."""
+        while conserving carried seed where reachable land receives light. With no lit destination, the carried share is lost."""
         land = 1 - self.treeless
         w = jnp.clip(floor, 0.0, 1.0) * land
         if self.cfg.bird_target == "open":

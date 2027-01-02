@@ -290,12 +290,26 @@ Numbered as in `methods.md`.
   −0.4 at Breckland (0.8 %), down on all ten seeds; elsewhere the mean moves by 0.4 % or less. Why is not shown.
 - **On the benches, where oak is sown, it still loses over half its trunk from 300 to 600 on the mean of three seeds,** at every end: middle 4.6 to 1.7 m²/ha in the lowland and 3.9 to 0.9 in the Lakes. Low to high moves every kind, so it is not oak's range.
   Oak's 0.015 alone does the same with waiting deaths up (`young_p0` 0.30, ×0.32) or as measured (×0.41).
+- **Opening gaps with the advancing storm edge costs oak more than it gains** ([building runs](../experiments/oak_advancing.yaml), three paired seeds per wood).
+  This optional rule counts sway once. Compared with ordinary gales it fells 134–227 more stems per hectare over 600 years.
+  Oak falls from 5.89–10.00 % of trunk at year 300 to 0.44–1.67 % at 600 with beech, and from 6.24–7.81 % to 0.64–0.80 % without.
+  At 600 that leaves oak 0.53–1.45 percentage points below ordinary gales with beech and 0.18–1.99 below without.
+  Ash holds 48–52 % with beech and 61–65 % without.
+  Giving oak alone the new risk costs it 0.19–1.83 points across the six pairs. Giving only its neighbours the new risk moves oak
+  by +0.02 to +0.56 points with beech and −0.18 to +0.31 without. Losing oak to wind also costs the wood seed.
+  With the new risk on all trees, 11–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
+  That explains the extra loss under stronger wind. The earlier light trials below bear on why oak declines even under ordinary gales.
+  The storm fit rests on pine and spruce. How often oak falls remains uncertain.
+- **Under the same advancing edge, jays still help oak early on bare ground beside a wood** ([same runs](../experiments/oak_advancing.yaml)).
+  At year 100 carrying 1 % of the crop adds 0.19–0.42 points of oak against no birds, and carrying 10 % adds 2.08–3.45.
+  At 600 the lower rate costs oak 0.24–0.64 points. At the higher rate the change runs from −0.30 to +0.92 points and beech holds 83–87 %.
+  Jays also carry beech nuts. Neither guessed rate gives a lasting gain on all three seeds.
 - **On today’s middle count, more felling still costs oak** ([building runs](../experiments/oak_jays.yaml), three paired seeds).
   On the moist bench under ordinary gales, oak falls from 7.5–10.6 % of trunk at 300 years to 1.3–2.8 % at 600.
   Without beech it falls from 8.8–9.5 % to 1.0–2.8 %. With beech, stronger storms leave no oak standing at year 600
   in any of the three runs, a loss of 1.28–2.77 percentage points. Without beech the loss is 0.98–1.78 points, and one of the three runs also ends with no oak standing.
   Across all six pairs, 1.31–1.82 times as many oaks reached 1.3 m per acorn landed,
-  but only 29–40 % as many acorns landed. The stronger rule counts sway twice. Repeat both woods when #119 settles the rule.
+  but only 29–40 % as many acorns landed. The stronger rule counts sway twice.
 - **Jays give oak a head start on bare ground, and beech a lasting one** ([same runs](../experiments/oak_jays.yaml)).
   Carrying 10 % of both crops adds 0.99–3.72 points of oak trunk share at year 100 against no birds.
   At 600 the difference runs from −1.58 to +1.81 points and beech holds 81–86 % of trunk.
