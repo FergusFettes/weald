@@ -1205,6 +1205,25 @@ def light_response_94(L, kla):
     return jnp.maximum(g1 + (kla - 1) * (g9 - g1) / 8, 0.0)
 
 
+# Light at the lowest living leaf of grown trees in closed woods, share of open light, (low, high): pine 0.22 from one Scots pine
+# stand on one clear day, 0.09 black pine's (Wiesner 1907); birch and oak as told in gaps.md, GAP 17; ash one figure. A tree whose
+# top is darker than this has no leaf its kind is known to keep. Beech's, 0.017, is under the curve's own stop and changes nothing.
+LIGHT_FOOT = {"pine": (0.09, 0.22), "birch": (0.08, 0.11), "oak": (0.04, 0.08), "ash": (0.17, 0.17), "beech": (0.017, 0.017)}
+
+
+def light_foot_of(names, end):
+    """Each kind's LIGHT_FOOT at an end, 0 (no stop of its own) where none is measured; end may be (kind, light) pairs instead."""
+    if isinstance(end, str):
+        if end not in ("low", "high"):
+            raise ValueError(f"light_foot: off, low, high or (kind, light) pairs, not {end!r}")
+        at = {t: v[end == "high"] for t, v in LIGHT_FOOT.items()}
+    else:
+        at = {t: float(v) for t, v in end}
+        if bad := [t for t, v in at.items() if t not in names or not 0 <= v < 1]:
+            raise ValueError(f"light_foot: {bad} not among the kinds, or light outside 0 to 1")
+    return np.array([at.get(t, 0.0) for t in names])
+
+
 # Low edges of the light bands of the shade-tolerance score (niinemets2006tolerance via janse2007, p. 1253): 1 needs
 # over 50 % of open light, 2 25-50, 3 10-25, 4 5-10, 5 2-5
 SCORE_LIGHT = ((1.0, 2.0, 3.0, 4.0, 5.0), (0.50, 0.25, 0.10, 0.05, 0.02))
@@ -1513,6 +1532,8 @@ def optimum_times_reduction(h, L, drv, p, how="square_root", light="weald", wet=
         f_light = light_response_94(jnp.ones_like(L), p["kla94"]) * L * (1 + k) / (L + k)
     else:
         f_light = light_response(L, p["lc"]) if light == "weald" else light_response_94(L, p["kla94"])
+        if "light_foot" in p:  # no growth where the tree's top is darker than its kind's lowest living leaf
+            f_light = jnp.where(L < p["light_foot"], 0.0, f_light)
     other = [drv["f_gdd"], drv["f_drought"]] + ([drv["f_wet"]] if wet == "inside" else []) + ([drv["f_n"]] if "f_n" in drv else [])
     if how == "geometric_light_outside":
         R = f_light * combine(other, "multiplicative") ** (1.0 / len(other))

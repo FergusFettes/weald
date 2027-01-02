@@ -75,6 +75,7 @@
 | processes.rates.SHADE_CURVES | each tree's hazard at 5 % light and its fall to 10 % | adapted | from SHADE_DEAD, each tree alone | source | in the code |
 | processes.rates.SHADE_SCORE | shade scores of the trees with a measured death curve | published | niinemets2006tolerance Appendix A | source | in the code |
 | run.national.GRASS_ROUND_KM | side of the block over which open grass is averaged | borrowed | wights browse.taken (c1d4ab5): the 5 x 5 km block centred on the square, weighted by land (wights, 24 Dec) | secondhand | 5.0 |
+| processes.rates.LIGHT_FOOT | share of open light at the lowest living leaf in closed woods, low and high end, five kinds; ash and beech one figure each | adapted | palmroth (Scots pine, one stand, one clear day), wiesner1907 (black pine, birch, oak), kull1999 (oak), via librarian low-leaf-light-and-young-deaths-1.md and toy-stand-inputs-1.md | secondhand | in the code |
 | processes.rates.LEAF_STEM | (a, b, C) of leaf by breast-height thickness, both birches, Scots pine, oak, poplars, alders | published | forrester2017 Table A.5 via librarian leaf-area-1.md | secondhand | in the code |
 | processes.rates.LEAF_DENSITY | (a, b, C, s) for pine by diameter and stems per hectare | published | forrester2017 Table A.5 eq. 6 via experiments/pine_leaf_stand.py | secondhand | in the code |
 | processes.rates.LEAF_STAND | (a, b, C, s) of pine's leaf by breast-height thickness and stand trunk area | published | forrester2017 Table A.5 eq. 4 (N 518, via librarian, swarm #7) | secondhand | in the code |

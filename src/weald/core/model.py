@@ -282,6 +282,9 @@ class Config:
     # spread over the patch, kLAtt) | forclim2009 (Didion et al. 2009: dynamic foliage and its growth feedback)
     canopy: str = "forclim1994"
     light_curve: str = "forclim1994"  # growth's light response: weald (lc) | forclim1994 (eqs. 3.22-3.24 by kla94) | saturating (rates.K_LIGHT)
+    # grown trees stop growing where the light at their top is under that at their kind's lowest living leaf (rates.LIGHT_FOOT),
+    # and then die as stopped trees do: off | low | high, or (kind, light) pairs. Fades in with the grown curve under young_light counted
+    light_foot: str | tuple = "off"
     k_light: str = "fit"  # saturating: fit | low | high | rows_low | rows_high (rates.k_light_of)
     # young trees' light (rates.YOUNG_*): forclim, as grown trees | counted: enter above the darkest living light at 1.3 m,
     # grow by the saturating curve, pay the light budget as s**L, are slow by growth with the light part out, and die of
@@ -314,7 +317,7 @@ class Config:
     growth_budget: str = "off"  # off | light: height growth held within each tree's share of its stand's caught light (rates.light_budget)
     light_even: bool = False  # growth_budget light with no rsds in the forcing: rates.RSDS everywhere, named, or refused
     # off | forrester2017: kinds whose leaf by stem is off measured take it (rates.leaf_stem_mends) | forrester2017_stand: pine alone
-    # uses stand trunk area | forrester2017_density: pine alone uses stems per hectare
+    # uses stand trunk area | forrester2017_density: pine alone uses stems per hectare | forrester2017_birch: birch's row alone
     leaf_stem: str = "off"
     # Optional diameter (cm) below which stems count in proportion to trunk area in the density equation.
     leaf_density_full_cm: float = 0.0
@@ -726,6 +729,10 @@ class Model:
             over = dict(cfg.k_light_over)
             k = np.array([over.get(t, kk) for t, kk in zip(self.taxa, k)])
             self.params0["k_light"] = jnp.asarray(k, float)
+        if cfg.light_foot != "off":
+            if cfg.light_curve == "saturating":
+                raise ValueError("light_foot stops the grown curve: light_curve weald or forclim1994")
+            self.params0["light_foot"] = jnp.asarray(rates.light_foot_of(list(self.taxa), cfg.light_foot), float)
         if (cfg.leaf_stem != "off" or cfg.leaf_crown) and cfg.canopy not in ("forclim1994", "forclim2009"):
             raise ValueError("leaf_stem and leaf_crown are read only by canopy forclim1994 (leaf_crown also forclim2009)")
         if cfg.leaf_stem != "off" and cfg.canopy != "forclim1994":
@@ -733,9 +740,11 @@ class Model:
         if cfg.leaf_density_full_cm != 0:
             if cfg.leaf_stem != "forrester2017_density" or not 0 < cfg.leaf_density_full_cm < float("inf"):
                 raise ValueError("leaf_density_full_cm requires forrester2017_density and a finite positive diameter")
-        if cfg.leaf_stem == "forrester2017":
+        if cfg.leaf_stem in ("forrester2017", "forrester2017_birch"):
             p0 = self.params0
             self.leaf_mends = rates.leaf_stem_mends(list(self.taxa), np.asarray(p0["fol_c2"]), np.asarray(p0["fol94_a1"]), np.asarray(p0["fol94_a2"]))
+            if cfg.leaf_stem == "forrester2017_birch":
+                self.leaf_mends = {t: v for t, v in self.leaf_mends.items() if t == "birch"}
             a1, a2 = np.array(p0["fol94_a1"], float), np.array(p0["fol94_a2"], float)
             for i, t in enumerate(self.taxa):
                 if t in self.leaf_mends:
@@ -752,7 +761,7 @@ class Model:
                     a1[i], a2[i] = 2 * c * np.exp(a) / float(p0["fol_c2"][i]), b
             self.params0 |= {"fol94_a1": jnp.asarray(a1), "fol94_a2": jnp.asarray(a2), ("leaf_density" if density else "leaf_ba"): jnp.asarray(slope)}
         elif cfg.leaf_stem != "off":
-            raise ValueError("leaf_stem: off | forrester2017 | forrester2017_stand | forrester2017_density")
+            raise ValueError("leaf_stem: off | forrester2017 | forrester2017_birch | forrester2017_stand | forrester2017_density")
         if cfg.light_spots < 0 or not 0 <= cfg.light_spots_keep <= 1:
             raise ValueError("light_spots: 0 or more; light_spots_keep: 0 to 1")
         if cfg.light_spots > 0:

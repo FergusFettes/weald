@@ -1,0 +1,36 @@
+status: building
+question: Do closed pine and birch hold too much trunk because overtopped trees live on in light where their kind keeps no leaf (#1)?
+rule: >
+  light_foot, off by default. A grown tree (from 3 to 5 cm, as the grown light curve fades in) does not grow
+  while the light at its top is under the light at its kind's lowest living leaf in closed woods, and then
+  dies as stopped trees do. The curve above the stop is untouched, so leaders grow as before. It can only
+  raise a kind's stop, since light at the lowest leaf is a floor under light at the top, not a measure of it.
+light:
+  high: {pine: 0.22, birch: 0.11, ash: 0.17, oak: 0.08}
+  low: {pine: 0.09, birch: 0.08, ash: 0.17, oak: 0.04}
+  today: every light-lover 0.08, ash 0.065, beech 0.05 (ForClim's curve). Oak and beech do not move.
+  doubt: >
+    Pine's 0.22 is one Scots pine stand on one clear day; 0.09 is black pine's. Ash's is one figure.
+second_rule: >
+  leaf_stem forrester2017_birch, birch's measured leaf alone. Why this row and not oak's or pine's, which
+  GAP 17 left open: light measured under each kind, as -ln(light) over trunk area. Birch 0.07 to 0.17 (Sweden), where
+  weald at 8 to 30 m2/ha has 0.075 to 0.107, the low half, so more leaf is allowed. Pine 0.05 to 0.09, where weald
+  at 62 m2/ha has 0.048, already under it, so the row that cuts pine's leaf goes the wrong way. Oak 0.063 to
+  0.099 by age against weald's 0.065 at 120 years, where the French rule gives about 0.080: some more leaf, not the row's 1.7 times.
+run: |
+  GUSTS=<wold's Rannoch gusts> uv run python experiments/light_foot.py run out.jsonl 16
+  uv run python experiments/reserve_boxes.py grow reserves.jsonl 16 foot
+seen_before: >
+  Seed 1, low end, 100 years. Pine 62.0 (off), 61.4 at a stop of 0.10, 55.4 at 0.15, 47.9 at 0.22, with 591 stems from 7 cm for
+  1,172. Birch at 80 years 42.8, then 42.0 at 0.11. Halving or cutting to a third birch's light use left it at 44 and 36 (high end), so
+  birch's borrowed light use is not its fault. Earlier runs had birch at 25 to 28 on its measured leaf.
+marks: pine at 100 yr 46 by class 4, 51 by class 6 (its own height); birch at 80 at most 31; oak at 200 30 to 41; beech at 100 at most 47; several kinds at 300 yr; Finland gains 9.5 in 12.3 years; Pfynwald 2 holds 29.1
+forecast:
+  pine_100yr: {foot: 46 to 53 on all six, middle: 53 to 58, low: within 1 of the preset}
+  birch_80yr: {foot: 40 to 48, leaf: 25 to 31, both: 23 to 30}
+  oak_and_beech: the same to the last digit
+  finland: {foot: "gain 7.0 to 8.8, stems 1,100 to 1,270"}
+  kinds_300yr: three or more in every run; pine and ash lose crowns, oak, elm and hazel gain
+  pfynwald_2: 51 falls to 38 to 45 at 300 to 500 years
+  reserves_median_area: within 1.5 m2/ha of the preset, since beech leads 15 of 20
+sinks_it: pine over 51 on two seeds of three at either end, fewer than three kinds on two seeds at either end, or Finland's gain under 7
