@@ -36,9 +36,11 @@ def split(r, band):
         "count_width": (lambda R, d, p: slow(R, d, p) * (inside(d) & ~by_r(R, p)), PARTS["slow by width alone"]),
     }
     names = tuple(n for n in r.model.cfg.mortality if n not in new) + tuple(new)
-    for n, (_, cause) in new.items():
+    for n, (fn, cause) in new.items():
+        if n not in fns:  # a check builds the model again by its rules' names
+            rates.register("mortality", n, src="a count, no rule of its own")(fn)
         core.CAUSE_OF[n] = cause
-        rates.STUMP_LEFT[n] = 0.0
+        rates.STUMP_LEFT.setdefault(n, 0.0)
     r.model.mort = [new[n][0] if n in new else fns[n] for n in names]
     r.model.cfg = replace(r.model.cfg, mortality=names)
 
