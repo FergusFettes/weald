@@ -363,7 +363,7 @@ rules:
     status: assumed
     cite: 'balandier2006 (Trees 20:363-370, abstract): within 29 even-aged oak stands in France the variation coefficient of transmittance ran from 5 to 45 %, rising with stem density. The gamma form and the persistence are weald''s'
     read: secondhand
-    how: 'Config.light_spots (c), off at 0. 45 % is c 0.02 if those floors had 4 % light and about 0.05 if 15 %; the abstract does not say. Old mixed woods may be patchier. The stand''s mean light, its floor and light_budget''s caught light do not change. Waiting seedlings still grow by the mean floor light. Single trees under counted entry with entry_cap none only; National refuses it.'
+    how: 'Config.light_spots (c), off at 0. 45 % is c 0.02 if those floors had 4 % light and about 0.05 if 15 %; the abstract does not say. On weald''s own floors of about 4 %, c 0.05 is a variation of about 75 %, past that range. Old mixed woods may be patchier. The stand''s mean light, its floor and light_budget''s caught light do not change. Waiting seedlings still grow by the mean floor light. Single trees under counted entry with entry_cap none only; National refuses it.'
     numbers: {1.0e-9: 'guard', 12: 'sd of the gamma kept in the table', 30.0: 'room past that for small shapes', 20001: 'steps of the table', 5.0: 'sd of the normal the table spans', 1001: 'steps of the normal', 0.5: 'middle of a part', 2: 'middle of a step'}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps, core.model.Model._budget]

@@ -116,6 +116,16 @@ not shown: |
   disease or outside seed, and the lowland wood rests on lent drought
   slopes (GAP 21).
 
+how far c 0.05 spreads the light: |  # added 2 January 2027, after review; no new runs
+  At 4 % light c 0.05 is a variation of 75 %, and 76-81 % on the floors
+  these woods ended with. That is past Balandier's 45 % unless those
+  stands were much lighter. c 0.02 is 45-48 % here, the top of the range.
+gales c 0.02, years 300-600, lakes | nobeech | lowland:
+  floor light %: "3.5 | 3.8 | 4.0"
+  oaks past 7 cm, times the even floor: "1.9 | 2.4 | 1.5"
+  oak trunk at 600 over 300: "0.20 | 0.16 | 0.28"
+  verdict: "oak's share at 600 rises on 1 of 9 pairs; stems over 15 cm were not counted in this arm"
+
 # ---- a fourth look, forecast before it ran ----
 fourth why: |
   The 2.2-2.6 above is a sum. night_hazel_oak.yaml, merged meanwhile,
