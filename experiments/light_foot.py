@@ -16,6 +16,13 @@ LEAF = {"leaf_stem": "forrester2017_birch"}
 NO_ASH = [["pine", 0.22], ["birch", 0.11], ["oak", 0.08]]
 ARMS = {"base": {}, "foot": {"light_foot": "high"}, "middle": {"light_foot": [["pine", 0.155], ["birch", 0.095]]}, "low": {"light_foot": "low"},
         "leaf": LEAF, "both": LEAF | {"light_foot": "high"}, "both_no_ash": LEAF | {"light_foot": NO_ASH}}
+
+
+def settings(arm, args):
+    """The arm's settings, its (kind, light) pairs cut to the kinds the bench grows."""
+    have = {"rannoch_ba.py": args[1:2], "finn_control.py": ["pine"]}.get(args[0])
+    foot = ARMS[arm].get("light_foot")
+    return ARMS[arm] | ({"light_foot": [x for x in foot if x[0] in have]} if have and isinstance(foot, list) else {})
 LOWLAND = {"PLACE": "lowland", "START": "thick", "READ": "100,200"}
 
 
@@ -45,7 +52,7 @@ def run(out, side):
         on = cores.get()
         try:
             got = subprocess.run(["taskset", "-c", on, sys.executable, str(ROOT / "bench_box" / args[0]), *args[1:]],
-                                 env=os.environ | env | {"ALSO": json.dumps(ARMS[arm])}, capture_output=True, text=True)
+                                 env=os.environ | env | {"ALSO": json.dumps(settings(arm, args))}, capture_output=True, text=True)
         finally:
             cores.put(on)
         rows = [x for x in got.stdout.splitlines() if x.startswith("{")]
