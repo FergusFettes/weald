@@ -247,6 +247,11 @@ class Config:
     nutcracker: bool = False
     rook_oak: bool = True  # turn off to isolate jays under bird_carry
     rook_hazel: bool = False  # assumed, no source: rooks bury hazelnuts as they do acorns, same share and reach
+    # Where birds cache carried nuts within their hop ring (local kernel only):
+    # uniform (default: jays uniform in K, rooks scaled by floor so shaded landings are lost);
+    # light | open: jays (and rooks when on) direct in-domain carried seed to reachable land stands in proportion
+    # to floor light (light) or floor light squared (open), conserving in-domain carried seed.
+    bird_target: str = "uniform"
     seed_rain: float = 0.0  # seeds per m2 per year for every taxon
     seed_rain_years: int | None = None  # rain stops at this year; None: never
     est_cap: float = rates.EST_CAP  # 0 shuts establishment under every rule
@@ -1042,6 +1047,10 @@ class Model:
             self.gl_names, gp, _ = ground_layer.load(cfg.ground_kinds)
             self.gl_warm = bool(np.any(np.asarray(gp["warm_hi"]) > 0))
             self.gl = {k: jnp.asarray(v, float) for k, v in gp.items()}
+        if cfg.bird_target not in ("uniform", "light", "open"):
+            raise ValueError("bird_target: uniform | light | open")
+        if cfg.bird_target != "uniform" and (cfg.bird_carry == "off" or cfg.dispersal == "none"):
+            raise ValueError("bird_target requires bird_carry != 'off' and dispersal != 'none'")
         if cfg.pine_local is not None and (cfg.dispersal != "two_dt" or "pine" not in self.taxa):
             raise ValueError("pine_local requires pine and two_dt dispersal")
         if cfg.dispersal != "none":
@@ -1053,17 +1062,28 @@ class Model:
                     raise ValueError("pine_local needs a positive scale below disp_m and a share in (0, 1]")
                 local, _ = kernels(cfg.dispersal, [scale], cell_m, cfg.support_m)
                 K[pine] = share * local[0] + (1 - share) * K[pine]
-            self.K, self.K_rook = K, None
+            self.K, self.K_jay, self.K_rook = K, None, None
             if cfg.bird_carry != "off":
                 share = BIRD_SHARE[cfg.bird_carry]
                 ways = ["jay"] + (["nutcracker"] if cfg.nutcracker else [])
+                jay_on = np.zeros(len(self.taxa))
                 for way in ways:
                     kinds, lo, hi = BIRD_HOPS[way]
                     if way == "jay" and not cfg.jay_beech:
                         kinds = tuple(k for k in kinds if k != "beech")
                     ring = hop_kernel(lo, hi, cell_m, self.radius)
-                    for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
-                        K[t] = (1 - share) * K[t] + share * ring
+                    if way == "jay" and cfg.bird_target != "uniform":
+                        if cfg.tiles:
+                            raise ValueError("directed bird caching is not tiled")
+                        for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
+                            K[t] = (1 - share) * K[t]
+                            jay_on[t] = share
+                        if jay_on.any():
+                            self.K_jay = ring[None] * np.ones((len(self.taxa), 1, 1))
+                    else:
+                        for t in (self.taxa.index(k) for k in kinds if k in self.taxa):
+                            K[t] = (1 - share) * K[t] + share * ring
+                            jay_on[t] *= 1 - share
                 kinds, lo, hi = BIRD_HOPS["rook"]
                 if not cfg.rook_oak:
                     kinds = ()
@@ -1075,10 +1095,13 @@ class Model:
                     self.K_rook = hop_kernel(lo, hi, cell_m, self.radius)[None] * np.ones((len(self.taxa), 1, 1))
                     self.rook_share = jnp.asarray(on * share)
                     self.K = K * (1 - (on * share)[:, None, None])
+                    jay_on = jay_on * (1 - on * share)
                 else:
                     self.K = K
+                if self.K_jay is not None:
+                    self.jay_share = jnp.asarray(jay_on)
         else:
-            self.K, self.K_rook, self.radius = None, None, 0
+            self.K, self.K_jay, self.K_rook, self.radius = None, None, None, 0
 
     # ---- state -----------------------------------------------------------------------------------
 
@@ -2476,6 +2499,25 @@ class Model:
         landed = disperse(seeds_t.sum(-2) * self.rook_share, self.K_rook, self.cfg.edges, self.cfg.disperse_method)
         return jnp.broadcast_to((landed / self.cell_area)[..., None, :], seeds_t.shape)
 
+    def directed_bird_density(self, seeds_t, share, K_ring, floor, area):
+        """Seeds per m2 carried by birds (share, K_ring) and directed to reachable land stands in proportion to
+        floor light (bird_target 'light') or floor light squared ('open'). Preserves boundary and treeless losses
+        while conserving carried seed across reachable land stands."""
+        land = 1 - self.treeless
+        w = jnp.clip(floor, 0.0, 1.0) * land
+        if self.cfg.bird_target == "open":
+            w = w * w
+        w_cell = (w * area).sum(-1, keepdims=True) / self.cell_area
+        land_cell = (land * area).sum(-1, keepdims=True) / self.cell_area
+        k1 = K_ring[:1]
+        reach_w = disperse(w_cell, k1, self.cfg.edges, self.cfg.disperse_method)
+        reach_m = disperse(land_cell, k1, self.cfg.edges, self.cfg.disperse_method)
+        mean_w = reach_w / jnp.maximum(reach_m, 1e-12)
+        src = seeds_t.sum(-2) * share
+        scaled = jnp.where(mean_w > 0, src / jnp.where(mean_w > 0, mean_w, 1.0), 0.0)
+        landed = disperse(scaled, K_ring, self.cfg.edges, self.cfg.disperse_method)
+        return (landed / self.cell_area)[..., None, :] * w[..., None]
+
     def phase_b(self, state, dens, floor, drv, f, p, year, seed, gcell, area, cls=None, est=None):
         """Establishment and soil. Returns state and recruits per (..., C, T)."""
         cfg = self.cfg
@@ -2908,9 +2950,16 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, gcell, seed, year)
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
-        dens = self.seed_density(seeds_t if sp is None else seeds_t * sp[..., None], area if sp is None else area * sp, tiled=self.cfg.tiles)
+        seeds_cell = seeds_t if sp is None else seeds_t * sp[..., None]
+        area_cell = area if sp is None else area * sp
+        dens = self.seed_density(seeds_cell, area_cell, tiled=self.cfg.tiles)
+        if self.K is not None and self.K_jay is not None:
+            dens = dens + self.directed_bird_density(seeds_cell, self.jay_share, self.K_jay, floor, area_cell)
         if self.K is not None and self.K_rook is not None:  # rooks bury in the open
-            dens = dens + self.rook_density(seeds_t if sp is None else seeds_t * sp[..., None]) * floor[..., None]
+            if self.cfg.bird_target == "uniform":
+                dens = dens + self.rook_density(seeds_cell) * floor[..., None]
+            else:
+                dens = dens + self.directed_bird_density(seeds_cell, self.rook_share, self.K_rook, floor, area_cell)
         home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:
@@ -3043,9 +3092,15 @@ class Model:
         elif self.cfg.ground_layer != "off":
             state, est = self._ground(state, f, floor, p, lay.gcell, seed, year, cls)
         sp = None if self.cfg.patch_m2 is None else self.speaks(state["frac"])
-        dens = lay.gather(self.seed_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]), lay.area, tiled=self.cfg.tiles))
+        seeds_dense = lay(seeds_t if sp is None else seeds_t * sp[..., None])
+        dens = lay.gather(self.seed_density(seeds_dense, lay.area, tiled=self.cfg.tiles))
+        if self.K is not None and self.K_jay is not None:
+            dens = dens + lay.gather(self.directed_bird_density(seeds_dense, self.jay_share, self.K_jay, lay(floor), lay.area))
         if self.K is not None and self.K_rook is not None:
-            dens = dens + lay.gather(self.rook_density(lay(seeds_t if sp is None else seeds_t * sp[..., None]))) * floor[..., None]
+            if self.cfg.bird_target == "uniform":
+                dens = dens + lay.gather(self.rook_density(seeds_dense)) * floor[..., None]
+            else:
+                dens = dens + lay.gather(self.directed_bird_density(seeds_dense, self.rook_share, self.K_rook, lay(floor), lay.area))
         home = dens
         rain = self.cfg.seed_rain
         if self.cfg.seed_rain_years is not None:

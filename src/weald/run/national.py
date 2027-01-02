@@ -360,6 +360,8 @@ class National:
         self.seed_m2, self.h_mat = np.asarray(p["seed_m2"]), np.asarray(p["h_mat"])
         if r.model.K is None:
             raise ValueError("dispersal is 'none': seed from edges, neighbour blocks and founders would never leave its cell")
+        if r.cfg.bird_target != "uniform":
+            raise ValueError("bird_target is only implemented for single-grid runs, not National")
         self.K = np.asarray(r.model.K)  # (T, 2R+1, 2R+1), local kernel
         # rooks' hops at their share of the crop, buried only in the open where they land; model.K holds the rest
         self.K_rook = None if r.model.K_rook is None else np.asarray(r.model.K_rook) * np.asarray(r.model.rook_share)[:, None, None]
