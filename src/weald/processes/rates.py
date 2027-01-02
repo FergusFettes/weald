@@ -1208,6 +1208,7 @@ def light_response_94(L, kla):
 # Light at the lowest living leaf of grown trees in closed woods, share of open light, (low, high): pine 0.22 from one Scots pine
 # stand on one clear day, 0.09 black pine's (Wiesner 1907); birch and oak as told in gaps.md, GAP 17; ash one figure. A tree whose
 # top is darker than this has no leaf its kind is known to keep. Beech's, 0.017, is under the curve's own stop and changes nothing.
+# Tried and not adopted: it takes pine and ash from measured woods they lead (experiments/light_foot.yaml).
 LIGHT_FOOT = {"pine": (0.09, 0.22), "birch": (0.08, 0.11), "oak": (0.04, 0.08), "ash": (0.17, 0.17), "beech": (0.017, 0.017)}
 
 
