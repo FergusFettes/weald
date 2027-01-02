@@ -223,6 +223,7 @@ def pace(m=8, seed=1, rule="today"):
 
 def table():
     rows = [json.loads(p.read_text()) for p in sorted(OUT.glob("*.json"))]
+    rows = [r for r in rows if r.get("start", START) == START]
     rows = [r for r in rows if r.get("slots") == 4096] or rows
     if not rows:
         sys.exit(f"nothing in {OUT}")
