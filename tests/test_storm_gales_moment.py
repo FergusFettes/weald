@@ -119,7 +119,7 @@ def test_pulse_uses_travel_time_and_stops_at_first_peak():
     assert pulse[-1] == base[-1]
 
 
-@pytest.mark.parametrize("rule", ["gales_pulse", "gales_roots"])
+@pytest.mark.parametrize("rule", ["gales_pulse", "gales_roots", "gales_edge"])
 def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only(rule):
     from weald.bench.common import runner
     from weald.ground.synthetic import SyntheticGround
@@ -144,6 +144,14 @@ def test_mixed_stand_uses_spruce_drag_on_spruce_slots_only(rule):
     depth = rates.CROWN_FRAC * h
     anchor = rates.anchorage(h, rates.stem_dbh(h, pe), pe["creg"] * rates.CREG_REF)
     for i, taxon in enumerate(("spruce", "pine", "oak")):
+        if rule == "gales_edge":
+            resistance = 3.589 * h * rates.stem_dbh(h, pe)**2 * .72 if taxon == "pine" else anchor
+            cap = rates.open_moment(h, b, depth, gust, taxon)
+            loads = rates.edge_loads(h, spacing, jnp.minimum(b, spacing), depth,
+                                     gust / rates.GUST_MEAN, cap, taxon, resistance)
+            expected = rates.edge_fall(*loads, 0., .25)
+            np.testing.assert_allclose(actual[:, i], expected[:, i])
+            continue
         period = rates.PULSE_PERIOD
         hold = 1.
         if rule == "gales_roots" and taxon in ("pine", "spruce"):

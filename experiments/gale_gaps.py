@@ -114,7 +114,7 @@ def scatter(pine, spruce, nb, seen, gradual):
             )
 
 
-def main():
+def stands():
     pine = list(rows("storm1987_pine_stands.csv", "top_height_m", ["area_blown_pct"]))
     spruce = list(
         rows(
@@ -130,6 +130,11 @@ def main():
                 for r in csv.DictReader(f)
             ]
         )
+    return pine, spruce, nb
+
+
+def main():
+    pine, spruce, nb = stands()
     seen = np.array(pine)[:, -1]
     print(_park_scores())
     print(

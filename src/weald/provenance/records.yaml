@@ -449,6 +449,14 @@ rules:
     read: source
     how: 'Stand and open moments use spruce drag for Sitka and pine drag for all other taxa (DRAG_CN). lam = breadth x depth x CD / spacing^2 is twice the rhomboid frontal area per ground (capped at 0.6), so displacement uses sqrt(cd1 x lam) while friction uses sqrt(cs + cr x lam / 2) (0.305 at the cap, matching fgr gammasolved_fun.R); shelter: the log profile over a closed canopy (Raupach at its cap, same lam / 2) under the taller of the stand''s own canopy (stems at least half the tallest) and the eight neighbours'' mean; stems under GALES_H_MIN stand; storm_spread shares one shift of log(M / A) per stand. Off in Config. In boxes the shared SD is 0.15 (prior), leaving 0.20 between trees, the low end of the GALES_SIGMA reading. Nicoll Fig. 3 does not give the split.'
     numbers: {1024: 'the live pool sized in whole 1,024s, so a run compiles for few sizes', 0.75: 'DRAG_CN''s exponent for pine, worked as one reciprocal square root', 1.0611: 'ForestGALES eq. 6 gust factor at the edge term''s base (x = 0), gfadj 1', 4.2: 'the same', 8.0: 'neighbours of a cell', 25.0: 'm/s, the fastest wind the drag curve is held to (DRAG_CN, 10-25 m/s)'}
+  storm, advancing edge:
+    code: [processes.rates.edge_loads, processes.rates.edge_fall]
+    equation: 'After the first row, p(next falls) = interior + EDGE_RESET x p(fall) x (edge - interior), conditional on shared strength'
+    status: fitted
+    cite: 'Gardiner 2000 eqs. 4–6 as in fgr, experiments/gale_numbers.yaml and gale_shared.yaml'
+    read: secondhand
+    how: 'Use the peak at zero or five heights over the mean at five. Replace the base gust factor and remove the extra crown weight on both loads. Like stems stand in for upwind neighbours. Fit the two gap probabilities on 1987 pine and Carron at shared log SD 0.15.'
+    numbers: {0.075: minimum spacing/height, 0.45: maximum spacing/height, 5: interior distance in heights, 2.7193: peak, 0.061: peak, 0.9701: peak, 1.273: peak, 1.1127: peak, 0.0311: peak, 0.68: mean, 0.0385: mean, 0.4785: mean, 1.7239: mean, 0.0316: mean, 1.0611: base gust factor, 4.2: base gust factor}
   storm, conifer sway:
     code: [processes.rates.sway_period]
     equation: 'Effective period = 1 / (PULSE_HEIGHTS times pooled frequency in Hz)'
@@ -1217,6 +1225,12 @@ constants:
   rates.F_CW: {value: 1.1, status: assumed, range: [1.0, 1.2], how: 'leaning crown''s weight; ForestGALES computes it from Neild and Wood 1999, not given', cite: '', read: none}
   rates.STEM_FORM: {value: 0.45, status: assumed, range: [0.35, 0.55], how: between a cone (0.33) and a paraboloid (0.5), cite: '', read: none}
   rates.GREEN_DENSITY: {value: 900.0, cite: 'ForestGALES 2.5 manual p. 52: typically 850-1000 kg/m3', status: published, read: source}
+  rates.EDGE_START: {value: 0.71, cite: '1987 pine and Carron, experiments/gale_shared.yaml', status: fitted, range: [0, 1], read: source, how: 'Fraction of files starting at a gap.'}
+  rates.EDGE_RESET: {value: 0.84, cite: '1987 pine and Carron, experiments/gale_shared.yaml', status: fitted, range: [0, 1], read: source, how: 'Probability a fall exposes the next tree.'}
+  rates.EDGE_ROWS: {value: 10, status: assumed, read: none, how: 'Illustrative file length in rows as in experiments/gale_edge.yaml.'}
+  rates.WOOD_WIND: {value: 0.59, cite: 'Oliver and Mayhead 1974, experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Hourly mean over wood relative to station, extended from one pine wood to all stands.'}
+  rates.HOUR_PEAK: {value: 1.28, cite: 'experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Scale peak moment from 30 seconds to an hour.'}
+  rates.PINE_PULL: {value: 3.589, cite: 'Peltola 2000, experiments/gale_numbers.yaml', status: adapted, read: secondhand, how: 'Uprooting moment in N m per m height and squared cm diameter from 44 Finnish pines.'}
   rates.PINE_HOLD: {value: 0.72, cite: 'Seipulis 2026, Latvian pine, experiments/gale_numbers.yaml', status: assumed, range: [0.72, 1.0], read: secondhand, how: 'Range spans first damage to ultimate strength. First damage relative to final moment. Assume repeated loading finishes every damaged pine, extending the ratio from 18–27 m to all heights.'}
   rates.PULSE_HEIGHTS: {value: 0.63, cite: '1987 pine and Carron 1968, experiments/storm_roots.yaml', status: fitted, range: [0.56, 0.68], read: source, how: 'Pulse length in tree heights fitted with pooled sway and PINE_HOLD. Range tested, not confidence limits.'}
   rates.PULSE_PERIOD: {value: 3.6, cite: '1987 pine and Carron 1968, check 4.5b, experiments/storm_pulse.yaml', status: fitted, range: [3.4, 3.8], read: source, how: 'Effective seconds for a pulse one height long, assuming the same period at all heights. Sensitivity endpoints, not confidence limits.'}

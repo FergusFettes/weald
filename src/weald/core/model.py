@@ -265,6 +265,7 @@ class Config:
     storm_spread: float = 0.0
     # quine uses a height ramp, lift the Carron step, gales the ForestGALES moment and Nicoll anchorage.
     # gales_interior uses the interior peak, gales_pulse a fitted gust duration.
+    # gales_edge fits advancing gaps to 1987 and Carron, with Finnish pine pulls and first damage.
     # gales_roots adds conifer sway and first damage for pine. Like gales_pulse it counts sway twice.
     # gales_winter and gales_pulse_winter assume bare deciduous crowns at each annual peak.
     storm_rule: str = "gales"  # no ground gley where the ground gives no gleyed share
@@ -440,7 +441,7 @@ class Config:
 
     @property
     def gales(self):
-        return self.storm_rule in ("gales", "gales_winter", "gales_interior", "gales_roots", "gales_pulse", "gales_pulse_winter")
+        return self.storm_rule in ("gales", "gales_edge", "gales_winter", "gales_interior", "gales_roots", "gales_pulse", "gales_pulse_winter")
 
 
 SLOT_M2 = 4.0  # most ground a single-tree slot may stand for, m2: a young wood holds thousands of stems a ha
@@ -855,6 +856,8 @@ class Model:
             if unknown:
                 raise ValueError(f"missing winter drag for {sorted(unknown)}")
             self.params0["drag_scale"] = jnp.asarray([rates.WINTER_DRAG[t] for t in self.taxa], float)
+        if cfg.storm_rule == "gales_edge":
+            self.params0["edge_pine"] = jnp.asarray([t == "pine" for t in self.taxa], float)
         if cfg.storm_rule == "gales_roots":
             self.params0["sway_conifer"] = jnp.asarray([t in ("pine", "spruce") for t in self.taxa], float)
             self.params0["root_hold"] = jnp.asarray([rates.PINE_HOLD if t == "pine" else 1.0 for t in self.taxa])
@@ -1538,6 +1541,15 @@ class Model:
             drag = pe["drag_scale"] if self.cfg.storm_rule in ("gales_winter", "gales_pulse_winter") else 1.0
             curve = (pe["drag_c"], pe["drag_n"]) if "spruce" in self.taxa else "pine"
             dbh = rates.stem_dbh(hs, pe)
+            if self.cfg.storm_rule == "gales_edge":
+                anchor = jnp.where(pe["edge_pine"] > 0, rates.PINE_PULL * hs * dbh**2 * rates.PINE_HOLD,
+                                   rates.anchorage(hs, dbh, pe["creg"] * rates.CREG_REF)) * soil
+                cap = rates.open_moment(hs, b, depth, g, curve)
+                loads = rates.edge_loads(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN,
+                                         cap, curve, anchor)
+                if z is None:
+                    return rates.edge_fall(*loads, 0., rates.GALES_SIGMA)
+                return rates.edge_fall(*loads, sp * z, jnp.sqrt(rates.GALES_SIGMA**2 - sp**2))
             roots = self.cfg.storm_rule == "gales_roots"
             m = jnp.minimum(
                 rates.stand_moment(hs, spacing, jnp.minimum(b, spacing), depth, g / rates.GUST_MEAN, curve,
