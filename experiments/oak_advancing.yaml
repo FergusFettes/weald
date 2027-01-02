@@ -1,0 +1,76 @@
+issue: 9
+status: building
+code: 44c9d13
+question: |
+  With the advancing storm edge from #119, can gaps restore oak?
+  Expect more oak trunk where neighbours fall. If oak itself falls
+  too often, applying the new risk to neighbours alone should do
+  better than applying it to all trees. On bare ground beside seed
+  trees expect jays to raise early oak share.
+design: |
+  Repeat oak_jays.yaml with boxes@1cf1b502, middle young counts,
+  lowland seedlings and no bog. Same synthetic 64 stands from sowing,
+  gusts raised by 10 m/s, no outside seed, browsing or disease.
+  Compare within woods as omitting beech changes the sowing.
+  This follows succession from the original starts, not one storm.
+  Compare ordinary gales with gales_edge on all trees, on oak alone
+  (edge_oak) and on all but oak (edge_others). Both risks use the
+  current canopy before one draw. The split uses the advancing
+  model's parameters so it has the pine indicator. Only the choice
+  of risk changes. Seed and competition respond throughout.
+  At the edge use gales_edge throughout. Score the six initially
+  bare columns beside two planted columns. Jays carry none, 1%
+  or 10% (wind_off, wind_low, wind_high), including beech nuts.
+  Both positive shares are priors. No rooks or targeting by light.
+reproduce: |
+  swarm jobs submit -p weald --mem 32 --gpus 1 oak9-wind -- bash experiments/oak_advancing.sh
+  swarm jobs wait ID
+  swarm jobs pull ID run
+  uv run python experiments/oak_reduce.py run/summary/*.csv > experiments/oak_advancing.csv
+readout: |
+  Per hectare, stocks at each date and cumulative falls, acorns and
+  recruits reaching 1.3 m. Kind shares in percent of total trunk area.
+  Differences in seed order 1, 2, 3. Share changes in percentage points.
+paired differences:
+  with beech at 600:
+    advancing minus ordinary:
+      oak share: [-1.10, -1.45, -0.53]
+      oak trunk: [-0.47, -0.61, -0.24]
+      cumulative oak recruits: [-7.99, -10.07, -5.03]
+      total stems: [36, 198, 31]
+      total trunk: [-0.32, 0.29, -0.81]
+      cumulative falls: [134, 140, 189]
+    oak share with oak alone changed minus ordinary: [-1.83, -0.76, -0.54]
+    oak share with neighbours alone changed minus ordinary: [0.41, 0.56, 0.02]
+  without beech at 600:
+    advancing minus ordinary:
+      oak share: [-1.99, -0.18, -1.70]
+      oak trunk: [-0.84, -0.08, -0.71]
+      cumulative oak recruits: [-10.07, -7.29, -18.40]
+      total stems: [358, 120, 280]
+      total trunk: [-1.14, -0.54, -0.35]
+      cumulative falls: [153, 161, 227]
+    oak share with oak alone changed minus ordinary: [-1.57, -0.19, -1.24]
+    oak share with neighbours alone changed minus ordinary: [-0.10, -0.18, 0.31]
+  bare side oak share against no birds:
+    low at 100: [0.19, 0.42, 0.35]
+    high at 100: [3.45, 3.40, 2.08]
+    low at 600: [-0.54, -0.24, -0.64]
+    high at 600: [0.92, 0.64, -0.30]
+interpretation: |
+  All twelve ordinary rows match oak_jays.csv. More felling alone
+  fails to restore oak. Changing oak risk alone reproduces the sign
+  in every pair. Changing neighbours alone gives small gains with
+  beech and mixed signs without. The contrasts include seed feedback
+  and need not add. They explain the extra loss under this wind.
+  Earlier light trials address the decline already present without it.
+  Jays help early, but the source columns stay connected and beech
+  also travels. Neither rate reliably raises late oak share.
+  Park the synthetic question here. The storm fit on conifers cannot
+  establish oak's real vulnerability or the extent of natural gaps.
+cost: |
+  Short start (lakes gales_edge 50 --current), 48 s on CUDA, peak
+  1988 MB host. Across seeds 11.11, 6.77 and 9.90 stems/ha fell.
+  All three retained oak. Full run 33 woods of 64 stands for 600
+  years, 1047 s on one CUDA GPU, 2061 MB peak host. No slot overflow
+  or nonfinite output.
