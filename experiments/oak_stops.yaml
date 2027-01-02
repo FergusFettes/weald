@@ -1,0 +1,53 @@
+# Which of its two death rules loses oak, and what stops oaks of 4 to 20 cm?
+asked: "heartwood, oak-stops.md, 2 January 2027, after sapling_death.yaml"
+label: building
+wood: "planted start of night_hazel_oak: Dorset 10 km, the pollen's shares and climate of 6,000 BP, seed from outside, three seeds"
+settled before: "of oak's deaths 32 % are the shade rule's under 4 cm and 51 % stopped trees' from 4 to 20 (sapling_death). In the old mixed wood of stopped_trees, 94 to 100 % of stopped trees of every kind grow again with no shade cut and none to 5 % with no wood limit, but there from 7 cm and by ten-year means, and oak had few trees"
+where oak's stopping light comes from:
+  rule: "growth's light factor is ForClim's, bugmann1994ecology eqs. 3.22 to 3.24 (records.yaml, light response, forclim1994; read at source): a curve for the shade-bearing that is nought at 5 % light and one for the light-loving that is nought at 8 %, mixed by a class of 1 to 9"
+  oak's class: "9, the least shade-bearing, Tab. 3.11 p. 84, Quercus robur (british15.yaml); birch and pine are 9 too, ash and hazel 6, lime and alder 5, elm 3, beech 1. So oak stops at 8.0 %, ash 6.5, lime 6.1, elm 5.5, beech 5.0. Under the root, and with slow set at a tenth, oak counts as stopped up to 8.4 %"
+  age and height: "none is recorded. It is a model's curve for a class of trees, one for all sizes, and not a count of oaks. weald leaves it for stems under 3 cm and fades it in to 5 cm (young_weight); above that it is the only light rule"
+  counted beside it: "living young oaks stood at light down to 2.6 % at 0.8 m, 4.5 at 2 m and 10.4 at 6 m (YOUNG_L0, evstigneev2018 Table 1, secondhand). So 8 % is not out of line with the 6 m row; what the counts do not say is that growth is nought there"
+step 1, each rule off alone for oaks under 20 cm, 2,000 years: [ko_oak_shade, ko_oak_stopped]
+step 2, count in the base, 1,000 years: "every tree-year of 4 to 20 cm stopped three years or more, and which one cut given back would set it growing: shade (light as in the open, the wood limit still on), drought, the wood limit. Size: by thickness. No rate is changed"
+step 3, one knock-out of the largest cause: "if it is light, ko_oak_light5: oak's own curve with its stop moved from 8 to 5 %, beech's, all else oak's. It lifts oak's growth a little at every light, by 2 % in the open. If it is another cause, that one's cut off for oak instead"
+marks: "as in night_hazel_oak: oak replaces itself if in all three seeds oaks born in the run have at least 5.4 m2/ha at 2,000 and no less than at 1,000"
+forecast:  # oak's share of crown at 600 and 2,000; the base has 20 and 0.1
+  ko_oak_shade: "24 % [20, 32] and 2 % [0.3, 8]: more reach 4 cm, and stop there"
+  ko_oak_stopped: "50 % [30, 62] and 65 % [25, 92]: most of what both rules together did"
+  cause, oak: "stopped 65 % of tree-years [40, 85]; light alone 90 % of them or more, drought under 2, wood under 5"
+  cause, elm and beech: "stopped 40 % and 35 %; light as well, but less of it, as they stop at 5.5 and 5.0 %"
+  ko_oak_light5: "30 % [22, 45] and 15 % [2, 50]. Most stopped oaks stand between 5 and 8 %"
+what each would rule out:
+  ko_oak_shade holds oak: "that the stopped trees' death is the step to measure"
+  neither rule alone holds oak: "that one of them is enough; night_hazel_oak's 94 % then needs both"
+  drought or wood stops over a third of oaks: "my guess that it is light"
+  ko_oak_light5 does not hold oak: "that the stop at 8 % is what loses it; then it is how dark the wood is, or too few oaks"
+no repair: "all three arms favour oak alone. Reserves have stopped oaks of 7 to 15 cm die at 19 % a year, four times weald's 4.9 (GROWTH_DEATH_BY_SIZE)"
+result:  # 12 runs, three seeds each, 2 January 2027; "a b c" are seeds 1 2 3
+  check: "the counting runs match night_hazel_oak's base to the bit at every century in every seed; the count's own verdict of stopped never differs from the model's"
+  oak, % of crown at 100, 300, 600, 1000, 2000:
+    base: [36.2 33.9 35.1, 41.0 37.7 41.0, 20.0 19.1 20.2, 3.7 3.0 4.3, 0.2 0.0 0.0]
+    ko_oak_shade: [37.3 34.8 36.2, 42.3 39.4 42.6, 23.1 21.3 22.4, 5.1 5.6 5.5, 0.2 0.3 0.1]
+    ko_oak_stopped: [37.5 35.3 36.4, 49.0 46.3 48.7, 49.8 49.6 49.1, 59.3 58.8 58.9, 74.2 71.5 75.0]
+    ko_oak_light5: [38.9 36.6 37.7, 50.1 47.0 49.7, 42.9 42.5 41.5, 31.2 31.6 31.2, 14.2 15.1 12.1]
+    both rules off (night_hazel_oak): [38.9 36.5 37.8, 53.1 51.3 53.4, 61.5 61.6 60.6, 76.4 77.9 77.2, 93.6 93.9 93.9]
+  trunk of oaks born in the run, m2/ha at 1000 and 2000:
+    base: [1.1 0.9 1.6, 0.1 0.0 0.0]
+    ko_oak_shade: [1.9 2.2 2.1, 0.1 0.2 0.1]
+    ko_oak_stopped: [23.2 23.3 22.9, 32.3 31.7 32.6]
+    ko_oak_light5: [13.7 13.8 14.4, 8.7 9.0 6.9]
+  who pays, % of crown at 2000, base then ko_oak_stopped then ko_oak_light5:
+    elm: [58.5 61.4 58.8, 14.7 14.5 13.9, 43.1 46.8 51.0]
+    ash: [11.1 10.4 12.4, 1.1 1.2 1.2, 7.9 6.9 5.5]
+    beech: [27.3 25.4 25.5, 6.6 9.6 6.3, 31.8 28.4 28.2]
+  stopped, 4 to 20 cm, years 300 to 1000, % of tree-years by seed: {oak: 57 58 58, elm: 39 39 38, ash: 46 47 47, beech: 44 43 42, lime: 62 63 63, hazel: 61 61 62}
+  of the stopped, % that grow if given back [light alone, drought alone, wood alone, any one of several, light and wood together, light and drought together, none]:
+    oak: [51.2, 0.0, 0.0, 1.5, 47.3, 0.0, 0.0]
+    elm: [30.4, 2.0, 10.6, 3.7, 47.7, 2.0, 3.6]
+    beech: [5.4, 1.6, 15.8, 3.2, 68.0, 0.4, 5.5]
+  of the stopped, % that grow if the class 9 curve stopped at 5 %: {oak: 37.7, elm: 8.5, beech: 0.0}
+marks met: "ko_oak_stopped passes in all three seeds; ko_oak_shade and ko_oak_light5 fail in all three"
+verdict: "the death of stopped trees is the rule that loses oak, and light is what stops them. Moving oak's stop from 8 to 5 % slows its loss and does not hold it"
+scoring me: "the three arms in range at 600, and ko_oak_stopped and ko_oak_light5 at 2000; ko_oak_shade at 2000 under mine (0.1 to 0.3 for 0.3 to 8). Oak, elm and beech stopped as said. Wrong on the cause: I said light alone frees 90 % or more of stopped oaks; it frees 51 to 53, and the rest need the wood limit off as well"
+limits: "ko_oak_light5 also quickens every oak above the stop, most in low light, so it is the curve's low end and not the stop alone"
