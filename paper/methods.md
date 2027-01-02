@@ -1012,7 +1012,8 @@ already bench variants. For example, with multiplicative combination, seven of t
 - **One growth curve per taxon.** No site productivity beyond the climate and soil filters.
 - **Size of a stand.** A 200 m² stand is cleared whole by one patch reset. Stand size changes what the reset means.
 - **Light.** Flat crowns in 1 m layers. No position. No side light unless `side_light = swap` (off): stands then swap light
-  sideways with those of the eight cells round them, layer by layer (GAP 20).
+  sideways with those of the eight cells round them, layer by layer (GAP 20). Every tree of a height gets its stand's mean light
+  unless `light_spots` is set (off): each then keeps a spot of its own, brighter or darker, about the same mean (GAP 13).
 - **Region.** Taxa are data, but some code still assumes north-west Europe: day length, the 46 m light column, lime's
   seed-set curve, Ellenberg units for base response, one leaf area all year (GAP 10).
 

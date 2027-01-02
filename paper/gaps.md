@@ -275,6 +275,18 @@ Numbered as in `methods.md`.
   high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the counts in the older trials below). A sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
+- **Cause, on today's rules: too few young oaks arrive** ([building runs](../experiments/light_spots.yaml), ordinary gales, three woods, three paired seeds).
+  Old oaks die no faster than ash or beech, but in years 300–600 only 4–8 % of the oaks over 15 cm that die are replaced (ash 98–117 %).
+  Oak brings 0.0003 young a year past 1.3 m per m² of its crown, ash 0.011–0.013. From 7 to 30 cm oak does as well as ash.
+  Browsing, disease and seed from outside are off.
+- **An uneven floor does not bring oak back** (same runs, `light_spots`, off by default). weald gives every young tree its stand's mean light, which sits near oak's bar.
+  Measured oak stands vary by 5–45 % inside. Spreading the light that far, mean unchanged, lets 2.7–4.6 times as many oaks past 7 cm and ends oak's lag behind ash
+  between 1.3 and 7 cm. But more small trees live, the floor darkens from 4.0–4.4 to 3.2–3.9 %, and no more oaks reach 1.3 m.
+  Oak's share at 600 rises on only 3 of 9 pairs (−1.89 to +0.51 points) and 10–21 % of its lost trees over 15 cm are replaced.
+- **With oak's count at its top (0.015) as well it still falls:** 39–46 % are replaced and oak has 3.4–12.2 % of trunk at 600, 0.26–0.47 of its trunk at 300.
+  By proportion it would need another 2.2–2.6 times as many young, about 0.033–0.039 a m², twice the top of the counts and under the acorn sum of 0.065.
+  With 1 % of the ground felled a year oak ends under 0.1 % in the two wet woods and at 1.3–2.9 % in the lowland.
+  So within weald's rules oak fails in closed, unbrowsed woods for want of young. Whether real oak does too turns on that one number.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
   before that day keep the end they name. Its numbers come from two storm woods, Halliku and Labbra, with pine from the Causse Méjean and beech set by hand at 0.3. One Swedish inventory of ash and beech, seen with guessed crowns and years, is the only check that favoured it.
 - **Oak is off that ruler since 1 January 2027** ([counts](../experiments/oak_number.yaml), [change](../experiments/oak_preset.yaml)). Its number rests on two storm woods where oak led before, Labbra and the
@@ -297,7 +309,7 @@ Numbered as in `methods.md`.
   Ash holds 48–52 % with beech and 61–65 % without.
   Giving oak alone the new risk costs it 0.19–1.83 points across the six pairs. Giving only its neighbours the new risk moves oak
   by +0.02 to +0.56 points with beech and −0.18 to +0.31 without. Losing oak to wind also costs the wood seed.
-  With the new risk on all trees, 11–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
+  With the new risk on all trees, 12–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
   That explains the extra loss under stronger wind. The earlier light trials below bear on why oak declines even under ordinary gales.
   The storm fit rests on pine and spruce. How often oak falls remains uncertain.
 - **Under the same advancing edge, jays still help oak early on bare ground beside a wood** ([same runs](../experiments/oak_advancing.yaml)).
@@ -405,7 +417,7 @@ Numbered as in `methods.md`.
   storm gaps. France's 0.017 above used steps for a 40-year wood on gaps of 20; on the right ones it is 0.0076. With Halliku's one oak the middle is 0.0032; on the other
   kinds' own woods it stays 0.002. The preset is not moved. At all three oak falls in both woods, gaps or none, dieback or none (72 runs). The dark floor comes first: the light
   door passes 3–6 % of oak's young without gaps, against 13–16 % of ash's and beech's. Dieback gives oak under 3 points.
-- **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
+- **Settle:** oaks newly past a fixed size beside the oak trunk standing, from plots measured twice (asked for, swarm #67); young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
   from 10 to 25 % oak when stems under 5 m were spared.
