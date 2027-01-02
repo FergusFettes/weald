@@ -1,0 +1,33 @@
+status: building
+question: Should the boxes preset give birch its measured leaf (leaf_stem forrester2017_birch), now that closed birch meets its mark with it (#1, light_foot.yaml)?
+change: one setting in the preset. Birch carries 18.8 and 69.3 m2 of leaf at 10 and 20 cm of trunk for 12.9 and 34.8 (Forrester et al. 2017, Table A.5). No other kind moves
+benches:
+  dry east: >
+    16 ha, 15 kinds, from bare, one drought index a run as wold's boxes had it by zone (0.747 Wicken slope, 0.824 Breckland slope,
+    0.927 and 0.979 the two floodplains, without their floods). HadUK is not on this machine, so the boxes themselves cannot be run.
+    Birch on beech's drought slope (lent, the preset) and on oak's (1.23), since #130 tells both.
+  Highland: whole of highland_pine.yaml, dry and on very poor peat with water at 5 and 17 cm, and at 17 cm with the planting trial's seedlings
+  closed birch: Rannoch and the lowland; the twelve-kind wood at the middle young end, not run before
+seen_before: >
+  Seed 1 only. Dry east, low end, index 0.824, year 200: the preset gives pine 49.8 and birch 7.4 m2/ha where the stored Breckland slope has 49.1 and
+  8.1. Measured leaf takes birch from 12 to 9 % of trunk and, on oak's slope, 45 to 37 (trunk 60 to 41 m2/ha). Highland, middle, year 400, pine
+  from 5 cm: dry ground 65 to 75 %, bog at 5 cm 92 to 97, at 17 cm 89 to 94.
+judge: >
+  The 17 open pinewoods, 70.8 % pine from 5 cm in 1971 and 77.7 without two planted with spruce. Chosen for pine and browsed, so a weak
+  judge, for dry Highland ground alone. Nothing open judges birch on deep bog or in the dry east.
+forecast:  # means of three seeds
+  closed_birch_80yr: {rannoch: "24 to 29 at all ends, for 42 to 49", lowland: "25 to 33"}
+  highland_dry_400yr_pine: up 6 to 14 points at each end, 70 to 80 % at the middle
+  highland_bog_400yr_pine: up 3 to 8 points; birch's share about halved, never gone
+  highland_bog_trial_seedlings_1000yr: pine up 5 to 20 points
+  dry_east_200yr: {lent: "pine up 2 to 5 points", oaks_slope: "pine up 5 to 10 points on the slopes and leading at every end; trunk down 12 to 20 m2/ha", floodplains: "pine up 2 to 6, birch down 3 to 8"}
+  twelve_kinds: three to six left at 300 years
+adopt_if_all:
+  - closed birch at Rannoch is 20.7 (Booklet 34's poorest main crop, thinned) to 31 m2/ha at 80 years on all nine runs
+  - on dry Highland ground at 400 years, pine's distance from the range 70.8 to 77.7, averaged over ends and seeds, grows by no more than 3 points
+  - birch keeps 5 % of trunk or more on dry Highland ground at 400 years at each end, and 1 % on each bog
+  - on oak's slope in the dry east birch keeps 15 % or more at 200 years on both slopes at each end
+  - the twelve-kind wood keeps three kinds or more on all three seeds
+else: it stays off and the record says which line it missed
+run: GUSTS=<wold's Rannoch gusts> uv run python experiments/birch_leaf.py run out.jsonl 16
+Cost: 258 runs of 100 to 1,000 years, 32 cores, expected 10 to 15 min, 3 paired seeds
