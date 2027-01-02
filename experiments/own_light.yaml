@@ -1,0 +1,63 @@
+# Each kind's growth stops at its own counted light, in place of ForClim's 5 to 8 %. What wood comes?
+asked: "heartwood, light-and-soil.md, 2 January 2027"
+label: building
+starts: "night_hazel_oak's: planted (Dorset 10 km, the pollen's shares and climate of 6,000 BP, seed from outside) and bare (today's climate, outside seed in the first century alone); 2,000 years, seeds 1 to 3"
+the rule today: "growth's light factor is nought at 5.0 % light for beech, 5.5 elm, 6.1 lime, 6.5 ash and hazel, 8.0 oak, birch and pine (bugmann1994ecology). It rules stems past 5 cm alone; thinner ones have counted curves"
+settled before: "oak's stop at 5 % slows its loss and does not hold it (oak_stops). A soft foot and no root, by sums on the reserves, fail (stopped_trees)"
+arms:
+  edge: "each kind's darkest living light at 6 m: counted for elm 1.1, lime 1.0, ash 4.2, oak 10.4, willow 13.9, aspen 17.9, birch 23.0, pine 34.3 (evstigneev2018). Beech 1.7, its darkest living leaves in closed stands (wiesner1907). Hazel 2.6, five living bushes (catoni2015), as the preset's young. No count: alder 6.9, rowan 6.7, juniper 28.9, holly 1.3, yew 0.9, the preset's own line of light on shade score"
+  half: "the geometric middle of today's stop and the edge: elm 2.5, lime 2.5, beech 2.9, hazel 4.1, ash 5.2, oak 9.1, birch 13.6, pine 16.6"
+  hazel: "hazel alone at 2.6"
+  how: "today's curve drawn along the light axis, nought at the new stop and unchanged in full light. Nothing else moves: the root, the wood limit, the death of stopped trees"
+is the counted light weald's light at the crown:
+  the same: "both are a share of open light, at the top of the plant, under taller trees. The count's 6 m trees are about the size (5 cm) at which weald hands over to this curve"
+  not the same: "(1) weald takes the middle of the metre its top stands in, so its own and its neighbours' leaf in that half metre is in it. (2) The count's plants were picked as barely living, 32 to 181 a kind; many of their kind die in more light. (3) They still grew 15 to 42 cm a year there, so the edge of life is not where growth is nought: as a stop it is too hard for light-lovers, and for shade-bearers it says only that the stop is no higher. (4) It is a count at 6 m carried to all sizes; no grown tree was counted. (5) Another wood found ash's floor three to six times higher (shade-edge-1.md)"
+  so: "fair as a bound, not as a measured stop. A result that holds at edge and half alike can be leaned on; one that needs edge cannot"
+count first: "deaths a year at 10 to 20 cm and new stems past 5 cm by kind in the base, beside Kaluga (big-trees-wood.csv, kaluga-stems-1.md). The order of kinds is read, not the level. Kaluga's ash may have been sick, and it has no beech"
+forecast:
+  count, base, 300 to 600: "deaths at 10 to 20 cm: oak 2.5 % a year, lime 3, ash 2.5, elm 2. Kaluga's order is oak, ash, elm, lime, so lime is out of place. New past 5 cm: elm and ash lead, lime under 0.1 a hectare"
+  planted edge, % of crown at 2000: "lime 35 [10, 60], elm 35 [15, 60], beech 25 [5, 50], ash 2 [0, 6], oak 0, hazel 2 [0, 10]"
+  planted half: "elm 45 [25, 65], beech 25 [10, 45], lime 15 [3, 35], ash 5 [1, 10], oak 0, hazel 0.5 [0, 3]"
+  planted hazel: "hazel 5 [0.5, 15] at 600 and 1 [0, 6] at 2000: it has no way to renew itself in the dark"
+  bare edge and half: "beech 85 [70, 97] in both; elm 10; lime under 1"
+  floor light: "edge 1.5 % [0.8, 2.5] where the base has 3 to 4.5, as closed beech's 1.1 to 2.5 %; half 2.5"
+  trunk: "edge up by 5 to 15 %"
+what each would rule out:
+  lime under 2 % at 2000 in both: "that the stop is what loses lime; then it is its few young"
+  hazel under 1 % at 600 in its arm: "that the stop is what loses hazel"
+  one kind over 70 % in edge and half: "that the flat stop is why one kind wins"
+  floor under 1 %: "that edge can stand: darker than any closed wood in our notes but oak over hornbeam coppice"
+added after the first 16 runs, before its own:
+  why: "on bare ground yew took 96 % of the crown at 2000 at edge and 79 to 83 at half, on a stop lent by shade score (0.9 %) and not counted"
+  edge_own and half_own: "bare ground, three seeds: kinds with no count (alder, yew, holly, juniper, rowan) keep today's stop"
+  forecast: "beech 90 % [75, 97] at 2000 in both, yew under 2, lime 2 [0.3, 8], floor light 2 to 2.5 %"
+  would rule out: "beech under 70 %: that only yew's lent number moved the bare wood"
+result:  # 23 runs of 2 January 2027, the base from night_hazel_oak; "a b c" are seeds 1 2 3
+  count, base, seed 1, years 300 to 600, deaths a year at 10 to 20 cm: {lime: 2.53, oak: 1.43, ash: 1.01, elm: 0.97}
+  Kaluga, the same: {oak: 6.42, ash: 4.95, elm: 1.40, lime: 0.34}
+  new past 5 cm a ha a year, base then Kaluga: {lime: [0.66, 1.58], elm: [3.15, 3.91], ash: [3.22, 0.08], oak: [0.23, 0.00]}
+  lime at 10 to 20 cm in the edge arm: "1.2 % a year at 300 to 600 and 1.7 to 1.8 after, still above ash (0.8, 1.1)"
+  planted, % of crown at 2000, base then edge then half then hazel:
+    elm: [58.5 61.4 58.8, 25.8 31.2 30.3, 66.8 71.4 66.3, 49.9 48.6 51.6]
+    ash: [11.1 10.4 12.4, 63.2 60.5 60.8, 15.6 16.8 18.8, 25.4 27.8 28.2]
+    beech: [27.3 25.4 25.5, 6.4 4.3 4.1, 13.6 7.6 10.6, 20.6 19.6 15.8]
+    lime: [0.1 0.1 0.1, 0.8 0.6 0.7, 0.9 1.2 1.0, 0.1 0.1 0.1]
+    oak: [0.2 0.0 0.0, 0.0 0.0 0.0, 0.0 0.0 0.0, 0.2 0.2 0.0]
+    hazel: [0.0 0.0 0.0, 0.2 0.1 0.2, 0.0 0.0 0.0, 0.6 0.6 0.7]
+  planted, hazel at 600: {base: 0.2 0.2 0.2, edge: 10.5 9.7 9.3, half: 1.6 1.8 1.8, hazel: 14.3 14.3 14.2}
+  planted, oak at 600: {base: 20.0 19.1 20.2, edge: 11.1 11.2 10.6, half: 15.0 15.0 14.2, hazel: 22.0 21.5 21.1}
+  bare, % of crown at 2000, base then edge then half:
+    beech: [82.9 82.7 83.0, 1.6 2.3 1.6, 12.9 16.2 15.4]
+    yew: [under 1, 95.7 95.5 95.9, 82.8 79.2 79.5]
+  bare with uncounted kinds at today's stop, % of crown at 2000, edge_own then half_own:
+    beech: [74.7 74.2 74.0, 89.4 88.3 88.6]
+    ash: [18.9 19.3 19.6, 4.7 4.5 4.6]
+    elm: [4.3 4.5 4.0, 4.1 5.4 4.7]
+    lime: [0.2 0.3 0.3, 0.2 0.4 0.3]
+    floor light: [3.3 3.3 3.7, 3.1 3.1 3.5]
+  floor light at 2000, %:
+    planted: {base: 4.4 4.3 4.9, edge: 4.1 4.2 4.6, half: 4.4 4.3 4.7, hazel: 4.4 4.6 5.0}
+    bare: {base: 3.4 3.4 3.7, edge: 1.8 1.9 2.1, half: 2.5 2.5 2.7}
+  trunk at 2000, m2/ha: "40 to 44 in every arm and both starts"
+verdict: "yew's takeover of bare ground was its lent stop alone. lime's stop is not what loses it: under 2 % in both arms, as set out above, so its few young are next. Ash or elm leads by where the stop is put between the two ends, so these counts cannot say which. Hazel's stop loses it by 600; something else loses it after"
+scoring me: "planted edge wrong: I said ash 2 % and lime 35, and got 61 and 0.7. Half: elm a little over its range or at its top, ash over, lime under. Bare wrong in both: I missed yew. Floor wrong in the planted wood, which grew hardly darker; right in the bare. Hazel's arm right at 600 within its top, and at 2000. Trunk did not rise. edge_own: beech just under my range, floor too dark; half_own right on beech, floor too dark"
