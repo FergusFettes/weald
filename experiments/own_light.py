@@ -5,6 +5,7 @@ uv run python experiments/own_light.py read FOLDER         night_hazel_oak's tab
 uv run python experiments/own_light.py kaluga FOLDER NAME...   deaths and new stems by kind and thickness, beside Kaluga's
 
 Arms: edge, the darkest light living trees of 6 m were counted in; half, halfway to it from today's on a log scale; hazel, hazel alone at 2.6 %.
+edge_own and half_own: the same, but kinds with no count keep today's stop.
 Only stems past 3 to 5 cm are touched: below that the preset already has curves of its own."""
 
 import sys
@@ -15,7 +16,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 import night_hazel_oak as night
 
-night.ARMS |= {k: ({}, {}, (k,)) for k in ("edge", "half", "hazel")}
+LIGHT = ("edge", "half", "hazel", "edge_own", "half_own")
+night.ARMS |= {k: ({}, {}, (k,)) for k in LIGHT}
+LENT = ("alder", "yew", "holly", "juniper", "rowan")  # no count: their edge is lent by shade score
 BEECH = 0.017  # its darkest living leaves, closed stands near Vienna (Wiesner 1907, low-leaf-light-and-young-deaths-1.md); by shade score it would take 0.0085
 TAG = 100.0
 CM = (0.0, 5.0, 10.0, 20.0, 40.0, 60.0, 1e9)
@@ -44,8 +47,10 @@ def stops(names, kla, l6, arm):
     to = np.array([BEECH if n == "beech" else v for n, v in zip(names, l6)])
     if arm == "hazel":
         to = np.where(np.array(names) == "hazel", to, now)
-    elif arm == "half":
+    elif arm.startswith("half"):
         to = np.sqrt(now * to)
+    if arm.endswith("_own"):
+        to = np.where(np.isin(names, LENT), now, to)
     return now, to
 
 
@@ -137,7 +142,7 @@ def main():
     def both(r, names, which):
         was(r, names, which)
         for arm in which:
-            if arm in ("edge", "half", "hazel"):
+            if arm in LIGHT:
                 knock_out(r, names, arm)
 
     night.knock_out, night.Book = both, Book

@@ -1,0 +1,27 @@
+# Do chalk and clay part, with wold's store of water by soil texture and counted soil curves on entry?
+asked: "heartwood, light-and-soil.md, step 3, 2 January 2027"
+label: building
+start: "bare ground, the middle 10 km of Dorset, today's climate, seed from outside in the first century alone; 2,000 years, seeds 1 to 3. Read on 36 squares of bare chalk and 37 of bare clay"
+wold: "082a132, its main; the base runs on it too, so the store is the one thing changed"
+arms:
+  water: "wold 58d07c2's store by texture, moderate subsoil (awc_structure)"
+  curves: "entry of ash, hazel and elm times the share of their best chance. ash: counts by base saturation in the Vosges, 0.2 % of plots at 20, 2.5 at 50, 28.8 at 90. hazel: 3,810 French plots by pH. elm: none below pH 4.7, rare below 6, best from 7.1"
+  both: "the two together"
+  curves_mild: "ash by the Floras instead: none below pH 4.2, good from 5"
+assumed: "wold hands a rank of 0 to 1 and no pH or base saturation. The rank is read as base saturation for ash, and pH = 3.5 + 4.5 x rank for the rest (chalk 7.8, clay 6.2). 'Rare' is taken as a tenth. Counts of where a kind stands hold its rivals and people too"
+settled before: "a made-up factor for base status on entry halved elm and left beech leading (night_shade_soil)"
+handed over, no tree standing:
+  water kept up, chalk and clay: "0.815 and 0.836 today; 0.841 and 0.840 with the store. So the store brings them together: chalk counts as silt loam to 1.07 m and holds 208 mm, clay 211. The table's own low value for chalk under the topsoil is in wold's storage.py and is not used here"
+  dryness by kind: "the same number for beech, ash, elm, lime, hazel, birch and yew on either soil; only pine, oak and alder differ. Water cannot part those seven"
+  wet clay: "growth kept 0.97 for beech and 0.98 for ash. Nothing holds beech back on wet clay"
+  entry kept by the curves: "chalk: ash 1, elm 1, hazel 0.86. clay: ash 0.34 (mild 1), elm 0.30, hazel 0.94"
+forecast:  # % of crown at 2000
+  base: "beech 83 on both, within 6 points"
+  water: "within 4 points of the base on either soil"
+  curves: "chalk as the base; clay: ash from 9 to 4 [1, 7], elm from 6 to 2 [0.5, 4], beech up by as much"
+  both: "as curves, within 4 points"
+  hazel: "under 1 % everywhere at 2000"
+mark, by common sense: "beech with ash on chalk; oak and ash on clay, beech poor where clay lies wet. Met if beech leads on chalk and not on clay. I expect no arm to meet it"
+what each would rule out:
+  beech leads clay in all arms: "that water store or entry by soil is what keeps chalk and clay alike; then it is that no rule hurts beech on wet clay"
+  water moves any kind by over 5 points: "that a like dryness factor cannot change the mixture"
