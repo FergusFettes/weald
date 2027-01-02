@@ -158,6 +158,8 @@ def test_directed_bird_caching_guards_mass_conservation_and_open_ground_concentr
             land = (1 - u.treeless)[None, None, :, None]
             ref = u.seed_density(seeds, area) * land
             for m in (d_light, d_open):
+                dark = m.directed_bird_density(seeds, m.jay_share, m.K_jay, jnp.zeros_like(floor_unif), area)
+                np.testing.assert_array_equal(np.asarray(dark), 0.0)
                 got = (m.seed_density(seeds, area) + m.directed_bird_density(seeds, m.jay_share, m.K_jay, floor_unif, area)) * land
                 np.testing.assert_allclose(np.asarray(got), np.asarray(ref), rtol=1e-5, atol=1e-6)
 
