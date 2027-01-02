@@ -11,7 +11,9 @@ ends:  # rates.STOOL_LIFE
   middle: "1.7 %, 2.6 %, 600 years (0.77 % a year)"
   high: "1.2 %, 0.8 %, 1,500 years (0.31 % a year)"
 counted: "the crown's loss (Dalby: cover down 2.5 % a year, places 0.8) and the living bushes at 2.6 % light. Guessed: the light a bush dies at (never found), the yearly death under it, the age"
-fitted to: "the shed rate is Dalby's own, so the elm and ash bench below is no proof. Vessers Udde is not run and nothing is set from it; its outcome for hazel is printed in hazel-stools-2.md and common-sense-1.md, which the brief had me read, so I have seen it"
+fitted to: "the shed rate is Dalby's own, so the elm and ash bench below is no proof"
+shut wood seen: "Vessers Udde's hazel outcome is shut. It is printed in two pages I was told to read (hazel-stools-2.md, common-sense-1.md), and heartwood's mail of 10:30 asked that the ends span it; withdrawn at 10:50. No end, rule, mark or forecast here was set from it. The middle and high ends were chosen before that mail, from the sources named above; the mail moved the low end alone, to Evans and Harmer. But I had read hazel-stools-2.md before choosing any end, so this work is not blind to that wood: whoever judges this rule there must say so"
+ages, what stands behind them: "100: Harmer 2004 and Evans 1984, for uncut stools. 600: the trait's prior, for stools at large, near the 0.8 % of places a year that uncut hazel lost at Dalby. 1,500: Hicks 2022, for cut stools, so for uncut ones it is a far end and not a finding"
 runs:
   woods: "night_hazel_oak's planted and bare starts, Dorset 10 km, wold f0fc203, 2,000 years, seeds 1 to 3, each end; before is that night's base"
   benches: "off and each end, seeds 1 to 3, 24 stands of 30 m: hazel over a third of the ground under 30 m2/ha of elm and ash, of oak, of beech, 40 and 80 years; hazel alone, 200 years; four Hungarian plots that held hazel (Szalafo, building half), their own trees and years, 1,000 bushes a ha of 8 cm"
