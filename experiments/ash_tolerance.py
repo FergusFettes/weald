@@ -52,7 +52,7 @@ def make(m, seed, **more):
     from weald.taxa.library import load
     g = ground(m, seed)
     cfg = {k: v for k, v in BOXES.items() if not k.startswith(("exposure_", "esc_"))}  # flat ground: no exposure
-    cfg |= dict(drought_slopes=g.pet_form, light_even=True, young_end="high", seedling_end="lowland", edges="wrapped", seed_rain=0.0, climate="fixed", wet_rule="limits")
+    cfg |= dict(drought_slopes=g.pet_form, light_even=True, young_end="high", seedling_end="lowland", edges="wrapped", seed_rain=0.0, climate="fixed", wet_rule="limits", leaf_stem="off")
     cfg |= more
     cfg |= old_oak(cfg["young_end"], KINDS, cfg)  # oak as the stored runs had it, unless the caller names its own
     return runner("individuals", g, lib=load("british15").subset(KINDS), **cfg)

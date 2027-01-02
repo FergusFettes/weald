@@ -77,6 +77,7 @@ def make(wood, arm, seed):
                 climate="fixed", wet_rule="limits", slots=SLOTS, observe_entry=True, observe_light=True) | ARMS[arm]
     if OLD_OAK:
         cfg |= old_oak(cfg["young_end"], kinds(wood), cfg)
+    cfg |= {"leaf_stem": ARMS[arm].get("leaf_stem", "off")}  # birch's leaf as the stored runs had it
     return runner("individuals", ground, lib=load("british15").subset(kinds(wood)), **cfg)
 
 

@@ -4,7 +4,7 @@ changes; an end not named raises, and so does a change to a setting the preset d
 Trees counted as palimpsest's today (crowded crowns, hazel's stool, counted young, the drought line), with: single trees, one
 stand a cell; a shared shift in log load per stand in place of clearing; entry by seed (counted_young, no cap, count_once, ground
 refs counted); elm on lime's crown line; the seedling stage with pine's hold pace; the tree line (exposure height, ESC warmth
-and wind, no floor). Bracken's mend is the ground layer's own and needs no setting."""
+and wind, no floor); birch's leaf as measured. Bracken's mend is the ground layer's own and needs no setting."""
 import hashlib
 import json
 
@@ -26,12 +26,13 @@ BOXES = dict(
     establishment="counted_young", entry_cap="none", count_once=True, entry_ground_ref="counted",
     seedling_stage=True, seedling_pace="hold",
     exposure_height=True, esc_climate=True, esc_floor=False,
+    leaf_stem="forrester2017_birch",  # birch's measured leaf, no other kind's (experiments/birch_leaf.yaml)
 )
 REP = "individuals"
 BOG = {"thin": dict(wet_slope="hard", wet_slope_guess=0.3, wet_slope_guess_fed=0.1), "none": {}}  # thin: guessed wet input for pine and birch, inside the square root in forclim-like, on very poor ground and off it; none: no tree lives on it
 ENDS = {"young_end": ("low", "high", "middle"), "seedling_end": ("hill", "lowland"), "bog": tuple(BOG)}
 YOUNG_MAIN = "middle"  # the main case; low and high are its range (not lime's: its middle, a guess, is under both). A run still names its own: boxes() has no default
-TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "light_spots", "light_spots_keep", "poor_peat_entry", "young_shade", "young_beech", "shade_death", "young_oak", "light_foot", "leaf_stem")  # off in the preset; a building run may turn one on under changes
+TRIED = ("pine_local", "seedling_wet", "seedling_death", "resprout", "sprout_taxa", "sprout_rates", "drought_b", "side_light", "side_b", "side_ground", "light_spots", "light_spots_keep", "poor_peat_entry", "young_shade", "young_beech", "shade_death", "young_oak", "light_foot")  # off in the preset; a building run may turn one on under changes
 GROUND = ("drought_slopes",)  # the ground's own: the evaporation its drought index is worked on
 OPEN = ("disease_arrival", "ash_inherit", "edges", "climate", "light_even", "number", "seed_rain", "observe", "observe_entry", "observe_due", "chunk", "compact", "live_pool", "fit_slots")  # how a box is run, not what grows in it
 YOUNG = {"ends": YOUNG_BY_SEED, "middle": YOUNG_MIDDLE, "as": YOUNG_BY_SEED_AS, "low_only": YOUNG_LOW_ONLY}

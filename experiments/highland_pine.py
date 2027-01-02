@@ -49,13 +49,12 @@ NEAR = {"pine": 4, "birch": 2, "rowan": 1}  # cells of 16 that hold each at the 
 SUMMER = {"wetjul": (0.07, 0.01), "dryjul": (0.03, 0.09)}
 YOUNG = {"sown": "sown", "sown_pine": "sown_pine", "birchonly": "birch", "pineleaders": "pine", "leaders": "hard", "birchtrial": "kind", "birchpaired": "paired"}  # seedling_wet, measured growth by depth (wet_seedlings.yaml)
 BOG_GUESSES = {"wg01": 0.1, "wg03": 0.3}  # highland_peat.yaml: pre- and post-#131 presets
-LEAF = {"birchleaf": "forrester2017_birch", "oldleaf": "off"}  # birch_leaf.yaml: birch on its measured leaf, or on ForClim's
 ENTRY = {"planted": "planted", "mean": "hard_mean", "shared": "hard_shared"}
 
 
 def parts(arm):
     base, *signed = re.split(r"(?=[+-])", arm)
-    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG, "peat", "unhalved", *BOG_GUESSES, *LEAF}
+    known = {*WHOLE, *OTHER, *START, *WIDE, *ROWAN, "windy", "berry", "quickbirch", *GALES, *SUMMER, *ENTRY, "sapcurve", "treecurve", *YOUNG, "peat", "unhalved", "birchleaf", *BOG_GUESSES}
     if bad := [p for p in signed if p[1:] not in known]:
         raise ValueError(f"{arm}: no part called {bad}")
     on = set({"wood": (), "whole": WHOLE, "wide": (*WHOLE, "wide")}[base])
@@ -164,8 +163,7 @@ def one(arm, end, seed, *, audit=None, sources=None):
         changes["wet_slope"] = ENTRY[key]
     for key in on.intersection(YOUNG):
         changes["seedling_wet"] = YOUNG[key]
-    for key in on.intersection(LEAF):
-        changes["leaf_stem"] = LEAF[key]
+    changes["leaf_stem"] = "forrester2017_birch" if "birchleaf" in on else "off"  # off as the stored runs had it; birch_leaf.yaml
     if "calm" in on:
         changes |= {"disturbance": "none", "storm_spread": 0.0}
     if not stage:

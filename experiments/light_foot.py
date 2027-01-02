@@ -22,7 +22,7 @@ def settings(arm, args):
     """The arm's settings, its (kind, light) pairs cut to the kinds the bench grows."""
     have = {"rannoch_ba.py": args[1:2], "finn_control.py": ["pine"]}.get(args[0])
     foot = ARMS[arm].get("light_foot")
-    return ARMS[arm] | ({"light_foot": [x for x in foot if x[0] in have]} if have and isinstance(foot, list) else {})
+    return {"leaf_stem": "off"} | ARMS[arm] | ({"light_foot": [x for x in foot if x[0] in have]} if have and isinstance(foot, list) else {})
 LOWLAND = {"PLACE": "lowland", "START": "thick", "READ": "100,200"}
 
 

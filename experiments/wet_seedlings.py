@@ -38,7 +38,7 @@ def growth(rule, depths_m, i):
     n = len(depths_m)
     g = SyntheticGround.sites([dict(t_mean=5.5, t_amp=6.5, precip=1100., wetness=1.)] * n, cell_m=25.)
     cfg, _ = boxes(young_end="low", seedling_end="hill", bog="thin", drought_slopes=g.pet_form,
-                   changes=dict(leaf_crown=(), drought_keep=(), patch_m2=625., slots=160) | RULES[rule], edges="wrapped", light_even=True, seed_rain=0.)
+                   changes=dict(leaf_crown=(), drought_keep=(), patch_m2=625., slots=160, leaf_stem="off") | RULES[rule], edges="wrapped", light_even=True, seed_rain=0.)
     r = make(recipe(REP), g, lib=taxa(["pine", "birch"]), **cfg)
     m, p = r.model, r.model.live(r.params)
     f = {k: jnp.asarray(v[0]) for k, v in g.forcing(range(1)).items()}

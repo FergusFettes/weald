@@ -38,8 +38,8 @@ def job(a):
     taxa = r["taxa"].split(";")
     site = next((v for k, v in SITE.items() if arm.endswith(k)), {})
     rules = dict(ARMS[arm])
-    if rules:  # oak as the stored runs had it
-        rules["changes"] = rules.get("changes", {}) | old_oak(rules["young_end"], taxa)
+    if rules:  # oak, and birch's leaf unless the arm names it, as the stored runs had it
+        rules["changes"] = {"leaf_stem": "off"} | rules.get("changes", {}) | old_oak(rules["young_end"], taxa)
     t = card2.looks(taxa, [{"t_mean": float(r["t_mean"]), "precip": float(r["precip"])} | site], AT, seed, **rules)[0]
     return {"arm": arm, "seed": seed, "reserve": r["reserve"], "plot": r["plot"], "taxa": taxa, "looks": t.round(3).tolist()}
 

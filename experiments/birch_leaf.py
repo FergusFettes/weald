@@ -78,7 +78,7 @@ def jobs(part):
                 if part in ("", "bog"):
                     for name, (arm, depth) in BOG.items():
                         yield ({"bench": name, "leaf": leaf, "end": end, "seed": s}, {"READ": "100,200,400,1000", "DEPTH": depth, "SLOTS": "6144"},
-                               ["experiments/highland_balance.py", arm + ("+birchleaf" if leaf == "leaf" else "+oldleaf"), end, str(s)])
+                               ["experiments/highland_balance.py", arm + ("+birchleaf" if leaf == "leaf" else ""), end, str(s)])
                 if part in ("", "closed"):
                     also = json.dumps({"leaf_stem": LEAF[leaf]})
                     for place in ("rannoch", "lowland"):

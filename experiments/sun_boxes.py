@@ -1,10 +1,11 @@
 """Building. Trees on wold's water by warmth and by the sun, on wet boxes and a dry one (sun_boxes.yaml).
 
-WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE [--lent-to KIND ...]] [--wet-guess SHARE] [--wet-fed SHARE] [--birch SLOPE] [--oak old]
+WOLD_RAW_PATH set; uv run --with WOLD python experiments/sun_boxes.py run STORE LINES OUT.jsonl SITE ARM YOUNG SEED [--years 200] [--slots 3072] [--peat INPUTS RUN] [--bog-water off|on] [--lent SLOPE [--lent-to KIND ...]] [--wet-guess SHARE] [--wet-fed SHARE] [--birch SLOPE] [--oak old] [--leaf old]
 uv run python experiments/sun_boxes.py read OUT.jsonl ...
 
 Ground, weather and storms are wold's as a release run has them: today's map with river lines, HadUK years dealt by seed on the mean of 1981 to 2010.
 --oak old: oak's young as in the preset before 1 January 2027 (boxes@c9e2930c and earlier), which every record here up to that name ran at.
+--leaf old: birch's leaf as in the preset up to boxes@1cf1b502; every stored run has it.
 Arms: warmth, sun; with --peat, on peat grown through time by warmth: warmth, sun (the peat keeps its own evaporation)."""
 
 import argparse
@@ -88,7 +89,7 @@ def run(a):
 
     t0 = time.time()
     g, mg, lib = ground(a)
-    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | (rates.old_oak(a.young, lib.names) if getattr(a, "oak", None) == "old" else {}) | ({"wet_slope_guess": a.wet_guess, "wet_slope_guess_fed": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
+    cfg, name = boxes(young_end=a.young, seedling_end="hill", bog="thin", drought_slopes=SLOPES[a.arm], changes={"slots": a.slots} | (rates.old_oak(a.young, lib.names) if getattr(a, "oak", None) == "old" else {}) | ({"leaf_stem": "off"} if getattr(a, "leaf", None) == "old" else {}) | ({"wet_slope_guess": a.wet_guess, "wet_slope_guess_fed": a.wet_guess} if a.wet_guess else {}) | ({"wet_slope_guess_fed": a.wet_fed} if getattr(a, "wet_fed", None) else {}) | ({"drought_b": (("birch", a.birch),)} if a.birch else {}), edges="wrapped", light_even=True, seed_rain=0.0, observe="stand")
     if a.lent:  # a look at cause, after the result: kinds whose drought slope was never counted, at this one
         uncounted = [k for k in lib.names if k not in ("oak", "beech", "pine", "alder")]
         if bad := sorted(set(a.lent_to or ()) - set(uncounted)):
@@ -205,6 +206,7 @@ def main():
     p.add_argument("--wet-fed", type=float, help="off very poor ground: fylde_moved.yaml")
     p.add_argument("--birch", type=float)
     p.add_argument("--oak", choices=("old",))
+    p.add_argument("--leaf", choices=("old",))
     p.add_argument("--bog-water", choices=("off", "on"))
     a = p.parse_args(sys.argv[2:])
     r = run(a)

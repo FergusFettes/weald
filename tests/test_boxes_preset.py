@@ -195,6 +195,19 @@ def test_a_moved_young_number_moves_the_presets_name():
     assert fingerprint(YOUNG | {"ends": YOUNG["ends"] | {"ash": (0.026, 0.5)}}) != HASH
 
 
+def test_the_preset_gives_birch_alone_its_measured_leaf():
+    from weald.bench.common import boxes_runner, taxa
+    from weald.ground.synthetic import SyntheticGround
+    from weald.processes import rates
+    g, names = SyntheticGround.sites([{}], patches=1), ["pine", "birch", "oak"]
+    now, old = (boxes_runner(g, lib=taxa(names), young_end="middle", seedling_end="hill", bog="none", drought_slopes=g.pet_form, light_even=True,
+                             changes={"leaf_crown": (), "drought_keep": ()} | c).model for c in ({}, {"leaf_stem": "off"}))
+    leaf = [[float(m.params0["fol_c2"][i] * m.params0["fol94_a1"][i] * 20.0 ** m.params0["fol94_a2"][i]) / 2 for i in range(3)] for m in (now, old)]
+    a, b, c = rates.LEAF_STEM["birch"]
+    assert leaf[0][1] == pytest.approx(c * np.exp(a) * 20.0**b, rel=1e-4) and leaf[1][1] == pytest.approx(34.8, abs=0.1)
+    assert leaf[0][::2] == leaf[1][::2]
+
+
 def test_oak_goes_back_to_its_old_three_by_name():
     from weald.bench.common import boxes_runner, taxa
     from weald.ground.synthetic import SyntheticGround

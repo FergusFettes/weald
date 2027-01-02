@@ -15,7 +15,7 @@ def increments(bog, pace):
     # As bench_box/mar_lodge.py, retain the wet class here for every depth.
     g = SyntheticGround.sites([dict(t_mean=5.5, t_amp=6.5, precip=1100., wetness=1.)] * len(DEPTHS), cell_m=25.)
     cfg, _ = boxes(young_end="low", seedling_end="hill", bog=bog, drought_slopes=g.pet_form,
-                   changes=dict(leaf_crown=(), drought_keep=(), patch_m2=625., slots=160, seedling_pace=pace),
+                   changes=dict(leaf_crown=(), drought_keep=(), patch_m2=625., slots=160, seedling_pace=pace, leaf_stem="off"),
                    edges="wrapped", light_even=True, seed_rain=0.)
     r = make(recipe(REP), g, lib=taxa(["pine", "birch"]), **cfg)
     m = r.model
