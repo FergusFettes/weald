@@ -34,3 +34,6 @@ forecast:
   pfynwald_2: 51 falls to 38 to 45 at 300 to 500 years
   reserves_median_area: within 1.5 m2/ha of the preset, since beech leads 15 of 20
 sinks_it: pine over 51 on two seeds of three at either end, fewer than three kinds on two seeds at either end, or Finland's gain under 7
+birch_leaf_alone_on_reserves: >  # written after the rows with both rules, before this run
+  The stop takes pine out of three plots it leads, so birch's leaf is run there without it. Forecast: no beech-led
+  median moves by over 0.5 m2/ha; Pfynwald 1, pine with birch, falls by 2 to 8 at the low end and under 2 at the high.
