@@ -79,7 +79,7 @@ def _edge_scores(h, spacing, dbh, wind, gust, kind, spread):
     return (w / w.sum()) @ np.asarray(losses)
 
 
-def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, pine_hold=1.0, edge_spread=None):
+def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, pine_hold=1.0, edge_spread=None, carron_wind=38.0):
     """Stage 3: ForestGALES' moment against Nicoll's anchorage. Stands: crown breadth = spacing, depth a third of height."""
     # A period model takes genus, height (m) and diameter (cm) by class.
     out = {}
@@ -115,7 +115,7 @@ def _stand_scores(file, *, interior=False, period=None, capped=False, digits=1, 
     anchor = rates.anchorage(h, dbh, rates.CREG_REF)
     periods = period("spruce", h, dbh) if callable(period) else period
     for key, share in (("carron_pct", 1.0), ("carron_shelter_pct", rates.shelter(h, nb))):
-        u = 38.0 * share
+        u = carron_wind * share
         if edge_spread is not None:
             loss = _edge_scores(h, D, dbh, u, u * rates.GUST_MEAN, "spruce", edge_spread)
         else:
@@ -169,6 +169,9 @@ if __name__ == "__main__":
     print("gales_roots", json.dumps(roots), json.dumps(_park_scores(pine_hold=rates.PINE_HOLD)))
     for spread in (0., .15, .24999799999199993):
         print("gales_edge", spread, json.dumps(_stand_scores(directory.joinpath, edge_spread=spread, digits=2)))
+    for wind in (29, 30, 31, 41):
+        scores = _stand_scores(directory.joinpath, edge_spread=.15, carron_wind=wind, digits=2)
+        print("gales_edge Carron", wind, scores["carron_shelter_pct"])
     print("gales_edge open cap", json.dumps(_park_scores(edge_cap=True)))
     print("open crowns", json.dumps(_park_scores()))
     print("open winter crowns", json.dumps(_park_scores(winter=True)))

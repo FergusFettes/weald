@@ -55,6 +55,8 @@ def boxes(young_end=None, seedling_end=None, bog=None, drought_slopes=None, chan
     in repeated storms (experiments/storm_pulse.yaml). The gales_roots rule reaches 13.25
     by fitting the pulse to these same storms and treating first pine root damage as fatal (experiments/storm_roots.yaml).
     Both pulse rules count sway twice, so use them only for sensitivity runs.
+    At spread 0.15, changes={"storm_rule": "gales_edge"} reaches 13.62 with sway counted once.
+    Both storms set the gap probabilities. The fit misses both wind bounds (experiments/gale_shared.yaml).
     See paper/gaps.md, gap 19, before drawing conclusions about disturbance."""
     ends = {"young_end": young_end, "seedling_end": seedling_end, "bog": bog}
     for k, v in ends.items():
