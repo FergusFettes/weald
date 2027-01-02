@@ -1,6 +1,7 @@
 """Building #9. Does uneven light inside a stand (Config.light_spots) bring oak back? (light_spots.yaml)
 
 uv run python experiments/light_spots.py run WOOD ARM SEED [YEARS]     one wood, a file into $OAK_OUT
+uv run python experiments/light_spots.py steps DIR                     oak, ash and beech reaching 7, 15 and 30 cm, CSV
 uv run python experiments/light_spots.py table DIR                     one row a run, CSV on stdout
 
 WOOD: lakes | nobeech | lowland (oak_first.py's). ARM: a storm rule (gales | edge | gaps), then the light: even | s02 | s05 |
@@ -47,6 +48,20 @@ def table(folder):
         out.writerow([wood, arm, seed, *(f"{v:.4g}" for v in row)])
 
 
+def steps(folder):
+    """Stems a hectare reaching each size in years 300-600, and the crown they came from."""
+    out = csv.writer(sys.stdout)
+    out.writerow(["wood", "arm", "seed", "kind", "crown_m2", "past_1.3m", "past_7cm", "past_15cm", "past_30cm", "over15_300", "over15_600"])
+    for p in sorted(Path(folder).glob("*.npz")):
+        z = np.load(p)
+        for k in ("oak", "ash", "beech"):
+            if k in z["names"]:
+                i = list(z["names"]).index(k)
+                row = [z["crown"][300:600, i].mean(), *(z[c][300:600, i].sum() for c in ("past_1_3m", "past_7cm", "past_15cm", "past_30cm")),
+                       z["grown_15cm"][299, i], z["grown_15cm"][599, i]]
+                out.writerow([*p.stem.split("-"), k, *(f"{v:.4g}" for v in row)])
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["run"] and len(sys.argv) in (5, 6):
         bench.OLD_OAK, bench.SLOTS = False, 2048
@@ -54,5 +69,7 @@ if __name__ == "__main__":
         bench.run(sys.argv[2], sys.argv[3], int(sys.argv[4]), *map(int, sys.argv[5:]))
     elif sys.argv[1:2] == ["table"] and len(sys.argv) == 3:
         table(sys.argv[2])
+    elif sys.argv[1:2] == ["steps"] and len(sys.argv) == 3:
+        steps(sys.argv[2])
     else:
         sys.exit(__doc__)

@@ -1140,6 +1140,8 @@ tables:     # lookup tables and names in the modules
   core.model.P_ASH_POOL: {status: assumed, cite: 'distinct unused process key', read: none, what: 'draw of the pool a new ash comes from'}
   core.model.P_ASH_PASSED: {status: assumed, cite: 'distinct unused process key', read: none, what: 'draw of what a new ash has from its parents'}
   processes.rates.ASH_POOLS: {status: assumed, cite: 'weald #115', read: none, what: 'where ash seed comes from, in the order of its pools'}
+  core.model.P_SPOT: {status: assumed, cite: 'distinct unused process key', read: none, what: 'yearly draw that moves a tree''s spot of light'}
+  core.model.P_SPOT_IN: {status: assumed, cite: 'distinct unused process key', read: none, what: 'draw of the spot a new tree came in at'}
   core.model.P_INFECTION: {status: assumed, cite: 'distinct unused process keys', read: none, what: 'cell draws for elm and ash infection'}
   processes.rates.DISEASE_REACH: {status: assumed, cite: 'issue 113, pending swarm 44', read: none, what: 'near radius in km per year for elm (3, 6, 10) and ash (30, 50, 70)'}
   processes.rates.ELM_DISEASE: {status: adapted, cite: 'greig1983 (Greig and Gibbs, Forestry Commission Bulletin 60, pp. 14-15): six Scottish plots without control 1 to 3 % dead, 1977 to 1980; one rural plot in north-west England 2 to 65 %', read: source, what: 'yearly share of elms killed, low and high end'}
@@ -1158,7 +1160,7 @@ constants:
   rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: 'as counted; closed-stand-today (25 building reserves'' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today''s entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry''s stem cap', status: fitted, read: secondhand, range: [0.5, 2.0]}
   rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: fitted, read: secondhand, range: [0.0, 1.2]}
   rates.GROWTH_DEATH_REF: {value: 20.0, cite: 'the table''s middle size, about', status: assumed, read: none}
-  rates.SPOT_KEEP: {value: 0.9389309107, cite: 'experiments/dark_floor.yaml: half the light a thinning lets in is gone in 11 years in weald''s own mixed wood (10 to over 30 by kind); 0.5 to the 1/11', status: derived, read: none, what: 'year to year correlation of a tree''s spot of light'}
+  rates.SPOT_KEEP: {value: 0.9389309107, cite: 'experiments/dark_floor.yaml: half the light a thinning lets in is gone in 11 years in weald''s own mixed wood (10 to over 30 by kind); 0.5 to the 1/11', status: assumed, read: none, what: 'year to year correlation of a tree''s spot of light'}
   rates.SPOT_N: {value: 64, cite: '', status: assumed, read: none, what: 'equal parts of the floor the entry door is averaged over'}
   rates.SIDE_B: {value: 2.3, cite: 'fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season''s light by geometry gives 1.9', status: fitted, range: [1.9, 2.9], read: none, what: 'metres light moves sideways per metre down; a fit to physics, not to trees'}
   rates.SIDE_GROUND: {value: 0.4, cite: 'prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare', status: assumed, range: [0.4, 1.0], read: none, what: 'weight of the swap between treeless ground and the rest; 1 treats the next cell as the stand next door'}
