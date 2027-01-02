@@ -845,6 +845,39 @@ def stand_moment(h, spacing, crown_breadth, crown_depth, u10, taxon="pine", *, d
     return F_CW * d * AIR * gust * (spacing * VON_KARMAN * u10 / ref) ** 2
 
 
+EDGE_START = 0.71
+EDGE_RESET = 0.84
+EDGE_ROWS = 10
+WOOD_WIND = 0.59
+HOUR_PEAK = 1.28
+PINE_PULL = 3.589
+
+
+def edge_loads(h, spacing, breadth, depth, wind, cap, curve, anchor):
+    """Interior and newly exposed log loads relative to resistance. Wind is the station hourly mean."""
+    x = jnp.clip(spacing / h, 0.075, 0.45)
+    base = 2.7193 * x - 0.061
+    extra = 0.9701 - 1.273 * x
+    peak = base + extra * (1.1127 * x + 0.0311) ** 5
+    mean = 0.68 * x - 0.0385 + (0.4785 - 0.68 * x) * (1.7239 * x + 0.0316) ** 5
+    moment = stand_moment(h, spacing, breadth, depth, wind * WOOD_WIND, curve)
+    # Replace the base gust factor. Tunnel peaks already include sway and crown weight.
+    scale = moment * HOUR_PEAK / (mean * jnp.maximum(1.0611 * jnp.log(spacing / h) + 4.2, 1.0))
+    return tuple(jnp.log(jnp.minimum(scale * factor, cap) / (F_CW * anchor)) for factor in (peak, base + extra))
+
+
+def edge_fall(inside, edge, shift, residual):
+    """Mean loss down a file of like stems, conditional on the stand's log load shift."""
+    a = jax.scipy.stats.norm.cdf((inside + shift) / residual)
+    b = jax.scipy.stats.norm.cdf((edge + shift) / residual)
+    p = a + EDGE_START * (b - a)
+    total = p
+    for _ in range(1, EDGE_ROWS):
+        p = a + EDGE_RESET * p * (b - a)
+        total = total + p
+    return total / EDGE_ROWS
+
+
 def open_moment(h, crown_breadth, crown_depth, gust, taxon="pine", *, drag_scale=1.0):
     """Turning moment, N m, of a gust (m/s, 10 m, open ground) on a lone tree's rhomboid crown at its centre."""
     zc = h - crown_depth / 2

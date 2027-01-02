@@ -635,6 +635,23 @@ Sums by hand on weald's own formulas. The 1987 stand heights and Carron are spen
   edge; (4) pulling tests on British pine over 18 m, 30 trees on three sites or more; (5) 1987's planting years by district. Until then no rule
   is built, and the peak and the carried wind go in together, never one alone.
 
+### 2 January 2027, building. A falling tree exposes the next
+
+An optional rule counts sway once and reaches 13.62 points of pine error
+against 13.9 for the height rule. It uses the Finnish pine pulling equation
+and assumes repeated loading finishes a pine at first root damage. Both storms
+helped set how often the first tree stands exposed and how often a fall
+exposes the next. The three taller Carron classes lose 37, 51 and 67 %,
+within the two soil readings in each class ([runs](../experiments/gale_shared.yaml), `gales_edge`).
+
+The fit depends on the wind. At the lower and upper winds pine error reaches
+23.46 and 25.60 points. Even at the middle wind, 16.3 m pine loses 63 %
+against 35 % seen. At the assumed Carron wind of 38 m/s the tallest spruce
+loses 67 %, at 30 m/s only 25 %. On the hectare bench the present spread
+passes all 18 trunk area marks against 17 for the former spread. The sole
+miss is 0.12 m²/ha over the upper limit for oak. Pine has only a ceiling.
+Keep the rule for exploration. Lothar stays shut.
+
 ## GAP 20. An opening gets full light whatever stands round it
 - **Unclear:** a stand sees only its own leaf (section 8.4), so an emptied 900 m² stand has full light at the ground beside
   trees of any height.

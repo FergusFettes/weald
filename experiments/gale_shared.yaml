@@ -1,0 +1,107 @@
+issue: 119
+tier: building
+code: 91483ee
+question: |
+  Does sharing strength between successive trees let the advancing edge
+  fit the six 1987 pine classes without overshooting Carron spruce?
+  What happens to trunk area when the shared fraction changes?
+mechanism: |
+  Use the load in gale_gaps.yaml. Carry 0.59 of station mean wind to
+  the wood (Oliver and Mayhead 1974, one wood). Divide Gardiner's peak
+  at zero or five tree heights by the mean at five. Multiply by 1.28
+  for an hour. The tunnel trees swayed. Add no oscillator and remove
+  the crown weight multiplier on both sides of the open crown cap.
+  Use the Finnish uprooting moment for pine (Peltola 2000, 44 trees,
+  3.589 N m per metre of height and squared cm of diameter). Assume
+  repeated loading finishes every pine at first damage, 72% of ultimate
+  strength in taller Latvian pine. This combines two populations and
+  extends the damage ratio below 18 m. Other kinds keep Nicoll.
+  Sources and alternatives in gale_numbers.yaml and storm_roots.yaml.
+
+  Each tree stands for one of ten positions among trees like itself.
+  With probability .71 the first is exposed. Each fall exposes the
+  next with probability .84. Otherwise shelter returns immediately.
+  At fixed stand strength let a and b be interior and exposed losses.
+  Start at a + .71 (b - a), then take a + .84 p (b - a) after a row
+  with loss p. Average all ten before integrating over stand strength.
+  The live model draws the shared shift as usual and uses the conditional
+  average for each stem. It does not place rows or follow actual gaps.
+  Both probabilities are fitted. Ten rows and instant recovery are priors.
+fit: |
+  uv run python -m experiments.gale_shared
+  At fixed total log SD .25 compare shared .15 with zero. Integrate
+  by 48-point normal quadrature. With ten rows, expected loss is at
+  most degree nine in the reset probability, so ten interpolation nodes
+  suffice. Compare immediate and gradual recovery with and without
+  neighbour shelter across all three winds and pine strengths.
+  The middle winds and shelter select the rule. Both storms informed it.
+
+  First allow 70% in every upper Carron class as in gale_gaps.yaml.
+  Minimum pine errors in points, first damage, re-fitting each row.
+                        Nicoll pine        Finnish pine
+  shared               zero    .15         zero    .15
+  immediate            21.30  20.33        13.40  13.38
+  gradual              21.65  21.63        13.84  13.62
+  At .15 immediate, Finnish pine at .86 and full strength gives
+  17.91 and 22.13. The 13.38 fit loses 51.5% against 49–51 at 9.75 m.
+  For the candidate require each upper class inside its own soil range
+  and search both gap probabilities in steps of .01. This exploratory
+  restriction selects .71 and .84 at .15. No refitting below.
+card: |
+  uv run python checks/c4_5b_felling.py
+  Integrate the live equations on a normal grid spanning eight SDs
+  each way, refining for the .001 residual in the nominal .25 split.
+  The original verdict stands. Stem fall probabilities stand for area.
+  Pine mean absolute error in points, then upper Carron spruce losses
+  at 38 m/s hourly mean in percent.
+  shared    41/1.8   45/1.7   51/1.6     8.25 m   9.75 m  11.25 m
+  zero       24.02    14.31    26.85      36.65    53.50    72.11
+  .15        23.46    13.62    25.60      37.08    50.66    67.36
+  .25        21.99    17.07    21.94      37.15    43.28    53.89
+  observed                                 37–52    49–51    62–70
+
+  Default 43.29, constant mean 26.08, lift mark 13.9 at middle wind.
+  Without shelter .15 gives 16.41. With shelter the two shorter spruce
+  classes lose nearly zero against 0–0.3 and 7–11%. Pine at .15 gives
+  0, 0, 29.0, 62.9, 69.7, 74.9% against 9.9, 22.6, 28.8, 34.6, 71, 94.3%.
+  Parkland at 36 m/s has upper bounds of 0.4% oak and 8.7% beech
+  against 30% each. Even every row exposed cannot exceed the open cap.
+  At 45 m/s the bounds are 18.5 and 66.5%. Open pine's bound at 36
+  rises from 3.6 to 56.7%. There is no parkland pine mark.
+probe: |
+  uv run python -c 'from experiments.storm_spread import probe; probe(("gales_edge","gales"))'
+  At 45 m/s with .15, 23 of 24 stands partially fell against one.
+  Loss rose from 0.47 to 77.50% of stems and trunk area. The increase
+  across twelve seed pairs was 38.75 to 93.75 points, two stands of
+  80 identical 15 m pines per seed. These synthetic trees differ from
+  the measured stands in diameter, spacing and neighbouring heights.
+replay: |
+  Same inputs and marks as storm_roots.yaml, original Breckland
+  BENCH_WEATHER and Rannoch GUSTS. Closed 18 m pure stands in a single
+  wrapped hectare. One, four and nine stands share the seed crop.
+  uv run python -c 'from experiments.storm_roots import batch; [batch(n,rule="gales_edge") for n in (1,4,9)]' | uv run python -c 'from experiments.storm_roots import score; import sys; score(sys.stdin,rule="gales_edge")'
+growth: |
+  Area from 7 cm at 200 years in m²/ha. Pine under 56.5, oak 30 to 41.
+  Means of three seeds with passes in parentheses. Pure stands, so
+  each kind has all the trunk area. Nominal .25 is sqrt(.25² - .001²).
+  stands      pine .15     pine .25      oak .15      oak .25
+    1         21.91 (3)    19.20 (3)    36.43 (3)    37.76 (2)
+    4         24.22 (3)    19.94 (3)    37.31 (3)    38.24 (3)
+    9         23.31 (3)    21.35 (3)    38.33 (3)    37.41 (3)
+
+  Paired .15 minus nominal .25, averaging subdivisions within seed.
+               area m²/ha               all stems/ha
+  pine       +2.46 +4.30 +2.20        +24.7 +41 +22.3
+  oak        -1.06 +1.93 -2.21        -74.7 -88 -24.7
+  One stand of oak reached 41.1227 at nominal .25. No other miss.
+  A ceiling alone gives little protection against losing too much pine.
+cost: |
+  Local CPU, pilot at 50 years 18.57 m²/ha pine, 311 stems/ha.
+  Four, nine and one stand took 83, 108 and 120 seconds respectively,
+  each below 1 GB, three paired seeds. No GPU.
+decision: |
+  Keep gales_edge optional at .15. Both gap probabilities and the choice
+  of pulling rule depend on the build storms. Carron wind is uncertain
+  (paper/gaps.md gap 19). At 29, 30 and 31 m/s hourly mean the tallest
+  spruce loses 20, 25 and 30% rounded, at 41 it loses 83%. Growth barely
+  distinguishes the splits. No change to defaults. Lothar stays shut.

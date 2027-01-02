@@ -42,7 +42,7 @@ def gradual(fall):
     return np.mean(losses, axis=0)
 
 
-def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN, *, matched_cap=False, pine_hold=1.0):
+def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN, *, matched_cap=False, pine_hold=1.0, response=rates.gales_fall):
     h, n, dbh, seen = np.array(stands).T
     spacing = np.sqrt(1e4 / n)
     peak = (
@@ -61,7 +61,7 @@ def probabilities(kind, stands, wind, finland=False, ratio=rates.GUST_MEAN, *, m
 
     def fall(distance):
         return np.asarray(
-            rates.gales_fall(
+            response(
                 np.minimum(cap, peak * exposure(spacing / h, distance)), anchor
             )
         )
