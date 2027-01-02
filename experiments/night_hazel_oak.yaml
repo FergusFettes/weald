@@ -67,3 +67,4 @@ forecast wrong on:
   - "ko_oak_door: under its range at 2,000"
   - "all_sprout: lime and oak do not last longer"
   - "bare: hazel with a stool reaches 3 to 4 %, not under 2"
+correction, 2 January 2027: "ko_oak_slow and ko_hazel_slow took off two rules at once, the shade rule of the young (shade_young) and the death of stopped trees (slow_growth_forclim). 'Slow growth' above means either. Of oak's deaths in the base about two in five are the shade rule's and half the other's, from 4 to 20 cm (sapling_death.yaml)"
