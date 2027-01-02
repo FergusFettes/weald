@@ -275,6 +275,25 @@ Numbered as in `methods.md`.
   high ends (Fergus's choice; 0.0012, 0.002 and 0.0028 before, the counts in the older trials below). A sum from
   acorns gives 0.065. Ash's 0.52 is the top of its own count, on a guessed crown near; middle beside middle it is 0.11.
 - **Matters:** oak is the commonest British broadleaf.
+- **Cause, on today's rules: few young oaks arrive, and most of those die small in the shade** ([building runs](../experiments/light_spots.yaml), ordinary gales,
+  three woods, three paired seeds, years 300–600). Old oaks die no faster than ash or beech, but only 4–8 % of the oaks over 15 cm that go are replaced (ash 98–117 %).
+  Oak brings 0.0003 young a year past 1.3 m per m² of its crown, ash 0.011–0.013. Of those, 4–7 % of oaks and 9–10 % of ash reach 7 cm.
+  From 7 to 30 cm oak does no worse than ash. Ash can afford these deaths and oak cannot. Browsing, disease and seed from outside are off.
+- **No mend tried brings it back, inside the evidence or past it** (same runs). "Uneven" below is `light_spots` 0.05, off by default: light varies by about 75–80 % inside
+  these stands, past the 5–45 % measured in oak stands unless those were much lighter (at 15 % light it would be about 45 %). Share of lost oaks over 15 cm replaced, and oak's trunk at 600 over that at 300 (0.8 counts as holding):
+  - as it stands: 4–8 %, 0.23–0.36.
+  - uneven light: 10–21 %, 0.19–0.29. At the measured spread (`light_spots` 0.02, about 45 %) the trunk ratio is 0.16–0.28; stems over 15 cm were not counted there.
+  - oak's count at its top, 0.015: 23–33 %, 0.27–0.41. With uneven light too: 39–46 %, 0.26–0.47.
+  - ten times the middle count (0.046, past the top of the counts): 52–54 %, 0.42–0.51. With uneven light too: 71–77 %, 0.51–0.61.
+
+  The other lack is the deaths of small oaks: with none under 20 cm dying of shade or slow growth, oak takes 94 % of another wood
+  ([runs](../experiments/night_hazel_oak.yaml)). That is a knock-out and no candidate.
+- **Why uneven light fails.** weald gives every young tree its stand's mean light, which sits near oak's bar. Spread to the top of the measured range (0.02, about 45 %),
+  mean unchanged, it lets 1.5–2.4 times as many oaks past 7 cm, and oak's share at 600 rises on 1 of 9 pairs (−2.35 to +0.64 points). Spread past it (0.05, about 75–80 %) it lets
+  2.7–4.6 times as many past 7 cm and ends oak's lag behind ash between 1.3 and 7 cm, and oak's share rises on 3 of 9 pairs (−1.89 to +0.51 points). At 0.05 more small trees live, the floor
+  darkens from 4.0–4.4 to 3.2–3.9 %, and no more oaks reach 1.3 m. That the darker floor is what stops them is inferred: no run held the floor fixed.
+- **Felling does not add to it:** with 1 % of the ground felled a year oak ends under 0.3 % at the middle count, and at the top count with uneven light under 0.1 % in the two wet woods
+  and at 1.3–2.9 % in the lowland.
 - **The main case is the middle** (1 January 2027): every kind at one ruler's middle, with the low and the high end as its range. A run still names its own. Runs
   before that day keep the end they name. Its numbers come from two storm woods, Halliku and Labbra, with pine from the Causse Méjean and beech set by hand at 0.3. One Swedish inventory of ash and beech, seen with guessed crowns and years, is the only check that favoured it.
 - **Oak is off that ruler since 1 January 2027** ([counts](../experiments/oak_number.yaml), [change](../experiments/oak_preset.yaml)). Its number rests on two storm woods where oak led before, Labbra and the
@@ -297,7 +316,7 @@ Numbered as in `methods.md`.
   Ash holds 48–52 % with beech and 61–65 % without.
   Giving oak alone the new risk costs it 0.19–1.83 points across the six pairs. Giving only its neighbours the new risk moves oak
   by +0.02 to +0.56 points with beech and −0.18 to +0.31 without. Losing oak to wind also costs the wood seed.
-  With the new risk on all trees, 11–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
+  With the new risk on all trees, 12–32 % fewer acorns land and 5–18 fewer oaks per hectare reach 1.3 m.
   That explains the extra loss under stronger wind. The earlier light trials below bear on why oak declines even under ordinary gales.
   The storm fit rests on pine and spruce. How often oak falls remains uncertain.
 - **Under the same advancing edge, jays still help oak early on bare ground beside a wood** ([same runs](../experiments/oak_advancing.yaml)).
@@ -405,7 +424,7 @@ Numbered as in `methods.md`.
   storm gaps. France's 0.017 above used steps for a 40-year wood on gaps of 20; on the right ones it is 0.0076. With Halliku's one oak the middle is 0.0032; on the other
   kinds' own woods it stays 0.002. The preset is not moved. At all three oak falls in both woods, gaps or none, dieback or none (72 runs). The dark floor comes first: the light
   door passes 3–6 % of oak's young without gaps, against 13–16 % of ash's and beech's. Dieback gives oak under 3 points.
-- **Settle:** young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
+- **Settle:** oaks newly past a fixed size beside the oak trunk standing, from plots measured twice (asked for, swarm #67); young oaks a year in gaps of known age with the oak crown round them mapped, fenced and not, and ash in the same gaps; the floor light of a standing
   wood where young and grown oak and ash are both counted.
 - **Before today's rules:** oak held 1–2 % of basal area without beech, `oak_measured` did not lift it, and palimpsest's Lakes runs went
   from 10 to 25 % oak when stems under 5 m were spared.

@@ -3,6 +3,8 @@ rates.CROP_CUT,0.5,published,source,"treemigdoc2025 (TreeMigDocu 2023): the crop
 rates.GROWTH_DEATH_SCALE,1.0,fitted,secondhand,"as counted; closed-stand-today (25 building reserves' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today's entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry's stem cap"
 rates.GROWTH_DEATH_SIZE,0.0,fitted,secondhand,"fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm"
 rates.GROWTH_DEATH_REF,20.0,assumed,none,"assumed: the table's middle size, about"
+rates.SPOT_KEEP,0.9389309106617063,assumed,none,assumed: experiments/dark_floor.yaml: half the light a thinning lets in is gone in 11 years in weald's own mixed wood (10 to over 30 by kind); 0.5 to the 1/11
+rates.SPOT_N,64,assumed,none,assumed: 
 rates.SIDE_B,2.3,fitted,none,"fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season's light by geometry gives 1.9"
 rates.SIDE_GROUND,0.4,assumed,none,assumed: prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare
 rates.SIDE_CROWN,0.5,assumed,none,"assumed: prior: crowns half the tree deep, inside the swap only"
