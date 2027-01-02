@@ -1,10 +1,10 @@
 """Building #9. Run one paired comparison arm per invocation, CSV on stdout.
 
-uv run python experiments/oak_edge.py lakes|nobeech gales|gales_edge|gales_pulse|pulse_oak|pulse_others [years] [--current]
+uv run python experiments/oak_edge.py lakes|nobeech gales|gales_edge|edge_oak|edge_others|gales_pulse|pulse_oak|pulse_others [years] [--current]
 uv run python experiments/oak_edge.py edge off|low|high|both_low|both_high|local_low|local_high [years] [--current]
 
 Defaults to the historical oak count, 600 years in woods and 100 at the edge.
-local_* keeps beech local. Run one arm per process.
+Prefix a bird arm with wind_ for gales_edge. local_* keeps beech local. Run one arm per process.
 """
 import csv
 import sys
@@ -32,21 +32,22 @@ def edge_start(r, seed):
     return state
 
 
-def split_wind(model, pulse, oak_only):
+def split_wind(model, alternate, oak_only):
     """Building only. Evaluate both risks in the same canopy before the one storm draw."""
-    ordinary = model._gales
+    base = model._gales
     oak = list(model.taxa).index("oak")
 
     def fall(state, *args):
-        use_pulse = (state["tx"] == oak) == oak_only
-        return jnp.where(use_pulse, pulse._gales(state, *args), ordinary(state, *args))
+        use_alternate = (state["tx"] == oak) == oak_only
+        return jnp.where(use_alternate, alternate._gales(state, *args), base(state, *args))
 
     model._gales = fall
 
 
 def run(wood, arm, years=None, *, current=False):
     bench.OLD_OAK = not current
-    split = arm in ("pulse_oak", "pulse_others")
+    pulse_split = arm in ("pulse_oak", "pulse_others")
+    edge_split = arm in ("edge_oak", "edge_others")
     edge = wood == "edge"
     if years is None:
         years = 100 if edge else 600
@@ -55,16 +56,23 @@ def run(wood, arm, years=None, *, current=False):
     changes = dict(young_end="middle", disperse_method="fft")
     if edge:
         bench.CELL = 250.0  # sample at quarter-km intervals over the jay reach
+        if arm.startswith("wind_"):
+            changes["storm_rule"] = "gales_edge"
+        birds = arm.removeprefix("wind_")
         changes.update(edges="wrapped_y", support_m=4000.0,
-                       jay_beech=not arm.startswith("local_"),
-                       bird_carry=arm.removeprefix("both_").removeprefix("local_"), rook_oak=arm.startswith("both_"))
+                       jay_beech=not birds.startswith("local_"),
+                       bird_carry=birds.removeprefix("both_").removeprefix("local_"), rook_oak=birds.startswith("both_"))
     else:
-        changes.update(storm_rule="gales" if split else arm)
+        changes["storm_rule"] = "gales_edge" if edge_split else "gales" if pulse_split else arm
     bench.SLOTS = BOXES["slots"]
     bench.ARMS[arm] = changes
     site = "lakes" if edge else wood
     r = bench.make(site, arm, 1)
-    if split:
+    if edge_split:
+        # Use the edge model as host so the tree parameters include edge_pine.
+        bench.ARMS["ordinary"] = changes | dict(storm_rule="gales")
+        split_wind(r.model, bench.make(site, "ordinary", 1).model, arm == "edge_others")
+    if pulse_split:
         bench.ARMS["pulse"] = changes | dict(storm_rule="gales_pulse")
         split_wind(r.model, bench.make(site, "pulse", 1).model, arm == "pulse_oak")
     names = list(r.lib.names)
