@@ -1,0 +1,69 @@
+# Which step loses hazel, and which loses oak? One switch at a time, Dorset 10 km, 2,000 years, three seeds
+asked: "heartwood, for Fergus, overnight 1 to 2 January 2027 (night-hazel-oak.md)"
+label: building
+preset: "boxes@1cf1b502 as experiments/pollen_start.yaml runs it; wold f0fc203"
+starts:
+  planted: "pollen_start.py's wood: the pollen's shares at 6,000 BP, woods of 300 years, that time's climate, seed from outside by the pollen's shares. Hazel has half the crown, oak a quarter"
+  bare: "the same 10 km from bare, today's climate, seed from outside (5 % of every kind's crop) in the first century alone, as experiments/britain_square_long.yaml"
+settled before, not run again:  # paper/gaps.md, GAP 13, and experiments/
+  - "oak is lost at every young number tried up to 0.017, with gaps or none, whether beech enters or not (oak_counted, gaps_low, oak_swedish, oak_edge)"
+  - "entry holds 62 to 82 % of oak's shortfall behind ash and beech, light at the door most of the rest; the floor is dark, 3 to 5 % (oak_first, one_ruler, oak_like_for_like)"
+  - "with no brake on its number (0.065) and gaps and the others at the middle, oak holds 58 % of trunk in the lowland bench at 600 (gaps_low). Never run to 2,000, nor in a wood planted mixed"
+  - "a hazel stool that outlives its stems added 12 to 13 points of trunk at 9,000 BP in the Dorset box and none from 6,000 BP, once lime closed over it (commit ee2d6bb, older rules)"
+arms:
+  base: "today's preset; the same to the bit as pollen_start's `then` at 100 years"
+  hazel_stool: "a hazel that dies of slow growth, age or cold comes back as a shoot of 1.3 m (resprout stump, hazel alone, stool_keep). The share, 1.0, is from 199 of 200 neglected stools that sprouted after CUTTING (harmer2004, in rates.py). That a stool outlives a stem killed by shade is assumed, with no count behind it"
+  hazel_stool_age: "the same, only from stems as thick as an open-grown hazel of five years. Five years is the youngest tested in rydberg2000, for birch and aspen; for hazel it is borrowed"
+  all_sprout: "every kind in the table sprouts after death by age or cold (oak by stump size from matula2012, lime counted, birch and aspen rydberg2000; ash, alder, holly, rowan and willow from cantarello2017, where they are assumptions; elm assumed); hazel also as hazel_stool"
+  ko_hazel_slow: "knock-out: no hazel dies of slow growth or shade"
+  ko_oak_door: "knock-out: no light bar on oak from acorn to 1.3 m, at the door or in the seedling's pace"
+  ko_oak_slow: "knock-out: no oak under 20 cm dies of slow growth or shade"
+  ko_oak_ten: "knock-out: oak's young a m2 ten times, 0.046"
+  ko_rivals: "knock-out: no elm, ash or beech comes in, by seed or from the start's seedlings; those standing live out their lives"
+runs: "planted: all nine. Bare: base, hazel_stool, all_sprout. Then the best hazel arm with the best oak arm, planted"
+seen before the forecast: "100 years of seed 1, planted: base hazel 20 % of crown, oak 36; all_sprout hazel 30, oak 32; ko_rivals hazel 24, oak 36; the three knock-outs ko_hazel_slow, ko_oak_slow and ko_oak_door together hazel 41, oak 33"
+marks:
+  hazel is held: "5 % of crown or more at 2,000 in all three seeds"
+  oak replaces itself: "at 2,000, in all three seeds, oaks born in the run have at least half the trunk oak began with (10.8 m2/ha), and as much at 2,000 as at 1,000"
+forecast:  # share of crown at 600 and 2,000, planted
+  hazel_stool: "hazel 8 to 25 % and 5 to 20; held as many thin shoots, trunk under 5 %. Most of it under the others' crowns, for they cover nearly all the ground"
+  hazel_stool_age: "under 3 % and under 1: few shoots live to that width in the shade, so the stool runs out, as in December"
+  all_sprout: "as hazel_stool for hazel; lime and oak last longer, oak under 5 % at 2,000"
+  ko_hazel_slow: "10 to 30 % and 5 to 25: age takes its stems and few come in, as its door is shut, so it falls slowly"
+  ko_oak_door: "oak 20 to 35 % and 3 to 20: many more young, most of which still die in the shade"
+  ko_oak_slow: "oak 20 to 32 % and 3 to 20"
+  ko_oak_ten: "oak 20 to 30 % and 1 to 10"
+  ko_rivals: "oak 30 to 50 % at 600; at 2,000 lime, birch, alder and oak share it, oak 15 to 60. The likeliest of the four to let oak replace itself"
+  who pays: "hazel held costs oak's, elm's and ash's entry, for it darkens the floor: each down by up to a fifth. Oak held is paid by elm"
+  bare: "hazel under 2 % with a stool or without: it has to come in before it can be kept"
+each result would rule out:
+  hazel lost in ko_hazel_slow: "that slow growth is the step; then it is entry"
+  hazel held in hazel_stool but not in hazel_stool_age: "that sprouting as such holds it: it hangs on shoots the thickness of a pencil sprouting for ever, which nobody has counted in shade"
+  oak not replaced in one oak arm: "that this step alone is the one to measure"
+  oak not replaced in any: "that any one of these steps is enough"
+result:  # 39 runs, 2 January 2027; each seed, or the range of the three
+  check: "base equals pollen_start's then1 to then3 to the bit, all 2,000 years (trunk by size, deaths, crown by square)"
+  hazel crown 600 and 2000, planted:
+    base: "0.2; 0.0"
+    hazel_stool: "33 34 35; 27 26 27. All of it stems under 20 cm, 5 m2/ha; 346 shoots a ha a year come and 264 die"
+    hazel_stool_age: "0.2; 0.0"
+    all_sprout: "33 34 35; 27 27 26"
+    ko_hazel_slow: "63 64 64; 40 39 39"
+  oak crown 600 and 2000, and trunk born in the run at 1000 and 2000 (m2/ha), planted:
+    base: "20 19 20; 0.2 0.0 0.0; 1.1 0.9 1.6; 0.1 0.0 0.0"
+    ko_oak_door: "31 29 31; 1.6 1.7 2.7; 5.0 3.9 4.8; 0.9 1.0 1.5"
+    ko_oak_slow: "62 62 61; 94 94 94; 30 30 30; 40 40 40"
+    ko_oak_ten: "28 26 27; 2.2 2.2 2.8; 5.0 3.2 4.8; 1.3 1.3 1.6"
+    ko_rivals: "48 49 49; 42 44 42; 20.5 21.2 21.3; 18.2 18.7 17.8"
+  both (hazel_stool+ko_oak_slow), planted: "at 1,000 hazel 30 29 29, oak 45 47 48, elm 14; at 2,000 hazel 30 31 29, oak 33 32 35, elm 23 24 25, beech 9 8 6, ash 3. Oak born in the run 25 25 26 m2/ha at 1,000, 21 20 21 at 2,000"
+  bare, crown at 2000: "beech 83 83 83 in base; hazel 0 in base, 3 to 4 % with a stool; oak 0.1 or less in all"
+  hazel dies of: "slow growth, 94 % of its deaths in the first century and 99 % after, at 7 to 9 % of open light on its crown"
+against the marks:
+  hazel is held: "hazel_stool, all_sprout, ko_hazel_slow and both; not hazel_stool_age, not from bare"
+  oak replaces itself: "ko_oak_slow alone. ko_rivals and both have the trunk, but it falls from 1,000 to 2,000"
+forecast wrong on:
+  - "ko_oak_slow: far stronger than forecast (94 % against 3 to 20), and I had ko_rivals as the likeliest"
+  - "ko_hazel_slow and hazel_stool: hazel above the range at both years; its trunk 12 %, not under 5"
+  - "ko_oak_door: under its range at 2,000"
+  - "all_sprout: lime and oak do not last longer"
+  - "bare: hazel with a stool reaches 3 to 4 %, not under 2"
