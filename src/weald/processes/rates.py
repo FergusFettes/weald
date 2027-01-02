@@ -8,6 +8,7 @@ whether a tree is a bin or an individual.
 from __future__ import annotations
 
 import math
+from statistics import NormalDist
 
 import jax
 import jax.numpy as jnp
@@ -1280,6 +1281,31 @@ def huber_recruits(floor, drv, p, area, standing, seed_sat, u_event, u_count, wh
 def light_response(L, lc):
     """0 at the compensation point lc, 1 in full light (ForClim form, landsim light_response)."""
     return jnp.clip((1 - jnp.exp(-LIGHT_K * (L - lc))) / (1 - jnp.exp(-LIGHT_K * (1 - lc))), 0.0, 1.0)
+
+
+# Light inside a stand (Config.light_spots). SPOT_KEEP: weald's own thinned floor loses half its gain in light in 11 years
+# (experiments/dark_floor.yaml), so a spot goes with itself 11 years on at 0.5.
+SPOT_KEEP = 0.5 ** (1 / 11)
+SPOT_N = 64  # equal parts of the floor the entry door is averaged over
+
+
+def spot_light(L, g, c):
+    """Light at a spot of gamma draw g (shape 1/c, mean 1/c) where the stand has L: its mean over the spots is L, for
+    E exp(-s g) = (1 + s)^(-1/c). Nought stays nought and full light full."""
+    return jnp.exp(-jnp.expm1(-c * jnp.log(jnp.maximum(L, 1e-9))) * g)
+
+
+def spot_table(c):
+    """(z, g) to read a gamma draw of shape 1/c off a standard normal, and (z, g) at the middles of SPOT_N equal parts."""
+    a = 1 / c
+    g = np.linspace(0.0, a + 12 * a ** 0.5 + 30.0, 20001)
+    cdf = np.cumsum(np.concatenate([[0.0], np.diff(g) * np.exp((a - 1) * np.log((g[1:] + g[:-1]) / 2) - (g[1:] + g[:-1]) / 2 - math.lgamma(a))]))
+    cdf = cdf / cdf[-1]
+    nd = NormalDist()
+    z = np.linspace(-5.0, 5.0, 1001)
+    gz = np.interp([nd.cdf(v) for v in z], cdf, g)
+    mid = (np.arange(SPOT_N) + 0.5) / SPOT_N
+    return z, gz, np.array([nd.inv_cdf(v) for v in mid]), np.interp(mid, cdf, g)
 
 
 # ---- drivers -------------------------------------------------------------------------------------

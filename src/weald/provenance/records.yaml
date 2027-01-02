@@ -357,6 +357,14 @@ rules:
     read: none
     how: 'Config.side_light swap, off by default; needs patch_m2. t is each layer''s leaf spread over the top SIDE_CROWN of a tree that tall, W the stand''s width, s a stand''s share of its cell, k = SIDE_GROUND between treeless ground and the rest. Light = layered_beer_lambert''s times (swapped / alone), both on spread leaf, so equal stands do not change; light_budget takes the light caught in the swap. The spread acts inside the swap only: growth still reads the light at the tree''s top. A stand 100 m off stands in for the one next door. It moves closed woods too: from a closed start, year 100, crown cover 108 to 128 %, pine 20 to 15 % of crowns, holly, hazel and rowan 24 to 28 % (a reviewer''s bench). No default without refitting how kinds mix'
     numbers: {8: 'cells round a cell', 0.5: 'middle of a layer', 1.0e-30: 'guard'}
+  light uneven inside a stand:
+    code: [processes.rates.spot_light, processes.rates.spot_table, core.model.Model._spot_light, core.model.Model._door, core.model.Model._enter_spots]
+    equation: 'l = exp(-(L^-c - 1) G), G gamma of shape 1/c and mean 1/c over the spots, so that E l = L; entry door = mean over the spots of light_response(l); a new tree''s spot is drawn by the door it passed, then z moves each year with correlation light_spots_keep'
+    status: assumed
+    cite: 'balandier2006 (Trees 20:363-370, abstract): within 29 even-aged oak stands in France the variation coefficient of transmittance ran from 5 to 45 %, rising with stem density. The gamma form and the persistence are weald''s'
+    read: secondhand
+    how: 'Config.light_spots (c), off at 0. 45 % is c 0.02 if those floors had 4 % light and about 0.05 if 15 %; the abstract does not say. Old mixed woods may be patchier. The stand''s mean light, its floor and light_budget''s caught light do not change. Waiting seedlings still grow by the mean floor light. Single trees under counted entry with entry_cap none only; National refuses it.'
+    numbers: {1.0e-9: 'guard', 12: 'sd of the gamma kept in the table', 30.0: 'room past that for small shapes', 20001: 'steps of the table', 5.0: 'sd of the normal the table spans', 1001: 'steps of the normal', 0.5: 'middle of a part', 2: 'middle of a step'}
   growth within the stand's caught light:
     code: [processes.rates.light_budget, processes.rates.budget_eps, core.model.Model._budget]
     equation: 's = min(1, eps x GB_PAR x rsds x 365 x (1 - floor) x area x w / sum(w) / potential stem volume), w = n x leaf x L; dh and R times s'
@@ -1150,6 +1158,8 @@ constants:
   rates.GROWTH_DEATH_SCALE: {value: 1.0, cite: 'as counted; closed-stand-today (25 building reserves'' stems and basal area, unthinned pine 56.5, with felled Booklet 34 growth, today''s entry, gales before the lam / 2 correction) puts its best at 0.5 to make up for entry''s stem cap', status: fitted, read: secondhand, range: [0.5, 2.0]}
   rates.GROWTH_DEATH_SIZE: {value: 0.0, cite: 'fitted: closed-stand-today (with gales before the lam / 2 correction); Hülsmann et al., EnviDat doi:10.16904/envidat.27, counted in adult-death-by-growth-1.md: oak at 0.03-0.1 cm/yr dies at 14, 7.9, 2.7 in 100 at 7-15, 15-30, over 30 cm', status: fitted, read: secondhand, range: [0.0, 1.2]}
   rates.GROWTH_DEATH_REF: {value: 20.0, cite: 'the table''s middle size, about', status: assumed, read: none}
+  rates.SPOT_KEEP: {value: 0.9389309107, cite: 'experiments/dark_floor.yaml: half the light a thinning lets in is gone in 11 years in weald''s own mixed wood (10 to over 30 by kind); 0.5 to the 1/11', status: derived, read: none, what: 'year to year correlation of a tree''s spot of light'}
+  rates.SPOT_N: {value: 64, cite: '', status: assumed, read: none, what: 'equal parts of the floor the entry door is averaged over'}
   rates.SIDE_B: {value: 2.3, cite: 'fitted to rays round 14 single openings (experiments/gap_light.py), rms 0.02; flat sideways travel of the season''s light by geometry gives 1.9', status: fitted, range: [1.9, 2.9], read: none, what: 'metres light moves sideways per metre down; a fit to physics, not to trees'}
   rates.SIDE_GROUND: {value: 0.4, cite: 'prior: by geometry about 60 % of the stands touching a random 30 m stand lie in its own hectare', status: assumed, range: [0.4, 1.0], read: none, what: 'weight of the swap between treeless ground and the rest; 1 treats the next cell as the stand next door'}
   rates.SIDE_CROWN: {value: 0.5, cite: 'prior: crowns half the tree deep, inside the swap only', status: assumed, range: [0.33, 0.75], read: none, what: 'share of a tree''s height its leaf is spread over'}

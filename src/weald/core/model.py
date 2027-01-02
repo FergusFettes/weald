@@ -40,6 +40,7 @@ P_EST_EVENT, P_SAPLING_DBH, P_SPREAD, P_SPROUT, P_VIGOUR = 11, 12, 13, 14, 15
 P_LUMP, P_GAIN, P_TOLERANT = 16, 17, 18
 P_INFECTION = (19, 20)  # rates.DISEASES order
 P_ASH_POOL, P_ASH_PASSED = 21, 22
+P_SPOT, P_SPOT_IN = 23, 24
 ENTRY_SIZES = 5
 ENTRY_OPEN_FLOOR = 0.5  # floor light below which an entry comes as one cohort; prior
 MERGE_PASSES = 4
@@ -302,6 +303,11 @@ class Config:
     # aspen); young_p0 and young_m then hold for the rest. A class rule: the shade-bearers' pair rests on one elm count
     young_shade_light: tuple[float, float] | None = None
     k_light_over: tuple = ()  # (taxon, k) pairs replacing the k rates.k_light_of gives
+    # individuals, off at 0: light is uneven inside a stand. Each tree keeps a spot, and gets exp(-(L^-c - 1) G) where its stand has
+    # L at its height, G gamma of shape 1/c and mean 1/c over the spots, so the spots' mean is L and open ground stays even
+    # (rates.spot_light). Entry passes the door spot by spot. The spot fades toward another with correlation light_spots_keep a year
+    light_spots: float = 0.0
+    light_spots_keep: float = rates.SPOT_KEEP
     side_light: str = "none"  # none | swap: stands swap light with those of the eight cells round theirs, layer by layer (rates.swap_light)
     side_b: float = rates.SIDE_B  # metres sideways per metre down
     side_ground: float = rates.SIDE_GROUND  # weight of the swap between treeless ground and the rest; 1: as among wooded cells
@@ -747,6 +753,12 @@ class Model:
             self.params0 |= {"fol94_a1": jnp.asarray(a1), "fol94_a2": jnp.asarray(a2), ("leaf_density" if density else "leaf_ba"): jnp.asarray(slope)}
         elif cfg.leaf_stem != "off":
             raise ValueError("leaf_stem: off | forrester2017 | forrester2017_stand | forrester2017_density")
+        if cfg.light_spots < 0 or not 0 <= cfg.light_spots_keep <= 1:
+            raise ValueError("light_spots: 0 or more; light_spots_keep: 0 to 1")
+        if cfg.light_spots > 0:
+            if cfg.representation != "individuals" or cfg.cohort_sizes or cfg.establishment not in ("counted_seed", "counted_young") or cfg.entry_cap != "none":
+                raise ValueError("light_spots needs single trees (individuals, no cohort_sizes) entering by count with entry_cap none")
+            self._spots = tuple(jnp.asarray(a) for a in rates.spot_table(cfg.light_spots))
         if cfg.side_light not in ("none", "swap"):
             raise ValueError("side_light: none | swap")
         if cfg.side_light == "none" and (cfg.side_b != rates.SIDE_B or cfg.side_ground != rates.SIDE_GROUND):
@@ -1145,6 +1157,7 @@ class Model:
         st = st | ({"tol": jnp.zeros(lead + (C, M), jnp.float32)} if "ash_dieback" in self.cfg.mortality else {})
         st = self._unselected(st, 0.0) if self.cfg.ash_inherit is not None else st
         return (st | ({"d0": jnp.zeros(lead + (C, M))} if carry else {}) | ({"vig": jnp.zeros(lead + (C, M))} if self.cfg.vigour_sd > 0 else {})
+                | ({"spot": jnp.zeros(lead + (C, M))} if self.cfg.light_spots > 0 else {})
                 | mean | wood | self._gl_init(lead))
 
     def _gl_init(self, lead):
@@ -1390,6 +1403,39 @@ class Model:
         if self.cfg.tiles:
             out = tile(out, *self.cfg.tiles, axis=out.ndim - 2)
         return out[..., None]
+
+    def _spot_light(self, state, L):
+        """Each tree's own light, from its stand's at its height (light_spots)."""
+        if "spot" not in state:
+            return L
+        g = jnp.interp(state["spot"], *self._spots[:2])
+        return rates.spot_light(L, g, self.cfg.light_spots).astype(L.dtype)
+
+    def _door(self, floor, p):
+        """Share of each kind's young (..., C, T) the floor's light lets in; over the spots, where the floor has them."""
+        bar = rates.est_threshold(p)
+        if self.cfg.light_spots <= 0:
+            return rates.light_response(floor[..., None], bar)
+        x = rates.spot_light(floor[..., None, None], self._spots[3][:, None], self.cfg.light_spots)
+        return rates.light_response(x, bar).mean(-2).astype(floor.dtype)
+
+    def _enter_spots(self, tx, floor, p, u):
+        """A new tree's spot (..., C, M), drawn among the spots by what each lets in of its kind; any spot where none lets it in."""
+        z, g = self._spots[2:]
+        bar = rates.est_threshold(p)
+        door = lambda gj: rates.light_response(rates.spot_light(floor[..., None], gj, self.cfg.light_spots), bar)  # noqa: E731
+        tot = door(g[:, None].reshape((-1,) + (1,) * (floor.ndim + 1))).sum(0)
+        of = lambda a: jnp.take_along_axis(jnp.broadcast_to(a, floor.shape + (self.T,)), tx, -1)  # noqa: E731
+        none = tot <= 0
+        want = u * of(jnp.where(none, float(len(z)), tot))
+
+        def pick(carry, zg):
+            cum, got = carry
+            new = cum + jnp.where(none, 1.0, door(zg[1]))
+            hit = (want >= of(cum)) & (want < of(new))
+            return (new, jnp.where(hit, zg[0], got)), None
+        (_, got), _ = jax.lax.scan(pick, (jnp.zeros_like(tot), jnp.full(u.shape, z[-1], tot.dtype)), (z, g))
+        return got
 
     def _light_at(self, light_mid, h):
         if self.fixed_h:
@@ -1738,6 +1784,11 @@ class Model:
                 else:
                     d0 = float(dbh) - float(rates.dbh(jnp.asarray(height), h_max))  # slender stems below 0
                 new = new | {"d0": jnp.where(put, d0, new.get("d0", jnp.zeros_like(new["h"])))}
+            if "spot" in new:  # planted trees stand anywhere, whatever the light there
+                lead = new["n"].shape[:-2]
+                gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
+                ch = rng.cell_hash(rng.cell_hash(gc, seed, year, P_SPOT), taxon, 0, P_SPOT)
+                new = new | {"spot": jnp.where(put, _normal(rng.uniform(rng.element_hash(ch, new["n"].shape[-2:]))), new["spot"])}
             if "vig" in new:  # planted trees draw their vigour as recruits do, by cell, stand and slot
                 lead = new["n"].shape[:-2]
                 gc = jnp.arange(int(np.prod(lead)), dtype=jnp.uint32).reshape(lead) if gcell is None else jnp.asarray(gcell)
@@ -2031,7 +2082,7 @@ class Model:
             drv_e = drv_e | {"stress_hazard": hz}
         elif cfg.stress_as == "hazard":
             drv_e = drv_e | {"stress_hazard": rates.STRESS_P}
-        L = self._light_at(light_mid, h)
+        L = self._spot_light(state, self._light_at(light_mid, h))
         grow = get("growth", "optimum_times_reduction").fn
         g, R = grow(h, L, drv_e, pe, cfg.combine, cfg.light_curve, cfg.wet_combine)
         if cfg.young_light == "counted":  # the young grow by the saturating curve; light out: at its full-light value
@@ -2551,7 +2602,8 @@ class Model:
             else:  # seeds for one young tree: the kind's crop over its young a m2 of crown, so the crop cancels where seed is thin
                 spt = p["seed_m2"] / p["young_m2"]
             half = p["est_max"] * jnp.asarray(spt, p["est_max"].dtype)
-            lit = rates.light_response(floor[..., None], rates.est_threshold(p)) * drv["est_ok"] * (cfg.est_cap > 0)
+            door = self._door(floor, p)
+            lit = door * drv["est_ok"] * (cfg.est_cap > 0)
             land = area * (1 - self._cw(self.treeless, cls))  # ground where seed is past the cap, whether or not anything can enter there
             if cfg.entry_cap == "none":
                 if cfg.entry_room is not None:
@@ -2559,7 +2611,6 @@ class Model:
                 rate = dens / jnp.asarray(spt, dens.dtype) * lit
                 state = state | {"_capped": land[..., None] * jnp.zeros_like(dens)}
                 if cfg.observe_entry:
-                    door = rates.light_response(floor[..., None], rates.est_threshold(p))
                     pre = dens / jnp.asarray(spt, dens.dtype)
                     state = state | {"_entry": jnp.stack([dens, pre, pre, pre * door, rate], -1) * land[..., None, None]}
             elif cfg.entry_room is None:
@@ -2567,7 +2618,6 @@ class Model:
                 state = state | {"_capped": land[..., None] * (dens >= CAPPED * half)}
                 if cfg.observe_entry:
                     room = p["est_max"] * -jnp.expm1(-dens / half)
-                    door = rates.light_response(floor[..., None], rates.est_threshold(p))
                     state = state | {"_entry": jnp.stack([dens, dens / jnp.asarray(spt, dens.dtype), room, room * door, rate], -1) * land[..., None, None]}
             else:  # one room: each kind meets the others' offers only so far as they have its light (and, outside, its fit)
                 light = rates.light_response(floor[..., None], rates.est_threshold(p))
@@ -2657,6 +2707,11 @@ class Model:
                 k = cfg.vigour_keep
                 carried = jnp.where(was_free, z, k * state["vig"] + (1 - k * k) ** 0.5 * z)
                 state = state | {"vig": jnp.where(state["n"] > 0, carried, 0.0).astype(state["vig"].dtype)}
+            if "spot" in state:  # a new tree stands where its kind got in; the living stay, as the canopy over them slowly changes
+                u, v = (rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, k), state["n"].shape[-1:], cls, slots=True)) for k in (P_SPOT_IN, P_SPOT))
+                k = cfg.light_spots_keep
+                spot = jnp.where(was_free, self._enter_spots(state["tx"], floor, p, u), k * state["spot"] + (1 - k * k) ** 0.5 * _normal(v))
+                state = state | {"spot": jnp.where(state["n"] > 0, spot, 0.0).astype(state["spot"].dtype)}
             if "tol" in state:  # a new tree draws once whether ash dieback spares it, and keeps the draw for life
                 u = rng.uniform(self._eh(rng.cell_hash(gcell, seed, year, P_TOLERANT), state["n"].shape[-1:], cls, slots=True))
                 state = state | {"tol": jnp.where(was_free, u, state["tol"]).astype(state["tol"].dtype)}
@@ -2854,7 +2909,7 @@ class Model:
 
     def _light_obs(self, state, h, n, pe, area, lay=None):
         light_mid, floor, _ = self._light(state, self._tau(state, h, n, pe, area), lay)
-        L = self._light_at(light_mid, h)
+        L = self._spot_light(state, self._light_at(light_mid, h))
         first = jax.nn.one_hot(0, self.T, dtype=floor.dtype)
         open_at = (light_mid[..., rates.layer_of(jnp.asarray(GAP_H))] >= GAP_LIGHT).astype(floor.dtype)
         return [self._per_taxon(state, n * rates.crown_area(h, pe) * L), (area * floor)[..., None] * first,

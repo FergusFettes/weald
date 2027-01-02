@@ -1,0 +1,43 @@
+issue: 9
+status: building
+written: "forecast before any run past year 60. Seen before: two 60-year smoke runs, read only to see that they finish"
+question: |
+  GAP 13 says the dark floor comes first. The entry door lets in 3-6 %
+  of oak's young and 13-16 % of ash's and beech's. weald gives every
+  young tree in a 900 m2 stand that stand's mean floor light, 3.7-4.5 %,
+  and oak's bar at 1.3 m is 3.4 %. Real floors are uneven. Does an uneven
+  floor with the same mean bring oak back?
+change: |
+  Config.light_spots, off by default. Each tree keeps a spot and gets
+  exp(-(L^-c - 1) G), G gamma of shape 1/c and mean 1/c, so that the spots'
+  mean stays L and open ground stays even. The door is averaged over
+  the spots and a new tree stands where its kind got in.
+spread: |
+  Balandier et al. 2006 (Trees 20:363-370, abstract only read) give a
+  within-stand variation of 5 to 45 % over 29 even-aged oak stands.
+  At 45 %, c is 0.02 if those floors had 4 % light and 0.05 if 15 %.
+  The abstract does not say which. Spots last as weald's own thinned
+  floors do (half gone in 11 years), a prior.
+by sums, at a floor of 3.7 % (door, % let in):
+  even: {oak: 1.6, ash: 13.2}
+  c 0.02: {oak: 3.7, ash: 12.9}
+  c 0.05: {oak: 5.0, ash: 12.5}
+design: |
+  oak_first.py's three woods (lakes, nobeech, lowland), 64 stands of
+  900 m2 from sowing, 600 years, seeds 1-3 paired, middle counts and
+  today's oak 0.0046. Storms: ordinary gales, the advancing edge
+  (gales_edge), and 1 % of the ground a year felled over 5 m (gaps).
+  Light: even, c 0.02, c 0.05, and c 0.05 with every tree changing its
+  spot each year (so only entry gains).
+forecast:
+  door for oak, years 300-600, gales: "up 1.5 to 2.5 times at c 0.05"
+  oak past 1.3 m, gales: "up 1.5 to 3 times at c 0.05"
+  oak share of trunk at 600, gales: "even 2-4 %, c 0.02 up 0.5 points, c 0.05 up 1-3 points"
+  s05_moving: "under half of s05's gain"
+  gaps: "oak still under 1 % at 600"
+  whole wood: "total trunk moves under 5 %, small stems up, ash's share down by 0-5 points"
+wrong if: |
+  Oak's share at 600 does not rise on at least 7 of 9 wood and seed
+  pairs under gales at c 0.05. Then the even floor is not what holds
+  oak back. Call oak restored only if its trunk at 600 is at least 0.8
+  of that at 300, the mark earlier runs used for holding.
