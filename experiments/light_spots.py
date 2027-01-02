@@ -6,7 +6,8 @@ uv run python experiments/light_spots.py table DIR                     one row a
 
 WOOD: lakes | nobeech | lowland (oak_first.py's). ARM: a storm rule (gales | edge | gaps), then the light: even | s02 | s05 |
 s05_moving (every tree changes its spot each year, so only entry sees them). gales_s05 and so on. Middle counts, today's oak;
-_many at the end gives oak the top of its own count, 0.015 a m2 of crown a year, and leaves the rest at the middle.
+_many at the end gives oak the top of its own count, 0.015 a m2 of crown a year, and leaves the rest at the middle;
+_ten gives it ten times its middle, 0.046, past any count.
 """
 import csv
 import sys
@@ -18,7 +19,7 @@ import oak_first as bench
 STORMS = {"gales": {}, "edge": {"storm_rule": "gales_edge"}, "gaps": bench.GAPS}
 LIGHT = {"even": {}, "s02": {"light_spots": 0.02}, "s05": {"light_spots": 0.05}, "s05_moving": {"light_spots": 0.05, "light_spots_keep": 0.0}}
 ARMS = {f"{a}_{b}": {"young_end": "middle", "disperse_method": "fft"} | x | y for a, x in STORMS.items() for b, y in LIGHT.items()}
-ARMS |= {f"{k}_many": v | {"young_m2": (("oak", 0.015),)} for k, v in ARMS.items()}
+ARMS |= {f"{k}_{n}": v | {"young_m2": (("oak", m),)} for k, v in ARMS.items() for n, m in (("many", 0.015), ("ten", 0.046))}
 WATCH = ("oak", "ash", "beech", "birch", "elm", "lime", "holly", "hazel")
 
 
